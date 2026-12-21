@@ -87,7 +87,7 @@
           <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #ArtTurnSlider}" Display="{Binding SelectedArtRotation, StringFormat='{}{0:0}°'}" />
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasDrawnArt}">
-          <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12" MinHeight="0"
+          <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12" Margin="0,-4"
                     ToolTip.Tip="Bend with the body (hair, prints) instead of keeping its own shape (eyes, logos)">Hug the shape</CheckBox>
           <Button Name="EditArtButton" Classes="small" Command="{Binding EditSelectedArtCommand}"
                   ToolTip.Tip="Open this view of it in your SVG editor - saves come back here">Edit drawing...</Button>
