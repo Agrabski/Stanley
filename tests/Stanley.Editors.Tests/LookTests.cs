@@ -192,7 +192,9 @@ public sealed class LookTests : IDisposable
         // So every expression preset shows as itself on any library face - a Skeptical
         // "doubtful" mouth (#153) and a Sinister grin (#152) included, not the neutral one a
         // missing variant falls back to.
-        foreach (var slot in ExpressionPresets.FaceSlots)
+        // The blush isn't in the library: every face has it built in (Blush), checked with it.
+        Assert.Empty(ExpressionPresets.MissingVariants(Stanley.Rendering.Blush.Sticker.Sticker));
+        foreach (var slot in ExpressionPresets.FaceSlots.Where(s => s != StickerSlots.Cheeks))
         {
             var faces = StickerLibrary.StickerLibrary.ForSlot(slot).ToList();
             Assert.NotEmpty(faces);

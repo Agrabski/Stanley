@@ -30,6 +30,8 @@ public static class StickerSlots
     public const string Top = "top";
     public const string Print = "print";
     public const string Outer = "outer";
+    /// <summary>A blush. Every face has one built in (Stanley.Rendering's <c>Blush</c>), shown by the expression alone - nothing has to be worn here.</summary>
+    public const string Cheeks = "cheeks";
     public const string Eyes = "eyes";
     public const string Nose = "nose";
     public const string Brows = "brows";
@@ -53,6 +55,7 @@ public static class StickerSlots
         new(Top, "Top", BodyRegion.Torso, 20, false, "top"),
         new(Print, "Prints", BodyRegion.Torso, 25, true, "print"),
         new(Outer, "Outer", BodyRegion.Torso, 30, false, "outer"),
+        new(Cheeks, "Cheeks", BodyRegion.Head, 39, false, null, IsFace: true),
         new(Eyes, "Eyes", BodyRegion.Head, 40, false, "eyes", IsFace: true),
         new(Nose, "Nose", BodyRegion.Head, 42, false, CharacterDefinition.SkinSlot, IsFace: true),
         new(Brows, "Brows", BodyRegion.Head, 44, false, "hair", IsFace: true),

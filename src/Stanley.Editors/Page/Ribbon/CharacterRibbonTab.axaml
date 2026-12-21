@@ -105,8 +105,8 @@
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
-                      <!-- Wider than Fluent lets a flyout be (456 px; the "wide" presenter lifts that): the presets seven to a row, a mixer row's ten choices in one line. -->
-                      <StackPanel Spacing="4" Width="520">
+                      <!-- Wider than Fluent lets a flyout be (456 px; the "wide" presenter lifts that): the presets eight to a row, a mixer row's ten choices in one line. -->
+                      <StackPanel Spacing="4" Width="528">
                           <ItemsControl Name="ExpressionChoices" ItemsSource="{Binding ExpressionChoices}">
                               <ItemsControl.ItemsPanel>
                                   <ItemsPanelTemplate>
@@ -116,7 +116,7 @@
                               <ItemsControl.ItemTemplate>
                                   <DataTemplate x:DataType="local:ExpressionPresetChoice">
                                       <Button Classes="small choice sticker closeup"
-                                              Classes.worn="{Binding IsCurrent}" Width="68" Margin="1"
+                                              Classes.worn="{Binding IsCurrent}" Width="62" Margin="1"
                                               Padding="2"
                                               HorizontalContentAlignment="Stretch"
                                               VerticalContentAlignment="Stretch"
@@ -146,7 +146,7 @@
                                   <ItemsControl.ItemTemplate>
                                       <DataTemplate x:DataType="local:SavedFaceChoice">
                                           <Button Classes="small choice sticker closeup"
-                                                  Classes.worn="{Binding IsCurrent}" Width="68" Margin="1"
+                                                  Classes.worn="{Binding IsCurrent}" Width="62" Margin="1"
                                                   Padding="2"
                                                   HorizontalContentAlignment="Stretch"
                                                   VerticalContentAlignment="Stretch"
@@ -177,7 +177,7 @@
                               <ItemsControl.ItemTemplate>
                                   <DataTemplate x:DataType="local:ExpressionSlotRow">
                                       <DockPanel Margin="0,1">
-                                          <StackPanel DockPanel.Dock="Left" Width="38"
+                                          <StackPanel DockPanel.Dock="Left" Width="42"
                                                       VerticalAlignment="Center" Spacing="2">
                                               <TextBlock Text="{Binding Label}" FontSize="11" />
                                               <StackPanel Orientation="Horizontal" Spacing="1"

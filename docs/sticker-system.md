@@ -360,9 +360,11 @@ The standard vocabulary for the library and the presets:
 | `eyes` | neutral, happy, sad, angry, wide, closed, wink, halfClosed |
 | `brows` | neutral, raised, angry, sad, skeptical |
 | `mouth` | neutral, smile, grin, open, shout, frown, o, smirk, doubtful, sinister |
+| `cheeks` | neutral, blush, deepBlush (built in, §24) |
 
 `ExpressionPresets` (Stanley.Editing, next to `PosePresets`). Each preset sets all
-three slots:
+four slots - `cheeks` to neutral unless the table says otherwise, so the next expression
+takes a blush away:
 
 | Preset | eyes | brows | mouth |
 |---|---|---|---|
@@ -373,6 +375,7 @@ three slots:
 | Angry | angry | angry | frown |
 | Surprised | wide | raised | o |
 | Scared | wide | sad | open |
+| Blushing (`cheeks`: blush) | neutral | sad | smile |
 | Skeptical | neutral | skeptical | doubtful |
 | Seductive | halfClosed | skeptical | smirk |
 | Sinister | halfClosed | angry | sinister |
@@ -405,6 +408,7 @@ other slot name is allowed and behaves like `accessory`.
 | `top` | torso + arm | 20 | – | `top` |
 | `print` | torso | 25 | yes | `print` |
 | `outer` | torso + arm | 30 | – | `outer` |
+| `cheeks` | head | 39 | – | – |
 | `eyes` | head | 40 | – | `eyes` |
 | `nose` | head | 42 | – | `skin` |
 | `brows` | head | 44 | – | `hair` |
@@ -1183,3 +1187,21 @@ a `StaticResource` can't reach a parent control's resources from a nested XAML.
 ### Gotcha: slider drags and the Sticker tab picker
 
 A slider drag on the Sticker tab edits the sticker on every move, so `RaiseLookChanged` runs per move. `WornStickers` (the ComboBox list) is therefore cached and only re-raised when its content actually changes (`RefreshWornStickers`); replacing an equal list resets the ComboBox mid-drag and the ribbon dropped back to the Look tab (#61).
+
+## 24. The blush (#154)
+
+Blushing belongs to a moment, not to a character, so it's only ever an expression:
+`PoseData.Expression["cheeks"]` = `blush` or `deepBlush`, per panel like the rest of the
+face. What draws it is **built in** (`Blush`, Stanley.Rendering) rather than a library
+sticker to wear first: `FigureRenderer.Build` adds it to the resolved look when the
+expression asks for it. So characters from older comics and ones built from shapes blush
+too (a headless one where its face is, on the torso), and nothing else is written.
+
+- It's an ordinary `StickerAsset` with inline SVG, pinned to the head and clipped to the
+  body, at z 39: over the skin, under the eyes. See-through red, so it tints any skin.
+- It isn't *worn*: `CharacterLook` never lists it, no gallery shows it and
+  `FigureDrawing.StickerAt` looks through it. Code that maps drawn items back to the
+  wardrobe must not expect to find `Blush.Id` there.
+- A sticker the character does wear in `cheeks` (hand-edited or imported) replaces it.
+- The Face dropdown's *Cheeks* row and the right-click Expression menu list its variants
+  through `ExpressionMixer`, which falls back to `Blush.Sticker` with nothing worn.
