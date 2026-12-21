@@ -225,8 +225,8 @@ A part has exactly one of `cover` or `art` (an `art` part may also carry `text`,
 **`cover`**: `from`, `to`, `ease`, `flare` (skirt only), `color` (a colour slot name).
 
 **`art`**: `mapping` (`pin` or `warp`), plus the adjustments that on-canvas handles
-write: `offset`, `scale`, `rotation` (in template units, applied before mapping) and
-`keepReadable`.
+write: `offset`, `scale`, `rotation` (in template units, applied before mapping),
+`keepReadable` and `spacing`.
 - **Pin**: the layer keeps its shape. It is placed by the region's similarity
   transform at the layer's centre and scaled by the region's size (head height, torso
   length, segment length). Use it for eyes, mouths, noses, glasses, logos, buttons
@@ -236,6 +236,12 @@ write: `offset`, `scale`, `rotation` (in template units, applied before mapping)
   are applied after mapping, so line weight never distorts.
 - **`keepReadable`** (Pin only): when the placement is mirrored, the part flips back
   about its own centre, so a logo with text never reads backwards.
+- **`spacing`** (a pair of eyes, #128): how far apart the elements tagged `side-left` and
+  `side-right` (§21) stand, as a multiple of how they're drawn; their size stays. Only art
+  with both sides tagged has it (`StickerPairs.HasBothSides`), so a profile, which shows one
+  eye, is unaffected. `scale` spreads a pair too, about its middle - that's why big eyes run
+  off the face until `spacing` brings them back. The Sticker tab's *Spacing* writes it; on
+  split eyes it moves the one that's selected.
 - Defaults by slot: face slots Pin, everything else Warp.
 
 ## 6. Drawn art
@@ -591,7 +597,7 @@ public sealed record StickerPart(
     LimbSide? Side = null, PartDepth? Depth = null, PartBlend? Blend = null, PartClip? Clip = null);
 
 public sealed record PartCover(string Color, double From, double To, double? Ease = null, double? Flare = null);
-public sealed record PartArt(ArtMapping Mapping, Point2D? Offset = null, double? Scale = null, double? Rotation = null, bool? KeepReadable = null);
+public sealed record PartArt(ArtMapping Mapping, Point2D? Offset = null, double? Scale = null, double? Rotation = null, bool? KeepReadable = null, double? Spacing = null);
 
 public enum BodyRegion { Head, Neck, Torso, Arm, Hand, Leg, Foot, Skirt }
 public enum LimbSide { Left, Right }

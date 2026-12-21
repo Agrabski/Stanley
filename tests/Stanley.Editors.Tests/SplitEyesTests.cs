@@ -100,4 +100,30 @@ public sealed class SplitEyesTests : IDisposable
         Assert.Contains(editor.FaceGalleries, g => g.Label == "Eyes");
         Assert.Contains(editor.ColorEditors, e => e.Slot == StickerSlots.Eyes);
     }
+
+    [Fact]
+    public void The_eyes_spacing_is_set_on_the_selected_eyes_and_leaves_no_trace_at_100()
+    {
+        var (session, editor) = NewCharacter();
+        WearRoundEyes(editor);
+        var eyes = editor.SelectedStickerId!.Value;
+        PartArt Art() => editor.Working.Wardrobe.Find(eyes)!.Sticker.Parts[0].Art!;
+        Assert.True(editor.HasEyeSpacing);
+        Assert.Equal(100, editor.SelectedEyeSpacing);
+
+        editor.SelectedArtScale = 200; // big eyes run off the face...
+        editor.SelectedEyeSpacing = 60; // ...and are brought back on, as big as they were
+        Assert.Equal(0.6, Art().Spacing);
+        Assert.Equal(2, Art().Scale);
+        session.Workspace.History.Undo();
+        Assert.Null(Art().Spacing);
+
+        editor.SelectedEyeSpacing = 9999;
+        Assert.Equal(editor.MaxEyeSpacing, editor.SelectedEyeSpacing);
+        editor.SelectedEyeSpacing = 100;
+        Assert.Null(Art().Spacing);
+
+        editor.WearCommand.Execute(Choice(editor, StickerSlots.Mouth, "Wide"));
+        Assert.False(editor.HasEyeSpacing); // a mouth isn't a pair
+    }
 }

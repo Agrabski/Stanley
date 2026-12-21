@@ -78,7 +78,8 @@ public sealed record PartCover(string Color, double From, double To, double? Eas
 /// applied before mapping (what the on-canvas handles write).
 /// </summary>
 /// <param name="KeepReadable">Pin only: un-mirror the part about its own centre when the placement is mirrored, so text never reads backwards.</param>
-public sealed record PartArt(ArtMapping Mapping, Point2D? Offset = null, double? Scale = null, double? Rotation = null, bool? KeepReadable = null);
+/// <param name="Spacing">How far apart the art's two sides are (elements tagged <c>side-left</c>/<c>side-right</c>: a pair of eyes), as a multiple of how they're drawn; absent means as drawn. Their size stays as it is.</param>
+public sealed record PartArt(ArtMapping Mapping, Point2D? Offset = null, double? Scale = null, double? Rotation = null, bool? KeepReadable = null, double? Spacing = null);
 
 /// <summary>
 /// A part drawn as typed text instead of art (docs/sticker-system.md, prints): what the user

@@ -108,6 +108,12 @@
           <Slider Name="ArtTurnSlider" Classes="inspectorSlider" Minimum="-180" Maximum="180" Value="{Binding SelectedArtRotation}"
                   ToolTip.Tip="Turn it" />
         </DockPanel>
+        <DockPanel Classes="propertyRow" IsVisible="{Binding HasEyeSpacing}">
+          <TextBlock Classes="propertyLabel" Text="Spacing" />
+          <local:SliderValueBox Classes="sliderValue" For="{Binding #EyeSpacingSlider}" Display="{Binding SelectedEyeSpacing, StringFormat='{}{0:0}%'}" />
+          <Slider Name="EyeSpacingSlider" Classes="inspectorSlider" Minimum="{Binding MinEyeSpacing}" Maximum="{Binding MaxEyeSpacing}" Value="{Binding SelectedEyeSpacing}"
+                  ToolTip.Tip="How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is" />
+        </DockPanel>
         <WrapPanel IsVisible="{Binding HasDrawnArt}">
           <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="11" Focusable="False" MinHeight="0" Margin="0,0,8,4"
                     ToolTip.Tip="Bend with the body (hair, prints) instead of keeping its own shape (eyes, logos)">Hug the shape</CheckBox>

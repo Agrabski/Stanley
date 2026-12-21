@@ -135,4 +135,39 @@ public class SplitEyesTests
         Assert.False(rightOutline.IsEmpty);
         Assert.NotEqual(leftOutline.TightBounds, rightOutline.TightBounds);
     }
+
+    private static SKRect EyesDrawn(double? spacing, LimbSide? only = null)
+    {
+        var sticker = EyeSticker("Round");
+        sticker = sticker with { Parts = [sticker.Parts[0] with { Art = new PartArt(ArtMapping.Pin, Spacing: spacing) }] };
+        var character = CharacterDefinition.Create("A") with { Stickers = new SortedDictionary<string, IReadOnlyList<StickerId>> { [StickerSlots.Eyes] = [sticker.Id] } };
+        if (only is { } side)
+            character = character with { StickerSides = new SortedDictionary<StickerId, LimbSide> { [sticker.Id] = side } };
+        character = character with { Wardrobe = character.Wardrobe.With(new StickerAsset(sticker, Files())) };
+        using var outline = ((FigureRenderer)CharacterRenderers.Default).Drawing(character, ViewAngle.Front, new PoseData(ViewAngle.Front, [], [])).OutlineOf(sticker.Id);
+        return outline.TightBounds;
+    }
+
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(1.5)]
+    public void Spacing_moves_the_eyes_apart_about_their_middle_without_resizing_them(double spacing)
+    {
+        // Drawn 42 template units apart (0.042 of the default body), so that's how far one step of 1 moves them.
+        var (drawn, moved) = (EyesDrawn(null), EyesDrawn(spacing));
+
+        Assert.Equal(drawn.Width + 0.042 * (spacing - 1), moved.Width, 3);
+        Assert.Equal(drawn.MidX, moved.MidX, 3);
+        Assert.Equal(drawn.Height, moved.Height, 3);
+        Assert.Equal(drawn.MidY, moved.MidY, 3);
+    }
+
+    [Fact]
+    public void A_split_eye_keeps_the_middle_of_the_pair_when_it_is_spaced()
+    {
+        var (drawn, moved) = (EyesDrawn(null, LimbSide.Left), EyesDrawn(1.5, LimbSide.Left));
+
+        Assert.Equal(drawn.MidX + 0.021 * 0.5, moved.MidX, 3);
+        Assert.Equal(drawn.Width, moved.Width, 3);
+    }
 }

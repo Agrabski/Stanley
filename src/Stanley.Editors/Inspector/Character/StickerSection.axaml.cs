@@ -10,7 +10,7 @@ public partial class StickerSection : UserControl
     public StickerSection()
     {
         InitializeComponent();
-        SliderDrag.Wire(() => ViewModel, ArtScaleSlider, ArtTurnSlider, LengthSlider, SleevesSlider, FitSlider);
+        SliderDrag.Wire(() => ViewModel, ArtScaleSlider, ArtTurnSlider, EyeSpacingSlider, LengthSlider, SleevesSlider, FitSlider);
         // Enter applies the text (as leaving the box does), Escape puts the old text back.
         PrintTextBox.KeyDown += (_, e) =>
         {

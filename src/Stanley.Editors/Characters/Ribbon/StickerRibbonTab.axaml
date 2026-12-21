@@ -63,6 +63,17 @@
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasSelectedHairColor}" />
 
+    <DockPanel Classes="group" IsVisible="{Binding HasEyeSpacing}">
+      <Grid ColumnDefinitions="Auto,Auto,46" RowDefinitions="24" ColumnSpacing="6" VerticalAlignment="Top">
+        <TextBlock Text="Spacing" FontSize="12" VerticalAlignment="Center" />
+        <Slider Name="EyeSpacingSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinEyeSpacing}" Maximum="{Binding MaxEyeSpacing}" Value="{Binding SelectedEyeSpacing}"
+                ToolTip.Tip="How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is" />
+        <local:SliderValueBox Grid.Column="2" For="{Binding #EyeSpacingSlider}" Display="{Binding SelectedEyeSpacing, StringFormat='{}{0:0}%'}" />
+      </Grid>
+      <TextBlock Classes="groupLabel" Text="Eyes" />
+    </DockPanel>
+    <Rectangle Classes="divider" IsVisible="{Binding HasEyeSpacing}" />
+
     <DockPanel Classes="group" IsVisible="{Binding HasArtParts}">
       <StackPanel Spacing="2">
         <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
@@ -76,7 +87,7 @@
           <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #ArtTurnSlider}" Display="{Binding SelectedArtRotation, StringFormat='{}{0:0}°'}" />
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasDrawnArt}">
-          <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12"
+          <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12" MinHeight="0"
                     ToolTip.Tip="Bend with the body (hair, prints) instead of keeping its own shape (eyes, logos)">Hug the shape</CheckBox>
           <Button Name="EditArtButton" Classes="small" Command="{Binding EditSelectedArtCommand}"
                   ToolTip.Tip="Open this view of it in your SVG editor - saves come back here">Edit drawing...</Button>
