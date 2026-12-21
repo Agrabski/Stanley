@@ -130,7 +130,8 @@ public class CanvasTopBarTests
         Assert.Equal(PageEditorTool.Rectangle, editor.Tool);
         Assert.True(Tool("RectangleToolButton").IsVisible);
         Assert.True(Tool("RectangleToolButton").IsChecked);
-        Assert.False(Tool("DrawToolButton").IsVisible);
+        Assert.True(Tool("DrawToolButton").IsVisible); // drawing has a button of its own
+        Assert.False(Tool("DrawToolButton").IsChecked);
         Press(window, Key.V, PhysicalKey.V);
         Assert.True(Tool("RectangleToolButton").IsVisible);
         Assert.False(Tool("RectangleToolButton").IsChecked);
@@ -139,6 +140,12 @@ public class CanvasTopBarTests
         Press(window, Key.E, PhysicalKey.E);
         Assert.Equal(["EllipseToolButton"], Named<Avalonia.Controls.Panel>(toolbar, "ShapeToolButtons").Children.Where(c => c.IsVisible).Select(c => c.Name));
         Assert.True(Tool("EllipseToolButton").IsChecked);
+        Press(window, Key.F, PhysicalKey.F);
+        Assert.Equal(["FreeformToolButton"], Named<Avalonia.Controls.Panel>(toolbar, "DrawToolButtons").Children.Where(c => c.IsVisible).Select(c => c.Name));
+        Assert.True(Tool("FreeformToolButton").IsChecked);
+        Assert.True(Tool("EllipseToolButton").IsVisible);
+        Assert.False(Tool("EllipseToolButton").IsChecked);
+        Press(window, Key.E, PhysicalKey.E);
 
         // Back from editing a character, the page's tools come back as they were.
         window.ViewModel.Characters!.NewCharacterCommand.Execute(null);
@@ -153,21 +160,27 @@ public class CanvasTopBarTests
     }
 
     [Fact]
-    public void The_shapes_menu_picks_any_shape_tool_and_the_shapes_button_then_shows_it()
+    public void The_shapes_and_drawing_menus_pick_any_of_their_tools_and_their_button_then_shows_it()
     {
         var window = CanvasLayoutHarness.Open();
         var editor = window.Editor;
         var toolbar = CanvasLayoutHarness.PageToolbar(window);
-        var chevron = Named<Button>(toolbar, "ShapeMenuButton");
-        var menu = MenuOf(chevron);
 
-        foreach (var (item, tool, button) in new[]
+        // Shapes can be seen before any was used: a rectangle, apart from the pen (#171).
+        Assert.True(Named<RadioButton>(toolbar, "RectangleToolButton").IsVisible);
+        Assert.True(Named<RadioButton>(toolbar, "DrawToolButton").IsVisible);
+
+        foreach (var (menuButton, item, tool, button) in new[]
                  {
-                     ("FreeformToolItem", PageEditorTool.Freeform, "FreeformToolButton"), ("LineToolItem", PageEditorTool.Line, "LineToolButton"),
-                     ("RectangleToolItem", PageEditorTool.Rectangle, "RectangleToolButton"), ("EllipseToolItem", PageEditorTool.Ellipse, "EllipseToolButton"),
-                     ("DrawToolItem", PageEditorTool.Draw, "DrawToolButton")
+                     ("ShapeMenuButton", "LineToolItem", PageEditorTool.Line, "LineToolButton"),
+                     ("ShapeMenuButton", "RectangleToolItem", PageEditorTool.Rectangle, "RectangleToolButton"),
+                     ("ShapeMenuButton", "EllipseToolItem", PageEditorTool.Ellipse, "EllipseToolButton"),
+                     ("DrawMenuButton", "FreeformToolItem", PageEditorTool.Freeform, "FreeformToolButton"),
+                     ("DrawMenuButton", "DrawToolItem", PageEditorTool.Draw, "DrawToolButton")
                  })
         {
+            var chevron = Named<Button>(toolbar, menuButton);
+            var menu = MenuOf(chevron);
             Choose(menu, chevron, item);
             Assert.Equal(tool, editor.Tool);
             Assert.True(Named<RadioButton>(toolbar, button).IsVisible);
