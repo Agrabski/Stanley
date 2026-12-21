@@ -317,6 +317,19 @@
     <Setter Property="Focusable" Value="False" />
   </Style>
   <!-- A labelled slider row in the character ribbon: name, slider, value. -->
+  <!-- The value beside a slider: plain text until it's pointed at, then a box to type in (SliderValueBox). -->
+  <Style Selector="TextBox.valueBox">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="3,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ToolTip.Tip" Value="Click to type a value" />
+  </Style>
   <Style Selector="Slider.body">
     <Setter Property="Width" Value="130" />
     <Setter Property="Height" Value="24" />

@@ -78,6 +78,12 @@ code-behinds are 12-line stubs. The ones that aren't:
   ribbon switches to the Sticker tab and focuses its text box, the inspector scrolls the
   Sticker section's text box into view and focuses it.
 
+The number beside every slider, in both layouts, is a `SliderValueBox` (#129): it reads as
+text and can be typed over. Point it at its slider (`For="{Binding #WeightSlider}"`) and bind
+what it shows to `Display`; it sets the slider's value, so the view model needs nothing extra
+and an entry is one undo step. It's styled through its class, `TextBox.valueBox` - its style
+key is `TextBox`, so a selector naming the control's own type never matches.
+
 The ribbon look comes from classes in `RibbonStyles.axaml` (included app-wide from
 `App.axaml`): `StackPanel.tabContent` is horizontal and 92px high, a
 `DockPanel.group` docks its `TextBlock.groupLabel` to the bottom, a

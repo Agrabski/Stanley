@@ -165,17 +165,20 @@
                   <Button Name="MorePatternColorsButton" Classes="small" HorizontalAlignment="Left" ToolTip.Tip="Pick any colour"
                           Command="{Binding PickCustomPatternColor}" CommandParameter="{Binding $self}">More Colors…</Button>
                 </StackPanel>
-                <Grid ColumnDefinitions="54,*" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasDyeAmount}">
+                <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasDyeAmount}">
                   <TextBlock Text="{Binding DyeAmountLabel}" FontSize="11" VerticalAlignment="Center" />
-                  <Slider Name="DyeAmountSlider" Grid.Column="1" Classes="body" Width="250" Minimum="5" Maximum="95" Value="{Binding DyeAmount}" local:DragGesture.Target="{Binding}"
+                  <Slider Name="DyeAmountSlider" Grid.Column="1" Classes="body" Width="202" Minimum="5" Maximum="95" Value="{Binding DyeAmount}" local:DragGesture.Target="{Binding}"
                           ToolTip.Tip="{Binding DyeAmountTip}" />
+                  <local:SliderValueBox Grid.Column="2" For="{Binding #DyeAmountSlider}" Display="{Binding DyeAmount, StringFormat='{}{0:0}%'}" />
                 </Grid>
-                <Grid ColumnDefinitions="54,*" RowDefinitions="22,22" ColumnSpacing="4" IsVisible="{Binding HasClothingPattern}">
+                <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22,22" ColumnSpacing="4" IsVisible="{Binding HasClothingPattern}">
                   <TextBlock Text="Size" FontSize="11" VerticalAlignment="Center" />
-                  <Slider Grid.Column="1" Classes="body" Width="250" Minimum="1" Maximum="25" Value="{Binding PatternSize}" local:DragGesture.Target="{Binding}"
+                  <Slider Name="PatternSizeSlider" Grid.Column="1" Classes="body" Width="202" Minimum="1" Maximum="25" Value="{Binding PatternSize}" local:DragGesture.Target="{Binding}"
                           ToolTip.Tip="One repeat, as a share of the character's height" />
+                  <local:SliderValueBox Grid.Column="2" For="{Binding #PatternSizeSlider}" Display="{Binding PatternSize, StringFormat='{}{0:0}%'}" />
                   <TextBlock Grid.Row="1" Text="Angle" FontSize="11" VerticalAlignment="Center" />
-                  <Slider Grid.Row="1" Grid.Column="1" Classes="body" Width="250" Minimum="0" Maximum="180" Value="{Binding PatternAngle}" local:DragGesture.Target="{Binding}" />
+                  <Slider Name="PatternAngleSlider" Grid.Row="1" Grid.Column="1" Classes="body" Width="202" Minimum="0" Maximum="180" Value="{Binding PatternAngle}" local:DragGesture.Target="{Binding}" />
+                  <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #PatternAngleSlider}" Display="{Binding PatternAngle, StringFormat='{}{0:0}°'}" />
                 </Grid>
               </StackPanel>
 
@@ -200,9 +203,10 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Grid ColumnDefinitions="54,*" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasTexture}">
+              <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasTexture}">
                 <TextBlock Text="Strength" FontSize="11" VerticalAlignment="Center" />
-                <Slider Grid.Column="1" Classes="body" Width="250" Minimum="0" Maximum="100" Value="{Binding TextureStrength}" local:DragGesture.Target="{Binding}" />
+                <Slider Name="TextureStrengthSlider" Grid.Column="1" Classes="body" Width="202" Minimum="0" Maximum="100" Value="{Binding TextureStrength}" local:DragGesture.Target="{Binding}" />
+                <local:SliderValueBox Grid.Column="2" For="{Binding #TextureStrengthSlider}" Display="{Binding TextureStrength, StringFormat='{}{0:0}%'}" />
               </Grid>
             </StackPanel>
           </StackPanel>

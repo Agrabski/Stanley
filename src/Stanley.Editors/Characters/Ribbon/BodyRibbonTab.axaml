@@ -34,25 +34,25 @@
           <TextBlock Text="Height" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="HeightSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinHeightPercent}" Maximum="{Binding MaxHeightPercent}"
                   Value="{Binding HeightPercent}" ToolTip.Tip="How tall, relative to an average adult (100%)" />
-          <TextBlock Grid.Column="2" Text="{Binding HeightText}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Column="2" For="{Binding #HeightSlider}" Display="{Binding HeightText}" />
           <TextBlock Grid.Row="1" Text="Weight" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="WeightSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="0" Maximum="100"
                   Value="{Binding Weight}" ToolTip.Tip="Slim to heavy" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Weight, StringFormat='{}{0:0}'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #WeightSlider}" Display="{Binding Weight, StringFormat='{}{0:0}'}" />
           <TextBlock Grid.Row="2" Text="Muscle" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="MuscleSlider" Grid.Row="2" Grid.Column="1" Classes="body" Minimum="0" Maximum="100"
                   Value="{Binding Muscle}" ToolTip.Tip="Soft to muscular - shoulders, arms, chest and thighs" />
-          <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Muscle, StringFormat='{}{0:0}'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #MuscleSlider}" Display="{Binding Muscle, StringFormat='{}{0:0}'}" />
         </Grid>
-        <Grid ColumnDefinitions="Auto,Auto,58" RowDefinitions="24,24,24" ColumnSpacing="6">
+        <Grid ColumnDefinitions="Auto,Auto,66" RowDefinitions="24,24,24" ColumnSpacing="6">
           <TextBlock Text="Head size" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="HeadSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinHeadsTall}" Maximum="{Binding MaxHeadsTall}" IsDirectionReversed="True"
                   Value="{Binding HeadsTall}" ToolTip.Tip="Big head (chibi, child) to small head (heroic) - measured in heads tall" />
-          <TextBlock Grid.Column="2" Text="{Binding HeadsTallText}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Column="2" For="{Binding #HeadSlider}" Display="{Binding HeadsTallText}" />
           <TextBlock Grid.Row="1" Text="Shape" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="FrameSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="0" Maximum="100"
                   Value="{Binding Frame}" ToolTip.Tip="Broad shoulders (left) to wide hips (right)" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Frame, StringFormat='{}{0:0}'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #FrameSlider}" Display="{Binding Frame, StringFormat='{}{0:0}'}" />
         </Grid>
       </StackPanel>
       <TextBlock Classes="groupLabel" Text="Proportions" />

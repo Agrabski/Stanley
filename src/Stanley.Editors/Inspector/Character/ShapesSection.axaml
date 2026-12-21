@@ -19,10 +19,10 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Focusable" Value="False" />
     </Style>
-    <Style Selector="DockPanel.propertyRow > TextBlock.sliderValue">
+    <Style Selector="DockPanel.propertyRow > TextBox.sliderValue">
       <Setter Property="DockPanel.Dock" Value="Right" />
     </Style>
-    <Style Selector="TextBlock.sliderValue">
+    <Style Selector="TextBox.sliderValue">
       <Setter Property="Width" Value="50" />
       <Setter Property="Margin" Value="6,0,0,0" />
       <Setter Property="FontSize" Value="11" />
@@ -113,7 +113,7 @@
 
       <DockPanel Classes="propertyRow">
         <TextBlock Classes="propertyLabel" Text="Height" />
-        <TextBlock Classes="sliderValue" Text="{Binding HeightText}" />
+        <local:SliderValueBox Classes="sliderValue" For="{Binding #BodyHeightSlider}" Display="{Binding HeightText}" />
         <Slider Name="BodyHeightSlider" Classes="inspectorSlider" Minimum="{Binding MinBodyHeightPercent}" Maximum="{Binding MaxBodyHeightPercent}"
                 Value="{Binding BodyHeightPercent}" ToolTip.Tip="How tall, relative to an average adult (100%) - every part grows or shrinks together" />
       </DockPanel>

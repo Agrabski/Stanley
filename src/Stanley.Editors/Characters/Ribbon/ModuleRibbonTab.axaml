@@ -24,19 +24,19 @@
     <Rectangle Classes="divider" IsVisible="{Binding SelectedModuleIsShape}" />
 
     <DockPanel Classes="group" IsVisible="{Binding SelectedModuleIsShape}">
-      <Grid ColumnDefinitions="Auto,Auto,40" RowDefinitions="24,24,24" ColumnSpacing="6">
+      <Grid ColumnDefinitions="Auto,Auto,50" RowDefinitions="24,24,24" ColumnSpacing="6">
         <TextBlock Text="Width" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="ModuleWidthSlider" Grid.Column="1" Classes="body" Minimum="5" Maximum="120" Value="{Binding ModuleWidth}"
                 ToolTip.Tip="How wide, as a share of an average adult's height - or drag a corner on the character" />
-        <TextBlock Grid.Column="2" Text="{Binding ModuleWidth, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" />
+        <local:SliderValueBox Grid.Column="2" For="{Binding #ModuleWidthSlider}" Display="{Binding ModuleWidth, StringFormat='{}{0:0}%'}" />
         <TextBlock Grid.Row="1" Text="Height" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="ModuleHeightSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="5" Maximum="120" Value="{Binding ModuleHeight}"
                 ToolTip.Tip="How tall, as a share of an average adult's height - or drag a corner on the character" />
-        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding ModuleHeight, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" />
+        <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #ModuleHeightSlider}" Display="{Binding ModuleHeight, StringFormat='{}{0:0}%'}" />
         <TextBlock Grid.Row="2" Text="Rotate" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="ModuleRotationSlider" Grid.Row="2" Grid.Column="1" Classes="body" Minimum="-180" Maximum="180" Value="{Binding ModuleRotation}"
                 ToolTip.Tip="Turn it about its middle" />
-        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding ModuleRotation, StringFormat='{}{0:0}°'}" FontSize="12" VerticalAlignment="Center" />
+        <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #ModuleRotationSlider}" Display="{Binding ModuleRotation, StringFormat='{}{0:0}°'}" />
       </Grid>
       <TextBlock Classes="groupLabel" Text="Size" ToolTip.Tip="Drag it on the character to move it off its place" />
     </DockPanel>
@@ -146,29 +146,29 @@
 
     <DockPanel Classes="group" IsVisible="{Binding SelectedModuleIsLimb}">
       <StackPanel Orientation="Horizontal" Spacing="14">
-        <Grid ColumnDefinitions="Auto,Auto,36" RowDefinitions="24,24,24" ColumnSpacing="6">
+        <Grid ColumnDefinitions="Auto,Auto,50" RowDefinitions="24,24,24" ColumnSpacing="6">
           <TextBlock Text="Length" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="LimbLengthSlider" Grid.Column="1" Classes="body" Minimum="3" Maximum="100" Value="{Binding LimbLength}"
                   ToolTip.Tip="Shoulder or hip to the end, as a share of an average adult's height" />
-          <TextBlock Grid.Column="2" Text="{Binding LimbLength, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Column="2" For="{Binding #LimbLengthSlider}" Display="{Binding LimbLength, StringFormat='{}{0:0}%'}" />
           <TextBlock Grid.Row="1" Text="Thickness" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="LimbThicknessSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="5" Maximum="250" Value="{Binding LimbThickness}"
                   ToolTip.Tip="How thick at the shoulder or hip" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding LimbThicknessText}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #LimbThicknessSlider}" Display="{Binding LimbThicknessText}" />
           <TextBlock Grid.Row="2" Text="{Binding LimbEndName}" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="LimbEndSizeSlider" Grid.Row="2" Grid.Column="1" Classes="body" Minimum="1" Maximum="{Binding MaxLimbEndSize}" Value="{Binding LimbEndSize}"
                   ToolTip.Tip="How big the hand or foot is" />
-          <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding LimbEndSize, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #LimbEndSizeSlider}" Display="{Binding LimbEndSize, StringFormat='{}{0:0}%'}" />
         </Grid>
-        <Grid ColumnDefinitions="Auto,Auto,36" RowDefinitions="24,24" ColumnSpacing="6">
+        <Grid ColumnDefinitions="Auto,Auto,50" RowDefinitions="24,24" ColumnSpacing="6">
           <TextBlock Text="Bend" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="LimbBendSlider" Grid.Column="1" Classes="body" Minimum="20" Maximum="80" Value="{Binding LimbBend}"
                   ToolTip.Tip="Where the elbow or knee is, from near the shoulder or hip to near the end" />
-          <TextBlock Grid.Column="2" Text="{Binding LimbBend, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Column="2" For="{Binding #LimbBendSlider}" Display="{Binding LimbBend, StringFormat='{}{0:0}%'}" />
           <TextBlock Grid.Row="1" Text="Taper" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasLimbTaper}" />
           <Slider Name="LimbTaperSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="0" Maximum="90" Value="{Binding LimbTaper}" IsVisible="{Binding HasLimbTaper}"
                   ToolTip.Tip="How much thinner the end is than the root" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding LimbTaper, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasLimbTaper}" />
+          <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #LimbTaperSlider}" Display="{Binding LimbTaper, StringFormat='{}{0:0}%'}" IsVisible="{Binding HasLimbTaper}" />
         </Grid>
       </StackPanel>
       <TextBlock Classes="groupLabel" Text="Proportions" />
