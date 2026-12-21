@@ -114,6 +114,25 @@ public static class ElementRenderer
         return Math.Max(1, lines.Count) * font.Spacing + 2 * Padding(text);
     }
 
+    /// <summary>
+    /// The smallest box that holds the text at its letter size with only the line breaks typed
+    /// into it - or, where a line is longer than <paramref name="maxWidth"/> (its panel's), with
+    /// that line wrapped. Its box's own width isn't looked at.
+    /// </summary>
+    public static (double Width, double Height) NeededSize(TextElement text, double maxWidth)
+    {
+        // A hair to spare (and half a percent, as for a bubble), so neither this renderer nor the
+        // inline editor can round the widest line over the edge - docs/inline-text-editing.md §3.
+        const double slack = 0.05;
+        var padding = 2 * Padding(text);
+        using var font = Lettering.Font((float)text.Style.FontSizeMm, text.Style.Bold, text.Style.Italic, text.Style.FontFamily);
+        using var paint = new SKPaint { IsAntialias = true };
+        using var measurer = new Lettering.Measurer(font);
+        var lines = Lettering.Wrap(text.Text, font, paint, (float)Math.Max((maxWidth - padding - slack) / 1.005, 0.1));
+        var widest = lines.Count == 0 ? 0 : lines.Max(line => measurer.Width(line, paint));
+        return (widest * 1.005 + padding + slack, Math.Max(1, lines.Count) * font.Spacing + padding);
+    }
+
     public static void DrawText(SKCanvas canvas, TextElement text, bool drawText = true)
     {
         var bounds = ToSk(text.Bounds);

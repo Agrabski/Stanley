@@ -108,6 +108,8 @@
     <StreamGeometry x:Key="LineIcon">M3.3,19.3 L19.3,3.3 L20.7,4.7 L4.7,20.7 Z</StreamGeometry>
     <StreamGeometry x:Key="RectangleIcon">M3,5 H21 V19 H3 Z M5,7 V17 H19 V7 Z</StreamGeometry>
     <StreamGeometry x:Key="EllipseIcon">M12,4 C17,4 21,7.6 21,12 C21,16.4 17,20 12,20 C7,20 3,16.4 3,12 C3,7.6 7,4 12,4 Z M12,6 C8.1,6 5,8.7 5,12 C5,15.3 8.1,18 12,18 C15.9,18 19,15.3 19,12 C19,8.7 15.9,6 12,6 Z</StreamGeometry>
+    <!-- A line of text with arrows pushing out to both ends of its box. -->
+    <StreamGeometry x:Key="FitTextIcon">M2,4 H4 V20 H2 Z M20,4 H22 V20 H20 Z M6,12 L10,8 V11 H14 V8 L18,12 L14,16 V13 H10 V16 Z</StreamGeometry>
     <StreamGeometry x:Key="CaptionIcon">M2,5 H22 V19 H2 Z M4,7 V17 H20 V7 Z M6,9 H18 V11 H6 Z M6,13 H14 V15 H6 Z</StreamGeometry>
     <StreamGeometry x:Key="BehindIcon">M3,3 H15 V15 H3 Z M17,9 H21 V21 H9 V17 H11 V19 H19 V11 H17 Z</StreamGeometry>
     <StreamGeometry x:Key="InFrontIcon">M3,3 H15 V7 H13 V5 H5 V13 H7 V15 H3 Z M9,9 H21 V21 H9 Z</StreamGeometry>

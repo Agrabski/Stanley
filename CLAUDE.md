@@ -79,7 +79,9 @@ given its own (`hairFringe`, ...), with hairstyles as one-click presets of piece
 (`StickerLibrary.Hairstyles`), dyes fitted to each piece (tips, roots, ombré, streaks,
 rainbow), hand-placed streaks clipped to the hair (`clip: hair`), one-click colour schemes,
 and a switch for characters still wearing an old whole hairstyle - all behind one Hair
-button. No three-quarter view yet. A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
+button. Any character can **blush** (the Blushing expression, or
+Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §24), and the eyes' **spacing** is a
+slider on the Sticker tab (its §6). No three-quarter view yet. A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
 text, pictures and speed lines** (focus lines radiating from a point you drag)
 behind or in front of the characters, over a colour, gradient or picture
 **background** — see "Panel elements and backgrounds (implemented)" below. A drawn
@@ -124,7 +126,9 @@ pane all walk), and its To front / To back mean the front / back of the whole st
 you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`). A bubble's
 **font size is absolute** - a bubble too small for its text grows to fit
 (`BubbleTextRenderer.NeededScale` → `BubbleEditing.GrowToFit`) instead of the letters
-shrinking; one dragged smaller by hand lets its text spill. An issue can be deleted
+shrinking; one dragged smaller by hand lets its text spill. A free text's box can **fit its
+text** (Text › Fit to text: `TextElement.FitToText`), growing and shrinking as you type
+(docs/inline-text-editing.md §4). An issue can be deleted
 down to just its title page; only the navigator's last page can't go. **My Assets**
 (docs/asset-packs.md, slices 1–3 of §10 so far) is one per-user folder
 (`Documents/Stanley/My Assets`, movable in File › Options; `MyAssetsLibrary`) that

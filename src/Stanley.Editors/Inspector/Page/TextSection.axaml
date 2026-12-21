@@ -98,6 +98,8 @@
                                DashCommand="{Binding SetBoxDashCommand}"
                                CurrentDash="{Binding CurrentTextStyle.BoxDash}"
                                ToolTip.Tip="Shape Outline - the border round the text's box: colour, weight and dashes" />
+        <CheckBox Name="FitToTextButton" Content="Fit to text" IsChecked="{Binding IsTextFitted}"
+                  ToolTip.Tip="The box is always just as big as its words: it grows and shrinks as you type. Drag one of its handles to size it yourself again" />
       </StackPanel>
     </Border>
 

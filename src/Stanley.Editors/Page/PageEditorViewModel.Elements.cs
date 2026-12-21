@@ -372,7 +372,7 @@ public sealed partial class PageEditorViewModel
     {
         RaiseFontChanged();
         var key = (_selectedPanelId, SelectedShape?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
-            _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget);
+            _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted);
         if (Equals(key, _elementDerivedKey))
             return;
         _elementDerivedKey = key;
@@ -389,6 +389,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(TextBoxBrush));
         OnPropertyChanged(nameof(TextOutlineBrush));
         OnPropertyChanged(nameof(TextPresetName));
+        OnPropertyChanged(nameof(IsTextFitted));
         OnPropertyChanged(nameof(CurrentElementLayer));
         OnPropertyChanged(nameof(IsElementBehind));
         OnPropertyChanged(nameof(IsElementInFront));
@@ -510,8 +511,10 @@ public sealed partial class PageEditorViewModel
     /// <paramref name="box"/> when dragged out, else one line's worth at
     /// <paramref name="at"/> (its start, middle or end, following the alignment), slid inside
     /// the panel. Selected; returns its index, or -1. Open the text editor on it next.
+    /// Unless <paramref name="box"/> was <paramref name="sizedByHand"/>, it fits its text if
+    /// new text does (<see cref="IsTextFitted"/>).
     /// </summary>
-    public int CreateText(PanelId panelId, Point2D at, Rect2D? box = null, TextStyle? style = null)
+    public int CreateText(PanelId panelId, Point2D at, Rect2D? box = null, TextStyle? style = null, bool sizedByHand = true)
     {
         if (!Working.Panels.TryGetValue(panelId, out var panel))
             return -1;
@@ -542,7 +545,7 @@ public sealed partial class PageEditorViewModel
             return -1;
         }
 
-        var text = TextEditing.GrowToFit(created.Value, ElementRenderer.NeededHeight(created.Value));
+        var text = SizedToText(created.Value with { FitToText = _newTextFits && (box is null || !sizedByHand) }, panelBounds);
         if (box is null)
         {
             // Centre the first line on the click, then slide the box into the panel if it fits.
@@ -577,14 +580,14 @@ public sealed partial class PageEditorViewModel
         var width = Math.Min(TextStylePresets.DefaultWidthMm(preset), bounds.Width);
         const double inset = 1.5;
         var index = preset == TextStylePreset.Caption
-            ? CreateText(panelId, default, new Rect2D(bounds.Left + inset, bounds.Top + inset, width, TextEditing.MinHeightMm), style)
+            ? CreateText(panelId, default, new Rect2D(bounds.Left + inset, bounds.Top + inset, width, TextEditing.MinHeightMm), style, sizedByHand: false)
             : CreateText(panelId, new Point2D(bounds.MidX, bounds.Top + bounds.Height * (preset == TextStylePreset.SoundEffect ? 0.5 : 0.3)), style: style);
         if (index >= 0)
             RequestElementTextEdit(panelId, index);
         return index;
     }
 
-    /// <summary>Sets a text element's words (one undo step), growing its box to fit them.</summary>
+    /// <summary>Sets a text element's words (one undo step), growing its box to fit them (or shrinking it too, if it's one that fits its text).</summary>
     public void SetElementText(PanelId panelId, int index, string value) =>
         Apply(WithElementText(Working, panelId, index, value));
 
@@ -594,12 +597,49 @@ public sealed partial class PageEditorViewModel
             ? panel.Elements[index] as TextElement
             : null;
 
-    private static EditResult<PageDocument> WithElementText(PageDocument document, PanelId panelId, int index, string value) =>
+    private EditResult<PageDocument> WithElementText(PageDocument document, PanelId panelId, int index, string value) =>
         EditElementInPanel(document, panelId, index, e => e is TextElement text
             ? TextEditing.SetText(text, value) is { IsValid: true } set
-                ? EditResult<PanelElement>.Success(TextEditing.GrowToFit(set.Value, ElementRenderer.NeededHeight(set.Value)))
+                ? EditResult<PanelElement>.Success(SizedToText(set.Value, Bounds(document.Panels[panelId])))
                 : EditResult<PanelElement>.Failure($"Text can't exceed {TextEditing.MaxTextLength} characters.")
             : EditResult<PanelElement>.Failure("That isn't text."));
+
+    /// <summary>
+    /// <paramref name="text"/> with its box following its words: exactly as big as they are if
+    /// it's one that fits its text (<see cref="TextElement.FitToText"/>, measured with its
+    /// fields filled in), else only ever grown downwards to hold them.
+    /// </summary>
+    private TextElement SizedToText(TextElement text, Rect2D panel)
+    {
+        if (!text.FitToText)
+            return TextEditing.GrowToFit(text, ElementRenderer.NeededHeight(text));
+        var (width, height) = ElementRenderer.NeededSize(text with { Text = Fields?.Fill(text.Text) ?? text.Text }, panel.Width);
+        return TextEditing.FitToText(text, width, height, panel);
+    }
+
+    private bool _newTextFits;
+
+    /// <summary>
+    /// Whether the selected text's box is kept just as big as its words - or, with none
+    /// selected, the next new one's. Turning it on fits the box now, turning it off leaves it
+    /// as it is; one undo step either way. Dragging the box's handles turns it off too.
+    /// </summary>
+    public bool IsTextFitted
+    {
+        get => SelectedText?.FitToText ?? _newTextFits;
+        set
+        {
+            _newTextFits = value;
+            if (SelectedText is { } selected && selected.FitToText != value)
+            {
+                Apply(EditElementInPanel(Working, _selectedPanelId!.Value, _selectedElementIndex, e => EditResult<PanelElement>.Success(
+                    e is not TextElement text ? e
+                    : value ? SizedToText(text with { FitToText = true }, Bounds(Working.Panels[_selectedPanelId!.Value]))
+                    : text with { FitToText = false })));
+            }
+            RaiseElementDerivedChanged();
+        }
+    }
 
     // ---------------------------------------------------------------- moving, resizing, arranging
 
@@ -664,7 +704,7 @@ public sealed partial class PageEditorViewModel
     public void SetTextStyle(PanelId panelId, int index, TextStyle style) =>
         Apply(EditElementInPanel(Working, panelId, index, e => e is TextElement text
             ? TextEditing.SetStyle(text, style) is var styled && styled.IsValid
-                ? EditResult<PanelElement>.Success(TextEditing.GrowToFit(styled.Value, ElementRenderer.NeededHeight(styled.Value)))
+                ? EditResult<PanelElement>.Success(SizedToText(styled.Value, Bounds(Working.Panels[panelId])))
                 : EditResult<PanelElement>.Failure(styled.Error!)
             : EditResult<PanelElement>.Failure("That isn't text.")));
 

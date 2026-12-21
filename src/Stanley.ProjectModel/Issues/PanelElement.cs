@@ -117,7 +117,16 @@ public sealed record TextStyle(
 /// <see cref="Bounds"/> (page millimetres), shrunk to fit if it doesn't.
 /// </summary>
 public sealed record TextElement(ElementId Id, ElementLayer Layer, Rect2D Bounds, string Text, TextStyle Style)
-    : PanelElement(Id, Layer);
+    : PanelElement(Id, Layer)
+{
+    /// <summary>
+    /// The box is kept just as big as its text, growing and shrinking as the words or their
+    /// style change, instead of a size of its own the text wraps in (#79). Off until asked
+    /// for, and off again once the box is sized by hand; absent from files when off.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FitToText { get; init; }
+}
 
 /// <summary>
 /// An imported picture (PNG, JPEG, SVG...) placed in a panel - a painted backdrop, a tree

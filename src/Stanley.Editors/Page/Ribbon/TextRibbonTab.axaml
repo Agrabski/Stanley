@@ -91,6 +91,12 @@
                       <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Edit text" />
                   </StackPanel>
               </Button>
+              <ToggleButton Name="FitToTextButton" Classes="tool" IsChecked="{Binding IsTextFitted}"
+                            ToolTip.Tip="The box is always just as big as its words: it grows and shrinks as you type. Drag one of its handles to size it yourself again">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource FitTextIcon}" /><TextBlock Text="Fit to text" />
+                  </StackPanel>
+              </ToggleButton>
               <RadioButton Name="TextBehindButton" Classes="tool" GroupName="TextLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementBehind}"
