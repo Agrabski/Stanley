@@ -111,7 +111,8 @@ public static class TextEditing
     public static EditResult<TextElement> Resize(TextElement text, Rect2D bounds) =>
         bounds.Width < MinWidthMm - 1e-9 || bounds.Height < MinHeightMm - 1e-9
             ? EditResult<TextElement>.Failure($"A text box must be at least {MinWidthMm}x{MinHeightMm}mm.")
-            : EditResult<TextElement>.Success(text with { Bounds = bounds });
+            // Sized by hand: from here on it's that size, not the text's.
+            : EditResult<TextElement>.Success(text with { Bounds = bounds, FitToText = text.FitToText && bounds == text.Bounds });
 
     public static TextElement Move(TextElement text, double dx, double dy) =>
         text with { Bounds = text.Bounds with { X = text.Bounds.X + dx, Y = text.Bounds.Y + dy } };
@@ -119,6 +120,31 @@ public static class TextEditing
     /// <summary>Grows the box downwards to <paramref name="neededHeight"/> (from the renderer's measurement) so typed text never has to shrink to fit; never shrinks a box the user made bigger.</summary>
     public static TextElement GrowToFit(TextElement text, double neededHeight) =>
         neededHeight > text.Bounds.Height + 1e-6 ? text with { Bounds = text.Bounds with { Height = neededHeight } } : text;
+
+    /// <summary>
+    /// Makes the box exactly as big as its text needs (<paramref name="neededWidth"/> by
+    /// <paramref name="neededHeight"/>, from the renderer's measurement), smaller as well as
+    /// bigger: the top stays, and so does the edge the text is aligned to (the middle, if
+    /// centred), so the first letters don't move as you type. A box that was inside its panel
+    /// (<paramref name="panel"/>) is slid to stay there.
+    /// </summary>
+    public static TextElement FitToText(TextElement text, double neededWidth, double neededHeight, Rect2D panel)
+    {
+        var was = text.Bounds;
+        var (width, height) = (Math.Max(neededWidth, MinWidthMm), Math.Max(neededHeight, MinHeightMm));
+        var left = text.Style.Align switch
+        {
+            TextAlign.Left => was.Left,
+            TextAlign.Right => was.Right - width,
+            _ => was.MidX - width / 2
+        };
+        if (was.Left >= panel.Left && was.Right <= panel.Right && width <= panel.Width)
+            left = Math.Clamp(left, panel.Left, panel.Right - width);
+        var top = was.Top;
+        if (was.Top >= panel.Top && was.Bottom <= panel.Bottom && height <= panel.Height)
+            top = Math.Clamp(top, panel.Top, panel.Bottom - height);
+        return text with { Bounds = new Rect2D(left, top, width, height), FitToText = true };
+    }
 
     public static bool IsValidSize(double points) => double.IsFinite(points) && points >= MinFontSizePt && points <= MaxFontSizePt;
 

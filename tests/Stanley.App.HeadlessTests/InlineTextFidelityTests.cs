@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -191,5 +193,34 @@ public class InlineTextFidelityTests
         PressEnter(window);
         var kept = Assert.IsType<TextElement>(Assert.Single(window.Editor.Working.Panels[panelId].Elements));
         Assert.Equal(draft.Bounds, kept.Bounds);
+    }
+
+    /// <summary>A box that fits its text (#79) is exactly as wide as its widest line, so the editor must not be a hair too narrow for it and break the line.</summary>
+    [Fact]
+    public void Typing_in_a_box_that_fits_its_text_keeps_it_on_one_line_as_the_box_grows()
+    {
+        var (window, _, view, panelId, bounds) = Open();
+        var index = window.Editor.CreateText(panelId, new Point2D(bounds.MidX, bounds.MidY));
+        var ribbon = window.GetVisualDescendants().OfType<PageEditorRibbon>().Single();
+        ribbon.TabControl.SelectedItem = ribbon.TabControl.Items.OfType<TabItem>().Single(t => t.Name == "TextTab");
+        Dispatcher.UIThread.RunJobs();
+        var fit = ribbon.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Name == "FitToTextButton");
+        fit.IsChecked = true;
+        Assert.True(((ProjectModel.Issues.TextElement)window.Editor.Working.Panels[panelId].Elements[index]).FitToText);
+
+        window.Editor.RequestElementTextEdit(panelId, index);
+        Dispatcher.UIThread.RunJobs();
+        foreach (var words in new[] { "Me", "anwhile, over", " at the old mill", " by the river" })
+        {
+            window.KeyTextInput(words);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(EditorLines(view));
+        }
+        LookTabTests.Snapshot(window, "fit-to-text-ribbon");
+        PressEnter(window);
+
+        var text = (ProjectModel.Issues.TextElement)window.Editor.Working.Panels[panelId].Elements[index];
+        Assert.Equal("Meanwhile, over at the old mill by the river", text.Text);
+        Assert.Equal(ElementRenderer.NeededHeight(text), text.Bounds.Height, 6);
     }
 }

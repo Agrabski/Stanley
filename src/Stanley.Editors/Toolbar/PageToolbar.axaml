@@ -1,12 +1,12 @@
 <!--
   The canvas layout's tools for a page, in the top bar (docs/ui-shell.md §6): the tool in hand
-  (Select, Pan, Panel, Bubble, Text, shapes), Picture, Speed lines and Insert - the ribbon's
+  (Select, Pan, Panel, Bubble, Text, Shapes, Draw), Picture, Speed lines and Insert - the ribbon's
   Home › Tools and the whole Insert tab. Hosted by the top bar whenever a page editor is the
   active pane, with its PageEditorViewModel as DataContext.
 
   A tool's button picks the tool (checked while it's in hand, the keys agreeing through the same
   Is…Tool flags); the chevron beside it drops one in straight away instead (Insert › Speech,
-  Caption...). The shapes button shows whichever shape tool was used last. Galleries (title
+  Caption...). Shapes and Draw each show whichever of their tools was used last. Galleries (title
   page, background, characters, My Assets) are behind Insert ▾, one at a time.
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -179,8 +179,62 @@
     </Button>
 
     <!-- Shapes: one button, showing the shape tool in hand (or used last) - the code-behind shows
-         just that one of these five; the chevron offers them all. -->
+         just that one of these three; the chevron offers them all. Drawing is a button of its own (#171):
+         nobody looks for a circle under a pen. -->
     <Panel Name="ShapeToolButtons">
+      <RadioButton Name="RectangleToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
+                   IsChecked="{Binding IsRectangleTool}" local:Shortcut.Keys="R">
+        <ToolTip.Tip>
+          <StackPanel Classes="toolTip">
+            <TextBlock Classes="tipTitle" Text="Rectangle   R" />
+            <TextBlock Text="Drag to draw a rectangle - Shift for a square" />
+          </StackPanel>
+        </ToolTip.Tip>
+        <PathIcon Data="{StaticResource RectangleIcon}" />
+      </RadioButton>
+      <RadioButton Name="EllipseToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
+                   IsChecked="{Binding IsEllipseTool}" local:Shortcut.Keys="E" IsVisible="False">
+        <ToolTip.Tip>
+          <StackPanel Classes="toolTip">
+            <TextBlock Classes="tipTitle" Text="Ellipse   E" />
+            <TextBlock Text="Drag to draw an ellipse - Shift for a circle" />
+          </StackPanel>
+        </ToolTip.Tip>
+        <PathIcon Data="{StaticResource EllipseIcon}" />
+      </RadioButton>
+      <RadioButton Name="LineToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
+                   IsChecked="{Binding IsLineTool}" local:Shortcut.Keys="L" IsVisible="False">
+        <ToolTip.Tip>
+          <StackPanel Classes="toolTip">
+            <TextBlock Classes="tipTitle" Text="Line   L" />
+            <TextBlock Text="Drag to draw a straight line - Shift keeps it level or at 45°" />
+          </StackPanel>
+        </ToolTip.Tip>
+        <PathIcon Data="{StaticResource LineIcon}" />
+      </RadioButton>
+    </Panel>
+    <Button Name="ShapeMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Shapes - rectangle, ellipse, line">
+      <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
+      <Button.Flyout>
+        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+          <MenuItem Name="RectangleToolItem" Header="Rectangle" InputGesture="R" ToggleType="Radio" GroupName="CanvasShapeTool"
+                    IsChecked="{Binding IsRectangleTool, Mode=OneWay}"
+                    Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Rectangle}"
+                    ToolTip.Tip="Drag to draw a rectangle - Shift for a square" />
+          <MenuItem Name="EllipseToolItem" Header="Ellipse" InputGesture="E" ToggleType="Radio" GroupName="CanvasShapeTool"
+                    IsChecked="{Binding IsEllipseTool, Mode=OneWay}"
+                    Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Ellipse}"
+                    ToolTip.Tip="Drag to draw an ellipse - Shift for a circle" />
+          <MenuItem Name="LineToolItem" Header="Line" InputGesture="L" ToggleType="Radio" GroupName="CanvasShapeTool"
+                    IsChecked="{Binding IsLineTool, Mode=OneWay}"
+                    Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Line}"
+                    ToolTip.Tip="Drag to draw a straight line - Shift keeps it level or at 45°" />
+        </MenuFlyout>
+      </Button.Flyout>
+    </Button>
+
+    <!-- Drawing by hand: freehand, or point by point. One button, like Shapes. -->
+    <Panel Name="DrawToolButtons">
       <RadioButton Name="DrawToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
                    IsChecked="{Binding IsDrawTool}" local:Shortcut.Keys="D">
         <ToolTip.Tip>
@@ -201,61 +255,19 @@
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource FreeformIcon}" />
       </RadioButton>
-      <RadioButton Name="LineToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
-                   IsChecked="{Binding IsLineTool}" local:Shortcut.Keys="L" IsVisible="False">
-        <ToolTip.Tip>
-          <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Line   L" />
-            <TextBlock Text="Drag to draw a straight line - Shift keeps it level or at 45°" />
-          </StackPanel>
-        </ToolTip.Tip>
-        <PathIcon Data="{StaticResource LineIcon}" />
-      </RadioButton>
-      <RadioButton Name="RectangleToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
-                   IsChecked="{Binding IsRectangleTool}" local:Shortcut.Keys="R" IsVisible="False">
-        <ToolTip.Tip>
-          <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Rectangle   R" />
-            <TextBlock Text="Drag to draw a rectangle - Shift for a square" />
-          </StackPanel>
-        </ToolTip.Tip>
-        <PathIcon Data="{StaticResource RectangleIcon}" />
-      </RadioButton>
-      <RadioButton Name="EllipseToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
-                   IsChecked="{Binding IsEllipseTool}" local:Shortcut.Keys="E" IsVisible="False">
-        <ToolTip.Tip>
-          <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Ellipse   E" />
-            <TextBlock Text="Drag to draw an ellipse - Shift for a circle" />
-          </StackPanel>
-        </ToolTip.Tip>
-        <PathIcon Data="{StaticResource EllipseIcon}" />
-      </RadioButton>
     </Panel>
-    <Button Name="ShapeMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Shapes - draw, freeform, line, rectangle, ellipse">
+    <Button Name="DrawMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Drawing - freehand, or point by point">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-          <MenuItem Name="DrawToolItem" Header="Draw" InputGesture="D" ToggleType="Radio" GroupName="CanvasShapeTool"
+          <MenuItem Name="DrawToolItem" Header="Draw" InputGesture="D" ToggleType="Radio" GroupName="CanvasDrawTool"
                     IsChecked="{Binding IsDrawTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Draw}"
                     ToolTip.Tip="Draw freehand inside a panel" />
-          <MenuItem Name="FreeformToolItem" Header="Freeform" InputGesture="F" ToggleType="Radio" GroupName="CanvasShapeTool"
+          <MenuItem Name="FreeformToolItem" Header="Freeform" InputGesture="F" ToggleType="Radio" GroupName="CanvasDrawTool"
                     IsChecked="{Binding IsFreeformTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Freeform}"
                     ToolTip.Tip="Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line" />
-          <MenuItem Name="LineToolItem" Header="Line" InputGesture="L" ToggleType="Radio" GroupName="CanvasShapeTool"
-                    IsChecked="{Binding IsLineTool, Mode=OneWay}"
-                    Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Line}"
-                    ToolTip.Tip="Drag to draw a straight line - Shift keeps it level or at 45°" />
-          <MenuItem Name="RectangleToolItem" Header="Rectangle" InputGesture="R" ToggleType="Radio" GroupName="CanvasShapeTool"
-                    IsChecked="{Binding IsRectangleTool, Mode=OneWay}"
-                    Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Rectangle}"
-                    ToolTip.Tip="Drag to draw a rectangle - Shift for a square" />
-          <MenuItem Name="EllipseToolItem" Header="Ellipse" InputGesture="E" ToggleType="Radio" GroupName="CanvasShapeTool"
-                    IsChecked="{Binding IsEllipseTool, Mode=OneWay}"
-                    Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Ellipse}"
-                    ToolTip.Tip="Drag to draw an ellipse - Shift for a circle" />
         </MenuFlyout>
       </Button.Flyout>
     </Button>

@@ -225,8 +225,8 @@ A part has exactly one of `cover` or `art` (an `art` part may also carry `text`,
 **`cover`**: `from`, `to`, `ease`, `flare` (skirt only), `color` (a colour slot name).
 
 **`art`**: `mapping` (`pin` or `warp`), plus the adjustments that on-canvas handles
-write: `offset`, `scale`, `rotation` (in template units, applied before mapping) and
-`keepReadable`.
+write: `offset`, `scale`, `rotation` (in template units, applied before mapping),
+`keepReadable` and `spacing`.
 - **Pin**: the layer keeps its shape. It is placed by the region's similarity
   transform at the layer's centre and scaled by the region's size (head height, torso
   length, segment length). Use it for eyes, mouths, noses, glasses, logos, buttons
@@ -236,6 +236,12 @@ write: `offset`, `scale`, `rotation` (in template units, applied before mapping)
   are applied after mapping, so line weight never distorts.
 - **`keepReadable`** (Pin only): when the placement is mirrored, the part flips back
   about its own centre, so a logo with text never reads backwards.
+- **`spacing`** (a pair of eyes, #128): how far apart the elements tagged `side-left` and
+  `side-right` (§21) stand, as a multiple of how they're drawn; their size stays. Only art
+  with both sides tagged has it (`StickerPairs.HasBothSides`), so a profile, which shows one
+  eye, is unaffected. `scale` spreads a pair too, about its middle - that's why big eyes run
+  off the face until `spacing` brings them back. The Sticker tab's *Spacing* writes it; on
+  split eyes it moves the one that's selected.
 - Defaults by slot: face slots Pin, everything else Warp.
 
 ## 6. Drawn art
@@ -354,9 +360,11 @@ The standard vocabulary for the library and the presets:
 | `eyes` | neutral, happy, sad, angry, wide, closed, wink, halfClosed |
 | `brows` | neutral, raised, angry, sad, skeptical |
 | `mouth` | neutral, smile, grin, open, shout, frown, o, smirk, doubtful, sinister |
+| `cheeks` | neutral, blush, deepBlush (built in, §24) |
 
 `ExpressionPresets` (Stanley.Editing, next to `PosePresets`). Each preset sets all
-three slots:
+four slots - `cheeks` to neutral unless the table says otherwise, so the next expression
+takes a blush away:
 
 | Preset | eyes | brows | mouth |
 |---|---|---|---|
@@ -367,6 +375,7 @@ three slots:
 | Angry | angry | angry | frown |
 | Surprised | wide | raised | o |
 | Scared | wide | sad | open |
+| Blushing (`cheeks`: blush) | neutral | sad | smile |
 | Skeptical | neutral | skeptical | doubtful |
 | Seductive | halfClosed | skeptical | smirk |
 | Sinister | halfClosed | angry | sinister |
@@ -399,6 +408,7 @@ other slot name is allowed and behaves like `accessory`.
 | `top` | torso + arm | 20 | – | `top` |
 | `print` | torso | 25 | yes | `print` |
 | `outer` | torso + arm | 30 | – | `outer` |
+| `cheeks` | head | 39 | – | – |
 | `eyes` | head | 40 | – | `eyes` |
 | `nose` | head | 42 | – | `skin` |
 | `brows` | head | 44 | – | `hair` |
@@ -591,7 +601,7 @@ public sealed record StickerPart(
     LimbSide? Side = null, PartDepth? Depth = null, PartBlend? Blend = null, PartClip? Clip = null);
 
 public sealed record PartCover(string Color, double From, double To, double? Ease = null, double? Flare = null);
-public sealed record PartArt(ArtMapping Mapping, Point2D? Offset = null, double? Scale = null, double? Rotation = null, bool? KeepReadable = null);
+public sealed record PartArt(ArtMapping Mapping, Point2D? Offset = null, double? Scale = null, double? Rotation = null, bool? KeepReadable = null, double? Spacing = null);
 
 public enum BodyRegion { Head, Neck, Torso, Arm, Hand, Leg, Foot, Skirt }
 public enum LimbSide { Left, Right }
@@ -1177,3 +1187,21 @@ a `StaticResource` can't reach a parent control's resources from a nested XAML.
 ### Gotcha: slider drags and the Sticker tab picker
 
 A slider drag on the Sticker tab edits the sticker on every move, so `RaiseLookChanged` runs per move. `WornStickers` (the ComboBox list) is therefore cached and only re-raised when its content actually changes (`RefreshWornStickers`); replacing an equal list resets the ComboBox mid-drag and the ribbon dropped back to the Look tab (#61).
+
+## 24. The blush (#154)
+
+Blushing belongs to a moment, not to a character, so it's only ever an expression:
+`PoseData.Expression["cheeks"]` = `blush` or `deepBlush`, per panel like the rest of the
+face. What draws it is **built in** (`Blush`, Stanley.Rendering) rather than a library
+sticker to wear first: `FigureRenderer.Build` adds it to the resolved look when the
+expression asks for it. So characters from older comics and ones built from shapes blush
+too (a headless one where its face is, on the torso), and nothing else is written.
+
+- It's an ordinary `StickerAsset` with inline SVG, pinned to the head and clipped to the
+  body, at z 39: over the skin, under the eyes. See-through red, so it tints any skin.
+- It isn't *worn*: `CharacterLook` never lists it, no gallery shows it and
+  `FigureDrawing.StickerAt` looks through it. Code that maps drawn items back to the
+  wardrobe must not expect to find `Blush.Id` there.
+- A sticker the character does wear in `cheeks` (hand-edited or imported) replaces it.
+- The Face dropdown's *Cheeks* row and the right-click Expression menu list its variants
+  through `ExpressionMixer`, which falls back to `Blush.Sticker` with nothing worn.

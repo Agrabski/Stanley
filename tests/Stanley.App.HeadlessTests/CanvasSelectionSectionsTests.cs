@@ -288,6 +288,24 @@ public class CanvasSelectionSectionsTests
     }
 
     [Fact]
+    public void Fit_to_text_is_a_tick_in_the_Text_section()
+    {
+        var (window, editor, panelId, bounds) = Open();
+        var index = AddText(editor, panelId, bounds);
+        TextElement Text() => (TextElement)editor.Working.Panels[panelId].Elements[index];
+        var section = Section<TextSection>(window);
+
+        Named<CheckBox>(section, "FitToTextButton").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        LookTabTests.Snapshot(window, "fit-to-text-canvas");
+        Assert.True(Text().FitToText);
+        AssertFitsTheColumn(window, section);
+
+        Named<CheckBox>(section, "FitToTextButton").IsChecked = false;
+        Assert.False(Text().FitToText);
+    }
+
+    [Fact]
     public void The_Text_section_lettering_changes_the_selected_text()
     {
         var (window, editor, panelId, bounds) = Open();

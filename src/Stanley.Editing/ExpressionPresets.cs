@@ -14,6 +14,7 @@ public enum ExpressionPreset
     Angry,
     Surprised,
     Scared,
+    Blushing,
     Skeptical,
     Seductive,
     Sinister,
@@ -27,14 +28,15 @@ public enum ExpressionPreset
 /// An expression: the variant each face slot shows (docs/sticker-system.md §7). A face
 /// sticker without that variant shows its neutral one, so a preset works on any face.
 /// </summary>
-public sealed record ExpressionPresetDefinition(ExpressionPreset Preset, string Name, string Eyes, string Brows, string Mouth)
+public sealed record ExpressionPresetDefinition(ExpressionPreset Preset, string Name, string Eyes, string Brows, string Mouth, string Cheeks = ExpressionPresets.Neutral)
 {
-    /// <summary>Slot → variant, for the three face slots a preset sets.</summary>
+    /// <summary>Slot → variant, for the face slots a preset sets. Cheeks are always one of them, so the next expression takes a blush away again.</summary>
     public IReadOnlyDictionary<string, string> Variants { get; } = new Dictionary<string, string>
     {
         [StickerSlots.Eyes] = Eyes,
         [StickerSlots.Brows] = Brows,
         [StickerSlots.Mouth] = Mouth,
+        [StickerSlots.Cheeks] = Cheeks,
     };
 }
 
@@ -53,10 +55,11 @@ public static class ExpressionPresets
         [StickerSlots.Eyes] = [Neutral, "happy", "sad", "angry", "wide", "closed", "wink", "halfClosed"],
         [StickerSlots.Brows] = [Neutral, "raised", "angry", "sad", "skeptical"],
         [StickerSlots.Mouth] = [Neutral, "smile", "grin", "open", "shout", "frown", "o", "smirk", "doubtful", "sinister"],
+        [StickerSlots.Cheeks] = [Neutral, "blush", "deepBlush"],
     };
 
     /// <summary>The face slots an expression sets, in the order a mix of your own lists them.</summary>
-    public static IReadOnlyList<string> FaceSlots { get; } = [StickerSlots.Eyes, StickerSlots.Brows, StickerSlots.Mouth];
+    public static IReadOnlyList<string> FaceSlots { get; } = [StickerSlots.Eyes, StickerSlots.Brows, StickerSlots.Mouth, StickerSlots.Cheeks];
 
     public static IReadOnlyList<ExpressionPresetDefinition> All { get; } =
     [
@@ -67,6 +70,8 @@ public static class ExpressionPresets
         new(ExpressionPreset.Angry, "Angry", "angry", "angry", "frown"),
         new(ExpressionPreset.Surprised, "Surprised", "wide", "raised", "o"),
         new(ExpressionPreset.Scared, "Scared", "wide", "sad", "open"),
+        // Embarrassed, or in love (#154): worried brows over a shy smile, and pink cheeks.
+        new(ExpressionPreset.Blushing, "Blushing", Neutral, "sad", "smile", "blush"),
         // One brow up over a flat mouth pulled down at a corner: "hmm". Heavy lids and a smirk
         // with that brow read as a come-on rather than doubt (#153) - that's Seductive.
         new(ExpressionPreset.Skeptical, "Skeptical", Neutral, "skeptical", "doubtful"),

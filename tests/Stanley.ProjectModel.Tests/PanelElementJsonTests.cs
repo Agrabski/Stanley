@@ -96,6 +96,18 @@ public class PanelElementJsonTests
     }
 
     [Fact]
+    public void A_box_that_fits_its_text_says_so_in_the_file_and_any_other_says_nothing()
+    {
+        var text = new TextElement(ElementId.New(), ElementLayer.Foreground, new Rect2D(0, 0, 30, 8), "Hi", new TextStyle(10, ColorValue.FromHex("#000000")));
+        Assert.DoesNotContain("fitToText", ProjectJson.Serialize(PanelWith(null, text)), StringComparison.Ordinal);
+
+        var fitted = PanelWith(null, text with { FitToText = true });
+        var json = ProjectJson.Serialize(fitted);
+        Assert.Contains("\"fitToText\": true", json, StringComparison.Ordinal);
+        Assert.Equivalent(fitted, ProjectJson.Deserialize<Panel>(json), strict: true);
+    }
+
+    [Fact]
     public void Text_and_bubble_fonts_round_trip_and_older_files_read_as_the_default_font()
     {
         var text = new TextElement(ElementId.New(), ElementLayer.Foreground, new Rect2D(0, 0, 30, 8), "Hi",

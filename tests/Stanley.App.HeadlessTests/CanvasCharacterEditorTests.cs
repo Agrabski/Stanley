@@ -321,4 +321,23 @@ public class CanvasCharacterEditorTests
         Assert.Single(CanvasLayoutHarness.InspectorColumn(window).GetVisualDescendants().OfType<PageInspector>());
         Assert.Single(CanvasLayoutHarness.TopBar(window).GetVisualDescendants().OfType<PageToolbar>());
     }
+
+    [Fact]
+    public void The_eyes_get_a_spacing_slider_in_the_Sticker_section_and_nothing_else_does()
+    {
+        var (window, editor, inspector) = OpenCharacter();
+        var eyes = editor.Working.Stickers[StickerSlots.Eyes].Single();
+        editor.SelectSticker(eyes);
+        Dispatcher.UIThread.RunJobs();
+        LookTabTests.Snapshot(window, "eye-spacing-canvas");
+        var spacing = inspector.FindInSections<Slider>("EyeSpacingSlider")!;
+        Assert.True(spacing.IsEffectivelyVisible);
+
+        spacing.Value = 140;
+        Assert.Equal(1.4, editor.Working.Wardrobe.Find(eyes)!.Sticker.Parts[0].Art!.Spacing);
+
+        editor.SelectSticker(editor.Working.Stickers[StickerSlots.Mouth].Single());
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(spacing.IsEffectivelyVisible);
+    }
 }

@@ -283,6 +283,88 @@ public class PageElementsTests
     }
 
     [Fact]
+    public void Text_that_fits_its_box_grows_and_shrinks_with_its_words()
+    {
+        var (editor, history, panel) = NewEditor();
+        var index = editor.CreateText(panel, new Point2D(60, 50));
+        TextElement Text() => (TextElement)editor.Working.Panels[panel].Elements[index];
+        editor.SetElementText(panel, index, "Hi");
+        var free = Text().Bounds;
+        Assert.False(editor.IsTextFitted); // free size until asked for
+
+        editor.IsTextFitted = true;
+        var hi = Text().Bounds;
+        Assert.True(hi.Width < free.Width);
+        history.Undo(); // one step
+        Assert.Equal(free, Text().Bounds);
+        Assert.False(editor.IsTextFitted);
+        history.Redo();
+
+        editor.SetElementText(panel, index, "Hi there, everyone");
+        Assert.True(Text().Bounds.Width > hi.Width);
+        Assert.Equal(hi.Height, Text().Bounds.Height, 6); // still one line
+        Assert.Equal(ElementRenderer.NeededHeight(Text()), Text().Bounds.Height, 6); // and drawn as one
+        editor.SetElementText(panel, index, "Hi");
+        Assert.Equal(hi, Text().Bounds);
+
+        editor.IsTextBold = true; // a new style refits it too
+        editor.BiggerTextCommand.Execute(null);
+        Assert.True(Text().Bounds.Width > hi.Width);
+
+        editor.BeginResizeElement(panel, index);
+        editor.UpdateResizeElement(panel, index, Text().Bounds with { Width = 50 });
+        editor.CommitGesture();
+        Assert.False(editor.IsTextFitted); // sized by hand
+        editor.SetElementText(panel, index, "Hey");
+        Assert.Equal(50, Text().Bounds.Width, 6);
+    }
+
+    [Fact]
+    public void Text_that_fits_its_box_wraps_at_the_panels_width()
+    {
+        var (editor, _, panel) = NewEditor();
+        var index = editor.CreateText(panel, new Point2D(60, 30));
+        editor.IsTextFitted = true;
+
+        editor.SetElementText(panel, index, string.Join(' ', Enumerable.Repeat("word", 60)));
+
+        var text = (TextElement)editor.Working.Panels[panel].Elements[index];
+        Assert.InRange(text.Bounds.Width, PanelBounds.Width * 0.8, PanelBounds.Width);
+        Assert.InRange(text.Bounds.Left, PanelBounds.Left, PanelBounds.Right - text.Bounds.Width);
+        Assert.Equal(ElementRenderer.NeededHeight(text), text.Bounds.Height, 6);
+    }
+
+    [Fact]
+    public void With_no_text_selected_fitting_is_for_the_next_one_unless_its_box_is_dragged_out()
+    {
+        var (editor, _, panel) = NewEditor();
+        editor.Tool = PageEditorTool.Text;
+        editor.IsTextFitted = true;
+
+        TextElement Made(int index) => (TextElement)editor.Working.Panels[panel].Elements[index];
+        Assert.True(Made(editor.CreateText(panel, new Point2D(60, 50))).FitToText);
+        Assert.False(Made(editor.CreateText(panel, default, new Rect2D(20, 20, 40, 10))).FitToText);
+        editor.InsertTextCommand.Execute(TextStylePreset.Caption);
+        Assert.True(Made(2).FitToText);
+        Assert.Equal(PanelBounds.Left + 1.5, Made(2).Bounds.Left, 6); // still in the corner
+    }
+
+    [Fact]
+    public void A_fitted_box_is_measured_with_its_fields_filled_in()
+    {
+        var (editor, _, panel) = NewEditor();
+        editor.Fields = new TextFields("Moon Pie", "7");
+        var index = editor.CreateText(panel, new Point2D(60, 50));
+        editor.IsTextFitted = true;
+
+        editor.SetElementText(panel, index, "Moon Pie #7");
+        var typed = PanelElements.Bounds(editor.Working.Panels[panel].Elements[index]);
+        editor.SetElementText(panel, index, "{title} #{issue}");
+
+        Assert.Equal(typed.Width, PanelElements.Bounds(editor.Working.Panels[panel].Elements[index]).Width, 6);
+    }
+
+    [Fact]
     public void Insert_caption_goes_in_the_panel_corner_and_asks_for_the_text_editor()
     {
         var (editor, _, panel) = NewEditor();

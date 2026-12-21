@@ -68,7 +68,25 @@ Avalonia's line height and baseline, checked for the bundled Inter), so the edit
 neither. A lettering font whose metrics Avalonia reads differently would be the place to
 look first if a line pitch ever drifts.
 
-## 4. Gotchas
+## 4. Boxes that fit their text (#79)
+
+A free text's box is either a size of its own that only ever grows downwards
+(`TextEditing.GrowToFit`, the default) or kept as big as its words
+(`TextElement.FitToText`, written only when on; *Fit to text* on the Text tab and in the
+canvas layout's Box section). `PageEditorViewModel.SizedToText` is the one place that
+picks, and every change of words or style goes through it, the inline editor's draft
+included - so a new way to change a text must too.
+
+- `ElementRenderer.NeededSize` measures: only the typed line breaks, unless a line is wider
+  than the panel, which wraps it. It leaves 0.5% + 0.05 mm of slack for §3.6's knife edge.
+- `TextEditing.FitToText` keeps the top and the aligned edge still, and slides the box back
+  into its panel only if it was inside to begin with.
+- It's measured with fields filled in. A field that changes later (the comic is renamed)
+  doesn't refit the box until the text is next changed.
+- Sizing the box by hand (`TextEditing.Resize`) turns it off; moving, copying and scaling
+  with the panel don't.
+
+## 5. Gotchas
 
 - `TextBox.TextChanged` fires while `OpenTextEditor` fills the box; `_editing` is set
   first so the draft exists from the first frame.

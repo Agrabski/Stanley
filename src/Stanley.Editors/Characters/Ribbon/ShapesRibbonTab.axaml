@@ -68,11 +68,11 @@
           <RadioButton Name="SeparateButton" Classes="small" GroupName="ShapesJoined" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSeparateBody}"
                        ToolTip.Tip="Separate - every piece keeps its own outline, like building blocks">Separate</RadioButton>
         </StackPanel>
-        <Grid ColumnDefinitions="Auto,Auto,40" ColumnSpacing="6">
+        <Grid ColumnDefinitions="Auto,Auto,46" ColumnSpacing="6">
           <TextBlock Text="Height" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="BodyHeightSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinBodyHeightPercent}" Maximum="{Binding MaxBodyHeightPercent}"
                   Value="{Binding BodyHeightPercent}" ToolTip.Tip="How tall, relative to an average adult (100%) - every part grows or shrinks together" />
-          <TextBlock Grid.Column="2" Text="{Binding HeightText}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Column="2" For="{Binding #BodyHeightSlider}" Display="{Binding HeightText}" />
         </Grid>
       </StackPanel>
       <TextBlock Classes="groupLabel" Text="Body" />

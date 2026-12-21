@@ -18,22 +18,21 @@
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
-          <Grid ColumnDefinitions="Auto,Auto,44" RowDefinitions="24,24" ColumnSpacing="6">
+          <Grid ColumnDefinitions="Auto,Auto,52" RowDefinitions="24,24" ColumnSpacing="6">
               <TextBlock Text="Lines" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="SpeedLinesCountSlider" Grid.Column="1" Classes="body" Width="150" Minimum="8"
                       Maximum="300" Value="{Binding SpeedLinesCount}"
                       local:DragGesture.Target="{Binding}"
                       ToolTip.Tip="How many lines radiate out - few for a subtle nudge, many for a full burst" />
-              <TextBlock Grid.Column="2" Text="{Binding SpeedLinesCount, StringFormat='{}{0:0}'}"
-                         FontSize="12" VerticalAlignment="Center" />
+              <local:SliderValueBox Grid.Column="2" For="{Binding #SpeedLinesCountSlider}" Display="{Binding SpeedLinesCount, StringFormat='{}{0:0}'}"
+                         />
               <TextBlock Grid.Row="1" Text="Thickness" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="SpeedLinesThicknessSlider" Grid.Row="1" Grid.Column="1" Classes="body"
                       Width="150" Minimum="0.2" Maximum="4" Value="{Binding SpeedLinesThickness}"
                       local:DragGesture.Target="{Binding}"
                       ToolTip.Tip="How wide each line is at its outer end" />
-              <TextBlock Grid.Row="1" Grid.Column="2"
-                         Text="{Binding SpeedLinesThickness, StringFormat='{}{0:0.0}mm'}" FontSize="12"
-                         VerticalAlignment="Center" />
+              <local:SliderValueBox Grid.Row="1" Grid.Column="2"
+                         For="{Binding #SpeedLinesThicknessSlider}" Display="{Binding SpeedLinesThickness, StringFormat='{}{0:0.0}mm'}" />
           </Grid>
           <TextBlock Classes="groupLabel" Text="Lines" />
       </DockPanel>

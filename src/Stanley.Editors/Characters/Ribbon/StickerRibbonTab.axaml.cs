@@ -10,7 +10,7 @@ public partial class StickerRibbonTab : UserControl
     public StickerRibbonTab()
     {
         InitializeComponent();
-        SliderDrag.Wire(() => ViewModel, ArtScaleSlider, ArtTurnSlider, LengthSlider, SleevesSlider, FitSlider);
+        SliderDrag.Wire(() => ViewModel, ArtScaleSlider, ArtTurnSlider, EyeSpacingSlider, LengthSlider, SleevesSlider, FitSlider);
         PrintTextBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && ViewModel is { } vm)

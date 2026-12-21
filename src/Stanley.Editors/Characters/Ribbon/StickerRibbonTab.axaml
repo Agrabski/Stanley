@@ -63,20 +63,31 @@
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasSelectedHairColor}" />
 
+    <DockPanel Classes="group" IsVisible="{Binding HasEyeSpacing}">
+      <Grid ColumnDefinitions="Auto,Auto,46" RowDefinitions="24" ColumnSpacing="6" VerticalAlignment="Top">
+        <TextBlock Text="Spacing" FontSize="12" VerticalAlignment="Center" />
+        <Slider Name="EyeSpacingSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinEyeSpacing}" Maximum="{Binding MaxEyeSpacing}" Value="{Binding SelectedEyeSpacing}"
+                ToolTip.Tip="How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is" />
+        <local:SliderValueBox Grid.Column="2" For="{Binding #EyeSpacingSlider}" Display="{Binding SelectedEyeSpacing, StringFormat='{}{0:0}%'}" />
+      </Grid>
+      <TextBlock Classes="groupLabel" Text="Eyes" />
+    </DockPanel>
+    <Rectangle Classes="divider" IsVisible="{Binding HasEyeSpacing}" />
+
     <DockPanel Classes="group" IsVisible="{Binding HasArtParts}">
       <StackPanel Spacing="2">
         <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
           <TextBlock Text="Size" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="ArtScaleSlider" Grid.Column="1" Classes="body" Minimum="10" Maximum="300" Value="{Binding SelectedArtScale}"
                   ToolTip.Tip="How big it is, compared with how it was drawn" />
-          <TextBlock Grid.Column="2" Text="{Binding SelectedArtScale, StringFormat='{}{0:0}%'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Column="2" For="{Binding #ArtScaleSlider}" Display="{Binding SelectedArtScale, StringFormat='{}{0:0}%'}" />
           <TextBlock Grid.Row="1" Text="Turn" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="ArtTurnSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="-180" Maximum="180" Value="{Binding SelectedArtRotation}"
                   ToolTip.Tip="Turn it" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding SelectedArtRotation, StringFormat='{}{0:0}°'}" FontSize="12" VerticalAlignment="Center" />
+          <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #ArtTurnSlider}" Display="{Binding SelectedArtRotation, StringFormat='{}{0:0}°'}" />
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasDrawnArt}">
-          <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12"
+          <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12" Margin="0,-4"
                     ToolTip.Tip="Bend with the body (hair, prints) instead of keeping its own shape (eyes, logos)">Hug the shape</CheckBox>
           <Button Name="EditArtButton" Classes="small" Command="{Binding EditSelectedArtCommand}"
                   ToolTip.Tip="Open this view of it in your SVG editor - saves come back here">Edit drawing...</Button>
@@ -114,15 +125,15 @@
         <TextBlock Text="Length" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasLength}" />
         <Slider Name="LengthSlider" Grid.Column="1" Classes="body" Minimum="0" Maximum="100" Value="{Binding SelectedLength}" IsVisible="{Binding HasLength}"
                 ToolTip.Tip="How far down it reaches: crop top to long, shorts to trousers, mini to maxi" />
-        <TextBlock Grid.Column="2" Text="{Binding SelectedLength, StringFormat='{}{0:0}'}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasLength}" />
+        <local:SliderValueBox Grid.Column="2" For="{Binding #LengthSlider}" Display="{Binding SelectedLength, StringFormat='{}{0:0}'}" IsVisible="{Binding HasLength}" />
         <TextBlock Grid.Row="1" Text="Sleeves" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasSleeves}" />
         <Slider Name="SleevesSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="0" Maximum="100" Value="{Binding SelectedSleeves}" IsVisible="{Binding HasSleeves}"
                 ToolTip.Tip="How far down the arm the sleeves reach" />
-        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding SelectedSleeves, StringFormat='{}{0:0}'}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasSleeves}" />
+        <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #SleevesSlider}" Display="{Binding SelectedSleeves, StringFormat='{}{0:0}'}" IsVisible="{Binding HasSleeves}" />
         <TextBlock Grid.Row="2" Text="Fit" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="FitSlider" Grid.Row="2" Grid.Column="1" Classes="body" Minimum="0" Maximum="50" Value="{Binding SelectedFit}"
                 ToolTip.Tip="Skin tight to baggy" />
-        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding SelectedFit, StringFormat='{}{0:0}'}" FontSize="12" VerticalAlignment="Center" />
+        <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #FitSlider}" Display="{Binding SelectedFit, StringFormat='{}{0:0}'}" />
       </Grid>
       <TextBlock Classes="groupLabel" Text="Fit" />
     </DockPanel>

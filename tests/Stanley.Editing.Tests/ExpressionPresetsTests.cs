@@ -29,6 +29,20 @@ public class ExpressionPresetsTests
     }
 
     [Fact]
+    public void Blushing_colours_the_cheeks_and_the_next_expression_takes_it_away()
+    {
+        var blushing = ExpressionPresets.Apply(Rest, ExpressionPresets.Get(ExpressionPreset.Blushing));
+        Assert.Equal("blush", blushing.Expression[StickerSlots.Cheeks]);
+        Assert.Equal(ExpressionPreset.Blushing, ExpressionPresets.Of(blushing)?.Preset);
+
+        var happy = ExpressionPresets.Apply(blushing, ExpressionPresets.Get(ExpressionPreset.Happy));
+        Assert.DoesNotContain(StickerSlots.Cheeks, happy.Expression.Keys);
+
+        // Happy with a blush of its own is a mix, not the preset.
+        Assert.Null(ExpressionPresets.Of(ExpressionPresets.SetVariant(happy, StickerSlots.Cheeks, "deepBlush")));
+    }
+
+    [Fact]
     public void Splitting_eyes_also_sets_the_presets_eyes_on_eyesLeft_and_eyesRight()
     {
         var pose = ExpressionPresets.Apply(Rest, ExpressionPresets.Get(ExpressionPreset.Surprised), splitEyes: true);

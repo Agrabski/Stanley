@@ -221,4 +221,21 @@ public class LookTabTests
                     return new Point(x, y);
         throw new InvalidOperationException("No such point on the stage.");
     }
+
+    [Fact]
+    public void The_eyes_get_a_spacing_slider_on_the_Sticker_tab()
+    {
+        var (window, editor, ribbon) = OpenCharacter();
+        var eyes = editor.Working.Stickers[StickerSlots.Eyes].Single();
+        editor.SelectSticker(eyes);
+        ribbon.TabControl.SelectedItem = ribbon.FindControl<TabItem>("StickerTab");
+        Dispatcher.UIThread.RunJobs();
+        var spacing = ribbon.GetVisualDescendants().OfType<Slider>().Single(s => s.Name == "EyeSpacingSlider");
+        Assert.True(spacing.IsEffectivelyVisible);
+
+        spacing.Value = 140;
+        Dispatcher.UIThread.RunJobs();
+        Snapshot(window, "eye-spacing-ribbon");
+        Assert.Equal(1.4, editor.Working.Wardrobe.Find(eyes)!.Sticker.Parts[0].Art!.Spacing);
+    }
 }

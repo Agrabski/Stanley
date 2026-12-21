@@ -9,13 +9,14 @@ namespace Stanley.Editors;
 
 /// <summary>
 /// The canvas layout's tools for a page, in the top bar (docs/ui-shell.md §6); see PageToolbar.axaml.
-/// The code here does two things the bindings can't: shows the shape tool in hand (or used last) as
-/// the one shapes button, and closes Insert ▾ behind a pick.
+/// The code here does two things the bindings can't: shows the shape tool and the
+/// drawing tool in hand (or used last) as the Shapes and Draw buttons, and closes Insert ▾ behind a pick.
 /// </summary>
 public partial class PageToolbar : UserControl
 {
     private PageEditorViewModel? _subscribed;
-    private PageEditorTool _shapeTool = PageEditorTool.Draw;
+    private PageEditorTool _shapeTool = PageEditorTool.Rectangle;
+    private PageEditorTool _drawTool = PageEditorTool.Draw;
 
     public PageToolbar()
     {
@@ -44,8 +45,11 @@ public partial class PageToolbar : UserControl
     /// <summary>Insert ▾'s flyout, for headless UI tests.</summary>
     public FlyoutBase InsertFlyout => InsertButton.Flyout!;
 
-    /// <summary>The shape tool the shapes button picks: the one in hand, or the one used last (Draw to begin with).</summary>
+    /// <summary>The shape tool the shapes button picks: the one in hand, or the one used last (Rectangle to begin with).</summary>
     public PageEditorTool ShapeTool => _shapeTool;
+
+    /// <summary>The drawing tool the Draw button picks: the one in hand, or the one used last (freehand to begin with).</summary>
+    public PageEditorTool DrawTool => _drawTool;
 
     // Listens only while showing: a new toolbar is made each time a page comes back after a
     // character, and the page's view model mustn't keep the old ones alive.
@@ -85,16 +89,23 @@ public partial class PageToolbar : UserControl
             FollowShapeTool();
     }
 
-    /// <summary>Shows the button of the shape tool in hand - or, with another tool in hand, keeps the last one used.</summary>
+    /// <summary>Shows the buttons of the shape and drawing tools in hand - or, with another tool in hand, keeps the last ones used.</summary>
     private void FollowShapeTool()
     {
-        if (_subscribed is { IsShapeTool: true } vm)
-            _shapeTool = vm.Tool;
-        DrawToolButton.IsVisible = _shapeTool == PageEditorTool.Draw;
-        FreeformToolButton.IsVisible = _shapeTool == PageEditorTool.Freeform;
-        LineToolButton.IsVisible = _shapeTool == PageEditorTool.Line;
+        switch (_subscribed?.Tool)
+        {
+            case PageEditorTool.Draw or PageEditorTool.Freeform:
+                _drawTool = _subscribed.Tool;
+                break;
+            case PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Line:
+                _shapeTool = _subscribed.Tool;
+                break;
+        }
         RectangleToolButton.IsVisible = _shapeTool == PageEditorTool.Rectangle;
         EllipseToolButton.IsVisible = _shapeTool == PageEditorTool.Ellipse;
+        LineToolButton.IsVisible = _shapeTool == PageEditorTool.Line;
+        DrawToolButton.IsVisible = _drawTool == PageEditorTool.Draw;
+        FreeformToolButton.IsVisible = _drawTool == PageEditorTool.Freeform;
     }
 
     // Read off the view model, not the chips' IsVisible: a closed flyout's bindings may not have caught up yet.

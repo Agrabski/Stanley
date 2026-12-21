@@ -78,6 +78,12 @@ code-behinds are 12-line stubs. The ones that aren't:
   ribbon switches to the Sticker tab and focuses its text box, the inspector scrolls the
   Sticker section's text box into view and focuses it.
 
+The number beside every slider, in both layouts, is a `SliderValueBox` (#129): it reads as
+text and can be typed over. Point it at its slider (`For="{Binding #WeightSlider}"`) and bind
+what it shows to `Display`; it sets the slider's value, so the view model needs nothing extra
+and an entry is one undo step. It's styled through its class, `TextBox.valueBox` - its style
+key is `TextBox`, so a selector naming the control's own type never matches.
+
 The ribbon look comes from classes in `RibbonStyles.axaml` (included app-wide from
 `App.axaml`): `StackPanel.tabContent` is horizontal and 92px high, a
 `DockPanel.group` docks its `TextBlock.groupLabel` to the bottom, a
@@ -159,9 +165,10 @@ dock layout, open flyouts or focus while the app runs.
   menu of zoom in/out, fit, actual size), AutoSave and Save on the right. `PageToolbar` is
   the Home tab's tools and the Insert tab: Select, Pan; Panel, Bubble and Text each with a
   narrow chevron menu that inserts at once (thought cloud; speech/shout/whisper/thought;
-  caption/text/sound effect); one Shapes button showing the shape tool in hand (five radio
-  buttons on the `Is…Tool` flags, only the current one shown) with a chevron menu of all
-  five; Picture; Speed lines; and Insert ▾ (characters, background, title page, My Assets).
+  caption/text/sound effect); a Shapes button (rectangle, ellipse, line) and a Draw button
+  (freehand, freeform), kept apart because nobody looks for a circle under a pen (#171), each
+  showing its tool in hand or used last (radio buttons on the `Is…Tool` flags, only the
+  current one shown) with a chevron menu of the rest; Picture; Speed lines; and Insert ▾ (characters, background, title page, My Assets).
   It listens to its view model only while on screen - a new one is built each time a page
   comes back after a character, and the view model would otherwise keep every old one alive. Both hosts follow `Workspace.ActiveEditor` like the
   ribbon host, with a `DataTemplate` per editor type (an empty `Panel` where a type has

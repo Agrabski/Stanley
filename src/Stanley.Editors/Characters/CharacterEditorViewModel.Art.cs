@@ -192,6 +192,23 @@ public sealed partial class CharacterEditorViewModel
         }
     }
 
+    /// <summary>Whether the selected sticker is a pair that can be moved closer or further apart: eyes (#128).</summary>
+    public bool HasEyeSpacing => SelectedSticker is { } asset && StickerPairs.HasBothSides(asset);
+
+    /// <summary>How far apart the eyes are, as a percentage of how they were drawn at their size - so big eyes can be brought back onto the face, or small ones set wide.</summary>
+    public double SelectedEyeSpacing
+    {
+        get => Math.Round((FirstArt?.Spacing ?? 1) * 100);
+        set
+        {
+            var spacing = Math.Round(Math.Clamp(value, MinEyeSpacing, MaxEyeSpacing)) / 100;
+            EditSelectedArt(a => a with { Spacing = spacing == 1 ? null : spacing });
+        }
+    }
+
+    public double MinEyeSpacing => 20;
+    public double MaxEyeSpacing => 250;
+
     private PartArt? FirstArt => SelectedSticker?.Sticker.Parts.FirstOrDefault(p => p.Art is not null)?.Art;
 
     /// <summary>Changes every drawn part of the selected sticker: a live preview inside a slider drag, otherwise one undo step.</summary>
@@ -239,6 +256,8 @@ public sealed partial class CharacterEditorViewModel
         OnPropertyChanged(nameof(SelectedHugsShape));
         OnPropertyChanged(nameof(SelectedArtScale));
         OnPropertyChanged(nameof(SelectedArtRotation));
+        OnPropertyChanged(nameof(HasEyeSpacing));
+        OnPropertyChanged(nameof(SelectedEyeSpacing));
         EditSelectedArtCommand.NotifyCanExecuteChanged();
     }
 

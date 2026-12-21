@@ -384,11 +384,31 @@ internal static class StickerArtPieces
         return null;
     }
 
+    /// <summary>
+    /// How far each side of a pair (<see cref="ArtElement.Side"/>) moves sideways, in template
+    /// units, to stand <paramref name="spacing"/> times as far apart as drawn, about the middle
+    /// between them. Null when there's nothing to move: drawn spacing, or art without both
+    /// sides (a profile shows one eye). Measured before a split eye drops the other side's
+    /// elements, so the one that's left still knows where the middle is.
+    /// </summary>
+    private static Func<LimbSide, float>? SideShift(ParsedArt parsed, IReadOnlyList<ArtElement> elements, double? spacing)
+    {
+        if (spacing is not { } times || times == 1)
+            return null;
+        var left = elements.Where(e => e.Side == LimbSide.Left).ToList();
+        var right = elements.Where(e => e.Side == LimbSide.Right).ToList();
+        if (left.Count == 0 || right.Count == 0)
+            return null;
+        var half = (parsed.Bounds(left).MidX - parsed.Bounds(right).MidX) / 2 * (float)(times - 1);
+        return side => side == LimbSide.Left ? half : -half;
+    }
+
     /// <summary>The art elements for one drawn part, mapped onto <paramref name="figure"/> and recoloured by <paramref name="look"/>.</summary>
     public static IEnumerable<(LimbSide Side, IReadOnlyList<ArtStroke> Elements, SKPoint? Anchor)> Map(BodyFigure figure, WornSticker worn, StickerPart part, PartArt art,
         ParsedArt parsed, CharacterLook look, double height, Func<string, ArtFile?> tiles)
     {
         var elements = parsed.Part(part.Name);
+        var apart = SideShift(parsed, elements, art.Spacing);
         // Split eyes (docs/sticker-system.md §21): worn restricted to one side, an element
         // tagged for the other side (class="side-left"/"side-right") doesn't draw at all -
         // worn unrestricted, every element draws regardless of its own side tag, as before.
@@ -437,7 +457,14 @@ internal static class StickerArtPieces
             var keys = elements.Select(e => e.Slot == StickerSlots.Eyes && worn.Side is { } eyeSide
                 ? StickerSlots.SidedSlot(e.Slot, eyeSide)
                 : StickerSlots.ColorKey(worn.Slot, worn.Asset.Id, e.Slot)).ToList();
-            var placed = elements.Select(e => place(e.Path)).ToList();
+            SKPath PlaceFrom(ArtElement e, SKPath path)
+            {
+                if (apart is null || e.Side is not { } drawnOn)
+                    return place(path);
+                using var moved = FigureGeometry.Transformed(path, SKMatrix.CreateTranslation(apart(drawnOn), 0));
+                return place(moved);
+            }
+            var placed = elements.Select(e => PlaceFrom(e, e.Path)).ToList();
             // A dye is fitted once across the elements of this part that share its colour key.
             var dyes = new Dictionary<string, (DyeLayout? Layout, SKMatrix Frame)>(StringComparer.Ordinal);
             for (var i = 0; i < elements.Count; i++)
@@ -445,11 +472,11 @@ internal static class StickerArtPieces
                 var e = elements[i];
                 var colorSlot = keys[i];
                 var path = placed[i];
-                var clip = e.Clip is { } c ? place(c) : null;
+                var clip = e.Clip is { } c ? PlaceFrom(e, c) : null;
                 var fill = e.Fill is { } f ? Recolor(f.Color, e.Slot, colorSlot, worn, look) : (SKColor?)null;
                 var stroke = e.Stroke is { } s ? Recolor(s.Color, e.Slot, colorSlot, worn, look) : (SKColor?)null;
-                var fillShader = e.Fill?.Gradient is { } fg ? Gradient(fg, e.Slot, colorSlot, worn, look, place) : null;
-                var strokeShader = e.Stroke?.Gradient is { } sg ? Gradient(sg, e.Slot, colorSlot, worn, look, place) : null;
+                var fillShader = e.Fill?.Gradient is { } fg ? Gradient(fg, e.Slot, colorSlot, worn, look, p => PlaceFrom(e, p)) : null;
+                var strokeShader = e.Stroke?.Gradient is { } sg ? Gradient(sg, e.Slot, colorSlot, worn, look, p => PlaceFrom(e, p)) : null;
                 FabricFill? fabric = null;
                 if (fill is { } ground && colorSlot is { } slot && !e.Solid && look.FabricOf(slot) is { } f2)
                 {
@@ -594,4 +621,14 @@ internal static class StickerArtPieces
             return SKShader.CreateRadialGradient(points[0], SKPoint.Distance(points[0], points[^1]), colors, offsets, SKShaderTileMode.Clamp);
         return SKShader.CreateLinearGradient(points[0], points.Length > 1 ? points[^1] : points[0], colors, offsets, SKShaderTileMode.Clamp);
     }
+}
+
+/// <summary>What the editor asks about a sticker's art without drawing it.</summary>
+public static class StickerPairs
+{
+    /// <summary>Whether <paramref name="asset"/> draws a pair whose two sides can be moved apart (<see cref="PartArt.Spacing"/>): both sides tagged, in its front art.</summary>
+    public static bool HasBothSides(StickerAsset asset) =>
+        asset.HasArt && asset.Sticker.Variants.Any(variant =>
+            asset.ArtFor(variant, ViewAngle.Front) is { } file && StickerSvg.ParseAny(file) is { } art
+            && art.Layers.Values.Any(layer => layer.Any(e => e.Side == LimbSide.Left) && layer.Any(e => e.Side == LimbSide.Right)));
 }
