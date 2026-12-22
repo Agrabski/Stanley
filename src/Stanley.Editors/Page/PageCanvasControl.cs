@@ -1250,7 +1250,7 @@ public sealed class PageCanvasControl : Control
                 var newHeight = _dragStartGroundY - (_dragStartBounds.Top + dy);
                 if (startHeight > 1e-6 && newHeight > 1)
                     _viewModel.UpdateResizeCharacter(_dragPanelId!.Value, _dragCharacterIndex, _dragStartUnit * newHeight / startHeight,
-                        together: !e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+                        together: _viewModel.ResizeTogether != e.KeyModifiers.HasFlag(KeyModifiers.Shift));
                 break;
 
             case DragKind.PendingMovePanel when beyondThreshold:

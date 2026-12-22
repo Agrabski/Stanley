@@ -44,11 +44,12 @@ authoring surface, and page-editor interactions for instances.
    an average adult (1.0 = 100%), so what the numbers say is "Bob is a head taller
    than Alice" and it survives any panel size. Each placed instance stores its page
    scale (`UnitHeightMm`: how tall a 100% character is drawn). **Default rule: one
-   scale per panel.** A character placed into a panel takes the panel's scale;
-   resizing any character resizes every character sharing its scale (each about
-   its own feet), so relative heights hold without the user doing anything.
-   Shift-resizing just one (foreground/background depth) is the deliberate
-   exception, and "Match size" puts it back.
+   scale per panel.** A character placed into a panel takes the panel's scale,
+   so relative heights hold without the user doing anything. Resizing one then
+   changes only that one (a shouting giant, someone far away - #77; it used to take
+   everyone at its scale along, which nobody could tell how to avoid), and "Match
+   size" puts it back. **Resize together** makes a resize take the whole panel by the
+   same amount, each about its own feet.
 3. **The mannequin renderer is V1's `ICharacterRenderer`.** Per-bone rounded
    capsules + torso + head, unioned with `SKPath.Op(Union)` (the same trick bubble
    tails use), filled with the character's skin colour, stroked in panel ink. Later
@@ -285,15 +286,18 @@ change switches to the character (existing behaviour).
   bounding box, since characters overlap). Hit priority: whatever is in front in the
   panel's stack (by default bubbles > characters, `docs/layers-panel.md`) > panel.
 - **Move**: drag. **Resize**: top-corner handles, uniform, about the ground point,
-  resizing everyone at the same scale (Shift: just this one). **Flip**, **Bigger /
+  just this one, or everyone in the panel with **Resize together** ticked (Shift: the
+  other way for one drag). Bigger / Smaller follow the tick too. It's
+  `PageEditorViewModel.ResizeTogether`: a tool setting, not saved, which the navigator
+  keeps the same on every page; the box shows only with someone else in the panel. **Flip**, **Bigger /
   Smaller**, **Match size**: ribbon or right-click. **Delete**: Del. **Order**: to
   front / to back (behind bubbles, unless the panel's stacking was arranged in the Layers
   pane - `docs/layers-panel.md`). **Double-click**: opens the character editor.
 - **Snapping** (reusing `SnapGuide` drawing, Alt disables): ground snaps to
-  panel-mates' floor ("same floor"); a Shift-resize snaps back onto the panel's
+  panel-mates' floor ("same floor"); resizing one alone snaps back onto the panel's
   scale when close. Done in `PageEditorViewModel` with `PanelSnapping.SnapValue`.
 - **Contextual "Character" tab** (green, like Panel/Bubble): Edit body, Flip,
-  Bigger / Smaller / Match size, To front / To back, Remove.
+  Bigger / Smaller / Match size / Resize together, To front / To back, Remove.
 - **Panel ops carry characters along** (`CharacterPlacementEditing` in
   `Stanley.Editing`, mirroring `BubbleEditing.Refit`): panel move/resize maps the
   ground point affinely and **keeps scale** (people don't squash); split sends each
@@ -345,8 +349,8 @@ editor, character CLI subcommands, cross-project character libraries.
 - **Mannequin look:** flat cartoon silhouette in the skin colour.
 - **Sizes:** relative (100% = average adult), not cm.
 - **Sliders:** Height, Weight, Muscle, Head size, Shape (shoulders ↔ hips).
-- **Scale:** the same for every character in a panel by default; resizing one
-  resizes the group, Shift resizes one alone.
+- **Scale:** the same for every character placed in a panel by default; resizing one
+  leaves the others be, unless Resize together is ticked (or Shift held).
 
 ## 10. What was built
 

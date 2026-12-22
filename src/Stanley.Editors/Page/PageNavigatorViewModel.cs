@@ -69,6 +69,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
     private IReadOnlyDictionary<CharacterId, CharacterRevisionId> _issueLooks;
     private readonly EditorHistory _history;
     private PageItem _currentPage;
+    private bool _resizeTogether;
     private PageNumbering _pageNumbering;
     private readonly ICharacterCatalog? _characters;
     private readonly PictureLibrary? _pictures;
@@ -588,6 +589,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             page.Editor.ObjectGroups = ObjectGroups;
             page.Editor.LayersHost = LayersHost;
             page.Editor.UsesInspector = UsesInspector;
+            page.Editor.ResizeTogether = _resizeTogether;
         }
     }
 
@@ -626,7 +628,16 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             MyAssets = MyAssets,
             ObjectGroups = ObjectGroups,
             LayersHost = LayersHost,
-            UsesInspector = UsesInspector
+            UsesInspector = UsesInspector,
+            ResizeTogether = _resizeTogether
+        };
+        editor.PropertyChanged += (_, e) =>
+        {
+            // One choice for the whole comic: turned on or off on one page, it is on all of them.
+            if (e.PropertyName != nameof(PageEditorViewModel.ResizeTogether) || editor.ResizeTogether == _resizeTogether)
+                return;
+            _resizeTogether = editor.ResizeTogether;
+            SyncPages();
         };
         if (settingsFrom != null)
         {

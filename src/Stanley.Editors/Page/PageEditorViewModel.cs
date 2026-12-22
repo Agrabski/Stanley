@@ -1023,6 +1023,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(IsCharacterContext));
         OnPropertyChanged(nameof(SelectedCharacterName));
         OnPropertyChanged(nameof(SelectedCharacterHasOddScale));
+        OnPropertyChanged(nameof(CanResizeTogether));
         RaiseCharacterViewChanged();
         OnPropertyChanged(nameof(ShowBubbleStyle));
         OnPropertyChanged(nameof(BubbleContextTitle));
@@ -1076,6 +1077,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         }
         DropStalePointEditing();
         OnPropertyChanged(nameof(SelectedCharacterHasOddScale));
+        OnPropertyChanged(nameof(CanResizeTogether));
         OnPropertyChanged(nameof(IsLayoutLocked));
         OnPropertyChanged(nameof(Hint));
         RaiseCharacterViewChanged();
@@ -1206,7 +1208,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         _ when IsPictureContext => $"Drag to move the picture · drag a handle to resize it (it keeps its shape) · {Where("Picture tab", "the inspector")}: behind or in front of the characters · Delete removes it.",
         _ when IsSpeedLinesContext => $"Drag the clear circle to move where the lines radiate from · drag a handle to resize it · {Where("Speed Lines tab", "the inspector")} for colour, count and thickness · Delete removes it.",
         _ when HasSelectedText => $"Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box · double-click or Enter to edit · {Where("Text tab", "the inspector")} for size and style · Delete removes it.",
-        _ when HasSelectedCharacter => $"Pick a pose {Where("on the Character tab", "in the inspector")}, or drag the dots: {PoseDots()} · drag the body to move (Alt+drag for a copy).",
+        _ when HasSelectedCharacter => $"Pick a pose {Where("on the Character tab", "in the inspector")}, or drag the dots: {PoseDots()} · drag the body to move (Alt+drag for a copy){(CanResizeTogether ? $" · a corner to resize {(ResizeTogether ? "everyone (Shift: just this one)" : "it (Shift: everyone)")}" : " · a corner to resize it")}.",
         _ when SelectedBubble is { Tails.Count: > 1 } => "Remove tail takes off the ringed tail - click another tail's orange dot to pick it · drag a dot to aim its tail, its middle one to curve it · drag the bubble to move it (Ctrl takes the tails along) · Enter edits text · Delete removes the bubble.",
         _ when HasSelectedBubble => "Drag to move the bubble (hold Ctrl to take its tail along, Alt to drag off a copy) · drag the orange dot to aim a tail, the small one in its middle to curve it · double-click or Enter to edit text · Delete removes it.",
         _ when HasSelectedPanel && Working.LayoutLocked => $"Layout is locked - this panel can't be moved or resized. Double-click inside it to add a bubble, or double-click a character in the Characters pane to put it here. Unlock {Where("on the Layout tab", "in the menu's View › Lock layout")}.",
@@ -2054,8 +2056,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
 
     /// <summary>
     /// Sets the character's size (<see cref="CharacterPlacement.UnitHeightMm"/>), scaling about
-    /// its feet. <paramref name="together"/> (the default drag) resizes every character sharing
-    /// its scale, so the panel's relative heights hold; alone, it snaps to the panel's scale
+    /// its feet. <paramref name="together"/> (<see cref="ResizeTogether"/>, or Shift) resizes everyone in the
+    /// panel by as much, so their relative sizes hold; alone, it snaps to the panel's scale
     /// when close, so it's easy to line back up.
     /// </summary>
     public void UpdateResizeCharacter(PanelId panelId, int index, double unitHeightMm, bool together)
@@ -2069,13 +2071,13 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         UpdateGesture(EditCharacters(Committed, panelId, list => CharacterPlacementEditing.Resize(list, index, unitHeightMm, together)));
     }
 
-    /// <summary>Bigger/Smaller on the ribbon: resizes the character and everyone sharing its scale.</summary>
+    /// <summary>Bigger / Smaller: resizes the character - and, with <see cref="ResizeTogether"/> on, everyone in its panel.</summary>
     public void ScaleCharacter(PanelId panelId, int index, double factor)
     {
         if (!Working.Panels.TryGetValue(panelId, out var panel) || index < 0 || index >= panel.CharacterInstances.Count)
             return;
         var unit = panel.CharacterInstances[index].Placement.UnitHeightMm * factor;
-        Apply(EditCharacters(Working, panelId, list => CharacterPlacementEditing.Resize(list, index, unit, together: true)));
+        Apply(EditCharacters(Working, panelId, list => CharacterPlacementEditing.Resize(list, index, unit, ResizeTogether)));
     }
 
     /// <summary>Whether the selected character has been sized apart from the rest of its panel (so "Match size" has something to do).</summary>
