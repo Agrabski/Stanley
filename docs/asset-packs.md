@@ -1,7 +1,7 @@
 # Asset packs — reusable, shareable content across comics
 
-**Status: in progress.** Slices 1–8 of §10 are implemented (grouping, the
-storage core, keep and add, staying in step, packs, sharing files, double-click, and stickers, patterns, backgrounds and poses); slice 9, the CLI, is still the plan. This supersedes `my-characters.md`, which
+**Status: built.** All nine slices of §10 are implemented (grouping, the
+storage core, keep and add, staying in step, packs, sharing files, double-click, stickers, patterns, backgrounds and poses, and the CLI); §11 has what's left for later. This supersedes `my-characters.md`, which
 designed sharing for characters only. It came out of #99 ("save a group as an
 asset you can move between comics"), which needs #86 ("group several objects
 into one") first, and generalises the whole "My Characters" idea (still the
@@ -434,6 +434,7 @@ Stanley doesn't need to know about.
    - *As built:* see §10.5.
 9. **CLI, optional.** `stanley assets list`, `export`, `import` (any kind or
    a pack), superseding `my-characters.md` §10 slice 7's narrower command.
+   - *As built:* see §10.6.
 
 ### 10.1 Staying in step, as built (slice 4)
 
@@ -641,6 +642,40 @@ and a pose taken by a mannequin in the trial drawing.
 **Differs from the plan, or left out.** Patterns are kept from a colour's dropdown, not Shape Fill, which has no patterns. No "From your other
 comics" for these kinds: one would have to open every character and page to find them. Add all in a comic still adds a pack's characters and
 groups only; the rest has no place to go without somebody or a panel to go on, and is in its gallery already.
+
+### 10.6 The CLI, as built (slice 9)
+
+```
+stanley assets list [--kind character]
+stanley assets export "Space Cats" -o cats.stpack      # a pack, with everything in it
+stanley assets export Alice 068azotfq4 -o two.stpack   # things, by name or id
+stanley assets import cats.stpack --show               # what's in it, and what importing would do
+stanley assets import cats.stpack [--replace | --skip]
+```
+
+- **`list`** prints kind, name, id and the packs it's in, a line each, separated by tabs (as `issue list` does); packs are lines of their own, of kind
+  `pack`. Kinds are as `--kind` takes them: `object-group`, `character`, `shape`, `sticker`, `pattern` (textures too), `background`, `pose`, `pack`.
+- **`export`** takes an id before a name, and a name as written before one in other capitals. A name that fits several is refused with their
+  kinds and ids; `--kind` narrows it. One pack at most, as a file holds one; other things may come along without joining it. An existing file needs `--force`.
+- **`import`** is all or nothing, and by default keeps both where My Assets has another version. Each line says what was done (`added`, `kept both`, `replaced`,
+  `skipped`, `same`), then the kind, name and id it has now; `--show` (or `--dry-run`) says what would be, and what's different.
+- **The folder** is `AppSettings.MyAssetsDirectoryInUse`, as for the window, or `--folder`. One that's missing or unreadable is a message and exit code 1, not an
+  empty list. Only `import` may start without one, and only the default: a chosen folder that isn't there may be on a drive that isn't plugged in.
+  An open window notices what was imported when it comes to the front.
+
+**Where it lives.** `Stanley.App/Commands/AssetsCommand` finds things and prints; the rest is `MyAssetsLibrary`, `AssetSharing` and `AssetImport`, the same as in
+the window, so anything added to those (a kind, a check) is in the CLI too. `MyAssetsLibrary.CheckReadable` is for whoever must
+tell a folder that can't be read from an empty one: `Packs`, `Kept` and `ToShare` take both as empty.
+
+**Gotchas.**
+
+- No Avalonia application is ever set up, so nothing here may need one. The trial drawing is plain SkiaSharp; `LetteringFonts.Install` only reads
+  the bundled font out of its assembly. `AssetPreview` makes its brush when it's drawn, not before.
+- Names go through `AssetsCommand.Plain` before they're printed, errors included: `AssetShareFile` refuses control characters in names, but a
+  folder may hold anything, and characters that turn text around are let in. `export` compares names in that form, so what's listed can be typed.
+- The reason a file is refused is printed after the message, in brackets; the window only logs it.
+
+**Left out.** No keeping from a comic, renaming, removing or making packs from the CLI: that's what the window is for, and the folder is plain files.
 
 ## 11. Later, and open questions
 

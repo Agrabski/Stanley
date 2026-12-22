@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Reflection;
 using CommunityToolkit.Mvvm.Input;
 using Stanley.App.Diagnostics;
 using Stanley.Editors;
@@ -72,7 +71,7 @@ public sealed partial class MainWindowViewModel
         page.PickFileToOpen = () => _dialogs.PickOpenFileAsync("Add from file", AssetShareFile.Extension, ShareFileTypeName);
         if (_launcher is { } launcher)
             page.ShowInFolder = path => launcher.ShowInFolderAsync(path);
-        page.StanleyVersion = (typeof(MainWindowViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "").Split('+')[0];
+        page.StanleyVersion = AppVersion.Current;
         page.FileFailed += (what, e) => AppLog.Error($"Shared file: {what}", e);
         page.AddedToComic += () => IsBackstageOpen = false;
     }

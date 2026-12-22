@@ -67,8 +67,8 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
 - **Git-friendly project format.** Comics are saved as plain folders/files
   suitable for version control, not an opaque binary blob.
 - **Command-line interface.** The same `stanley` executable also works from
-  the terminal (`stanley init`, `stanley issue add`, `stanley issue list`) for
-  scripting and automation.
+  the terminal (`stanley init`, `stanley issue add`, `stanley issue list`,
+  `stanley assets import`) for scripting and automation.
 
 ## Goals
 

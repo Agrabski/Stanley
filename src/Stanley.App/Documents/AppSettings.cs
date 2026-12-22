@@ -123,6 +123,9 @@ public sealed class AppSettings
         set => Set(nameof(MyAssetsDirectory), value?.Trim() ?? "");
     }
 
+    /// <summary>The My Assets folder there is: the chosen one, or the default.</summary>
+    public string MyAssetsDirectoryInUse => MyAssetsDirectory ?? AppPaths.MyAssetsDirectory;
+
     /// <summary>The characters whose old whole hairstyle the user chose to keep ("Keep" on the character editor's upgrade bar),
     /// as ids. A preference of this user, so it lives here and not in the comic.</summary>
     public IReadOnlyCollection<string> DeclinedHairUpgrades

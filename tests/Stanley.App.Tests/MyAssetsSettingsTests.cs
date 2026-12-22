@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Characters;
 namespace Stanley.App.Tests;
 
 /// <summary>Where My Assets lives, File › Options' My Assets folder and File › My Assets (docs/asset-packs.md §9's Stanley.App row).</summary>
+[Collection(ConsoleOutput.Name)] // one of these sets STANLEY_DATA_DIR, which is as process-wide
 public sealed class MyAssetsSettingsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "stanley-my-assets-settings-" + Guid.NewGuid().ToString("N"));
