@@ -19,6 +19,9 @@ public enum ExpressionPreset
     Seductive,
     Sinister,
     Wink,
+    TongueOut,
+    Cheeky,
+    Yummy,
     Talking,
     Shouting,
     Asleep
@@ -28,15 +31,16 @@ public enum ExpressionPreset
 /// An expression: the variant each face slot shows (docs/sticker-system.md §7). A face
 /// sticker without that variant shows its neutral one, so a preset works on any face.
 /// </summary>
-public sealed record ExpressionPresetDefinition(ExpressionPreset Preset, string Name, string Eyes, string Brows, string Mouth, string Cheeks = ExpressionPresets.Neutral)
+public sealed record ExpressionPresetDefinition(ExpressionPreset Preset, string Name, string Eyes, string Brows, string Mouth, string Cheeks = ExpressionPresets.Neutral, string Tongue = ExpressionPresets.Neutral)
 {
-    /// <summary>Slot → variant, for the face slots a preset sets. Cheeks are always one of them, so the next expression takes a blush away again.</summary>
+    /// <summary>Slot → variant, for the face slots a preset sets. Cheeks and tongue are always among them, so the next expression takes a blush away, or a tongue back in.</summary>
     public IReadOnlyDictionary<string, string> Variants { get; } = new Dictionary<string, string>
     {
         [StickerSlots.Eyes] = Eyes,
         [StickerSlots.Brows] = Brows,
         [StickerSlots.Mouth] = Mouth,
         [StickerSlots.Cheeks] = Cheeks,
+        [StickerSlots.Tongue] = Tongue,
     };
 }
 
@@ -56,10 +60,11 @@ public static class ExpressionPresets
         [StickerSlots.Brows] = [Neutral, "raised", "angry", "sad", "skeptical"],
         [StickerSlots.Mouth] = [Neutral, "smile", "grin", "open", "shout", "frown", "o", "smirk", "doubtful", "sinister"],
         [StickerSlots.Cheeks] = [Neutral, "blush", "deepBlush"],
+        [StickerSlots.Tongue] = [Neutral, "out", "long", "left", "right", "up"],
     };
 
     /// <summary>The face slots an expression sets, in the order a mix of your own lists them.</summary>
-    public static IReadOnlyList<string> FaceSlots { get; } = [StickerSlots.Eyes, StickerSlots.Brows, StickerSlots.Mouth, StickerSlots.Cheeks];
+    public static IReadOnlyList<string> FaceSlots { get; } = [StickerSlots.Eyes, StickerSlots.Brows, StickerSlots.Mouth, StickerSlots.Tongue, StickerSlots.Cheeks];
 
     public static IReadOnlyList<ExpressionPresetDefinition> All { get; } =
     [
@@ -81,6 +86,10 @@ public static class ExpressionPresets
         // looks wicked - Laughing's and Wink's are friendly, and a smirk is only one-sided.
         new(ExpressionPreset.Sinister, "Sinister", "halfClosed", "angry", "sinister"),
         new(ExpressionPreset.Wink, "Wink", "wink", "raised", "grin"),
+        // The three emoji with a tongue out (#144): plain, winking, and licking its lips.
+        new(ExpressionPreset.TongueOut, "Tongue out", Neutral, "raised", "open", Tongue: "out"),
+        new(ExpressionPreset.Cheeky, "Cheeky", "wink", "raised", "grin", Tongue: "long"),
+        new(ExpressionPreset.Yummy, "Yummy", "happy", Neutral, "smile", Tongue: "right"),
         new(ExpressionPreset.Talking, "Talking", Neutral, Neutral, "open"),
         new(ExpressionPreset.Shouting, "Shouting", "angry", "angry", "shout"),
         new(ExpressionPreset.Asleep, "Asleep", "closed", Neutral, Neutral),
@@ -142,6 +151,7 @@ public static class ExpressionPresets
     {
         (StickerSlots.Eyes, "wide") => "Wide open",
         (StickerSlots.Mouth, "o") => "Oh",
+        (StickerSlots.Tongue, Neutral) => "In",
         _ => Words(variant),
     };
 

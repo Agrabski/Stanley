@@ -42,6 +42,21 @@ public class ExpressionPresetsTests
         Assert.Null(ExpressionPresets.Of(ExpressionPresets.SetVariant(happy, StickerSlots.Cheeks, "deepBlush")));
     }
 
+    [Theory]
+    [InlineData(ExpressionPreset.TongueOut, "out")]
+    [InlineData(ExpressionPreset.Cheeky, "long")]
+    [InlineData(ExpressionPreset.Yummy, "right")]
+    public void A_tongue_comes_out_and_the_next_expression_puts_it_back(ExpressionPreset preset, string tongue)
+    {
+        var cheeky = ExpressionPresets.Apply(Rest, ExpressionPresets.Get(preset));
+        Assert.Equal(tongue, cheeky.Expression[StickerSlots.Tongue]);
+        Assert.Equal(preset, ExpressionPresets.Of(cheeky)?.Preset);
+
+        var happy = ExpressionPresets.Apply(cheeky, ExpressionPresets.Get(ExpressionPreset.Happy));
+        Assert.DoesNotContain(StickerSlots.Tongue, happy.Expression.Keys);
+        Assert.Equal("In", ExpressionPresets.VariantName(StickerSlots.Tongue, ExpressionPresets.Neutral));
+    }
+
     [Fact]
     public void Splitting_eyes_also_sets_the_presets_eyes_on_eyesLeft_and_eyesRight()
     {

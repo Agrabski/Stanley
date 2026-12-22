@@ -361,10 +361,11 @@ The standard vocabulary for the library and the presets:
 | `brows` | neutral, raised, angry, sad, skeptical |
 | `mouth` | neutral, smile, grin, open, shout, frown, o, smirk, doubtful, sinister |
 | `cheeks` | neutral, blush, deepBlush (built in, §24) |
+| `tongue` | neutral, out, long, left, right, up (built in, §25) |
 
 `ExpressionPresets` (Stanley.Editing, next to `PosePresets`). Each preset sets all
-four slots - `cheeks` to neutral unless the table says otherwise, so the next expression
-takes a blush away:
+five slots - `cheeks` and `tongue` to neutral unless the table says otherwise, so the next
+expression takes a blush away and puts a tongue back in:
 
 | Preset | eyes | brows | mouth |
 |---|---|---|---|
@@ -380,6 +381,9 @@ takes a blush away:
 | Seductive | halfClosed | skeptical | smirk |
 | Sinister | halfClosed | angry | sinister |
 | Wink | wink | raised | grin |
+| Tongue out (`tongue`: out) | neutral | raised | open |
+| Cheeky (`tongue`: long) | wink | raised | grin |
+| Yummy (`tongue`: right) | happy | neutral | smile |
 | Talking | neutral | neutral | open |
 | Shouting | angry | angry | shout |
 | Asleep | closed | neutral | neutral |
@@ -413,6 +417,7 @@ other slot name is allowed and behaves like `accessory`.
 | `nose` | head | 42 | – | `skin` |
 | `brows` | head | 44 | – | `hair` |
 | `mouth` | head | 46 | – | – |
+| `tongue` | head | 47 | – | – |
 | `facialHair` | head | 48 | – | `hair` |
 | `hairBack` | head | 49 | – | `hair` → own key (§22) |
 | `hair` | head | 50 | – | `hair` |
@@ -1205,3 +1210,18 @@ too (a headless one where its face is, on the torso), and nothing else is writte
 - A sticker the character does wear in `cheeks` (hand-edited or imported) replaces it.
 - The Face dropdown's *Cheeks* row and the right-click Expression menu list its variants
   through `ExpressionMixer`, which falls back to `Blush.Sticker` with nothing worn.
+
+## 25. The tongue (#144)
+
+Built in exactly like the blush (§24): `PoseData.Expression["tongue"]` names a way to stick
+it out, `Tongue` (Stanley.Rendering) draws it over whatever mouth is worn, and everything
+said there about not being *worn* holds here too. What differs:
+
+- It takes its place from the mouth: the worn mouth's `Offset`, `Scale` and `Rotation` move
+  the tongue too, so one dragged elsewhere on the Sticker tab keeps its tongue in it. They go
+  into the tongue's SVG, not on its part: a part turns and scales about the middle of its own
+  art, which would swing the tongue's root out of the mouth.
+- Which way it points is the variant (`left` and `right` are the page's), so it changes per
+  panel with the rest of the face and needs no handle on the page. Side on, left and right
+  both stick straight out.
+- It pokes out past the edge of the face, so unlike the blush it isn't clipped to the body.

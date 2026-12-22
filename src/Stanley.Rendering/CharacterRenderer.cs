@@ -92,8 +92,8 @@ public sealed class FigureDrawing
     {
         for (var i = Items.Count - 1; i >= 0; i--)
         {
-            // The built-in blush isn't worn: a click on it is a click on the cheek.
-            if (Items[i].Owner != Blush.Id && Items[i].Area.Contains((float)figurePoint.X, (float)figurePoint.Y))
+            // The built-in blush and tongue aren't worn: a click on one is a click on the face under it.
+            if (Items[i].Owner != Blush.Id && Items[i].Owner != Tongue.Id && Items[i].Area.Contains((float)figurePoint.X, (float)figurePoint.Y))
                 return Items[i].Owner;
         }
         return null;
@@ -325,7 +325,7 @@ public sealed class FigureRenderer : ICharacterRenderer
     /// </summary>
     public static FigureDrawing Build(CharacterDefinition character, BodyFigure figure, CharacterLook look, PoseData? pose)
     {
-        look = Blush.On(look, pose?.Expression);
+        look = Tongue.On(Blush.On(look, pose?.Expression), pose?.Expression);
         var height = CharacterRig.Height(character);
         var skinColor = look.Color(CharacterDefinition.SkinSlot, character.Skin);
         var skin = FigureGeometry.ToSk(skinColor);

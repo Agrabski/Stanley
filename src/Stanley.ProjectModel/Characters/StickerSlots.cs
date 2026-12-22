@@ -36,6 +36,8 @@ public static class StickerSlots
     public const string Nose = "nose";
     public const string Brows = "brows";
     public const string Mouth = "mouth";
+    /// <summary>A tongue stuck out. Built in like the blush (Stanley.Rendering's <c>Tongue</c>), shown by the expression alone.</summary>
+    public const string Tongue = "tongue";
     public const string FacialHair = "facialHair";
     public const string Hair = "hair";
     public const string HairBack = "hairBack";
@@ -60,6 +62,7 @@ public static class StickerSlots
         new(Nose, "Nose", BodyRegion.Head, 42, false, CharacterDefinition.SkinSlot, IsFace: true),
         new(Brows, "Brows", BodyRegion.Head, 44, false, "hair", IsFace: true),
         new(Mouth, "Mouth", BodyRegion.Head, 46, false, null, IsFace: true),
+        new(Tongue, "Tongue", BodyRegion.Head, 47, false, null, IsFace: true),
         new(FacialHair, "Facial hair", BodyRegion.Head, 48, false, "hair", IsFace: true),
         new(HairBack, "Back", BodyRegion.Head, 49, false, "hair", SharesColor: "hair"),
         new(Hair, "Hair", BodyRegion.Head, 50, false, "hair"),

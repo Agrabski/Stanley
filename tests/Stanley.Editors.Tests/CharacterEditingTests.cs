@@ -183,7 +183,7 @@ public sealed class CharacterEditingTests : IDisposable
         page.ApplyExpressionCommand.Execute(page.ExpressionChoices.Single(c => c.Preset.Preset == ExpressionPreset.Happy));
 
         var mixer = page.ExpressionMixer;
-        Assert.Equal(["Eyes", "Brows", "Mouth", "Cheeks"], mixer.Select(r => r.Label));
+        Assert.Equal(["Eyes", "Brows", "Mouth", "Tongue", "Cheeks"], mixer.Select(r => r.Label));
         Assert.Equal("happy", mixer[0].Choices.Single(c => c.IsCurrent).Variant);
         var open = mixer[2].Choices.Single(c => c.Variant == "open");
         Assert.Equal("happy", open.Pose.Expression[StickerSlots.Eyes]); // previewed with the rest of the face as it is

@@ -43,7 +43,7 @@ public static class Blush
         return look with { Stickers = [.. look.Stickers.Take(under), new WornSticker(Sticker, StickerSlots.Cheeks, 0), .. look.Stickers.Skip(under)] };
     }
 
-    /// <summary>Whether <paramref name="character"/> has a face to blush at all: one built from shapes can be left without a head or a torso to put it on.</summary>
+    /// <summary>Whether <paramref name="character"/> has a face to blush (or stick a <see cref="Tongue"/> out of) at all: one built from shapes can be left without a head or a torso to put it on.</summary>
     public static bool Suits(CharacterDefinition character) => CharacterRig.Build(character, ViewAngle.Front, null).Has(BodyRegion.Head);
 
     // Template units (docs/sticker-system.md §6): the head's middle is x 0, the eyes are at
