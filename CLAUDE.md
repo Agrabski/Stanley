@@ -148,7 +148,11 @@ section, right-click on the limb, or its own row in the Layers pane; a lifted li
 `c:<id>/rightArm` token in `Panel.Stack`. A bubble with several tails rings the one **Remove tail** takes off - the newest until
 you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`) - and can be
 **curved** (Bubble › Curved tail, or drag the small dot in its middle; `BubbleTail.Bend`,
-docs/bubble-tails.md). A bubble's
+docs/bubble-tails.md). There are **eight bubble styles** (Radio with a lightning tail, Caption box,
+Burst and Wobbly beside the first four; all described by `BubbleStylePresets`), a bubble can have its own
+**fill** (`Bubble.Fill`), two or more can be **joined** by a neck and drawn as one outline (Join / Add joined /
+Separate; `Bubble.JoinedTo`, `BubbleJoins`, `BubbleJoining`), and free text can **arch** (`TextStyle.Bend`: the
+Bend slider or the dot in the text; Boom and Zap presets; `BentText`) - docs/bubble-styles.md. A bubble's
 **font size is absolute** - a bubble too small for its text grows to fit
 (`BubbleTextRenderer.NeededScale` → `BubbleEditing.GrowToFit`) instead of the letters
 shrinking; one dragged smaller by hand lets its text spill. A free text's box can **fit its

@@ -30,6 +30,10 @@ handle and the hit test all go through them.
   outline's own two base points, so the union with the bubble has no gap.
 - **Shout**: still a zigzag; its kink sits on the curve.
 - **Thought**: the dots sit along the curve.
+- **Radio, Caption, Burst, Wobbly** (docs/bubble-styles.md §3): outlines with too many anchors
+  for the builders above, so `ProfilePath` builds the tail from a profile laid along the same
+  centre line - a taper, or the `Lightning` kind's bolt - with its base measured in
+  millimetres and closed through the bubble's middle.
 
 ## 4. Gotchas
 
