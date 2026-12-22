@@ -209,7 +209,7 @@ public sealed class ComicProject
             var page = repository.LoadPage(issue.Id, pageId);
             var panels = page.PanelIds.ToDictionary(id => id, id => repository.LoadPanel(issue.Id, page.Id, id));
             pages.Add(new ComicPage(page.Id, page.TrimOverride ?? manifest.DefaultPageTrim,
-                new PageDocument(page.PanelIds, panels, page.LayoutLocked, page.TitlePage ? TitlePageScope.Issue : TitlePageScope.None)));
+                new PageDocument(page.PanelIds, panels, page.LayoutLocked, page.TitlePage ? TitlePageScope.Issue : TitlePageScope.None, page.Name)));
             records[page.Id] = page;
             saved[page.Id] = [.. page.PanelIds];
         }
@@ -232,7 +232,7 @@ public sealed class ComicProject
         {
             var panels = titleRecord.PanelIds.ToDictionary(id => id, repository.LoadTitlePagePanel);
             titlePage = new ComicPage(titleRecord.Id, titleRecord.TrimOverride ?? manifest.DefaultPageTrim,
-                new PageDocument(titleRecord.PanelIds, panels, titleRecord.LayoutLocked, TitlePageScope.Comic));
+                new PageDocument(titleRecord.PanelIds, panels, titleRecord.LayoutLocked, TitlePageScope.Comic, titleRecord.Name));
             var titlePictures = new HashSet<string>(StringComparer.Ordinal);
             foreach (var name in panels.Values.SelectMany(PanelElements.ArtFileNames).Distinct())
             {
@@ -388,7 +388,7 @@ public sealed class ComicProject
         var panelIds = document.PanelOrder.Where(document.Panels.ContainsKey).ToList();
         var record = (previous?.Record ?? new Page(id, "Title page", TrimOverride: null, []))
             with
-        { PanelIds = panelIds, LayoutLocked = document.LayoutLocked, TitlePage = true };
+        { PanelIds = panelIds, LayoutLocked = document.LayoutLocked, TitlePage = true, Name = document.Name };
         repository.SaveTitlePage(record);
         foreach (var panelId in panelIds)
             repository.SaveTitlePagePanel(document.Panels[panelId]);
@@ -516,9 +516,9 @@ public sealed class ComicProject
         {
             var (id, document) = pages[i];
             var panelIds = document.PanelOrder.Where(document.Panels.ContainsKey).ToList();
-            var record = (_pageRecords.TryGetValue(id, out var existing) ? existing : new Page(id, document.IsTitlePage ? "Title page" : $"Page {i + 1}", TrimOverride: null, []))
+            var record = (_pageRecords.TryGetValue(id, out var existing) ? existing : new Page(id, document.Name ?? (document.IsTitlePage ? "Title page" : $"Page {i + 1}"), TrimOverride: null, []))
                 with
-            { PanelIds = panelIds, LayoutLocked = document.LayoutLocked, TitlePage = document.IsTitlePage };
+            { PanelIds = panelIds, LayoutLocked = document.LayoutLocked, TitlePage = document.IsTitlePage, Name = document.Name };
             repository.SavePage(issue.Id, record);
             foreach (var panelId in panelIds)
                 repository.SavePanel(issue.Id, id, document.Panels[panelId]);

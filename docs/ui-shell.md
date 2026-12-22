@@ -116,6 +116,25 @@ View › Panes › Layers drives, through `LayersPaneMemory` (↔
 tools" *are* the Layers pane, wherever they sit: the workspace toggles them in
 whichever dock holds them (the main row, or the side column when stacked).
 
+**Renaming from the tab** (#36, both layouts): a double-click on a page's or character's tab
+puts a text box over it (`TabRenamer` in Stanley.App, drawn in `MainWindow`'s
+`TabNameLayer`); Enter, or a press or focus anywhere else, keeps the name, Escape doesn't,
+an empty one is ignored. It sets `IRenamablePane.TabName` (Stanley.EditorFramework), which each
+editor makes one undo step: a character's own name, or the page's - `PageDocument.Name`,
+saved as `name` in `page.json` only when given. A page without one is "Page 3" by its place
+(`PageEditorViewModel.PageNumber`, set by the navigator); typing exactly that goes back to
+it. `Page.Label` is *not* the name: it only ever made the folder's slug, and every old page
+has a stale "Page 3" in it. Gotchas:
+
+- Dock's tab strip takes a double-click for "maximize the window", so the handler sits on
+  `DocumentTabStripItem` itself and marks the event handled before it gets there.
+- The box is over the tab, not in it: Dock starts a tab drag from any press inside one.
+- Only tabs in the main window; one torn off into a window of its own isn't covered.
+- A headless test's clicks are timed by the real clock, so two can be too slow for a
+  double-click on a busy machine: `TabRenameTests.DoubleClickTab` tries again.
+- A page edit that rebuilds the document must use `Working with { … }`: a fresh
+  `new PageDocument(order, panels, locked)` drops the name and the title-page mark.
+
 ## 5. Settings and tests
 
 - `AppSettings` is a `key=value` file; unknown keys survive, an enum setting reads
@@ -191,7 +210,7 @@ canvas layout.
 `DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `ShapeSection`,
 `PictureSection`, `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
-next shape gets) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
+next shape gets - the only place its colours show, never with merely nothing selected, #48) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
 layout presets, spacing, page numbers, title page, guides). **Delete is the Arrange row's
 alone**, for whatever is selected (its tooltip follows the kind, in the ribbon tab's words);
 each kind's own section keeps only its "Order" (To front / To back), whose meaning differs by

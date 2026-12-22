@@ -75,7 +75,10 @@ item's tooltip says what a click will do — docs/sticker-system.md §13.1) and 
 Sticker tab or for one panel — docs/sticker-system.md §8, §20); in the character editor, clicking a compared (faded) character
 switches to it. In the Characters pane a click only **picks** a character; its row's
 pencil, Enter or right-click › Edit body opens the body editor, and a double-click or a
-drag puts it on the page (#149). **Hair is built from pieces** (docs/sticker-system.md §22, #59): top, fringe,
+drag puts it on the page (#149). **Double-clicking a tab renames** its character or page
+in place (`TabRenamer`, `PageDocument.Name`; docs/ui-shell.md §4). **Resizing a placed
+character** changes just that one, or everyone in its panel with **Resize together** ticked
+(Shift does the other for one drag, #77). **Hair is built from pieces** (docs/sticker-system.md §22, #59): top, fringe,
 sides, back and extras are stickers in their own slots, each following the Hair colour until
 given its own (`hairFringe`, ...), with hairstyles as one-click presets of pieces
 (`StickerLibrary.Hairstyles`), dyes fitted to each piece (tips, roots, ombré, streaks,
@@ -102,7 +105,8 @@ multi-selection goes as one `SelectionClipping`, keeping its layout — docs/cli
 **Alt+dragged** to pull a copy away (`Clippings` in Stanley.Editing). Home › Shape
 Fill / Shape Outline act on the **selection** — a shape, a text's box, or a panel's
 background colour and border (`Panel.BorderStyle`: colour, weight, dashes) — and set
-the pen only with nothing selected or a drawing tool on. **Holding Ctrl** shows every
+the pen only with nothing selected or a drawing tool on, and are then labelled "Next shape"
+(in the canvas layout they show only with the tool in hand, #48). **Holding Ctrl** shows every
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
 (`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
 all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;

@@ -100,8 +100,8 @@ public static class CharacterPlacementEditing
 
     /// <summary>
     /// Sets character <paramref name="index"/>'s scale to <paramref name="unitHeightMm"/>,
-    /// each about its own feet. With <paramref name="together"/>, every character that
-    /// shared its old scale gets the new one too, so the group keeps its relative heights.
+    /// about its own feet. With <paramref name="together"/>, every other character grows or
+    /// shrinks by as much, each about its own feet, so they all keep their relative sizes.
     /// </summary>
     public static IReadOnlyList<CharacterInstance> Resize(IReadOnlyList<CharacterInstance> instances, int index, double unitHeightMm, bool together)
     {
@@ -111,10 +111,13 @@ public static class CharacterPlacementEditing
         var unit = Math.Clamp(unitHeightMm, MinUnitHeightMm, MaxUnitHeightMm);
         var old = instances[index].Placement.UnitHeightMm;
         return instances
-            .Select((instance, i) => i == index || together && SameScale(instance.Placement.UnitHeightMm, old)
-                ? instance with { Placement = instance.Placement with { UnitHeightMm = unit } }
+            .Select((instance, i) => i == index || together
+                ? instance with { Placement = instance.Placement with { UnitHeightMm = Resized(instance.Placement.UnitHeightMm) } }
                 : instance)
             .ToList();
+
+        // The same scale stays exactly the same scale, rounding or not.
+        double Resized(double scale) => SameScale(scale, old) ? unit : Math.Clamp(scale * unit / old, MinUnitHeightMm, MaxUnitHeightMm);
     }
 
     /// <summary>Whether two scales count as "the same camera distance" - equal up to rounding.</summary>

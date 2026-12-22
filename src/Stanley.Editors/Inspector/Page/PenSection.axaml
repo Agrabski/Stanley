@@ -24,7 +24,7 @@
   </UserControl.Styles>
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
-      <TextBlock Classes="sectionHeader" Text="Pen" />
+      <TextBlock Name="PenHeader" Classes="sectionHeader" Text="{Binding ShapeStylesLabel}" />
       <TextBlock Classes="inspectorHint" Text="How the next shape you draw looks." />
       <UniformGrid Columns="2" ColumnSpacing="4">
         <local:ColorMenuButton Name="PenFillButton" Label="Fill"

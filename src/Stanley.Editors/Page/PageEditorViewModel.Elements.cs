@@ -379,6 +379,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(CurrentShapeStyle));
         OnPropertyChanged(nameof(CurrentPanelStyle));
         OnPropertyChanged(nameof(CanUseShapeStyles));
+        OnPropertyChanged(nameof(ShapeStylesLabel));
         OnPropertyChanged(nameof(StrokeBrush));
         OnPropertyChanged(nameof(FillBrush));
         OnPropertyChanged(nameof(StrokeName));
@@ -739,6 +740,9 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>Whether Shape Fill and Shape Outline apply to what's selected - not to a bubble, character, picture or speed lines.</summary>
     public bool CanUseShapeStyles => StyleTarget != ShapeStyleTarget.None;
+
+    /// <summary>What to call them: with nothing selected they colour nothing on the page, only what's drawn next, and say so (#48).</summary>
+    public string ShapeStylesLabel => StyleTarget == ShapeStyleTarget.Pen ? "Next shape" : "Shape Styles";
 
     /// <summary>
     /// What Shape Fill and Shape Outline show and change, as in Word and Figma: whatever is
