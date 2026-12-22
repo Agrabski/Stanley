@@ -395,8 +395,10 @@ internal sealed record ArtStroke(SKPath Path, SKPath? Clip, SKColor? Fill, SKSha
 /// size on the page. A readable part (a logo) flips back about its own centre when the
 /// placement is mirrored.
 /// </summary>
-internal sealed class ArtItem(IReadOnlyList<ArtStroke> elements, SKPath area, StickerId owner, SKPoint? readableAnchor, SKPath? keep, SKPath? cut) : FigureItem
+internal sealed class ArtItem(IReadOnlyList<ArtStroke> elements, SKPath area, StickerId owner, SKPoint? readableAnchor, SKPath? keep, SKPath? cut, bool lining = false) : FigureItem
 {
+    public override bool IsLining => lining;
+
     /// <summary>The template's own ink width, in template units: a stroke this wide is drawn at the body's ink width.</summary>
     public const float TemplateInk = 3;
 
@@ -729,6 +731,75 @@ internal static class StickerArtPieces
             }
             yield return (side, mapped, anchor);
         }
+    }
+
+    // How much darker than the cloth its inside is.
+    private static readonly SKColor Shade = new(0, 0, 0, 0x40);
+
+    /// <summary>
+    /// The inside of a hood: for each filled element with a hole that <paramref name="head"/>'s middle
+    /// shows through, that hole filled with the same cloth, in shadow. It goes behind the figure, so
+    /// whatever the face, hair and neck leave of the opening shows the hood and not what's behind the
+    /// character. Worked out from the art, so any hood has one and it follows its colour and fabric.
+    /// </summary>
+    public static IEnumerable<ArtStroke> Lining(IReadOnlyList<ArtStroke> elements, BodyEllipse head)
+    {
+        var (x, y) = ((float)head.Center.X, (float)head.Center.Y);
+        foreach (var e in elements)
+        {
+            if (e.Fill is null || e.Path.Contains(x, y) || Hole(e.Path, x, y) is not { } hole)
+                continue;
+            yield return e with { Path = hole, Fabric = e.Fabric?.Over(hole), Stroke = null, StrokeShader = null, StrokeInk = 0 };
+            yield return new ArtStroke(hole, e.Clip, Shade, null, null, null, 0, e.Cap, e.Join, null, null, false);
+        }
+    }
+
+    /// <summary>The smallest closed contour of <paramref name="path"/> round a point; null if there's none.</summary>
+    private static SKPath? Hole(SKPath path, float x, float y)
+    {
+        SKPath? hole = null;
+        SKPathBuilder? contour = null;
+        void Finish()
+        {
+            if (contour is null)
+                return;
+            contour.Close();
+            var closed = contour.Detach();
+            contour.Dispose();
+            contour = null;
+            if (closed.Contains(x, y) && (hole is null || Size(closed) < Size(hole)))
+                hole = closed;
+        }
+        static float Size(SKPath p) => p.TightBounds.Width * p.TightBounds.Height;
+
+        using var iterator = path.CreateRawIterator();
+        var ends = new SKPoint[4];
+        SKPathVerb verb;
+        while ((verb = iterator.Next(ends)) != SKPathVerb.Done)
+        {
+            switch (verb)
+            {
+                case SKPathVerb.Move:
+                    Finish();
+                    contour = new SKPathBuilder();
+                    contour.MoveTo(ends[0]);
+                    break;
+                case SKPathVerb.Line:
+                    contour?.LineTo(ends[1]);
+                    break;
+                case SKPathVerb.Quad:
+                    contour?.QuadTo(ends[1], ends[2]);
+                    break;
+                case SKPathVerb.Conic:
+                    contour?.ConicTo(ends[1], ends[2], iterator.ConicWeight());
+                    break;
+                case SKPathVerb.Cubic:
+                    contour?.CubicTo(ends[1], ends[2], ends[3]);
+                    break;
+            }
+        }
+        Finish();
+        return hole;
     }
 
     /// <summary>Template units a print's text sizes at by default - the size slider scales it from there.</summary>

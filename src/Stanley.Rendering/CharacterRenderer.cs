@@ -129,7 +129,7 @@ public sealed class FigureDrawing
     public SKPath OutlineOf(StickerId sticker)
     {
         var all = FigureGeometry.Empty();
-        foreach (var item in Items.Where(i => i.Owner == sticker))
+        foreach (var item in Items.Where(i => i.Owner == sticker && !i.IsLining))
             all = FigureGeometry.Union(all, FigureGeometry.Copy(item.Area));
         return all;
     }
@@ -190,6 +190,12 @@ internal abstract class FigureItem
 
     /// <summary>The sticker it belongs to, or null for skin.</summary>
     public abstract StickerId? Owner { get; }
+
+    /// <summary>
+    /// Whether it's only there to be seen through an opening in front of it (the inside of a hood):
+    /// it can be clicked, but it's no part of its sticker's outline, and nothing drawn over it joins on to it.
+    /// </summary>
+    public virtual bool IsLining => false;
 
     /// <param name="between">Draws what lies between this item's piece of the figure and the pieces behind it (in figure space); null when nothing does.</param>
     public abstract void Draw(SKCanvas canvas, SKPaint ink, Action<SKCanvas>? between);
@@ -323,6 +329,11 @@ internal sealed class FabricFill
         if (fabric.Pattern is { IsDye: true } dyed)
             _dye = dye ?? (pieces.Count > 0 ? DyeLayout.Fit(dyed, pieces.Select(p => p.Path), pieces[0].Frame, ground, seed) : null);
     }
+
+    private FabricFill(IEnumerable<(SKPath Path, SKShader? Pattern, SKShader? Texture)> pieces, DyeLayout? dye) => (_pieces, _dye) = (pieces.ToList(), dye);
+
+    /// <summary>The same cloth, laid out as it is, over <paramref name="path"/> instead.</summary>
+    public FabricFill Over(SKPath path) => new(_pieces.Take(1).Select(p => p with { Path = path }), _dye);
 
     public void Draw(SKCanvas canvas, SKColor ground)
     {
@@ -498,6 +509,8 @@ public sealed class FigureRenderer : ICharacterRenderer
         // Partly turned, the far arm behind the body joins nothing: the back's line runs between
         // them, so no layer leaves its ink out over it. Kept apart from what's below till the end.
         var farArm = FigureGeometry.Empty();
+        // Nor does anything join the inside of a hood, which shows only where nothing else is.
+        var linings = new List<SKPath>();
         var belowOwn = stickers.Select(_ => FigureGeometry.Empty()).ToList();
 
         // Where a layer's ink is left out: over what's below it - everything for skin, its own pieces for a sticker.
@@ -519,7 +532,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                     var area = FigureGeometry.Empty();
                     for (var i = 0; i < parts!.Count; i++) // the layers before this one: its own items aren't in there yet
                     {
-                        if (which(parts[i]) && (owner is null || items[i].Owner == owner))
+                        if (which(parts[i]) && !items[i].IsLining && (owner is null || items[i].Owner == owner))
                             area = FigureGeometry.Union(area, FigureGeometry.Copy(items[i].Area));
                     }
                     return area;
@@ -550,6 +563,18 @@ public sealed class FigureRenderer : ICharacterRenderer
                     var fill = slot == CharacterDefinition.SkinSlot ? skin : FigureGeometry.ToSk(look.Color(slot, skinColor));
                     items.Add(new ShapeItem(path, fill, seams));
                     painted = FigureGeometry.Union(painted, FigureGeometry.Copy(path));
+                }
+            }
+            if (layer.Kind == FigureLayerKind.Back)
+            {
+                // Behind everything else at the back, long hair too.
+                for (var i = 0; i < stickers.Count; i++)
+                {
+                    if (stickers[i].Lining is not { Count: > 0 } inside)
+                        continue;
+                    var area = StickerArtPieces.Area(inside, height);
+                    linings.Add(area);
+                    items.Add(new ArtItem(inside, area, look.Stickers[i].Asset.Id, null, null, null, lining: true));
                 }
             }
             for (var i = 0; i < stickers.Count; i++)
@@ -583,7 +608,10 @@ public sealed class FigureRenderer : ICharacterRenderer
         bodySkin.Dispose();
         foreach (var own in belowOwn)
             own.Dispose();
-        return new FigureDrawing(items, FigureGeometry.Union(below, farArm), parts);
+        var outline = FigureGeometry.Union(below, farArm);
+        foreach (var lining in linings)
+            outline = FigureGeometry.Union(outline, FigureGeometry.Copy(lining));
+        return new FigureDrawing(items, outline, parts);
     }
 
     /// <summary>What <paramref name="owner"/> (null: the skin) has painted that nothing painted since covers. The caller disposes it.</summary>
@@ -676,10 +704,11 @@ public sealed class FigureRenderer : ICharacterRenderer
     /// A worn sticker on the figure: its cover pieces, its drawn parts and its typed text
     /// parts, each mapped into figure space - and <see cref="Eases"/>, how loose its own
     /// covers went on per region (not cut or clipped ones), for the layers over it in its slot;
-    /// and <see cref="Tops"/>, the round end of each sleeve or leg that starts at its joint (<see cref="SeamRims"/>).
+    /// and <see cref="Tops"/>, the round end of each sleeve or leg that starts at its joint (<see cref="SeamRims"/>);
+    /// and <see cref="Lining"/>, the inside of a hood that's up (<see cref="StickerArtPieces.Lining"/>).
     /// </summary>
     private sealed record StickerGeometry(List<(StickerPart Part, PartPiece Piece)> Covers, List<ArtPiece> Art, List<TextPiece> Text, IReadOnlyDictionary<BodyRegion, double> Eases,
-        List<(FigureLayerKind Layer, BodyEllipse Top)> Tops)
+        List<(FigureLayerKind Layer, BodyEllipse Top)> Tops, IReadOnlyList<ArtStroke> Lining)
     {
         /// <param name="under">The loosest cover per region among the layers under this one in its slot, or null for the bottom layer.</param>
         public static StickerGeometry Of(BodyFigure figure, WornSticker worn, CharacterLook look, PoseData? pose, double height, Func<string, ArtFile?> tiles,
@@ -721,6 +750,7 @@ public sealed class FigureRenderer : ICharacterRenderer
             }
 
             var art = new List<ArtPiece>();
+            var lining = new List<ArtStroke>();
             // What's on the head is drawn for the head's view, which may be its own; the rest for the body's.
             foreach (var seen in sticker.Parts.Where(p => p is { Art: not null, Cover: null, Text: null }).GroupBy(p => (Angle: figure.AngleOf(p.Region), Back: figure.IsMirrored(p.Region))))
             {
@@ -730,10 +760,14 @@ public sealed class FigureRenderer : ICharacterRenderer
                 foreach (var part in seen.Where(p => p.AppliesTo(shown)))
                 {
                     foreach (var (side, elements, anchor) in StickerArtPieces.Map(figure, worn, part, part.Art!, parsed, drawnFor, look, height, tiles))
+                    {
                         art.Add(new ArtPiece(part, StickerCovers.LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));
+                        if (worn.Slot == StickerSlots.Headwear && part is { Region: BodyRegion.Head, Clip: null } && part.Blend != PartBlend.Cut && part.Depth != PartDepth.Back)
+                            lining.AddRange(StickerArtPieces.Lining(elements, figure.Regions.Head));
+                    }
                 }
             }
-            return new StickerGeometry(covers, art, text, eases, tops);
+            return new StickerGeometry(covers, art, text, eases, tops, lining);
         }
     }
 

@@ -67,6 +67,14 @@ what's on the near side stretched. How big a push depends on what it is:
   front is still the library's borrows a view it lacks (`StickerArtPieces.ShippedSince`). The comic's
   files don't change.
 
+- **A hood that's up has an inside.** A face turned in it, or a big head on a thin neck (Chibi, Child),
+  doesn't fill its opening. What's left shows the hood's own cloth, a quarter darker, painted behind
+  the whole figure (`StickerArtPieces.Lining`): the hole in the hood's art that the middle of the head
+  shows through, so any hood has it without art of its own, the copies in existing comics too, and
+  it follows the hood's colour and fabric. It's painted where nothing else is, so it must not count as
+  something the head or neck joins on to (`FigureItem.IsLining`), or the chin loses its line over it.
+  Side on a hood's art has no such hole: its opening is ahead of it.
+
 ## 4. Poses
 
 - `PosePresetDefinition` takes optional `Turned` goals. Without them the front's are used, which
