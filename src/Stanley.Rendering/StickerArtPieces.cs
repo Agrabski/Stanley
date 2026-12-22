@@ -31,19 +31,40 @@ public static class RegionMapping
     public static Func<Point2D, Point2D> Warp(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art = default)
     {
         var plain = Hug(figure, region, side, partSide, art);
-        return Turn(figure, region, art) is { } turn ? p => turn(plain(p)) : plain;
+        if (Turn(figure, region, art) is { } turn)
+            return p => turn(plain(p));
+        return LookBack(figure, region, art) is { } back ? p => back(plain(p)) : plain;
+    }
+
+    /// <summary>
+    /// For art drawn facing one way (a profile, or art for the turned view) on a head facing the
+    /// other (<see cref="BodyFigure.IsMirrored"/>): the head as if it faced ahead to as it is. Null for
+    /// everything else - front art isn't mirrored, only turned the other way, so a parting or a
+    /// patch over one eye stays on its own side.
+    /// </summary>
+    private static Func<Point2D, Point2D>? LookBack(BodyFigure figure, BodyRegion region, ArtSource art)
+    {
+        if (!art.Mirrors(figure, region))
+            return null;
+        var head = figure.Regions.Head;
+        return p =>
+        {
+            var local = Rotate(new Point2D(p.X - head.Center.X, p.Y - head.Center.Y), -head.RotationDegrees);
+            var back = Rotate(new Point2D(-local.X, local.Y), head.RotationDegrees);
+            return new Point2D(head.Center.X + back.X, head.Center.Y + back.Y);
+        };
     }
 
     /// <summary><see cref="Warp"/> before what's drawn on the front of a head turns with it.</summary>
     private static Func<Point2D, Point2D> Hug(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art)
     {
-        var view = art.DrawnFor(figure);
+        var view = art.DrawnFor(figure, region);
         var template = Template(view);
         var (sourceSide, mirror) = figure.Angle == ViewAngle.ThreeQuarter && view == ViewAngle.Front && region == BodyRegion.Foot
             ? (LimbSide.Left, partSide != LimbSide.Left) // turned, both feet point the way the left one does in a front view
             : SourceSide(view, region, side, partSide);
-        mirror ^= art.Flips(figure);
-        var push = art.Turns(figure) ? (art.Behind ? -FigureTurn.BehindBody : FigureTurn.ChestPush) : 0;
+        mirror ^= art.Flips(figure, region);
+        var push = art.Turns(figure, region) ? (art.Behind ? -FigureTurn.BehindBody : FigureTurn.ChestPush) : 0;
         return p =>
         {
             var t = new Point2D(p.X / TemplateUnits * (mirror ? -1 : 1), p.Y / TemplateUnits);
@@ -61,21 +82,22 @@ public static class RegionMapping
     }
 
     /// <summary>
-    /// For front art on the head of a partly turned figure: where a point of the figure's head, as
-    /// the front art lies on it, goes when the head turns (<see cref="FigureTurn"/>). Null when
-    /// nothing turns. (On a torso the turn is part of going through its rows; an arm or leg has none.)
+    /// For front art on a partly turned head: where a point of the figure's head, as
+    /// the front art lies on it, goes when the head turns (<see cref="FigureTurn"/>), to
+    /// whichever side it faces. Null when nothing turns. (On a torso the turn is part of going through its rows; an arm or leg has none.)
     /// </summary>
     public static Func<Point2D, Point2D>? Turn(BodyFigure figure, BodyRegion region, ArtSource art)
     {
-        if (region != BodyRegion.Head || !art.Turns(figure))
+        if (region != BodyRegion.Head || !art.Turns(figure, region))
             return null;
         var head = figure.Regions.Head;
+        var ahead = figure.IsMirrored(region) ? -1 : 1;
         return p =>
         {
             var local = Rotate(new Point2D(p.X - head.Center.X, p.Y - head.Center.Y), -head.RotationDegrees);
-            var (u, v) = (local.X / head.RadiusX, local.Y / head.RadiusY);
+            var (u, v) = (ahead * local.X / head.RadiusX, local.Y / head.RadiusY);
             u = art.Behind ? u - FigureTurn.BehindHeadAt(v) : FigureTurn.Across(u * art.FaceWidth, art.FacePushAt(v)) + art.HatPushAt(v) * Math.Min(1, u * u);
-            var turned = Rotate(new Point2D(u * head.RadiusX, local.Y), head.RotationDegrees);
+            var turned = Rotate(new Point2D(ahead * u * head.RadiusX, local.Y), head.RotationDegrees);
             return new Point2D(head.Center.X + turned.X, head.Center.Y + turned.Y);
         };
     }
@@ -91,13 +113,14 @@ public static class RegionMapping
     /// </summary>
     public static SKMatrix Pin(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, Point2D centre, ArtSource art = default, bool turn = true)
     {
-        var view = art.DrawnFor(figure);
+        var view = art.DrawnFor(figure, region);
         var template = Template(view);
         var (sourceSide, mirror) = SourceSide(view, region, side, partSide);
-        mirror ^= art.Flips(figure);
+        mirror ^= art.Flips(figure, region);
         var hugged = Hug(figure, region, side, partSide, art)(centre);
-        var anchor = turn && Turn(figure, region, art) is { } round ? round(hugged) : hugged;
-        var squeeze = turn && art.Turns(figure) ? SqueezeAt(figure, region, hugged, art) : 1;
+        var anchor = !turn ? hugged : Turn(figure, region, art) is { } round ? round(hugged) : LookBack(figure, region, art) is { } back ? back(hugged) : hugged;
+        var ahead = art.Mirrors(figure, region) ? -1 : 1;
+        var squeeze = turn && art.Turns(figure, region) ? SqueezeAt(figure, region, hugged, art) : 1;
         var (scale, degrees) = region switch
         {
             BodyRegion.Head => (figure.Regions.Head.RadiusY / template.Regions.Head.RadiusY, figure.Regions.Head.RotationDegrees - template.Regions.Head.RotationDegrees),
@@ -112,7 +135,7 @@ public static class RegionMapping
         return SKMatrix.CreateScale((float)(1 / TemplateUnits), (float)(1 / TemplateUnits))
             .PostConcat(SKMatrix.CreateScale(mirror ? -1 : 1, 1, c.X, c.Y))
             .PostConcat(SKMatrix.CreateTranslation(-c.X, -c.Y))
-            .PostConcat(SKMatrix.CreateScale((float)(scale * squeeze), (float)scale))
+            .PostConcat(SKMatrix.CreateScale((float)(ahead * scale * squeeze), (float)scale))
             .PostConcat(SKMatrix.CreateRotationDegrees((float)degrees))
             .PostConcat(SKMatrix.CreateTranslation((float)anchor.X, (float)anchor.Y));
     }
@@ -125,7 +148,7 @@ public static class RegionMapping
             case BodyRegion.Head when !art.Behind:
                 var head = figure.Regions.Head;
                 var local = Rotate(new Point2D(at.X - head.Center.X, at.Y - head.Center.Y), -head.RotationDegrees);
-                return art.FaceWidth * FigureTurn.Squeeze(local.X / head.RadiusX * art.FaceWidth, art.FacePushAt(local.Y / head.RadiusY));
+                return art.FaceWidth * FigureTurn.Squeeze((figure.IsMirrored(region) ? -1 : 1) * local.X / head.RadiusX * art.FaceWidth, art.FacePushAt(local.Y / head.RadiusY));
             case BodyRegion.Torso when !art.Behind:
                 return FigureTurn.Cos;
             default:
@@ -166,7 +189,7 @@ public static class RegionMapping
     {
         if (region == BodyRegion.Torso)
             figure = HeadAsTorso(figure);
-        var (centre, _) = StickerImport.RegionBox(default(ArtSource).DrawnFor(figure), region);
+        var (centre, _) = StickerImport.RegionBox(default(ArtSource).DrawnFor(figure, region), region);
         var pin = Pin(figure, region, partSide ?? LimbSide.Right, partSide, centre);
         if (!pin.TryInvert(out var inverse))
             return default;
@@ -311,7 +334,12 @@ public readonly record struct ArtSource(ViewAngle View = ViewAngle.Front, bool B
     /// </summary>
     public bool FromBack { get; init; }
 
-    internal bool Flips(BodyFigure figure) => FromBack && Turns(figure);
+    /// <summary>Whether what hangs at the back goes on the other side than it's drawn on: behind a turned head or body - or behind the back of a body seen from there, when the head on it looks at the reader.</summary>
+    internal bool Flips(BodyFigure figure, BodyRegion region) => FromBack
+        && (Turns(figure, region) ? !figure.IsMirrored(region) : View == ViewAngle.Front && figure.AngleOf(region) == ViewAngle.Front && figure.Angle != ViewAngle.Front);
+
+    /// <summary>Whether it has to be mirrored to face the way <paramref name="region"/> does: front art never has.</summary>
+    internal bool Mirrors(BodyFigure figure, BodyRegion region) => figure.IsMirrored(region) && !Turns(figure, region);
 
     /// <summary>How wide it is on the turned head: hair, hats and glasses go right round it, so keep theirs.</summary>
     internal double FaceWidth => Slot is { } slot && StickerSlots.Get(slot).IsFace && slot is not StickerSlots.Glasses and not StickerSlots.FacialHair ? FigureTurn.FaceWidth : 1;
@@ -322,10 +350,10 @@ public readonly record struct ArtSource(ViewAngle View = ViewAngle.Front, bool B
     /// <summary>How far a hat moves as a whole there, for its brim: none of it at the crown.</summary>
     internal double HatPushAt(double v) => Slot == StickerSlots.Headwear ? FigureTurn.HatPush / FigureTurn.BehindHead * FigureTurn.BehindHeadAt(v) : 0;
 
-    /// <summary>The view whose template the art is laid out on for <paramref name="figure"/>.</summary>
-    internal ViewAngle DrawnFor(BodyFigure figure) => figure.Angle == ViewAngle.ThreeQuarter && View != ViewAngle.ThreeQuarter ? ViewAngle.Front : figure.Angle;
+    /// <summary>The view whose template the art is laid out on for <paramref name="region"/> of <paramref name="figure"/>, which may be a head seen from another side than the body.</summary>
+    internal ViewAngle DrawnFor(BodyFigure figure, BodyRegion region) => figure.AngleOf(region) is var angle && angle == ViewAngle.ThreeQuarter && View != ViewAngle.ThreeQuarter ? ViewAngle.Front : angle;
 
-    internal bool Turns(BodyFigure figure) => figure.Angle == ViewAngle.ThreeQuarter && View == ViewAngle.Front;
+    internal bool Turns(BodyFigure figure, BodyRegion region) => figure.AngleOf(region) == ViewAngle.ThreeQuarter && View == ViewAngle.Front;
 }
 
 /// <summary>One element of drawn art, in figure space, ready to paint.</summary>
@@ -529,6 +557,10 @@ internal static class StickerArtPieces
         return behind.Count > 0 && Math.Abs(parsed.Bounds(behind).MidX) > RegionMapping.Template(ViewAngle.Front).Regions.Head.RadiusX * RegionMapping.TemplateUnits / 2;
     }
 
+    /// <summary>Turns a readable drawing or text on a head looking back round about its own middle first, so the mirrored head doesn't show it backwards; the identity for everything else.</summary>
+    private static SKMatrix Readable(BodyFigure figure, StickerPart part, PartArt art, ArtSource source, SKPoint centre) =>
+        art.KeepReadable == true && source.Mirrors(figure, part.Region) ? SKMatrix.CreateScale(-1, 1, centre.X, centre.Y) : SKMatrix.Identity;
+
     /// <summary>The art elements for one drawn part, mapped onto <paramref name="figure"/> and recoloured by <paramref name="look"/>.</summary>
     public static IEnumerable<(LimbSide Side, IReadOnlyList<ArtStroke> Elements, SKPoint? Anchor)> Map(BodyFigure figure, WornSticker worn, StickerPart part, PartArt art,
         ParsedArt parsed, ViewAngle drawnFor, CharacterLook look, double height, Func<string, ArtFile?> tiles)
@@ -552,10 +584,10 @@ internal static class StickerArtPieces
         var bounds = parsed.Bounds(elements);
         // Placed, resized and turned about its middle, or the point it says it's attached by.
         var centre = parsed.Pivot(part.Name) ?? new SKPoint(bounds.MidX, bounds.MidY);
-        var adjust = SKMatrix.CreateTranslation(-centre.X, -centre.Y)
+        var adjust = Readable(figure, part, art, source, centre).PostConcat(SKMatrix.CreateTranslation(-centre.X, -centre.Y)
             .PostConcat(SKMatrix.CreateScale((float)(art.Scale ?? 1), (float)(art.Scale ?? 1)))
             .PostConcat(SKMatrix.CreateRotationDegrees((float)(art.Rotation ?? 0)))
-            .PostConcat(SKMatrix.CreateTranslation(centre.X + (float)(art.Offset?.X ?? 0), centre.Y + (float)(art.Offset?.Y ?? 0)));
+            .PostConcat(SKMatrix.CreateTranslation(centre.X + (float)(art.Offset?.X ?? 0), centre.Y + (float)(art.Offset?.Y ?? 0))));
         var pinned = new Point2D(centre.X + (art.Offset?.X ?? 0), centre.Y + (art.Offset?.Y ?? 0));
 
         var sides = Sides(figure, part);
@@ -669,14 +701,14 @@ internal static class StickerArtPieces
         var runs = Lettering.FallbackRuns(text.Text, font);
         var bounds = Lettering.MeasureFallback(runs, paint);
         var color = FigureGeometry.ToSk(look.Color(text.Color, ColorValue.FromHex("#1a1a1a")));
-        var (centreP, size) = StickerImport.RegionBox(default(ArtSource).DrawnFor(figure), part.Region);
+        var (centreP, size) = StickerImport.RegionBox(default(ArtSource).DrawnFor(figure, part.Region), part.Region);
         var centre = new SKPoint((float)centreP.X, (float)centreP.Y);
         // Longer text shrinks to fit across the chest (about 70% of it) before Size scales it.
         var fit = bounds.Width > 0 ? (float)Math.Min(1, size * PrintFitWidth / bounds.Width) : 1f;
-        var adjust = SKMatrix.CreateTranslation(-centre.X, -centre.Y)
+        var adjust = Readable(figure, part, art, default, centre).PostConcat(SKMatrix.CreateTranslation(-centre.X, -centre.Y)
             .PostConcat(SKMatrix.CreateScale((float)(art.Scale ?? 1), (float)(art.Scale ?? 1)))
             .PostConcat(SKMatrix.CreateRotationDegrees((float)(art.Rotation ?? 0)))
-            .PostConcat(SKMatrix.CreateTranslation(centre.X + (float)(art.Offset?.X ?? 0), centre.Y + (float)(art.Offset?.Y ?? 0)));
+            .PostConcat(SKMatrix.CreateTranslation(centre.X + (float)(art.Offset?.X ?? 0), centre.Y + (float)(art.Offset?.Y ?? 0))));
         var pinned = new Point2D(centre.X + (art.Offset?.X ?? 0), centre.Y + (art.Offset?.Y ?? 0));
 
         var sides = Sides(figure, part);

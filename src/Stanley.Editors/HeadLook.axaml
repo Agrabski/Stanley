@@ -1,0 +1,39 @@
+<!--
+  Where the selected character's head looks (docs/turned-view.md §7): with the body, or one of
+  five close-ups of it, from the page's left to its right. Shared by the inspector's Character
+  section and the Character tab's Head button.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.HeadLook"
+             x:DataType="local:PageEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector=":is(Button).small.choice.sticker.closeup.look">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="44" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="3">
+    <RadioButton Name="HeadWithBodyButton" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                 IsChecked="{Binding IsHeadWithBody}" ToolTip.Tip="The head faces the way the body does">
+      With the body
+    </RadioButton>
+    <ItemsControl Name="HeadChoiceList" ItemsSource="{Binding HeadChoices}" HorizontalAlignment="Left">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="1" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:HeadChoice">
+          <Button Classes="small choice noCheck sticker closeup look" Classes.worn="{Binding IsCurrent}" Padding="0"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                  Command="{Binding Pick}" ToolTip.Tip="{Binding Name}">
+            <local:CharacterFigure Character="{Binding Character}" Pose="{Binding Pose}" Closeup="True" />
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

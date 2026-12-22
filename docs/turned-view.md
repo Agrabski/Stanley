@@ -83,3 +83,38 @@ what's on the near side stretched. How big a push depends on what it is:
 `TurnedFigureTests` (ProjectModel) and `TurnedCharacterTests` (Rendering) each hold a fingerprint of
 the **front and side** taken before this view existed. If one fails, a change meant for the turned
 view leaked into the others; only change the number when those views are changed on purpose.
+
+## 7. A head seen from another side than its body (#110)
+
+`PoseData.HeadView` (`"headView": { "angle": "front" }`, plus `"flipped": true` when it looks back
+the other way than the body faces) turns the head on its own: at the reader from a body side on, or
+over a shoulder. It's left out of the file, and null, when the head goes with the body.
+
+- **One question decides everything: whose view?** `BodyFigure.AngleOf(region)` and
+  `IsMirrored(region)` answer with the head's for `BodyRegion.Head` and the body's for every other
+  region. The renderer picks a sticker's art and its mapping by the region its slot is on, so hair,
+  hats, glasses, ears, faces, blush and a **hood that's up** turn with the head, while a hood that's
+  down, scarves, collars, clothes and the tail stay with the body. Ask these, never `figure.Angle`,
+  in anything that draws or maps by view.
+- **The joints don't move.** The neck, the tilt handle and every bone are the body's
+  (`BodyRig.HeadAt` builds only the head's outline, with a nose bump side on), so poses, handles and
+  limb layers need to know nothing about it.
+- **Looking back mirrors only what's drawn side on** (`ArtSource.LookBack`). Front art on a partly
+  turned head is turned the other way instead, so a parting or an eye patch stays on its own side.
+  Text stays readable. Hair behind the head trails on the side it looks away from; with a side-on body
+  and a head facing the reader, over the back.
+- **It's where the head looks, not part of the pose**: turning the body, gallery poses, Reset and Flip
+  keep it (Flip mirrors the whole figure, head included). Only Mirror on a front body turns it
+  round. Pose recognition ignores it.
+- **Bodies built from shapes**: a head's outline is one shape, so it's flipped when it looks back side
+  on and otherwise only its face turns. One that is all head, or has none, has nothing to turn it
+  against: `CharacterRig.CanTurnHead` is false, the choice isn't offered and a head view does nothing.
+- **In the UI** directions are the page's (`HeadTurning`, `HeadDirection`), while the file's `flipped`
+  is relative to the body. `HeadLook` is the one control: the inspector's Head row, and behind the
+  ribbon's Head button; the right-click menu has the same six under Head.
+
+Limits: front-drawn hoods are cut for shoulders seen from the front, so on a side-on body a corner
+sticks out past the chest or back; a raised near arm can lie over a face that looks at the reader.
+
+`HeadViewTests` and `HeadViewRenderingTests` pin that a head view the same as the body's draws exactly
+what none does.

@@ -72,7 +72,7 @@ public sealed partial class PageEditorViewModel
         {
             if (SelectedCharacter is not { } instance || SelectedPanelView is not { } character)
                 return [];
-            var face = new PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>(instance.Pose.Expression ?? [], StringComparer.Ordinal));
+            var face = new PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>(instance.Pose.Expression ?? [], StringComparer.Ordinal), HeadView: instance.Pose.HeadView);
             var (panelId, index) = (_selectedPanelId!.Value, _selectedCharacterIndex);
             var rows = new List<ExpressionSlotRow>();
             foreach (var slot in SavedFaces.Slots.Concat(StickerSlots.AnimalParts))
@@ -128,7 +128,7 @@ public sealed partial class PageEditorViewModel
                 SetExpressionVariant(panelId, index, slot, added);
             }
         }
-        var view = asset.ViewToDraw(variant, instance.Pose.ViewAngle);
+        var view = asset.ViewToDraw(variant, StickerSlots.Get(slot).Region == BodyRegion.Head && CharacterRig.CanTurnHead(character) ? instance.Pose.HeadAngle() : instance.Pose.ViewAngle);
         ShowNotice(_catalog.DrawVariant(instance.CharacterId, asset.Id, variant, view, this));
     }
 
@@ -153,7 +153,7 @@ public sealed partial class PageEditorViewModel
             if (SelectedCharacter is not { } instance || SelectedPanelView is not { Expressions: { Count: > 0 } faces } character)
                 return [];
             var (panelId, index) = (_selectedPanelId!.Value, _selectedCharacterIndex);
-            var standing = new PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>());
+            var standing = new PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>(), HeadView: instance.Pose.HeadView);
             return faces
                 .Select(face => new SavedFaceChoice(face, character, SavedFaces.Apply(standing, face), SavedFaces.Shows(instance.Pose, face),
                     new RelayCommand(() => ApplySavedFace(panelId, index, face)),
@@ -209,5 +209,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(HasSavedFaces));
         OnPropertyChanged(nameof(SavedFacesTitle));
         OnPropertyChanged(nameof(SelectedExpressionName));
+        OnPropertyChanged(nameof(CanTurnSelectedHead));
+        OnPropertyChanged(nameof(HeadChoices));
     }
 }

@@ -406,7 +406,7 @@ public sealed class FigureRenderer : ICharacterRenderer
         CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null)
     {
         var look = revision is { } id && character.Revisions.TryGetValue(id, out var r) ? r : null;
-        var key = angle + ":" + pose?.HipsShift + ":" + string.Join(";", (pose?.BoneRotations ?? []).Select(b => $"{b.Bone}={b.Degrees:R}"))
+        var key = angle + ":" + pose?.HeadView + ":" + pose?.HipsShift + ":" + string.Join(";", (pose?.BoneRotations ?? []).Select(b => $"{b.Bone}={b.Degrees:R}"))
             + ":" + string.Join(";", (pose?.Expression ?? []).Select(e => e.Key + "=" + e.Value))
             + ":" + CharacterLooks.CacheKey(look, overrides)
             + (division is null ? "" : ":" + string.Join(",", division.Select(part => part?.ToString() ?? "body")));
@@ -665,9 +665,12 @@ public sealed class FigureRenderer : ICharacterRenderer
 
             var art = new List<ArtPiece>();
             var drawn = parts.Where(p => p is { Art: not null, Cover: null, Text: null }).ToList();
-            if (drawn.Count > 0 && StickerArtPieces.ArtFor(worn.Asset, variant, figure.Angle) is var (parsed, drawnFor))
+            // What's on the head is drawn for the head's view, which may be its own; the rest for the body's.
+            foreach (var seen in drawn.GroupBy(p => figure.AngleOf(p.Region)))
             {
-                foreach (var part in drawn)
+                if (StickerArtPieces.ArtFor(worn.Asset, variant, seen.Key) is not var (parsed, drawnFor))
+                    continue;
+                foreach (var part in seen)
                 {
                     foreach (var (side, elements, anchor) in StickerArtPieces.Map(figure, worn, part, part.Art!, parsed, drawnFor, look, height, tiles))
                         art.Add(new ArtPiece(part, StickerCovers.LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));
