@@ -73,7 +73,8 @@ item's tooltip says what a click will do — docs/sticker-system.md §13.1) and 
 Sticker tab or for one panel — docs/sticker-system.md §8, §20); in the character editor, clicking a compared (faded) character
 switches to it. In the Characters pane a click only **picks** a character; its row's
 pencil, Enter or right-click › Edit body opens the body editor, and a double-click or a
-drag puts it on the page (#149). **Hair is built from pieces** (docs/sticker-system.md §22, #59): top, fringe,
+drag puts it on the page (#149). **Double-clicking a tab renames** its character or page
+in place (`TabRenamer`, `PageDocument.Name`; docs/ui-shell.md §4). **Hair is built from pieces** (docs/sticker-system.md §22, #59): top, fringe,
 sides, back and extras are stickers in their own slots, each following the Hair colour until
 given its own (`hairFringe`, ...), with hairstyles as one-click presets of pieces
 (`StickerLibrary.Hairstyles`), dyes fitted to each piece (tips, roots, ombré, streaks,

@@ -19,6 +19,11 @@ public sealed class PageItem : ObservableObject
     {
         Id = id;
         Editor = editor;
+        editor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PageEditorViewModel.Committed))
+                OnPropertyChanged(nameof(Caption)); // renamed, perhaps
+        };
     }
 
     public PageId Id { get; }
@@ -32,14 +37,21 @@ public sealed class PageItem : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                Editor.Title = $"Page {value}";
+                Editor.PageNumber = value;
                 OnPropertyChanged(nameof(Caption));
             }
         }
     }
 
-    /// <summary>What the navigator shows under the thumbnail: the page's number, or "Title" for the title page.</summary>
-    public string Caption => Editor.Committed.IsTitlePage ? "Title" : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
+    /// <summary>What the navigator shows under the thumbnail: the page's number, or "Title" for the title page, then the name it was given if any.</summary>
+    public string Caption
+    {
+        get
+        {
+            var place = Editor.Committed.IsTitlePage ? "Title" : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            return Editor.Committed.Name is { } name ? $"{place} · {name}" : place;
+        }
+    }
 }
 
 /// <summary>
@@ -434,7 +446,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         {
             var editor = shown.Editor;
             var words = TitlePages.WordsOn(editor.Committed.Panels.Values, TitlePages.DefaultWords);
-            var redone = TitlePageDocument(design, editor.PageBounds, editor.Grid, words, editor.Committed.TitlePage) with { LayoutLocked = editor.Committed.LayoutLocked };
+            var redone = TitlePageDocument(design, editor.PageBounds, editor.Grid, words, editor.Committed.TitlePage) with { LayoutLocked = editor.Committed.LayoutLocked, Name = editor.Committed.Name };
             editor.Apply(EditResult<PageDocument>.Success(redone));
             Reveal(shown);
             return shown;
@@ -496,7 +508,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         return new PageDocument(panels.Select(p => p.Id).ToList(), panels.ToDictionary(p => p.Id), TitlePage: scope);
     }
 
-    /// <summary>The same content under fresh panel ids, as a page of <paramref name="scope"/>.</summary>
+    /// <summary>The same content under fresh panel ids, as a page of <paramref name="scope"/>. A title page moving between scopes keeps its name; an ordinary copy starts without one, or two pages would share it.</summary>
     private static PageDocument Copy(PageDocument document, TitlePageScope scope)
     {
         var newIds = document.PanelOrder.Where(document.Panels.ContainsKey).ToDictionary(id => id, _ => PanelId.New());
@@ -504,7 +516,8 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             newIds.Values.ToList(),
             newIds.ToDictionary(kvp => kvp.Value, kvp => document.Panels[kvp.Key] with { Id = kvp.Value }),
             document.LayoutLocked,
-            scope);
+            scope,
+            scope == TitlePageScope.None ? null : document.Name);
     }
 
     private void MoveBy(PageItem item, int delta)

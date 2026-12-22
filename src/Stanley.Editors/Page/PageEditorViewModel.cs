@@ -45,7 +45,7 @@ public enum ViewportRequest
     FocusPage
 }
 
-public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>, IDragGesture
+public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>, IDragGesture, IRenamablePane
 {
     /// <summary>Default size for a bubble created with a single click, in mm - roughly two short lines of lettering.</summary>
     public const double DefaultBubbleWidthMm = 42;
@@ -1053,6 +1053,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         if (e.PropertyName != nameof(Working))
             return;
 
+        ShowName();
         if (_selectedPanelId is { } id)
         {
             if (!Working.Panels.TryGetValue(id, out var panel))
@@ -1387,7 +1388,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         }
 
         var panels = new Dictionary<PanelId, Panel>(Committed.Panels) { [_pendingPanelId] = validated.Value };
-        UpdateGesture(EditResult<PageDocument>.Success(new PageDocument(ReadingOrder(panels), panels, Committed.LayoutLocked)));
+        UpdateGesture(EditResult<PageDocument>.Success(Committed with { PanelOrder = ReadingOrder(panels), Panels = panels }));
     }
 
     /// <summary>Commits a panel drawn with <see cref="BeginCreatePanel"/> and selects it; returns false if it ended up too small to keep.</summary>
@@ -1436,7 +1437,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         newPanels[first.Id] = first;
         newPanels[second.Id] = second;
 
-        Apply(EditResult<PageDocument>.Success(new PageDocument(newOrder, newPanels, Working.LayoutLocked)));
+        Apply(EditResult<PageDocument>.Success(Working with { PanelOrder = newOrder, Panels = newPanels }));
         if (_selectedPanelId is { } selected && selected.Equals(id))
             Select(first.Id);
     }
@@ -1447,7 +1448,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             return;
 
         var panels = Working.Panels.Where(kvp => !kvp.Key.Equals(id)).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-        Apply(EditResult<PageDocument>.Success(new PageDocument(Working.PanelOrder.Where(p => !p.Equals(id)).ToList(), panels, Working.LayoutLocked)));
+        Apply(EditResult<PageDocument>.Success(Working with { PanelOrder = Working.PanelOrder.Where(p => !p.Equals(id)).ToList(), Panels = panels }));
     }
 
     /// <summary>
@@ -1505,7 +1506,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             order.Add(cloud.Id);
         }
 
-        Apply(EditResult<PageDocument>.Success(new PageDocument(order, panels, Working.LayoutLocked)));
+        Apply(EditResult<PageDocument>.Success(Working with { PanelOrder = order, Panels = panels }));
     }
 
     /// <summary>Western reading order: rows top to bottom (panels whose tops are within a few mm share a row), left to right within a row. Thought clouds float over the grid rather than tiling it, so - reading order being otherwise undefined for them - they simply come last, in that same top-to-bottom, left-to-right order among themselves; this also keeps them drawn on top of the grid panels they overlap, since panels later in the order draw over ones earlier in it.</summary>
