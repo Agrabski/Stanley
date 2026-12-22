@@ -42,6 +42,7 @@ public static class ElementEditing
         TextElement text => Widen(TextEditing.Resize(text, bounds)),
         PictureElement picture => Widen(PictureEditing.Resize(picture, bounds)),
         SpeedLinesElement speedLines => Widen(SpeedLinesEditing.Resize(speedLines, bounds)),
+        GroupElement { Recipe: not null } generated => Widen(Generators.Resize(generated, bounds)),
         GroupElement group => ResizeGroup(group, bounds),
         _ => EditResult<PanelElement>.Failure("This can't be resized.")
     };

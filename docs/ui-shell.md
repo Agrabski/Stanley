@@ -169,7 +169,7 @@ dock layout, open flyouts or focus while the app runs.
   caption/text/sound effect); a Shapes button (rectangle, ellipse, line) and a Draw button
   (freehand, freeform), kept apart because nobody looks for a circle under a pen (#171), each
   showing its tool in hand or used last (radio buttons on the `Is…Tool` flags, only the
-  current one shown) with a chevron menu of the rest; Picture; Speed lines; and Insert ▾ (characters, background, title page, My Assets).
+  current one shown) with a chevron menu of the rest; Picture; Speed lines; and Insert ▾ (characters, background, scenery, title page, My Assets).
   It listens to its view model only while on screen - a new one is built each time a page
   comes back after a character, and the view model would otherwise keep every old one alive. Both hosts follow `Workspace.ActiveEditor` like the
   ribbon host, with a `DataTemplate` per editor type (an empty `Panel` where a type has
@@ -190,7 +190,7 @@ canvas layout.
 `UserControl` under `Inspector/Page/` with the page's `PageEditorViewModel` as
 `DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `ShapeSection`,
-`PictureSection`, `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
+`PictureSection`, `ScenerySection` (a generated plant, docs/generators.md), `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
 next shape gets) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
 layout presets, spacing, page numbers, title page, guides). **Delete is the Arrange row's
 alone**, for whatever is selected (its tooltip follows the kind, in the ribbon tab's words);

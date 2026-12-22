@@ -21,6 +21,7 @@
       <local:TextSection Name="TextProperties" />
       <local:ShapeSection Name="ShapeProperties" />
       <local:PictureSection Name="PictureProperties" />
+      <local:ScenerySection Name="SceneryProperties" />
       <local:SpeedLinesSection Name="SpeedLinesProperties" />
       <local:PenSection Name="PenProperties" />
       <local:PageSection Name="PageProperties" />

@@ -185,4 +185,13 @@ public sealed record SpeedLinesElement(ElementId Id, ElementLayer Layer, Rect2D 
 /// drawing and editing its own copy even if it has since diverged from the kept one.
 /// </param>
 public sealed record GroupElement(ElementId Id, ElementLayer Layer, IReadOnlyList<PanelElement> Children, ObjectGroupId? SourceId = null)
-    : PanelElement(Id, Layer);
+    : PanelElement(Id, Layer)
+{
+    /// <summary>
+    /// What <see cref="Children"/> were generated from - a plant, a building (docs/generators.md) -
+    /// so its settings can be changed and the drawing made again in place. Null, and absent from
+    /// the file, for a group of anything else.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GeneratorRecipe? Recipe { get; init; }
+}

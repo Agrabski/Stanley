@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.SceneryRibbonTab"
+             x:DataType="local:PageEditorViewModel">
+  <StackPanel Classes="tabContent">
+      <DockPanel Classes="group">
+          <StackPanel Orientation="Horizontal">
+              <Button Name="ShuffleSceneryButton" Classes="tool" Command="{Binding ShuffleGeneratedCommand}"
+                      ToolTip.Tip="A different one, with the same settings and in the same place">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="Shuffle" />
+                  </StackPanel>
+              </Button>
+              <DropDownButton Name="SceneryKindButton" Classes="slotGallery" Content="Kind" ToolTip.Tip="Make it another kind, in its place">
+                  <DropDownButton.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <local:GeneratorTiles Name="SceneryKindGallery" ItemsSource="{Binding GeneratorKindChoices}" Pick="{Binding SetGeneratorKindCommand}" />
+                      </Flyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="{Binding GeneratorName}" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+      <DockPanel Classes="group" IsVisible="{Binding IsPlantContext}">
+          <Grid ColumnDefinitions="Auto,Auto,52" ColumnSpacing="6" VerticalAlignment="Center">
+              <TextBlock Text="Fullness" FontSize="12" VerticalAlignment="Center" />
+              <Slider Name="PlantFullnessSlider" Grid.Column="1" Classes="body" Width="150" Minimum="0" Maximum="100"
+                      Value="{Binding PlantFullness}" local:DragGesture.Target="{Binding}"
+                      ToolTip.Tip="From sparse to lush: more leaves, branches or blossoms" />
+              <local:SliderValueBox Grid.Column="2" For="{Binding #PlantFullnessSlider}" Display="{Binding PlantFullness, StringFormat='{}{0:0}%'}" />
+          </Grid>
+          <TextBlock Classes="groupLabel" Text="Size" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+      <DockPanel Classes="group">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+              <local:ColorMenuButton Name="SceneryColorButton" Label="{Binding GeneratorColorLabel}"
+                                     Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorColorHex}"
+                                     Command="{Binding SetGeneratorColorCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                                     CurrentColor="{Binding GeneratorColor}"
+                                     ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+              <local:ColorMenuButton Name="SceneryAccentButton" Label="{Binding GeneratorAccentLabel}" IsVisible="{Binding HasGeneratorAccent}"
+                                     Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorAccentHex}"
+                                     Command="{Binding SetGeneratorAccentCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                                     CurrentColor="{Binding GeneratorAccent}"
+                                     ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="Colors" />
+      </DockPanel>
+  </StackPanel>
+</UserControl>

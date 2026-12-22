@@ -293,7 +293,7 @@
     </Button>
 
     <!-- Insert ▾: the ribbon's Insert galleries, one page at a time. -->
-    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a background, a title page or something from My Assets">
+    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a background, scenery, a title page or something from My Assets">
       <StackPanel Orientation="Horizontal">
         <PathIcon Data="{StaticResource PlusIcon}" />
         <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
@@ -306,6 +306,8 @@
                            Content="Characters" IsVisible="{Binding HasCharacterCatalog}" IsChecked="True" />
               <RadioButton Name="InsertBackgroundPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Background" />
+              <RadioButton Name="InsertSceneryPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
+                           Content="Scenery" />
               <RadioButton Name="InsertTitlePagePage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Title page" IsVisible="{Binding HasTitlePageHost}" />
               <RadioButton Name="InsertMyAssetsPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
@@ -370,6 +372,13 @@
               <local:BackgroundPicker Name="InsertBackgroundPicker" IsEnabled="{Binding HasSelectedPanel}"
                                       Command="{Binding SetBackgroundCommand}"
                                       PictureCommand="{Binding BackgroundPictureCommand}" />
+            </StackPanel>
+
+            <!-- Scenery (docs/generators.md): plants drawn by Stanley - what a tile shows is what lands in the panel. -->
+            <StackPanel Spacing="8" IsVisible="{Binding #InsertSceneryPage.IsChecked}">
+              <local:SceneryGallery Name="InsertSceneryGallery" />
+              <TextBlock Classes="insertHint" MaxWidth="390" HorizontalAlignment="Left"
+                         Text="Goes in the selected panel, behind the characters. Every one is different - its colours and fullness are in the inspector." />
             </StackPanel>
 
             <!-- Title page: Word's Cover Page gallery - a title page at the front of the comic; picking again redoes it, keeping its words. -->

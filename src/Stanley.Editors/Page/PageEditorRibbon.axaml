@@ -81,6 +81,14 @@
             <local:PictureRibbonTab />
         </TabItem>
 
+        <!-- ============================== SCENERY (contextual) ============================== -->
+        <TabItem Name="SceneryTab" Classes="contextual shape" IsVisible="{Binding IsGeneratedContext}">
+            <TabItem.Header>
+                <TextBlock Classes="shapeHeader" Text="Scenery" />
+            </TabItem.Header>
+            <local:SceneryRibbonTab />
+        </TabItem>
+
         <!-- ============================== SPEED LINES (contextual) ============================== -->
         <TabItem Name="SpeedLinesTab" Classes="contextual shape" IsVisible="{Binding IsSpeedLinesContext}">
             <TabItem.Header>

@@ -153,7 +153,10 @@ cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats ove
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on
 top, and otherwise works like any panel. Its `Panel.Trail` is three shrinking dots
 towards the thinker: dragged by the tip or base, added or removed from the right-click
-menu (`ThoughtCloudEditing`).
+menu (`ThoughtCloudEditing`). **Insert › Scenery** draws plants from a small recipe
+(`GroupElement.Recipe`: kind, seed, fullness, colours; docs/generators.md) as an ordinary
+group of shapes, with Shuffle and its settings in the inspector redrawing it in place
+(`Generators`, `PlantSketcher`); ungrouped it's plain shapes.
 `Stanley.App` is the single `stanley` executable: no args opens the Avalonia
 GUI, any args dispatch through a CLI (System.CommandLine; `init`, and `issue
 list`/`issue add`/`issue remove`) instead, without touching Avalonia at all — one binary,

@@ -1,0 +1,14 @@
+<!--
+  The gallery of scenery Stanley can draw (docs/generators.md), in the canvas toolbar's Insert menu and the
+  ribbon's Insert tab: every tile is the very drawing a click puts in the selected panel.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.SceneryGallery"
+             x:DataType="local:PageEditorViewModel">
+  <StackPanel Spacing="4">
+    <TextBlock Text="Plants" FontWeight="SemiBold" FontSize="12" />
+    <local:GeneratorTiles Name="PlantGallery" ItemsSource="{Binding PlantChoices}" Pick="{Binding InsertGeneratedCommand}" />
+  </StackPanel>
+</UserControl>

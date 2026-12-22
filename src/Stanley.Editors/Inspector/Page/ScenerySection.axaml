@@ -1,0 +1,83 @@
+<!--
+  A selected plant Stanley drew (docs/generators.md): Shuffle first, then what it is, how full and in what
+  colours - every change draws it again in its place. Part of the canvas layout's inspector
+  (docs/ui-shell.md §6).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.ScenerySection"
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsGeneratedContext}">
+  <StackPanel>
+    <Border Classes="inspectorSection">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="sectionHeader" Text="{Binding GeneratorName}" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+          <Button Name="ShuffleSceneryButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Command="{Binding ShuffleGeneratedCommand}"
+                  ToolTip.Tip="A different one, with the same settings and in the same place">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="Shuffle" />
+            </StackPanel>
+          </Button>
+          <DropDownButton Name="SceneryKindButton" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Content="Kind" ToolTip.Tip="Make it another kind, in its place">
+            <DropDownButton.Flyout>
+              <Flyout Placement="LeftEdgeAlignedTop">
+                <local:GeneratorTiles Name="SceneryKindGallery" ItemsSource="{Binding GeneratorKindChoices}" Pick="{Binding SetGeneratorKindCommand}" />
+              </Flyout>
+            </DropDownButton.Flyout>
+          </DropDownButton>
+        </Grid>
+        <DockPanel Classes="propertyRow" IsVisible="{Binding IsPlantContext}">
+          <TextBlock Classes="propertyLabel" Text="Fullness" />
+          <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
+                     For="{Binding #PlantFullnessSlider}" Display="{Binding PlantFullness, StringFormat='{}{0:0}%'}" />
+          <Slider Name="PlantFullnessSlider" Minimum="0" Maximum="100" Value="{Binding PlantFullness}"
+                  local:DragGesture.Target="{Binding}"
+                  ToolTip.Tip="From sparse to lush: more leaves, branches or blossoms" />
+        </DockPanel>
+        <local:ColorMenuButton Name="SceneryColorButton" Label="{Binding GeneratorColorLabel}"
+                               Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorColorHex}"
+                               Command="{Binding SetGeneratorColorCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                               CurrentColor="{Binding GeneratorColor}"
+                               ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+        <local:ColorMenuButton Name="SceneryAccentButton" Label="{Binding GeneratorAccentLabel}" IsVisible="{Binding HasGeneratorAccent}"
+                               Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorAccentHex}"
+                               Command="{Binding SetGeneratorAccentCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                               CurrentColor="{Binding GeneratorAccent}"
+                               ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+        <Button Name="SceneryUngroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                Content="Take apart into shapes" Command="{Binding UngroupSelectionCommand}"
+                ToolTip.Tip="Ungroup it, to change its shapes by hand - it can't be shuffled after that" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="inspectorSection">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="sectionHeader" Text="Layer" />
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+          <RadioButton Name="SceneryBehindButton" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
+                       HorizontalAlignment="Stretch" IsChecked="{Binding IsElementBehind}"
+                       ToolTip.Tip="Drawn behind the panel's characters">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Name="SceneryInFrontButton" Grid.Column="1" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
+                       HorizontalAlignment="Stretch" IsChecked="{Binding IsElementInFront}"
+                       ToolTip.Tip="Drawn in front of the panel's characters - a bush they stand behind (bubbles stay on top)">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+            </StackPanel>
+          </RadioButton>
+          <Button Name="SceneryToFrontButton" Grid.Row="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
+                  Command="{Binding BringToFrontCommand}" Content="To front"
+                  ToolTip.Tip="In front of everything in the panel except bubbles" />
+          <Button Name="SceneryToBackButton" Grid.Row="1" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
+                  Command="{Binding SendToBackCommand}" Content="To back" ToolTip.Tip="Behind everything in the panel" />
+        </Grid>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

@@ -234,6 +234,7 @@ public sealed partial class PageEditorViewModel
         UseToolCommand = new RelayCommand<PageEditorTool>(tool => Tool = tool);
         InitializePictureCommands();
         InitializeSpeedLinesCommands();
+        InitializeGeneratorCommands();
         InitializePanelStyleCommands();
         InitializePointCommands();
         SetBackgroundCommand = new RelayCommand<BackgroundChoice>(choice =>
@@ -249,6 +250,7 @@ public sealed partial class PageEditorViewModel
         SetBackgroundCommand.NotifyCanExecuteChanged();
         NotifyPictureCommands();
         NotifySpeedLinesCommands();
+        InsertGeneratedCommand.NotifyCanExecuteChanged();
         NotifyPointCommands();
     }
 
@@ -371,6 +373,7 @@ public sealed partial class PageEditorViewModel
     private void RaiseElementDerivedChanged()
     {
         RaiseFontChanged();
+        RaiseGeneratorChanged();
         var key = (_selectedPanelId, SelectedShape?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
             _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted);
         if (Equals(key, _elementDerivedKey))

@@ -43,6 +43,7 @@ public partial class ArrangeSection : UserControl
         : vm.IsBubbleContext ? "Delete this bubble"
         : vm.IsTextContext ? "Delete this text"
         : vm.IsPictureContext ? "Delete this picture"
+        : vm.IsGeneratedContext ? $"Delete this {vm.GeneratorName.ToLowerInvariant()}"
         : vm.IsSpeedLinesContext ? "Delete these speed lines"
         : vm.IsShapeContext ? "Delete this shape"
         : vm.IsPanelContext ? "Delete this panel and its bubbles"
