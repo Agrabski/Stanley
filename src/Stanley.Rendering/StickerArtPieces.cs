@@ -524,7 +524,7 @@ internal static class StickerArtPieces
         {
             foreach (var angle in ViewFallback(view))
             {
-                if (asset.ArtFor(v, angle) is { } file && StickerSvg.ParseAny(file) is { } parsed)
+                if (asset.ArtFor(v, angle) is { } file && StickerSvg.ParseAny(file) is { IsWearable: true } parsed)
                     return (parsed, angle);
             }
         }

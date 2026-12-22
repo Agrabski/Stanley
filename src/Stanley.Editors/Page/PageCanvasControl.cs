@@ -154,7 +154,7 @@ public sealed class PageCanvasControl : Control
                 await using var stream = await file.OpenReadAsync();
                 using var memory = new MemoryStream();
                 await stream.CopyToAsync(memory);
-                vm.ImportPicture(request, file.Name, memory.ToArray());
+                await vm.ImportPictureAsync(request, file.Name, memory.ToArray());
             }
             catch (IOException)
             {

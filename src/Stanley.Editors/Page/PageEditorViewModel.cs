@@ -1196,7 +1196,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     private string Where(string ribbon, string canvas) => UsesInspector ? canvas : ribbon;
 
     /// <summary>A one-line "what can I do here" for the status bar, so nothing depends on having read a manual.</summary>
-    public string Hint => _notice ?? Tool switch
+    public string Hint => ReadingPicture is { } reading ? $"Reading {reading}…" : _notice ?? Tool switch
     {
         _ when _isRotating => $"Turned {SelectedRotation:0.#}° - Shift keeps to every 15°, Alt turns freely past the right angles.",
         PageEditorTool.Panel => "Drag on the page to draw a panel. Edges snap to the margins and a gutter away from other panels (hold Alt to place freely).",

@@ -33,7 +33,8 @@
         </Style>
     </Window.Styles>
 
-    <Grid>
+    <!-- While a comic is being opened, the one still showing can't be changed. -->
+    <Grid IsHitTestVisible="{Binding !IsOpening}">
         <!-- The ribbon layout's chrome. With the canvas layout (File › Options › Layout) the window
              swaps the title bar and ribbon for a CanvasTopBar and adds an InspectorColumn on the right
              when it's built - see MainWindow.UseCanvasLayout and docs/ui-shell.md. -->

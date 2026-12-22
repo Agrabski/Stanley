@@ -121,8 +121,37 @@ public sealed partial class PageEditorViewModel
     /// raw bytes rather than an already-built <see cref="ArtFile"/> - what a dropped OS file or a
     /// freshly read stream hands over.
     /// </summary>
-    public bool ImportPicture(PictureImportRequest request, string fileName, byte[] bytes) =>
-        ImportPicture(request, fileName, IssueArt.IsSvg(fileName) ? ArtFile.Svg(System.Text.Encoding.UTF8.GetString(bytes)) : ArtFile.Png(bytes));
+    public bool ImportPicture(PictureImportRequest request, string fileName, byte[] bytes) => ImportPicture(request, fileName, FileOf(fileName, bytes));
+
+    private static ArtFile FileOf(string fileName, byte[] bytes) =>
+        IssueArt.IsSvg(fileName) ? ArtFile.Svg(System.Text.Encoding.UTF8.GetString(bytes)) : ArtFile.Png(bytes);
+
+    /// <summary>The same with the file read off the UI thread first: an SVG can take seconds (docs/sticker-system.md §6.5). Call it, and it goes on, on the UI thread.</summary>
+    public async Task<bool> ImportPictureAsync(PictureImportRequest request, string fileName, byte[] bytes)
+    {
+        var file = FileOf(fileName, bytes);
+        ReadingPicture = fileName;
+        try
+        {
+            await PictureRenderer.ReadAhead([file]);
+        }
+        finally
+        {
+            ReadingPicture = null;
+        }
+        return ImportPicture(request, fileName, file);
+    }
+
+    /// <summary>The name of the picture being read just now, for the status bar to say so.</summary>
+    private string? ReadingPicture
+    {
+        get;
+        set
+        {
+            field = value;
+            OnPropertyChanged(nameof(Hint));
+        }
+    }
 
     /// <summary>A placed picture is selected: the ribbon shows its "Picture" contextual tab.</summary>
     public bool IsPictureContext => SelectedElement is PictureElement;

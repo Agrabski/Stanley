@@ -351,7 +351,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             var project = ComicProject.OpenRecovered(comic.SnapshotDirectory, comic.OriginalLocation);
-            Load(project);
+            await LoadAsync(project);
             _recoveredUnsaved = true;
             AppLog.Info($"Opened recovered work \"{comic.Title}\" from {comic.SavedAtText} (originally {comic.LocationText}).");
             // It's in this session's hands now: snapshot it here before dropping the old copy.
@@ -680,7 +680,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             try
             {
                 var project = ComicProject.Open(folder, issueId);
-                Load(project);
+                await LoadAsync(project);
                 AppLog.Info($"Switched to issue #{project.IssueNumber} of \"{project.Title}\".");
             }
             catch (Exception e) when (IsFileProblem(e))
@@ -715,7 +715,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             var newIssueId = _project.NewIssue();
             var project = ComicProject.Open(folder, newIssueId);
-            Load(project);
+            await LoadAsync(project);
             ShowNotice($"Issue #{project.IssueNumber} added");
             AppLog.Info($"Added issue #{project.IssueNumber} to \"{project.Title}\".");
         }
@@ -990,7 +990,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             var project = ComicProject.Open(folder);
-            Load(project);
+            await LoadAsync(project);
             _recent.Add(project.Location!);
             RefreshRecent();
             AppLog.Info($"Opened \"{project.Title}\" from {project.Location} ({project.Pages.Count} pages).");
@@ -1204,6 +1204,37 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private IReadOnlyDictionary<ProjectModel.Ids.CharacterId, ProjectModel.Characters.CharacterDefinition>? CommittedCharacters() =>
         _characters?.Snapshot().ToDictionary(c => c.Id);
+
+    /// <summary>
+    /// <see cref="Load"/> once the comic's art is read, off the UI thread: someone else's comic can hold an
+    /// SVG that takes seconds (docs/sticker-system.md §6.5). The comic still open can't be changed
+    /// meanwhile (<see cref="IsOpening"/>) - its changes were just saved or let go of.
+    /// </summary>
+    private async Task LoadAsync(ComicProject project)
+    {
+        var reading = project.ReadArtAhead();
+        if (!reading.IsCompleted)
+        {
+            IsOpening = true;
+            ShowNotice($"Opening \"{project.Title}\"…");
+            try
+            {
+                await reading;
+            }
+            finally
+            {
+                IsOpening = false;
+            }
+        }
+        Load(project);
+    }
+
+    /// <summary>Whether a comic is being opened: the window takes no clicks or keys until it's there.</summary>
+    public bool IsOpening
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
     private void Load(ComicProject project)
     {

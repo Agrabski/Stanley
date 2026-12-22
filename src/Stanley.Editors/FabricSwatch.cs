@@ -49,6 +49,10 @@ public sealed class FabricSwatch : Control
     {
         if (Bounds.Width < 1 || Bounds.Height < 1)
             return;
+        // Only the one it's made of: the gallery hands every swatch all there are.
+        var used = new[] { Fabric?.Pattern?.Tile, Fabric?.Texture?.Tile }.Select(name => name is null ? null : Tiles?.GetValueOrDefault(name)).OfType<ArtFile>();
+        if (!ArtReading.Ready(this, [], used))
+            return;
         context.Custom(new SwatchDrawOperation(new Rect(Bounds.Size), Color, Fabric, Tiles));
     }
 

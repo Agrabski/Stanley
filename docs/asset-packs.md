@@ -553,7 +553,7 @@ included - always go through its `Read` and `Write`), `AssetImport` + `AssetImpo
   looping clip path or deep nesting.** So `SharedSvg.Problem` follows every reference first, for loops, depth and how much it unfolds
   into, and refuses scripts, DTDs and anything outside the drawing. Art a user imports by hand, or that lies in a
   comic's folder, doesn't go through it: a user's own file may hold all of that. `StickerSvg` itself stops what would hang or crash it, wherever
-  it's from (`docs/sticker-system.md` §6.5) - a shared file's art too, when it's drawn.
+  it's from (`docs/sticker-system.md` §6.5), or take far too long to read or draw - a shared file's art too.
 - *Pictures:* by their first bytes, not their extension; size from the header (100 megapixels each, 400 together) before decoding. A group's must be named after their
   content (`IssueArt.NameFor`), as a comic knows its pictures by that name.
 - *Then everything is drawn once*, small, and whatever that throws refuses the file. This runs off the UI thread.

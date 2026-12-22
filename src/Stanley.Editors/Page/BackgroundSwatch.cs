@@ -26,7 +26,7 @@ public sealed class BackgroundSwatch : Control
 
     public override void Render(DrawingContext context)
     {
-        if (Asset is { } asset && Bounds is { Width: >= 1, Height: >= 1 })
+        if (Asset is { } asset && Bounds is { Width: >= 1, Height: >= 1 } && ArtReading.Ready(this, asset.ArtFiles.Values))
             context.Custom(new DrawOperation(new Rect(Bounds.Size), asset));
     }
 

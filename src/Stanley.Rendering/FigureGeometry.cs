@@ -79,13 +79,14 @@ internal static class FigureGeometry
     /// take minutes or hours over them (a scribbled star of a thousand points in imported art):
     /// they're combined as regions then, coarser but in no time.
     /// </summary>
-    public static bool Tangled(SKPath a, SKPath b)
+    public static bool Tangled(SKPath a, SKPath b) => a.PointCount + b.PointCount >= 250 && Crossings(a, b) is null;
+
+    /// <summary>About how many pieces of the two outlines cross, which is what combining them takes its time over; null if it's too many (<see cref="Tangled"/>).</summary>
+    public static int? Crossings(SKPath a, SKPath b)
     {
-        const int few = 250, tooLong = 20_000, tooManyCrossings = 60_000;
-        if (a.PointCount + b.PointCount is var points && points < few)
-            return false;
-        if (points > tooLong)
-            return true;
+        const int tooLong = 20_000, tooManyCrossings = 60_000;
+        if (a.PointCount + b.PointCount > tooLong)
+            return null;
         // Pieces whose boxes overlap, which is what the path ops have to look into: a sweep from left to right.
         var pieces = new List<SKRect>();
         var ends = new SKPoint[4];
@@ -111,10 +112,10 @@ internal static class FigureGeometry
             for (var j = i + 1; j < pieces.Count && pieces[j].Left <= pieces[i].Right; j++)
             {
                 if (pieces[j].Top <= pieces[i].Bottom && pieces[j].Bottom >= pieces[i].Top && ++crossings > tooManyCrossings)
-                    return true;
+                    return null;
             }
         }
-        return false;
+        return crossings;
     }
 
     /// <summary>

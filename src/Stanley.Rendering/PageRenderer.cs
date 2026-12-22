@@ -226,7 +226,7 @@ public static class PageRenderer
             var canvas = document.BeginPage((float)pageBounds.Width * pointsPerMm, (float)pageBounds.Height * pointsPerMm);
             canvas.Scale(pointsPerMm);
             canvas.Translate(-(float)pageBounds.Left, -(float)pageBounds.Top);
-            Draw(canvas, pageBounds, panels, folio, characters, issueLooks, pictures, fields);
+            PictureRenderer.InFull(() => Draw(canvas, pageBounds, panels, folio, characters, issueLooks, pictures, fields));
             document.EndPage();
         }
         document.Close();
@@ -257,7 +257,7 @@ public static class PageRenderer
         canvas.Clear(SKColors.White);
         canvas.Scale(pixelsPerMm);
         canvas.Translate(-(float)pageBounds.Left, -(float)pageBounds.Top);
-        Draw(canvas, pageBounds, panelsInOrder, folio, characters, issueLooks, pictures, fields);
+        PictureRenderer.InFull(() => Draw(canvas, pageBounds, panelsInOrder, folio, characters, issueLooks, pictures, fields));
 
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);

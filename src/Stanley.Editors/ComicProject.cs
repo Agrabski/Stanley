@@ -165,6 +165,12 @@ public sealed class ComicProject
     /// <summary>The pictures the pages use (background pictures, picture elements) as they were opened, by art file name. One a page names but that isn't on disk is missing here and draws as a placeholder.</summary>
     public IReadOnlyDictionary<string, ArtFile> Pictures { get; }
 
+    /// <summary>
+    /// Reads all its art on other threads, so that showing the comic after that doesn't hold up the
+    /// window however slow a file in it is (docs/sticker-system.md §6.5). Changes nothing.
+    /// </summary>
+    public Task ReadArtAhead() => Rendering.PictureRenderer.ReadAhead(Pictures.Values.Concat(ObjectGroups.SelectMany(g => g.ArtFiles.Values)), Characters.SelectMany(ArtReading.FilesOf));
+
     /// <summary>The issue's printed page numbers, as opened.</summary>
     public PageNumbering PageNumbering => _issue.PageNumbering ?? PageNumbering.Off;
 
