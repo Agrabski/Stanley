@@ -200,11 +200,11 @@ public sealed partial class CharacterFigure : Control
         var result = new List<(CharacterDefinition, CharacterPlacement, bool, double)>();
         if (closeup)
         {
-            // The head, what's worn on it, and a little of the shoulders, centred.
+            // The head, what's worn on it (a rabbit's ears stand tall), and a little of the shoulders, centred.
             var head = CharacterRig.Build(main, angle, pose).Regions.Head;
             var r = head.RadiusY;
             var worn = CharacterRenderers.Default.Extent(main, angle, pose);
-            var top = Math.Max(worn.Top, head.Center.Y - 2.4 * r) - 0.15 * r;
+            var top = Math.Max(worn.Top, head.Center.Y - 3.4 * r) - 0.15 * r;
             var bottom = head.Center.Y + 1.9 * r;
             var halfWidth = 1.9 * r;
             var scale = Math.Min((bounds.Height - 4) / (bottom - top), (bounds.Width - 4) / (2 * halfWidth));

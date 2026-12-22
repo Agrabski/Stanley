@@ -1,0 +1,24 @@
+{
+  "colors": {
+    "hair": "#5a3a22"
+  },
+  "id": "library",
+  "name": "Rabbit tail",
+  "parts": [
+    {
+      "art": {
+        "mapping": "pin"
+      },
+      "depth": "back",
+      "name": "tail",
+      "region": "torso"
+    }
+  ],
+  "slot": "tail",
+  "variants": [
+    "neutral",
+    "up",
+    "down",
+    "puffed"
+  ]
+}

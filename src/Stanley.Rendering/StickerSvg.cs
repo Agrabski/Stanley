@@ -30,14 +30,21 @@ public sealed record ArtElement(SKPath Path, ArtPaint? Fill, ArtPaint? Stroke, f
 /// </summary>
 public sealed class ParsedArt
 {
-    internal ParsedArt(SKRect viewBox, IReadOnlyDictionary<string, IReadOnlyList<ArtElement>> layers, IReadOnlyList<string> report, string? view, string? slot)
+    internal ParsedArt(SKRect viewBox, IReadOnlyDictionary<string, IReadOnlyList<ArtElement>> layers, IReadOnlyList<string> report, string? view, string? slot,
+        IReadOnlyDictionary<string, SKPoint>? pivots = null)
     {
         ViewBox = viewBox;
         Layers = layers;
         Report = report;
         View = view;
         Slot = slot;
+        _pivots = pivots;
     }
+
+    private readonly IReadOnlyDictionary<string, SKPoint>? _pivots;
+
+    /// <summary>The point the layer for <paramref name="part"/> is attached by (<c>data-stanley-pivot="x,y"</c> on it), if it names one: where a tail grows from, rather than the middle of the drawing.</summary>
+    public SKPoint? Pivot(string part) => _pivots is not null && _pivots.TryGetValue(part, out var pivot) ? pivot : null;
 
     public SKRect ViewBox { get; }
 
@@ -172,6 +179,7 @@ public static class StickerSvg
         var shared = children.Where(e => e.Name.LocalName is "defs" or "style" or "symbol").ToList();
 
         var layers = new Dictionary<string, IReadOnlyList<ArtElement>>(StringComparer.Ordinal);
+        var pivots = new Dictionary<string, SKPoint>(StringComparer.Ordinal);
         if (layerElements.Count == 0)
         {
             // No layers: the whole file (minus any guide) is one part.
@@ -192,6 +200,8 @@ public static class StickerSvg
                 if (layers.TryGetValue(name, out var existing))
                     elements = [.. existing, .. elements];
                 layers[name] = elements;
+                if (PivotOf(layer) is { } pivot)
+                    pivots[name] = pivot;
             }
         }
 
@@ -211,8 +221,16 @@ public static class StickerSvg
             report.Add("SVG pattern fill drawn as a flat colour");
         report.RemoveAll(r => r is "embedded image skipped" && !art.Any(e => e.Name.LocalName == "image"));
         var summary = report.Distinct().Select(r => report.Count(x => x == r) is var count && count > 1 ? $"{count} x {r}" : r).ToList();
-        return new ParsedArt(viewBox, layers, summary, (string?)root.Attribute("data-stanley-view"), (string?)root.Attribute("data-stanley-slot"));
+        return new ParsedArt(viewBox, layers, summary, (string?)root.Attribute("data-stanley-view"), (string?)root.Attribute("data-stanley-slot"), pivots);
     }
+
+    /// <summary>A layer's <c>data-stanley-pivot="x,y"</c>, in the art's units; null without one, or one that doesn't read as two numbers.</summary>
+    private static SKPoint? PivotOf(XElement layer) =>
+        ((string?)layer.Attribute("data-stanley-pivot"))?.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries) is [var x, var y]
+        && float.TryParse(x, System.Globalization.CultureInfo.InvariantCulture, out var px)
+        && float.TryParse(y, System.Globalization.CultureInfo.InvariantCulture, out var py)
+            ? new SKPoint(px, py)
+            : null;
 
     /// <summary>
     /// Rewrites what VectSharp reads differently from the SVG spec into what it reads

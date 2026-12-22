@@ -100,6 +100,7 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 		StickerSlots.IsStreakColorKey(Slot) ? "This streak - its own colour and dye"
 		: StickerSlots.IsStickerColorKey(Slot) ? $"This sticker - its own colour and fabric; Same as slot {_owner.Where("on the Sticker tab", "under Sticker")} gives it back"
 		: ModuleNames.PartOfColorSlot(Slot) is { } part ? $"The {part.Noun()}' own colour - pick one; Same as skin gives {(part.IsLimb() ? "them" : "it")} the skin's again"
+		: StickerSlots.AnimalParts.Contains(Slot) ? $"{Label} - {(Slot == StickerSlots.Ears ? "their" : "its")} own colour and dye; Same as hair {_owner.Where("on the Sticker tab", "under Sticker")} gives {(Slot == StickerSlots.Ears ? "them" : "it")} back"
 		: StickerSlots.HairPieces.Contains(Slot) ? $"{Label} of the hair - its own colour and dye; Same as hair {_owner.Where("on the Sticker tab", "under Sticker")} gives it back"
 		: $"{Label} - colour and fabric; everything this character wears in it follows";
 

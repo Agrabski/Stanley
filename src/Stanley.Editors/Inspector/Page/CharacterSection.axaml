@@ -193,14 +193,14 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="local:ExpressionVariantChoice">
-                              <Button Classes="small choice sticker closeup mini" Classes.worn="{Binding IsCurrent}" Margin="1" Padding="2"
+                              <Button Classes="small choice sticker mini" Classes.closeup="{Binding Closeup}" Classes.worn="{Binding IsCurrent}" Margin="1" Padding="2"
                                       HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                       Command="{Binding $parent[ItemsControl;1].((local:PageEditorViewModel)DataContext).SetExpressionVariantCommand}"
-                                      CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                                      CommandParameter="{Binding}" ToolTip.Tip="{Binding Tip}">
                                 <DockPanel>
                                   <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="8" HorizontalAlignment="Center"
                                              TextTrimming="CharacterEllipsis" />
-                                  <local:CharacterFigure Character="{Binding Character}" Pose="{Binding Pose}" Closeup="True" />
+                                  <local:CharacterFigure Character="{Binding Character}" Pose="{Binding Pose}" Closeup="{Binding Closeup}" />
                                 </DockPanel>
                               </Button>
                             </DataTemplate>
@@ -292,21 +292,27 @@
         <Grid Name="SizeRow" ColumnDefinitions="36,4,36,4,*">
           <Button Name="BiggerCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Padding="0"
                   Command="{Binding BiggerCharacterCommand}"
-                  ToolTip.Tip="Bigger - closer to camera: every character in this panel at the same distance grows too, keeping their relative heights">
+                  ToolTip.Tip="Bigger - closer to camera (everyone in the panel, with Resize together ticked)">
             <PathIcon Data="{StaticResource PlusIcon}" />
           </Button>
           <Button Name="SmallerCharacterButton" Grid.Column="2" Classes="inspectorButton" HorizontalAlignment="Stretch" Padding="0"
                   Command="{Binding SmallerCharacterCommand}"
-                  ToolTip.Tip="Smaller - further from camera, together with the panel's other characters">
+                  ToolTip.Tip="Smaller - further from camera (everyone in the panel, with Resize together ticked)">
             <PathIcon Data="{StaticResource MinusIcon}" />
           </Button>
           <Button Name="MatchSizeButton" Grid.Column="4" Classes="inspectorButton" HorizontalAlignment="Stretch"
                   Command="{Binding MatchCharacterSizeCommand}"
-                  ToolTip.Tip="Back to the same scale as the panel's other characters (after resizing it on its own with Shift)">
+                  ToolTip.Tip="Back to the same scale as the panel's other characters, after resizing it on its own">
             Match size
           </Button>
         </Grid>
       </DockPanel>
+      <!-- Only with someone else in the panel: alone, there's nobody to resize together with. -->
+      <StackPanel Name="ResizeTogetherRow" IsVisible="{Binding CanResizeTogether}">
+        <CheckBox Name="ResizeTogetherCheck" IsChecked="{Binding ResizeTogether}" Content="Resize together"
+                  ToolTip.Tip="Dragging a corner and Bigger / Smaller resize everyone in the panel by the same amount, keeping their relative sizes" />
+        <TextBlock Name="ResizeTogetherHint" Classes="inspectorHint" Text="{Binding ResizeTogetherHint}" />
+      </StackPanel>
 
       <DockPanel Classes="propertyRow">
         <TextBlock Classes="propertyLabel" Text="Order" />

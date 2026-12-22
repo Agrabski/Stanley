@@ -156,7 +156,8 @@ public sealed record Sticker(
     /// <summary>
     /// The variant it shows worn in <paramref name="slot"/>: the expression's for that slot if
     /// it has that one (a face), else the style the character wears it in
-    /// (<paramref name="chosen"/>, docs/sticker-system.md §20) if it has that one, else
+    /// (<paramref name="chosen"/>, docs/sticker-system.md §20) if it has that one, else - animal
+    /// ears and tails - the one that goes with the face (<see cref="AnimalMoods"/>), else
     /// "neutral" if it has one, else its first.
     /// </summary>
     public string VariantFor(string slot, IReadOnlyDictionary<string, string>? expression, string? chosen = null)
@@ -165,6 +166,8 @@ public sealed record Sticker(
             return wanted;
         if (chosen is not null && Variants.Contains(chosen))
             return chosen;
+        if (AnimalMoods.For(slot, expression) is { } mood && Variants.Contains(mood))
+            return mood;
         return Variants.Contains("neutral") ? "neutral" : Variants.Count > 0 ? Variants[0] : DefaultVariant;
     }
 }

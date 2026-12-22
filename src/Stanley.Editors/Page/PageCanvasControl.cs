@@ -346,8 +346,8 @@ public sealed class PageCanvasControl : Control
             _viewModel.IssueLooks,
             _viewModel.SelectedCharacterIndex,
             _viewModel.SelectedCharacter is { } selectedCharacter ? _viewModel.CharacterFrame(selectedCharacter) : null,
-            _viewModel.SelectedCharacter is { } posed ? _viewModel.LimbHandles(posed).Select(h => h.Point).ToList() : null,
-            _viewModel.SelectedCharacter is { } bent ? _viewModel.BendHandles(bent).Select(h => h.Point).ToList() : null,
+            _viewModel.SelectedCharacter is { } posed ? _viewModel.LimbHandles(posed).Select(h => h.Point).ToList() : _viewModel.LimbElementHandles.Take(1).ToList(),
+            _viewModel.SelectedCharacter is { } bent ? _viewModel.BendHandles(bent).Select(h => h.Point).ToList() : _viewModel.LimbElementHandles.Skip(1).ToList(),
             _viewModel.SelectedCharacter is { } trunk ? _viewModel.TrunkHandles(trunk).Select(h => h.Point).ToList() : null,
             _editingBubble,
             _viewModel.SelectedElementIndex,
@@ -403,6 +403,8 @@ public sealed class PageCanvasControl : Control
         BendHandle,
         TrunkHandle,
         CharacterHandle,
+        LimbElementTip,
+        LimbElementJoint,
         ElementHandle,
         RotateHandle,
         PanelCorner,
@@ -499,6 +501,13 @@ public sealed class PageCanvasControl : Control
         // A shape whose points are being edited has its points to grab instead of a box to resize.
         if (vm.SelectedElement is { } element && vm.SelectedPanelId is { } elementPanel && element.Id != _editingText && !vm.IsEditingPoints)
         {
+            if (vm.LimbElementHandles is [var limbTip, var limbJoint])
+            {
+                if (Dist(limbTip, p) <= tol)
+                    return new Hit(HitKind.LimbElementTip, elementPanel, ElementIndex: vm.SelectedElementIndex);
+                if (Dist(limbJoint, p) <= tol)
+                    return new Hit(HitKind.LimbElementJoint, elementPanel, ElementIndex: vm.SelectedElementIndex);
+            }
             var frame = ProjectModel.Issues.PanelElements.Frame(element);
             var handleEdges = HitHandles(frame.Rect, frame.ToLocal(p), tol, includeMidpoints: true);
             if (handleEdges != RectEdges.None)
@@ -693,10 +702,10 @@ public sealed class PageCanvasControl : Control
                             () => vm.SetPanelStyle(panelId, index, s.Sticker, style.Variant))).ToList()
                     }).ToList()
                 });
-            // Each worn hair piece can take its own colour for this panel (a fringe that's purple
+            // Each worn hair piece (and animal ears or tail) can take its own colour for this panel (a fringe that's purple
             // in one flashback), right after Hair; streaks are each coloured on their own, not here.
             var inUse = LookEditing.ColorSlotsInUse(shown).Where(slot => slot != ProjectModel.Characters.StickerSlots.StreakColor).ToList();
-            var pieces = ProjectModel.Characters.StickerSlots.HairPieces
+            var pieces = ProjectModel.Characters.StickerSlots.HairFollowers
                 .Where(slot => shown.Stickers.TryGetValue(slot, out var ids) && ids.Count > 0 && !inUse.Contains(slot)).ToList();
             var hairAt = inUse.IndexOf(ProjectModel.Characters.StickerSlots.Hair);
             var slots = inUse.Take(hairAt + 1).Concat(pieces).Concat(inUse.Skip(hairAt + 1)).ToList();
@@ -735,7 +744,7 @@ public sealed class PageCanvasControl : Control
 
     /// <summary>The patterns "This panel only" offers a colour slot: hair gets its dyes (docs: modular hair), clothes their patterns.</summary>
     private static (string Name, ProjectModel.Characters.PatternKind? Kind)[] PanelPatterns(string slot) =>
-        slot == ProjectModel.Characters.StickerSlots.Hair || ProjectModel.Characters.StickerSlots.HairPieces.Contains(slot)
+        slot == ProjectModel.Characters.StickerSlots.Hair || ProjectModel.Characters.StickerSlots.HairFollowers.Contains(slot)
             ?
             [
                 ("Plain", null), ("Streaks", ProjectModel.Characters.PatternKind.Streaks), ("Tips", ProjectModel.Characters.PatternKind.Tips),
@@ -753,6 +762,13 @@ public sealed class PageCanvasControl : Control
         ProjectModel.Characters.PatternKind.Rainbow => ProjectModel.Characters.PatternFill.RainbowColors,
         _ when ProjectModel.Characters.PatternFill.IsDyeKind(kind) => [ProjectModel.Geometry.ColorValue.FromHex("#8e24aa")],
         _ => []
+    };
+
+    /// <summary>A gallery's choices as a menu, the current one ticked.</summary>
+    private static MenuItem ChoiceMenu(string header, IReadOnlyList<ElementChoice> choices) => new()
+    {
+        Header = header,
+        ItemsSource = choices.Select(c => Item((c.IsCurrent ? "✓ " : "") + c.Name, () => c.Apply.Execute(null))).ToList()
     };
 
     /// <summary>The figure's actual silhouette, not its box - characters stand close together and overlap.</summary>
@@ -1141,6 +1157,11 @@ public sealed class PageCanvasControl : Control
                 StartDrag(e, DragKind.PoseBend);
                 break;
 
+            case HitKind.LimbElementTip or HitKind.LimbElementJoint:
+                vm.BeginPoseLimbElement(hit.PanelId!.Value, hit.ElementIndex);
+                StartDrag(e, hit.Kind == HitKind.LimbElementTip ? DragKind.PoseLimbElementTip : DragKind.PoseLimbElementJoint);
+                break;
+
             case HitKind.TrunkHandle:
                 _dragTrunk = hit.Trunk;
                 vm.BeginPoseTrunk(hit.PanelId!.Value, hit.CharacterIndex, hit.Trunk);
@@ -1259,6 +1280,10 @@ public sealed class PageCanvasControl : Control
                 _viewModel.UpdatePoseBend(_dragPanelId!.Value, _dragCharacterIndex, _dragLimb, page);
                 break;
 
+            case DragKind.PoseLimbElementTip or DragKind.PoseLimbElementJoint when _dragMoved:
+                _viewModel.UpdatePoseLimbElement(_dragPanelId!.Value, _dragElementIndex, _drag == DragKind.PoseLimbElementJoint, page);
+                break;
+
             case DragKind.PoseTrunk:
                 _viewModel.UpdatePoseTrunk(_dragPanelId!.Value, _dragCharacterIndex, _dragTrunk, page, _pressPage);
                 break;
@@ -1269,7 +1294,7 @@ public sealed class PageCanvasControl : Control
                 var newHeight = startHeight - RotatedRect.Rotate(new Point2D(dx, dy), default, -_dragStartFrame.Rotation).Y;
                 if (startHeight > 1e-6 && newHeight > 1)
                     _viewModel.UpdateResizeCharacter(_dragPanelId!.Value, _dragCharacterIndex, _dragStartUnit * newHeight / startHeight,
-                        together: !e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+                        together: _viewModel.ResizeTogether != e.KeyModifiers.HasFlag(KeyModifiers.Shift));
                 break;
 
             case DragKind.PendingMovePanel when beyondThreshold:
@@ -1482,6 +1507,7 @@ public sealed class PageCanvasControl : Control
             case DragKind.MoveBubble or DragKind.MovePanel or DragKind.ResizePanel or DragKind.ResizeBubble
                 or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
+                or DragKind.PoseLimbElementTip or DragKind.PoseLimbElementJoint
                 or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup
                 or DragKind.MovePoint or DragKind.MoveHandle or DragKind.InsertPoint:
                 vm.EndGesture(commit);
@@ -1802,7 +1828,7 @@ public sealed class PageCanvasControl : Control
             items.Add(new Separator());
             items.Add(Item("Delete bubble", () => vm.DeleteBubble(bubblePanel, index), "Del"));
         }
-        else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle or HitKind.RotateHandle && hit.ElementIndex >= 0 && hit.PanelId is { } elementPanel)
+        else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle or HitKind.RotateHandle or HitKind.LimbElementTip or HitKind.LimbElementJoint && hit.ElementIndex >= 0 && hit.PanelId is { } elementPanel)
         {
             var index = hit.ElementIndex;
             vm.SelectElement(elementPanel, index);
@@ -1868,8 +1894,27 @@ public sealed class PageCanvasControl : Control
                 items.Add(new MenuItem { Header = "Thickness", ItemsSource = vm.WeightChoices.Select(w => Item(w.Name, () => vm.SpeedLinesThickness = w.Mm)).ToList() });
                 items.Add(Item("Shuffle", () => vm.ShuffleSpeedLinesCommand.Execute(null)));
             }
+            else if (element is ProjectModel.Issues.FaceElement)
+            {
+                if (vm.FaceExpressionChoices.Count > 0)
+                    items.Add(ChoiceMenu("Expression", vm.FaceExpressionChoices));
+                foreach (var row in vm.FaceExpressionRows)
+                    items.Add(ChoiceMenu(row.Label, row.Choices));
+                items.Add(Item("Flip", () => vm.FlipElementCommand.Execute(null)));
+            }
+            else if (element is ProjectModel.Issues.LimbElement)
+            {
+                var style = vm.CurrentShapeStyle;
+                items.Add(ChoiceMenu(vm.LimbEndLabel, vm.LimbEndChoices));
+                items.Add(ColorMenu("Skin", new ColorMenuOptions(vm.SetFillColorCommand, "No Fill", "More Fill Colors…", style.Fill)));
+                items.Add(ColorMenu("Outline", new ColorMenuOptions(vm.SetStrokeColorCommand, "No Outline", "More Outline Colors…", style.Stroke,
+                    vm.SetStrokeWeightCommand, style.StrokeWidthMm, vm.SetStrokeDashCommand, style.Dash)));
+                items.Add(Item("Flip", () => vm.FlipElementCommand.Execute(null)));
+            }
             else if (element is ProjectModel.Issues.GroupElement)
             {
+                if (vm.IsGeneratedContext)
+                    items.Add(Item("Shuffle", () => vm.ShuffleGeneratedCommand.Execute(null)));
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
                 {
@@ -1898,8 +1943,10 @@ public sealed class PageCanvasControl : Control
                 ProjectModel.Issues.TextElement => "Delete text",
                 ProjectModel.Issues.PictureElement => "Delete picture",
                 ProjectModel.Issues.SpeedLinesElement => "Delete speed lines",
+                ProjectModel.Issues.GroupElement { Recipe: { } recipe } => $"Delete {GeneratorNames.Of(recipe).ToLowerInvariant()}",
                 ProjectModel.Issues.GroupElement => "Delete group",
                 ProjectModel.Issues.SolidElement solid => $"Delete {SolidChoices.Name(solid.Shape).ToLowerInvariant()}",
+                ProjectModel.Issues.FaceElement or ProjectModel.Issues.LimbElement => $"Delete {LayerLabels.ElementName(element).ToLowerInvariant()}",
                 _ => "Delete shape"
             }, () => vm.DeleteElement(elementPanel, index), "Del"));
         }
@@ -2189,7 +2236,8 @@ public sealed class PageCanvasControl : Control
             type = hit.Kind switch
             {
                 HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TrailTarget or HitKind.TrailBase
-                    or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle => StandardCursorType.Hand,
+                    or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle
+                    or HitKind.LimbElementTip or HitKind.LimbElementJoint => StandardCursorType.Hand,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
                 HitKind.ShapeOutline => StandardCursorType.Cross,
                 HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge => EdgeCursor(hit.Edges),
@@ -2317,6 +2365,8 @@ public sealed class PageCanvasControl : Control
         PoseLimb,
         PoseBend,
         PoseTrunk,
+        PoseLimbElementTip,
+        PoseLimbElementJoint,
         PendingMoveElement,
         MoveElement,
         ResizeElement,

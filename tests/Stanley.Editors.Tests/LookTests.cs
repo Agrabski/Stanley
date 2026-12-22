@@ -137,6 +137,35 @@ public sealed class LookTests : IDisposable
     }
 
     [Fact]
+    public void Animal_ears_and_a_tail_are_one_click_each_and_follow_the_hair_until_given_their_own_colour()
+    {
+        var (session, editor) = NewCharacter();
+        Assert.Contains(editor.AccessoryGalleries, g => g.Label == "Ears");
+        Assert.Contains(editor.AccessoryGalleries, g => g.Label == "Tail");
+        Assert.True(Choice(editor, StickerSlots.Ears, "Rabbit ears").Closeup);
+        Assert.False(Choice(editor, StickerSlots.Tail, "Fox tail").Closeup); // a tail needs the whole character
+        editor.WearCommand.Execute(Choice(editor, StickerSlots.Ears, "Cat ears"));
+        editor.WearCommand.Execute(Choice(editor, StickerSlots.Tail, "Cat tail"));
+        var black = ColorValue.FromHex("#101010");
+        editor.ColorEditors.Single(e => e.Slot == StickerSlots.Hair).SetColor.Execute(new ColorSwatchChoice(StickerSlots.Hair, "Custom", black));
+        Assert.Equal(black, CharacterLooks.Resolve(editor.Working).Colors[StickerSlots.Tail]);
+
+        // The Sticker tab colours just the tail, whichever tail it is, and gives it back to the hair.
+        editor.SelectSticker(editor.Working.Stickers[StickerSlots.Tail][0]);
+        Assert.Equal(("Colour", "Same as hair"), (editor.SelectedColorGroupLabel, editor.FollowLabel));
+        Assert.False(editor.CanFollowHair);
+        Assert.False(editor.HasSelectedStickerStyles); // its variants go with the face
+        var white = ColorValue.FromHex("#f2f2f2");
+        editor.SelectedColorEditor!.SetColor.Execute(new ColorSwatchChoice(editor.SelectedColorEditor.Slot, "Custom", white));
+        var look = CharacterLooks.Resolve(editor.Working);
+        Assert.Equal((white, black), (look.Colors[StickerSlots.Tail], look.Colors[StickerSlots.Ears]));
+        Assert.Contains(editor.ColorEditors, e => e.Label == "Tail");
+        editor.SameAsHairCommand.Execute(null);
+        Assert.Equal(black, CharacterLooks.Resolve(editor.Working).Colors[StickerSlots.Tail]);
+        Assert.DoesNotContain(StickerSlots.Tail, editor.Working.ColorSlots.Keys);
+    }
+
+    [Fact]
     public void The_starter_library_is_all_valid_stickers_in_known_slots()
     {
         Assert.NotEmpty(StickerLibrary.StickerLibrary.All);

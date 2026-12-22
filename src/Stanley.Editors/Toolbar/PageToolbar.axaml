@@ -329,19 +329,23 @@
     </Button>
 
     <!-- Insert ▾: the ribbon's Insert galleries, one page at a time. -->
-    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a background, a title page or something from My Assets">
+    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a face, an arm or a leg, a background, scenery, a title page or something from My Assets">
       <StackPanel Orientation="Horizontal">
         <PathIcon Data="{StaticResource PlusIcon}" />
         <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       </StackPanel>
       <Button.Flyout>
-        <Flyout Placement="BottomEdgeAlignedLeft">
+        <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
           <StackPanel Name="InsertPages" Spacing="10" MinWidth="360">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <RadioButton Name="InsertCharactersPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Characters" IsVisible="{Binding HasCharacterCatalog}" IsChecked="True" />
+              <RadioButton Name="InsertFacesPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
+                           Content="Faces and limbs" />
               <RadioButton Name="InsertBackgroundPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Background" />
+              <RadioButton Name="InsertSceneryPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
+                           Content="Scenery" />
               <RadioButton Name="InsertTitlePagePage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Title page" IsVisible="{Binding HasTitlePageHost}" />
               <RadioButton Name="InsertMyAssetsPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
@@ -400,12 +404,22 @@
               </StackPanel>
             </StackPanel>
 
+            <!-- Faces and limbs of no character, for anything that needs them (docs/faces-and-limbs.md). -->
+            <local:FacesAndLimbsPicker Name="FacesAndLimbs" IsVisible="{Binding #InsertFacesPage.IsChecked}" />
+
             <!-- Background: fills the selected panel. Stays open, so a few can be tried in turn. -->
             <StackPanel Spacing="6" IsVisible="{Binding #InsertBackgroundPage.IsChecked}">
               <TextBlock Classes="insertHint" Text="{Binding InsertBackgroundTip}" MaxWidth="350" HorizontalAlignment="Left" />
               <local:BackgroundPicker Name="InsertBackgroundPicker" IsEnabled="{Binding HasSelectedPanel}"
                                       Command="{Binding SetBackgroundCommand}"
                                       PictureCommand="{Binding BackgroundPictureCommand}" />
+            </StackPanel>
+
+            <!-- Scenery (docs/generators.md): plants and buildings drawn by Stanley - what a tile shows is what lands in the panel. -->
+            <StackPanel Spacing="8" IsVisible="{Binding #InsertSceneryPage.IsChecked}">
+              <local:SceneryGallery Name="InsertSceneryGallery" />
+              <TextBlock Classes="insertHint" MaxWidth="390" HorizontalAlignment="Left"
+                         Text="Goes in the selected panel, behind the characters. Every one is different - its settings, and Shuffle for another, are in the inspector." />
             </StackPanel>
 
             <!-- Title page: Word's Cover Page gallery - a title page at the front of the comic; picking again redoes it, keeping its words. -->

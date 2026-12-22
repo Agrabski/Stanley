@@ -40,12 +40,12 @@ public class CharacterPlacementEditingTests
     }
 
     [Fact]
-    public void Resizing_together_resizes_everyone_at_the_same_scale_but_not_a_character_sized_apart()
+    public void Resizing_together_resizes_everyone_by_as_much_even_a_character_sized_apart()
     {
         IReadOnlyList<CharacterInstance> list = [At(30, 80, 50), At(60, 80, 50), At(90, 80, 20)];
 
         var together = CharacterPlacementEditing.Resize(list, 0, 60, together: true);
-        Assert.Equal([60.0, 60, 20], together.Select(c => c.Placement.UnitHeightMm));
+        Assert.Equal([60.0, 60, 24], together.Select(c => c.Placement.UnitHeightMm));
         Assert.Equal(list.Select(c => c.Placement.Ground), together.Select(c => c.Placement.Ground)); // each scales about its feet
 
         var alone = CharacterPlacementEditing.Resize(list, 0, 60, together: false);

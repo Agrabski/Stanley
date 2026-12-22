@@ -204,14 +204,14 @@
                                               </ItemsControl.ItemsPanel>
                                               <ItemsControl.ItemTemplate>
                                                   <DataTemplate x:DataType="local:ExpressionVariantChoice">
-                                                      <Button Classes="small choice sticker closeup mini"
+                                                      <Button Classes="small choice sticker mini" Classes.closeup="{Binding Closeup}"
                                                               Classes.worn="{Binding IsCurrent}" Margin="1"
                                                               Padding="2"
                                                               HorizontalContentAlignment="Stretch"
                                                               VerticalContentAlignment="Stretch"
                                                               Command="{Binding $parent[ItemsControl;1].((local:PageEditorViewModel)DataContext).SetExpressionVariantCommand}"
                                                               CommandParameter="{Binding}"
-                                                              ToolTip.Tip="{Binding Name}">
+                                                              ToolTip.Tip="{Binding Tip}">
                                                           <DockPanel>
                                                               <TextBlock DockPanel.Dock="Bottom"
                                                                       Text="{Binding Name}" FontSize="8"
@@ -219,7 +219,7 @@
                                                                       TextTrimming="CharacterEllipsis" />
                                                               <local:CharacterFigure
                                                                   Character="{Binding Character}"
-                                                                  Pose="{Binding Pose}" Closeup="True" />
+                                                                  Pose="{Binding Pose}" Closeup="{Binding Closeup}" />
                                                           </DockPanel>
                                                       </Button>
                                                   </DataTemplate>
@@ -325,20 +325,23 @@
               <StackPanel VerticalAlignment="Center" Spacing="1">
                   <Button Name="BiggerCharacterButton" Classes="small"
                           Command="{Binding BiggerCharacterCommand}" HorizontalAlignment="Stretch"
-                          ToolTip.Tip="Closer to camera - every character in this panel at the same distance grows too, keeping their relative heights">
+                          ToolTip.Tip="Closer to camera (everyone in the panel, with Resize together ticked)">
                       Bigger
                   </Button>
                   <Button Name="SmallerCharacterButton" Classes="small"
                           Command="{Binding SmallerCharacterCommand}" HorizontalAlignment="Stretch"
-                          ToolTip.Tip="Further from camera - together with the panel's other characters">
+                          ToolTip.Tip="Further from camera (everyone in the panel, with Resize together ticked)">
                       Smaller
                   </Button>
                   <Button Name="MatchSizeButton" Classes="small"
                           Command="{Binding MatchCharacterSizeCommand}" HorizontalAlignment="Stretch"
-                          ToolTip.Tip="Back to the same scale as the panel's other characters (after resizing it on its own with Shift)">
+                          ToolTip.Tip="Back to the same scale as the panel's other characters, after resizing it on its own">
                       Match size
                   </Button>
               </StackPanel>
+              <CheckBox Name="ResizeTogetherCheck" IsChecked="{Binding ResizeTogether}" IsEnabled="{Binding CanResizeTogether}"
+                        Focusable="False" Content="Resize together" VerticalAlignment="Center" Margin="6,0,0,0"
+                        ToolTip.Tip="{Binding ResizeTogetherHint}" />
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Size" />
       </DockPanel>

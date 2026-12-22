@@ -234,6 +234,8 @@ public sealed partial class PageEditorViewModel
         UseToolCommand = new RelayCommand<PageEditorTool>(tool => Tool = tool);
         InitializePictureCommands();
         InitializeSpeedLinesCommands();
+        InitializeBodyPartCommands();
+        InitializeGeneratorCommands();
         InitializePanelStyleCommands();
         InitializePointCommands();
         InitializeSolidCommands();
@@ -250,6 +252,8 @@ public sealed partial class PageEditorViewModel
         SetBackgroundCommand.NotifyCanExecuteChanged();
         NotifyPictureCommands();
         NotifySpeedLinesCommands();
+        NotifyBodyPartCommands();
+        InsertGeneratedCommand.NotifyCanExecuteChanged();
         NotifyPointCommands();
         ConvertSolidCommand.NotifyCanExecuteChanged();
     }
@@ -363,6 +367,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(IsTextContext));
         OnPropertyChanged(nameof(IsPictureContext));
         OnPropertyChanged(nameof(IsSpeedLinesContext));
+        RaiseBodyPartSelectionChanged();
         RaiseElementDerivedChanged();
     }
 
@@ -376,7 +381,9 @@ public sealed partial class PageEditorViewModel
     private void RaiseElementDerivedChanged()
     {
         RaiseFontChanged();
-        var key = (_selectedPanelId, SelectedShape?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
+        RaiseGeneratorChanged();
+        RaiseBodyPartsChanged();
+        var key = (_selectedPanelId, SelectedShape?.Style, SelectedLimb?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
             _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted,
             (SelectedSolid?.Style, SelectedSolid?.Shape, SelectedSolid?.View, _newSolidKind, _newSolidView));
         if (Equals(key, _elementDerivedKey))
@@ -385,6 +392,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(CurrentShapeStyle));
         OnPropertyChanged(nameof(CurrentPanelStyle));
         OnPropertyChanged(nameof(CanUseShapeStyles));
+        OnPropertyChanged(nameof(ShapeStylesLabel));
         OnPropertyChanged(nameof(StrokeBrush));
         OnPropertyChanged(nameof(FillBrush));
         OnPropertyChanged(nameof(StrokeName));
@@ -732,6 +740,9 @@ public sealed partial class PageEditorViewModel
         Pen,
         Shape,
 
+        /// <summary>An arm's or a leg's skin and outline.</summary>
+        Limb,
+
         /// <summary>A text's box, as the Text tab's Shape Fill and Shape Outline do.</summary>
         TextBox,
 
@@ -746,6 +757,7 @@ public sealed partial class PageEditorViewModel
     // still be selected - and then the tool's next shape is what the colours are for.
     private ShapeStyleTarget StyleTarget =>
         IsShapeContext ? ShapeStyleTarget.Shape
+        : HasSelectedLimb ? ShapeStyleTarget.Limb
         : HasSelectedText ? ShapeStyleTarget.TextBox
         : Tool != PageEditorTool.Select ? ShapeStyleTarget.Pen
         : IsPanelContext ? ShapeStyleTarget.Panel
@@ -754,6 +766,9 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>Whether Shape Fill and Shape Outline apply to what's selected - not to a bubble, character, picture or speed lines.</summary>
     public bool CanUseShapeStyles => StyleTarget != ShapeStyleTarget.None;
+
+    /// <summary>What to call them: with nothing selected they colour nothing on the page, only what's drawn next, and say so (#48).</summary>
+    public string ShapeStylesLabel => StyleTarget == ShapeStyleTarget.Pen ? "Next shape" : "Shape Styles";
 
     /// <summary>
     /// What Shape Fill and Shape Outline show and change, as in Word and Figma: whatever is
@@ -764,6 +779,7 @@ public sealed partial class PageEditorViewModel
     public ShapeStyle CurrentShapeStyle => StyleTarget switch
     {
         ShapeStyleTarget.Shape => SelectedSolid?.Style ?? SelectedShape!.Style,
+        ShapeStyleTarget.Limb => SelectedLimb!.Style,
         ShapeStyleTarget.TextBox when SelectedText is { Style: var text } => new ShapeStyle(text.BoxStroke, text.BoxFill, text.BoxStrokeWidthMm, text.BoxDash),
         ShapeStyleTarget.Panel when SelectedPanel is { } panel => PanelStyle(panel),
         _ => _newShapeStyle
@@ -784,6 +800,10 @@ public sealed partial class PageEditorViewModel
                 if (CurrentShapeStyle != style)
                     SetShapeStyle(_selectedPanelId!.Value, _selectedElementIndex, style);
                 break;
+            case ShapeStyleTarget.Limb:
+                _newLimbStyle = style;
+                EditSelectedLimb(limb => limb with { Style = style });
+                return;
             case ShapeStyleTarget.Pen:
                 _newShapeStyle = style;
                 break;

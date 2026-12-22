@@ -17,11 +17,13 @@ public enum TitlePageScope
 }
 
 /// <param name="TitlePage">Whether this is a title page, and whose (<see cref="Page.TitlePage"/>): Insert › Title page redoes it rather than adding another.</param>
+/// <param name="Name">What someone called the page (<see cref="Page.Name"/>); null for the automatic "Page 3".</param>
 public sealed record PageDocument(
     IReadOnlyList<PanelId> PanelOrder,
     IReadOnlyDictionary<PanelId, Panel> Panels,
     bool LayoutLocked = false,
-    TitlePageScope TitlePage = TitlePageScope.None)
+    TitlePageScope TitlePage = TitlePageScope.None,
+    string? Name = null)
 {
     public bool IsTitlePage => TitlePage != TitlePageScope.None;
 }

@@ -75,7 +75,10 @@ item's tooltip says what a click will do — docs/sticker-system.md §13.1) and 
 Sticker tab or for one panel — docs/sticker-system.md §8, §20); in the character editor, clicking a compared (faded) character
 switches to it. In the Characters pane a click only **picks** a character; its row's
 pencil, Enter or right-click › Edit body opens the body editor, and a double-click or a
-drag puts it on the page (#149). **Hair is built from pieces** (docs/sticker-system.md §22, #59): top, fringe,
+drag puts it on the page (#149). **Double-clicking a tab renames** its character or page
+in place (`TabRenamer`, `PageDocument.Name`; docs/ui-shell.md §4). **Resizing a placed
+character** changes just that one, or everyone in its panel with **Resize together** ticked
+(Shift does the other for one drag, #77). **Hair is built from pieces** (docs/sticker-system.md §22, #59): top, fringe,
 sides, back and extras are stickers in their own slots, each following the Hair colour until
 given its own (`hairFringe`, ...), with hairstyles as one-click presets of pieces
 (`StickerLibrary.Hairstyles`), dyes fitted to each piece (tips, roots, ombré, streaks,
@@ -83,11 +86,16 @@ rainbow), hand-placed streaks clipped to the hair (`clip: hair`), one-click colo
 and a switch for characters still wearing an old whole hairstyle - all behind one Hair
 button. Any character can **blush** (the Blushing expression, or
 Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §24) and
-**stick its tongue out** (Tongue out, Cheeky, Yummy, or any way under Tongue; built in too, §25), and the eyes' **spacing** is a
+**stick its tongue out** (Tongue out, Cheeky, Yummy, or any way under Tongue; built in too, §25), wear **animal ears
+and a tail** (Accessories › Ears, Tail) in the hair's colour or their own, which droop, prick up,
+lie back or puff up with the face unless a panel sets them (`AnimalMoods`, its §26), and the eyes' **spacing** is a
 slider on the Sticker tab (its §6). No three-quarter view yet. A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
 text, pictures and speed lines** (focus lines radiating from a point you drag)
 behind or in front of the characters, over a colour, gradient or picture
-**background** — see "Panel elements and backgrounds (implemented)" below. A drawn
+**background** — see "Panel elements and backgrounds (implemented)" below. **Faces, single
+features (eyes, a mouth) and arms and legs of no character** go on anything (Insert › Faces and
+limbs; `FaceElement`, `LimbElement`, docs/faces-and-limbs.md): with a shape selected they land on
+it, a face has every character expression, and a limb bends by dragging its hand or elbow. A drawn
 shape's **points can be edited** like Figma's (double-click it or Shape › Edit Points:
 drag a point, press the outline to add one, bend the curve by a point's handles, make a
 point smooth or a corner, delete it, open or close the shape), and Insert › **Freeform**
@@ -105,7 +113,8 @@ multi-selection goes as one `SelectionClipping`, keeping its layout — docs/cli
 **Alt+dragged** to pull a copy away (`Clippings` in Stanley.Editing). Home › Shape
 Fill / Shape Outline act on the **selection** — a shape, a text's box, or a panel's
 background colour and border (`Panel.BorderStyle`: colour, weight, dashes) — and set
-the pen only with nothing selected or a drawing tool on. **Holding Ctrl** shows every
+the pen only with nothing selected or a drawing tool on, and are then labelled "Next shape"
+(in the canvas layout they show only with the tool in hand, #48). **Holding Ctrl** shows every
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
 (`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
 all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;
@@ -156,7 +165,10 @@ cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats ove
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on
 top, and otherwise works like any panel. Its `Panel.Trail` is three shrinking dots
 towards the thinker: dragged by the tip or base, added or removed from the right-click
-menu (`ThoughtCloudEditing`).
+menu (`ThoughtCloudEditing`). **Insert › Scenery** draws plants and buildings from a small recipe
+(`GroupElement.Recipe`: kind, seed, fullness or floors, width, roof..., colours; docs/generators.md) as an ordinary
+group of shapes, with Shuffle and its settings in the inspector redrawing it in place
+(`Generators`, `PlantSketcher`, `BuildingSketcher`); ungrouped it's plain shapes.
 `Stanley.App` is the single `stanley` executable: no args opens the Avalonia
 GUI, any args dispatch through a CLI (System.CommandLine; `init`, and `issue
 list`/`issue add`/`issue remove`) instead, without touching Avalonia at all — one binary,

@@ -191,6 +191,47 @@ public class CanvasCharacterAndShapeSectionsTests
         Assert.IsType<CharacterEditorViewModel>(window.Workspace.ActiveEditor);
     }
 
+    /// <summary>#77: a corner drag resizes one character; "Resize together" - or Shift, for one drag - takes everyone in the panel.</summary>
+    [Fact]
+    public void Dragging_a_corner_resizes_one_character_or_with_Resize_together_everyone_and_Shift_swaps_them()
+    {
+        var (window, editor, panelId) = Open();
+        PlaceCharacter(window, panelId);
+        Assert.False(Shows<CheckBox>(window, "ResizeTogetherCheck"));
+        PlaceCharacter(window, panelId);
+        double[] Sizes() => editor.Working.Panels[panelId].CharacterInstances.Select(c => c.Placement.UnitHeightMm).ToArray();
+        var canvas = window.GetVisualDescendants().OfType<PageCanvasControl>().Single();
+
+        // Pulls the second one's top corner down, then puts it all back.
+        (bool First, bool Second) Drag(RawInputModifiers keys)
+        {
+            var before = Sizes();
+            var bounds = editor.CharacterBounds(editor.Working.Panels[panelId].CharacterInstances[1]);
+            var from = canvas.TranslatePoint(canvas.PageToControl(new Point2D(bounds.Right, bounds.Top)), window)!.Value;
+            window.MouseDown(from, MouseButton.Left, keys);
+            window.MouseMove(from + new Point(0, 20), keys | RawInputModifiers.LeftMouseButton);
+            window.MouseMove(from + new Point(0, 60), keys | RawInputModifiers.LeftMouseButton);
+            window.MouseUp(from + new Point(0, 60), MouseButton.Left, keys);
+            Dispatcher.UIThread.RunJobs();
+            var after = Sizes();
+            window.History.Undo();
+            Dispatcher.UIThread.RunJobs();
+            return (after[0] < before[0], after[1] < before[1]);
+        }
+
+        Assert.True(Shows<CheckBox>(window, "ResizeTogetherCheck"));
+        LookTabTests.Snapshot(window, "resize-together-off");
+        Assert.Contains("just this one", Find<TextBlock>(window, "ResizeTogetherHint").Text);
+        Assert.Equal((false, true), Drag(RawInputModifiers.None));
+        Assert.Equal((true, true), Drag(RawInputModifiers.Shift));
+
+        Click(Find<CheckBox>(window, "ResizeTogetherCheck"));
+        Assert.True(editor.ResizeTogether);
+        LookTabTests.Snapshot(window, "resize-together-on");
+        Assert.Equal((true, true), Drag(RawInputModifiers.None));
+        Assert.Equal((false, true), Drag(RawInputModifiers.Shift));
+    }
+
     [Fact]
     public void A_character_with_named_looks_gets_a_Look_row_for_this_panel_or_the_whole_issue()
     {
@@ -282,6 +323,8 @@ public class CanvasCharacterAndShapeSectionsTests
         Assert.Equal("New shape", Inspector(window).Title);
         Assert.True(Shows<ColorMenuButton>(window, "PenFillButton"));
         Assert.False(Shows<ColorMenuButton>(window, "ShapeFillButton"));
+        Assert.Equal("Next shape", Find<TextBlock>(window, "PenHeader").Text);
+        LookTabTests.Snapshot(window, "next-shape-section");
 
         PickColour(Find<ColorMenuButton>(window, "PenFillButton"), "Green");
         PickColour(Find<ColorMenuButton>(window, "PenOutlineButton"), "Purple");

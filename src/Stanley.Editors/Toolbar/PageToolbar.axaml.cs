@@ -31,7 +31,9 @@ public partial class PageToolbar : UserControl
         RemoveTitlePageButton.Click += (_, _) => CloseInsert();
         CharacterGallery.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
         NewCharacterButton.Click += (_, _) => CloseInsert();
+        FacesAndLimbs.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
         MyAssetsGroupGallery.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
+        InsertSceneryGallery.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
         InsertBackgroundPicker.AddHandler(Button.ClickEvent, (_, e) =>
         {
             if (e.Source is Control { Name: "BackgroundPicture" })
@@ -116,7 +118,7 @@ public partial class PageToolbar : UserControl
             return;
         (RadioButton Page, bool Offered)[] pages =
         [
-            (InsertCharactersPage, vm.HasCharacterCatalog), (InsertBackgroundPage, true),
+            (InsertCharactersPage, vm.HasCharacterCatalog), (InsertFacesPage, true), (InsertBackgroundPage, true), (InsertSceneryPage, true),
             (InsertTitlePagePage, vm.HasTitlePageHost), (InsertMyAssetsPage, vm.HasMyAssets)
         ];
         if (!pages.Any(p => p.Offered && p.Page.IsChecked == true))

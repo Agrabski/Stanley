@@ -79,6 +79,39 @@ public class CanvasCharacterEditorTests
         AssertFitsColumn(window, inspector);
     }
 
+    [Fact]
+    public void Animal_ears_and_a_tail_are_put_on_from_the_Accessories_and_set_for_a_panel_from_the_Face()
+    {
+        var (window, editor, inspector) = OpenCharacter();
+        foreach (var (slot, name) in new[] { ("Ears", "Fox ears"), ("Tail", "Fox tail") })
+        {
+            var button = SlotButton(inspector, slot);
+            button.BringIntoView();
+            var gallery = OpenFlyout(button);
+            LookTabTests.Snapshot(window, "canvas-animal-" + slot.ToLowerInvariant());
+            var choice = gallery.GetLogicalDescendants().OfType<Button>().Single(b => b.DataContext is StickerChoice c && c.Label == name);
+            choice.Command!.Execute(choice.CommandParameter);
+            button.Flyout!.Hide();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Equal([StickerSlots.Ears, StickerSlots.Tail], editor.Working.Stickers.Keys.Where(StickerSlots.AnimalParts.Contains));
+        AssertFitsColumn(window, inspector);
+        LookTabTests.Snapshot(window, "canvas-animal-look");
+
+        // On the page: rows of their own in the Face dropdown.
+        Click(window, Named<Button>(Toolbar(window), "BackToPageButton"));
+        var page = window.Editor;
+        page.InsertCharacter(editor.Working.Id, page.Working.PanelOrder[0]);
+        Dispatcher.UIThread.RunJobs();
+        var face = OpenFlyout(CanvasLayoutHarness.Find<DropDownButton>(window, "ExpressionGallery")!);
+        LookTabTests.Snapshot(window, "canvas-animal-face");
+        var down = face.GetLogicalDescendants().OfType<Button>().Single(b => b.DataContext is ExpressionVariantChoice { Slot: StickerSlots.Tail, Variant: "down" });
+        Assert.False(down.GetVisualDescendants().OfType<CharacterFigure>().Single().Closeup); // the whole character, or the tail wouldn't show
+        down.Command!.Execute(down.CommandParameter);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("down", page.Working.Panels[page.Working.PanelOrder[0]].CharacterInstances[0].Pose.Expression[StickerSlots.Tail]);
+    }
+
     /// <summary>Everything showing in the inspector fits its column - nothing runs off the right.</summary>
     private static void AssertFitsColumn(MainWindow window, CharacterInspector inspector)
     {

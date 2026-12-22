@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Storage;
 
 namespace Stanley.Editors.Tests;
@@ -84,6 +85,35 @@ public sealed class CharacterEditingTests : IDisposable
         Assert.True(page.MatchCharacterSizeCommand.CanExecute(null));
         page.MatchCharacterSizeCommand.Execute(null);
         Assert.All(page.Working.Panels[left].CharacterInstances, c => Assert.Equal(start * 0.5, c.Placement.UnitHeightMm, 6));
+    }
+
+    [Fact]
+    public void Bigger_and_Smaller_resize_one_character_unless_Resize_together_is_on_which_holds_on_every_page()
+    {
+        var (session, page, left, _) = NewSession();
+        var a = Add(session, "A");
+        page.InsertCharacter(a.Id, left);
+        Assert.False(page.CanResizeTogether); // nobody to resize it with
+        page.InsertCharacter(a.Id, left);
+        Assert.True(page.CanResizeTogether);
+        double[] Sizes() => page.Working.Panels[left].CharacterInstances.Select(c => c.Placement.UnitHeightMm).ToArray();
+        var start = Sizes()[0];
+
+        page.BiggerCharacterCommand.Execute(null);
+        Assert.Equal(start, Sizes()[0]);
+        Assert.Equal(start * 1.1, Sizes()[1], 6);
+
+        page.ResizeTogether = true;
+        page.BiggerCharacterCommand.Execute(null);
+        Assert.Equal(start * 1.1, Sizes()[0], 6);
+        Assert.Equal(start * 1.21, Sizes()[1], 6);
+        session.Workspace.History.Undo();
+        Assert.Equal(start, Sizes()[0]); // both in one step
+
+        var second = session.Navigator.AddPageAfter(session.Navigator.CurrentPage).Editor;
+        Assert.True(second.ResizeTogether);
+        second.ResizeTogether = false;
+        Assert.False(page.ResizeTogether);
     }
 
     [Fact]
@@ -198,6 +228,34 @@ public sealed class CharacterEditingTests : IDisposable
 
         session.Workspace.History.Undo();
         Assert.Equal("Happy", page.SelectedExpressionName);
+    }
+
+    [Fact]
+    public void Ears_and_a_tail_have_rows_in_the_face_mixer_when_worn_starting_with_going_with_the_face()
+    {
+        var (session, page, left, _) = NewSession();
+        var item = Add(session, "Neko");
+        page.InsertCharacter(item.Id, left);
+        Assert.DoesNotContain(page.ExpressionMixer, r => StickerSlots.AnimalParts.Contains(r.Slot));
+        foreach (var slot in StickerSlots.AnimalParts)
+            item.Editor.WearCommand.Execute(item.Editor.Gallery(slot).Choices.Single(c => c.Label.StartsWith("Cat")));
+
+        page.ApplyExpressionCommand.Execute(page.ExpressionChoices.Single(c => c.Preset.Preset == ExpressionPreset.Angry));
+        PoseData Pose() => page.Working.Panels[left].CharacterInstances[0].Pose;
+        Assert.DoesNotContain(StickerSlots.Ears, Pose().Expression.Keys);
+        ExpressionSlotRow Ears() => page.ExpressionMixer.Single(r => r.Slot == StickerSlots.Ears);
+        Assert.Equal(["Auto", "Neutral", "Pricked up", "Drooping", "Laid back"], Ears().Choices.Select(c => c.Name));
+        Assert.Equal("Auto", Ears().Choices.Single(c => c.IsCurrent).Name);
+        Assert.Empty(page.PanelStyles(left, 0)); // set with the face, not among the styles too
+        Assert.False(page.ExpressionMixer.Single(r => r.Slot == StickerSlots.Tail).Choices[0].Closeup);
+
+        // By hand for this panel, neutral being a choice of its own under an angry face.
+        page.SetExpressionVariantCommand.Execute(Ears().Choices.Single(c => c.Name == "Neutral"));
+        Assert.Equal("neutral", Pose().Expression[StickerSlots.Ears]);
+        Assert.Equal("Angry", page.SelectedExpressionName);
+        Assert.Equal("Neutral", Ears().Choices.Single(c => c.IsCurrent).Name);
+        page.SetExpressionVariantCommand.Execute(Ears().Choices[0]);
+        Assert.DoesNotContain(StickerSlots.Ears, Pose().Expression.Keys);
     }
 
     [Fact]

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanley starter library art, CC0 1.0 (see LICENSE at the library root). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="840" height="920" viewBox="-420 -900 840 920" data-stanley-view="profile" data-stanley-slot="tail">
+  <g id="tail" inkscape:groupmode="layer" inkscape:label="tail" data-stanley-pivot="-60,-512">
+    <path class="slot-hair" fill="#5a3a22" stroke="none" d="M-114,-490 C-123.3,-484.8 -118.9,-469.9 -108.3,-470.5 C-113.3,-461.1 -101.5,-451 -93,-457.3 C-92.1,-446.6 -76.7,-444.4 -72.9,-454.4 C-66.4,-445.9 -52.3,-452.4 -54.4,-462.8 C-44.4,-459.2 -36,-472.2 -43.5,-479.9 C-33.1,-482.2 -33.1,-497.8 -43.5,-500.1 C-36,-507.8 -44.4,-520.8 -54.4,-517.2 C-52.3,-527.6 -66.4,-534.1 -72.9,-525.6 C-76.7,-535.6 -92.1,-533.4 -93,-522.7 C-101.5,-529 -113.3,-518.9 -108.3,-509.5 C-118.9,-510.1 -123.3,-495.2 -114,-490 Z"/>
+    <path class="slot-hair" fill="none" stroke="#3b2414" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M-72,-472 C-84,-468 -98,-473.2 -102,-482.8"/>
+    <path class="slot-hair" fill="none" stroke="#3b2414" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M-80,-508 C-90,-508 -98,-502.8 -101,-496.4"/>
+    <path class="slot-hair" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M-114,-490 C-123.3,-484.8 -118.9,-469.9 -108.3,-470.5 C-113.3,-461.1 -101.5,-451 -93,-457.3 C-92.1,-446.6 -76.7,-444.4 -72.9,-454.4 C-66.4,-445.9 -52.3,-452.4 -54.4,-462.8 C-44.4,-459.2 -36,-472.2 -43.5,-479.9 C-33.1,-482.2 -33.1,-497.8 -43.5,-500.1 C-36,-507.8 -44.4,-520.8 -54.4,-517.2 C-52.3,-527.6 -66.4,-534.1 -72.9,-525.6 C-76.7,-535.6 -92.1,-533.4 -93,-522.7 C-101.5,-529 -113.3,-518.9 -108.3,-509.5 C-118.9,-510.1 -123.3,-495.2 -114,-490 Z"/>
+  </g>
+</svg>

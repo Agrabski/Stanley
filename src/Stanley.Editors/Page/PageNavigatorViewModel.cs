@@ -19,6 +19,11 @@ public sealed class PageItem : ObservableObject
     {
         Id = id;
         Editor = editor;
+        editor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PageEditorViewModel.Committed))
+                OnPropertyChanged(nameof(Caption)); // renamed, perhaps
+        };
     }
 
     public PageId Id { get; }
@@ -32,14 +37,21 @@ public sealed class PageItem : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                Editor.Title = $"Page {value}";
+                Editor.PageNumber = value;
                 OnPropertyChanged(nameof(Caption));
             }
         }
     }
 
-    /// <summary>What the navigator shows under the thumbnail: the page's number, or "Title" for the title page.</summary>
-    public string Caption => Editor.Committed.IsTitlePage ? "Title" : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
+    /// <summary>What the navigator shows under the thumbnail: the page's number, or "Title" for the title page, then the name it was given if any.</summary>
+    public string Caption
+    {
+        get
+        {
+            var place = Editor.Committed.IsTitlePage ? "Title" : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            return Editor.Committed.Name is { } name ? $"{place} · {name}" : place;
+        }
+    }
 }
 
 /// <summary>
@@ -57,6 +69,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
     private IReadOnlyDictionary<CharacterId, CharacterRevisionId> _issueLooks;
     private readonly EditorHistory _history;
     private PageItem _currentPage;
+    private bool _resizeTogether;
     private PageNumbering _pageNumbering;
     private readonly ICharacterCatalog? _characters;
     private readonly PictureLibrary? _pictures;
@@ -434,7 +447,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         {
             var editor = shown.Editor;
             var words = TitlePages.WordsOn(editor.Committed.Panels.Values, TitlePages.DefaultWords);
-            var redone = TitlePageDocument(design, editor.PageBounds, editor.Grid, words, editor.Committed.TitlePage) with { LayoutLocked = editor.Committed.LayoutLocked };
+            var redone = TitlePageDocument(design, editor.PageBounds, editor.Grid, words, editor.Committed.TitlePage) with { LayoutLocked = editor.Committed.LayoutLocked, Name = editor.Committed.Name };
             editor.Apply(EditResult<PageDocument>.Success(redone));
             Reveal(shown);
             return shown;
@@ -496,7 +509,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         return new PageDocument(panels.Select(p => p.Id).ToList(), panels.ToDictionary(p => p.Id), TitlePage: scope);
     }
 
-    /// <summary>The same content under fresh panel ids, as a page of <paramref name="scope"/>.</summary>
+    /// <summary>The same content under fresh panel ids, as a page of <paramref name="scope"/>. A title page moving between scopes keeps its name; an ordinary copy starts without one, or two pages would share it.</summary>
     private static PageDocument Copy(PageDocument document, TitlePageScope scope)
     {
         var newIds = document.PanelOrder.Where(document.Panels.ContainsKey).ToDictionary(id => id, _ => PanelId.New());
@@ -504,7 +517,8 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             newIds.Values.ToList(),
             newIds.ToDictionary(kvp => kvp.Value, kvp => document.Panels[kvp.Key] with { Id = kvp.Value }),
             document.LayoutLocked,
-            scope);
+            scope,
+            scope == TitlePageScope.None ? null : document.Name);
     }
 
     private void MoveBy(PageItem item, int delta)
@@ -575,6 +589,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             page.Editor.ObjectGroups = ObjectGroups;
             page.Editor.LayersHost = LayersHost;
             page.Editor.UsesInspector = UsesInspector;
+            page.Editor.ResizeTogether = _resizeTogether;
         }
     }
 
@@ -613,7 +628,16 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             MyAssets = MyAssets,
             ObjectGroups = ObjectGroups,
             LayersHost = LayersHost,
-            UsesInspector = UsesInspector
+            UsesInspector = UsesInspector,
+            ResizeTogether = _resizeTogether
+        };
+        editor.PropertyChanged += (_, e) =>
+        {
+            // One choice for the whole comic: turned on or off on one page, it is on all of them.
+            if (e.PropertyName != nameof(PageEditorViewModel.ResizeTogether) || editor.ResizeTogether == _resizeTogether)
+                return;
+            _resizeTogether = editor.ResizeTogether;
+            SyncPages();
         };
         if (settingsFrom != null)
         {

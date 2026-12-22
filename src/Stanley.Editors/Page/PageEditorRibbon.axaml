@@ -81,6 +81,28 @@
             <local:PictureRibbonTab />
         </TabItem>
 
+        <!-- ============================== FACE, LIMB (contextual) ============================== -->
+        <TabItem Name="FaceTab" Classes="contextual shape" IsVisible="{Binding IsFaceContext}">
+            <TabItem.Header>
+                <TextBlock Classes="shapeHeader" Text="Face" />
+            </TabItem.Header>
+            <local:FaceRibbonTab />
+        </TabItem>
+        <TabItem Name="LimbTab" Classes="contextual shape" IsVisible="{Binding IsLimbContext}">
+            <TabItem.Header>
+                <TextBlock Classes="shapeHeader" Text="Limb" />
+            </TabItem.Header>
+            <local:LimbRibbonTab />
+        </TabItem>
+
+        <!-- ============================== SCENERY (contextual) ============================== -->
+        <TabItem Name="SceneryTab" Classes="contextual shape" IsVisible="{Binding IsGeneratedContext}">
+            <TabItem.Header>
+                <TextBlock Classes="shapeHeader" Text="Scenery" />
+            </TabItem.Header>
+            <local:SceneryRibbonTab />
+        </TabItem>
+
         <!-- ============================== SPEED LINES (contextual) ============================== -->
         <TabItem Name="SpeedLinesTab" Classes="contextual shape" IsVisible="{Binding IsSpeedLinesContext}">
             <TabItem.Header>

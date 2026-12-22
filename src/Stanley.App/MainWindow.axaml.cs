@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     public MainWindow(MainWindowViewModel? viewModel)
     {
         InitializeComponent();
+        TabRenamer = new TabRenamer(this, TabNameLayer);
 
         if (viewModel is null)
         {
@@ -59,6 +60,8 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         Shortcut.RevealWhileCtrlHeld(this); // hold Ctrl: every button shows its shortcut
     }
+
+    internal TabRenamer TabRenamer { get; }
 
     private void OnShortcutsChanged(object? sender, EventArgs e) => BindShortcuts();
 
@@ -137,6 +140,7 @@ public partial class MainWindow : Window
 
     private void ShowWorkspace()
     {
+        TabRenamer.End(keep: false);
         var workspace = ViewModel.Workspace;
         EditorDock.Factory = workspace?.Factory;
         EditorDock.Layout = workspace?.Layout;

@@ -19,7 +19,7 @@ namespace Stanley.Editors;
 /// <see cref="EndSliderDrag"/> on release, so one drag is one undo step. A value set
 /// outside a drag (keyboard, a spin box) is its own undo step.
 /// </summary>
-public sealed partial class CharacterEditorViewModel : EditorViewModel<CharacterDefinition>
+public sealed partial class CharacterEditorViewModel : EditorViewModel<CharacterDefinition>, IRenamablePane
 {
 
 	public CharacterEditorViewModel(EditorHistory history, CharacterDefinition initial, CharacterLibraryViewModel? library = null)
@@ -108,6 +108,9 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 			Apply(EditResult<CharacterDefinition>.Success(Committed with { Name = name }));
 		}
 	}
+
+	/// <summary>Double-clicking the tab renames the character itself.</summary>
+	string IRenamablePane.TabName { get => Name; set => Name = value; }
 
 	// ---------------------------------------------------------------- body sliders
 
@@ -265,7 +268,7 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 		OnPropertyChanged(nameof(Hint));
 	}
 
-	private static readonly IReadOnlyList<SkinSwatch> Swatches =
+	internal static readonly IReadOnlyList<SkinSwatch> Swatches =
 	[
 		new("Porcelain", ColorValue.FromHex("#fbe3d3")),
 		new("Light", CharacterDefinition.DefaultSkin),

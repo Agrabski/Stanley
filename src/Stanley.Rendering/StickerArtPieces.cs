@@ -78,12 +78,38 @@ public static class RegionMapping
     }
 
     /// <summary>
+    /// <paramref name="figure"/> with its head standing in for the torso it hasn't got
+    /// (docs/shape-characters.md: a creature that's a head on legs), so a tail has something to
+    /// grow from; the figure itself if it has a torso, or no head either.
+    /// </summary>
+    internal static BodyFigure HeadAsTorso(BodyFigure figure)
+    {
+        if (figure.Has(BodyRegion.Torso) || !figure.Has(BodyRegion.Head))
+            return figure;
+        var head = figure.Regions.Head;
+        var outline = Enumerable.Range(0, 24).Select(i =>
+        {
+            var (sin, cos) = Math.SinCos(i * Math.PI / 12);
+            var p = Rotate(new Point2D(head.RadiusX * sin, -head.RadiusY * cos), head.RotationDegrees);
+            return new Point2D(head.Center.X + p.X, head.Center.Y + p.Y);
+        }).ToList();
+        var bend = new TrunkBend([head.Center.Y], [SegmentTransform.Identity(head.Center)], default);
+        return figure with
+        {
+            Regions = figure.Regions with { Torso = new TorsoFrame(outline, bend) },
+            Absent = figure.Absent!.Where(p => p.Region != BodyRegion.Torso).ToHashSet(),
+        };
+    }
+
+    /// <summary>
     /// A move on the character (<paramref name="figureDelta"/>, figure space) as a move in
     /// template units for art on <paramref name="region"/> - what dragging drawn art on the
     /// stage adds to its offset. Undoes the region's local turn and scale.
     /// </summary>
     public static Point2D ToTemplate(BodyFigure figure, BodyRegion region, LimbSide? partSide, Point2D figureDelta)
     {
+        if (region == BodyRegion.Torso)
+            figure = HeadAsTorso(figure);
         var (centre, _) = StickerImport.RegionBox(figure.Angle, region);
         var pin = Pin(figure, region, partSide ?? LimbSide.Right, partSide, centre);
         if (!pin.TryInvert(out var inverse))
@@ -416,8 +442,11 @@ internal static class StickerArtPieces
             elements = elements.Where(e => e.Side is null || e.Side == wornSide).ToList();
         if (elements.Count == 0)
             yield break;
+        if (worn.Slot == StickerSlots.Tail && part.Region == BodyRegion.Torso)
+            figure = RegionMapping.HeadAsTorso(figure);
         var bounds = parsed.Bounds(elements);
-        var centre = new SKPoint(bounds.MidX, bounds.MidY);
+        // Placed, resized and turned about its middle, or the point it says it's attached by.
+        var centre = parsed.Pivot(part.Name) ?? new SKPoint(bounds.MidX, bounds.MidY);
         var adjust = SKMatrix.CreateTranslation(-centre.X, -centre.Y)
             .PostConcat(SKMatrix.CreateScale((float)(art.Scale ?? 1), (float)(art.Scale ?? 1)))
             .PostConcat(SKMatrix.CreateRotationDegrees((float)(art.Rotation ?? 0)))

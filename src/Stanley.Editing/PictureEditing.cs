@@ -40,21 +40,25 @@ public static class PictureEditing
     /// </summary>
     public static EditResult<PictureElement> Resize(PictureElement picture, Rect2D newBounds)
     {
-        var old = picture.Bounds;
-        if (old.Width <= 0 || old.Height <= 0)
+        if (picture.Bounds.Width <= 0 || picture.Bounds.Height <= 0)
             return EditResult<PictureElement>.Success(picture with { Bounds = newBounds });
+        var kept = KeepShape(picture.Bounds, newBounds);
+        return kept.Width < MinSizeMm || kept.Height < MinSizeMm
+            ? EditResult<PictureElement>.Failure($"A picture must be at least {MinSizeMm}x{MinSizeMm}mm.")
+            : EditResult<PictureElement>.Success(picture with { Bounds = kept });
+    }
 
+    /// <summary><paramref name="old"/> made as much bigger as <paramref name="newBounds"/> asks, in its own proportions, still on the edges that didn't move.</summary>
+    internal static Rect2D KeepShape(Rect2D old, Rect2D newBounds)
+    {
         var sx = newBounds.Width / old.Width;
         var sy = newBounds.Height / old.Height;
         var scale = Math.Abs(sx - 1) >= Math.Abs(sy - 1) ? sx : sy;
         var width = old.Width * scale;
         var height = old.Height * scale;
-        if (width < MinSizeMm || height < MinSizeMm)
-            return EditResult<PictureElement>.Failure($"A picture must be at least {MinSizeMm}x{MinSizeMm}mm.");
-
         var left = Pin(old.Left, old.Right, newBounds.Left, newBounds.Right, width);
         var top = Pin(old.Top, old.Bottom, newBounds.Top, newBounds.Bottom, height);
-        return EditResult<PictureElement>.Success(picture with { Bounds = new Rect2D(left, top, width, height) });
+        return new Rect2D(left, top, width, height);
     }
 
     /// <summary>Where the new near edge goes along one axis: after the edge that stayed put, or centred where both (or neither) did.</summary>
