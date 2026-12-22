@@ -1198,8 +1198,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         PageEditorTool.Rectangle or PageEditorTool.Ellipse => "Drag inside a panel to draw the shape (Shift for a square or circle), or click for a standard size.",
         PageEditorTool.Freeform => "Click inside a panel to place points one by one - drag as you place one to curve it (Shift keeps it level or at 45°). Click the first point to close the shape, double-click or Enter to finish a line · Backspace takes the last point back.",
         PageEditorTool.Text => "Click inside a panel to type there, or drag to size the text box first.",
-        _ when SelectionIsOneGroup => $"A group of {SelectionCount} - drag to move it together, Delete removes it, Ctrl+Shift+G takes it apart.",
-        _ when HasMultiSelection => $"{SelectionCount} selected - drag to move them together, Ctrl+G groups them, Ctrl+C copies them, Delete removes them, Shift+click adds or removes.",
+        _ when SelectionIsOneGroup => $"A group of {SelectionCount} - drag to move it together, Delete removes it{HintFor("Ungroup", "takes it apart")}.",
+        _ when HasMultiSelection => $"{SelectionCount} selected - drag to move them together{HintFor("Group", "groups them")}{HintFor("Copy", "copies them")}, Delete removes them, Shift+click adds or removes.",
         _ when IsEditingPoints => "Editing points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done.",
         _ when HasSelectedShape => $"Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize · double-click or Enter to edit its points · {Where("Home or Shape tab for colours", "colours in the inspector")} · Delete removes it.",
         _ when IsPictureContext => $"Drag to move the picture · drag a handle to resize it (it keeps its shape) · {Where("Picture tab", "the inspector")}: behind or in front of the characters · Delete removes it.",
@@ -1215,6 +1215,10 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         _ when Working.LayoutLocked => $"Layout is locked - click a panel to select it (or a bubble or character to edit it). Double-click inside a panel to add a bubble. Unlock {Where("on the Layout tab", "in the inspector")}.",
         _ => $"Pick a page layout {Where("from the ribbon", "in the inspector")}, or click a panel to select it. Double-click inside a panel to add a speech bubble; {Where("Insert › Character", "the toolbar's Insert menu")} adds a character. Hold Ctrl to see every button's shortcut."
     };
+
+    /// <summary>", Ctrl+G groups them" with whatever keys that is now, or nothing without any.</summary>
+    private static string HintFor(string shortcut, string does) =>
+        KeyboardShortcuts.Current[shortcut].Text is { Length: > 0 } keys ? $", {keys} {does}" : "";
 
     /// <summary>What the selected character's posing dots do, naming only the parts it has (a body built from shapes may leave some out).</summary>
     private string PoseDots()

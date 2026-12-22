@@ -41,14 +41,14 @@
           <RadioButton Name="FrontViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsSelectedCharacterFront}" ToolTip.Tip="Facing the reader"
-                       local:Shortcut.Keys="F">
+                       local:Shortcut.For="FrontView">
             Front
           </RadioButton>
           <RadioButton Name="SideViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsSelectedCharacterSide}"
                        ToolTip.Tip="Seen from the side - Flip to face the other way"
-                       local:Shortcut.Keys="S">
+                       local:Shortcut.For="SideView">
             Side
           </RadioButton>
           <Button Name="FlipCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch"

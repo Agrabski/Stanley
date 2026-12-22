@@ -1576,7 +1576,6 @@ public sealed class PageCanvasControl : Control
         if (vm == null)
             return;
 
-        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
         var step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 5.0 : 1.0;
 
         switch (e.Key)
@@ -1643,76 +1642,46 @@ public sealed class PageCanvasControl : Control
                 _altHeld = true;
                 UpdateCursor(_drag == DragKind.None ? _hoverHit : null);
                 return;
-            case Key.C when ctrl && _drag == DragKind.None:
-                vm.Copy();
-                break;
-            case Key.X when ctrl && _drag == DragKind.None:
-                vm.Cut();
-                break;
-            case Key.V when ctrl && _drag == DragKind.None:
-                vm.Paste();
-                break;
-            case Key.D when ctrl && _drag == DragKind.None:
-                vm.Duplicate();
-                break;
-            case Key.G when ctrl && !e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _drag == DragKind.None:
-                if (vm.GroupSelectionCommand.CanExecute(null)) vm.GroupSelectionCommand.Execute(null);
-                break;
-            case Key.G when ctrl && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _drag == DragKind.None:
-                if (vm.UngroupSelectionCommand.CanExecute(null)) vm.UngroupSelectionCommand.Execute(null);
-                break;
-            case Key.D0 or Key.NumPad0 when ctrl:
-                FitPage();
-                break;
-            case Key.D1 or Key.NumPad1 when ctrl:
-                ActualSize();
-                break;
-            case Key.OemPlus or Key.Add when ctrl:
-                ZoomIn();
-                break;
-            case Key.OemMinus or Key.Subtract when ctrl:
-                ZoomOut();
-                break;
-            case Key.V when !ctrl:
-                vm.Tool = PageEditorTool.Select;
-                break;
-            case Key.P when !ctrl:
-                vm.Tool = PageEditorTool.Panel;
-                break;
-            case Key.B when !ctrl:
-                vm.Tool = PageEditorTool.Bubble;
-                break;
-            case Key.H when !ctrl:
-                vm.Tool = PageEditorTool.Pan;
-                break;
-            case Key.D when !ctrl:
-                vm.Tool = PageEditorTool.Draw;
-                break;
-            case Key.L when !ctrl:
-                vm.Tool = PageEditorTool.Line;
-                break;
-            case Key.R when !ctrl:
-                vm.Tool = PageEditorTool.Rectangle;
-                break;
-            case Key.E when !ctrl:
-                vm.Tool = PageEditorTool.Ellipse;
-                break;
-            case Key.T when !ctrl:
-                vm.Tool = PageEditorTool.Text;
-                break;
-            case Key.S when !ctrl && vm.HasSelectedCharacter:
-                vm.IsSelectedCharacterSide = true;
-                break;
-            case Key.F when !ctrl && vm.HasSelectedCharacter:
-                vm.IsSelectedCharacterFront = true;
-                break;
-            case Key.F when !ctrl:
-                vm.Tool = PageEditorTool.Freeform;
-                break;
             default:
-                return;
+                if (KeyboardShortcuts.Current.OnPage(e.Key, e.KeyModifiers, vm.HasSelectedCharacter) is not { } shortcut)
+                    return;
+                Run(vm, shortcut);
+                break;
         }
         e.Handled = true;
+    }
+
+    /// <summary>Does what a changeable shortcut (<see cref="KeyboardShortcuts"/>) is for.</summary>
+    private void Run(PageEditorViewModel vm, ShortcutEntry shortcut)
+    {
+        if (shortcut.Group == "Edit" && _drag != DragKind.None)
+            return; // not in the middle of moving the very things
+        switch (shortcut.Id)
+        {
+            case "Copy": vm.Copy(); break;
+            case "Cut": vm.Cut(); break;
+            case "Paste": vm.Paste(); break;
+            case "Duplicate": vm.Duplicate(); break;
+            case "Group": if (vm.GroupSelectionCommand.CanExecute(null)) vm.GroupSelectionCommand.Execute(null); break;
+            case "Ungroup": if (vm.UngroupSelectionCommand.CanExecute(null)) vm.UngroupSelectionCommand.Execute(null); break;
+            case "FitPage": FitPage(); break;
+            case "ActualSize": ActualSize(); break;
+            case "ZoomIn": ZoomIn(); break;
+            case "ZoomOut": ZoomOut(); break;
+            case "FrontView": vm.IsSelectedCharacterFront = true; break;
+            case "SideView": vm.IsSelectedCharacterSide = true; break;
+            case "Select": vm.Tool = PageEditorTool.Select; break;
+            case "Pan": vm.Tool = PageEditorTool.Pan; break;
+            case "Panel": vm.Tool = PageEditorTool.Panel; break;
+            case "Bubble": vm.Tool = PageEditorTool.Bubble; break;
+            case "Text": vm.Tool = PageEditorTool.Text; break;
+            case "Draw": vm.Tool = PageEditorTool.Draw; break;
+            case "Freeform": vm.Tool = PageEditorTool.Freeform; break;
+            case "Line": vm.Tool = PageEditorTool.Line; break;
+            case "Rectangle": vm.Tool = PageEditorTool.Rectangle; break;
+            case "Ellipse": vm.Tool = PageEditorTool.Ellipse; break;
+            default: throw new InvalidOperationException($"The page doesn't know the shortcut \"{shortcut.Id}\".");
+        }
     }
 
     protected override void OnKeyUp(KeyEventArgs e)
@@ -1764,11 +1733,11 @@ public sealed class PageCanvasControl : Control
         {
             // Cut, Copy, Paste and Duplicate take the whole selection, as Group does.
             items.AddRange(ClipboardItems(vm));
-            var group = Item("Group", () => vm.GroupSelectionCommand.Execute(null), "Ctrl+G");
+            var group = Item("Group", () => vm.GroupSelectionCommand.Execute(null), shortcut: "Group");
             group.IsEnabled = vm.GroupSelectionCommand.CanExecute(null);
             items.Add(group);
             if (vm.UngroupSelectionCommand.CanExecute(null))
-                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), "Ctrl+Shift+G"));
+                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
             return items;
         }
 
@@ -1849,7 +1818,7 @@ public sealed class PageCanvasControl : Control
             }
             else if (element is ProjectModel.Issues.GroupElement)
             {
-                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), "Ctrl+Shift+G"));
+                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
                 {
                     var state = vm.SelectedGroupKeptState();
@@ -1938,7 +1907,7 @@ public sealed class PageCanvasControl : Control
             if (vm.CanPaste)
             {
                 // Paste explicitly targets the panel that was right-clicked, regardless of what's selected.
-                items.Add(Item("Paste", () => vm.PasteInto(lockedPanelId), "Ctrl+V"));
+                items.Add(Item("Paste", () => vm.PasteInto(lockedPanelId), shortcut: "Paste"));
                 items.Add(new Separator());
             }
             var at = page;
@@ -2005,14 +1974,14 @@ public sealed class PageCanvasControl : Control
             vm.ClearSelection();
             if (vm.CanPaste)
             {
-                items.Add(Item("Paste", () => vm.Paste(), "Ctrl+V"));
+                items.Add(Item("Paste", () => vm.Paste(), shortcut: "Paste"));
                 items.Add(new Separator());
             }
             var layouts = new MenuItem { Header = "Page layout" };
             layouts.ItemsSource = PanelLayoutPresets.All.Select(preset => Item(preset.Name, () => vm.ApplyLayoutPreset(preset))).ToList();
             items.Add(layouts);
-            items.Add(Item("Fit page", FitPage, "Ctrl+0"));
-            items.Add(Item("Actual size", ActualSize, "Ctrl+1"));
+            items.Add(Item("Fit page", FitPage, shortcut: "FitPage"));
+            items.Add(Item("Actual size", ActualSize, shortcut: "ActualSize"));
         }
         return items;
     }
@@ -2056,14 +2025,14 @@ public sealed class PageCanvasControl : Control
     /// <summary>Word's Cut, Copy and Paste - and Duplicate - for what the menu was opened on (already selected), then a separator.</summary>
     private static IEnumerable<Control> ClipboardItems(PageEditorViewModel vm)
     {
-        var paste = Item("Paste", () => vm.Paste(), "Ctrl+V");
+        var paste = Item("Paste", () => vm.Paste(), shortcut: "Paste");
         paste.IsEnabled = vm.CanPaste;
         return
         [
-            Item("Cut", () => vm.Cut(), "Ctrl+X"),
-            Item("Copy", () => vm.Copy(), "Ctrl+C"),
+            Item("Cut", () => vm.Cut(), shortcut: "Cut"),
+            Item("Copy", () => vm.Copy(), shortcut: "Copy"),
             paste,
-            Item("Duplicate", () => vm.Duplicate(), "Ctrl+D"),
+            Item("Duplicate", () => vm.Duplicate(), shortcut: "Duplicate"),
             new Separator()
         ];
     }
@@ -2101,9 +2070,13 @@ public sealed class PageCanvasControl : Control
     private MenuItem ColorMenu(string header, ColorMenuOptions options) =>
         new() { Header = header, ItemsSource = ColorMenus.Items(options, () => _contextMenu?.Close(), this, atPointer: true) };
 
-    private static MenuItem Item(string header, Action action, string? gesture = null)
+    /// <param name="gesture">Keys nobody can change (Del, Enter).</param>
+    /// <param name="shortcut">A changeable shortcut's id, to show the keys it has now.</param>
+    private static MenuItem Item(string header, Action action, string? gesture = null, string? shortcut = null)
     {
         var item = new MenuItem { Header = header };
+        if (shortcut != null)
+            Shortcut.SetFor(item, shortcut);
         if (gesture != null)
             item.InputGesture = KeyGesture.Parse(gesture switch { "Del" => "Delete", "Esc" => "Escape", _ => gesture });
         item.Click += (_, _) => action();

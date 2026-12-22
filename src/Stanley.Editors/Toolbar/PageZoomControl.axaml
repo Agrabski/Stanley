@@ -15,18 +15,18 @@
     </StackPanel>
     <Button.Flyout>
       <MenuFlyout Placement="BottomEdgeAlignedRight">
-        <MenuItem Name="ZoomInItem" Header="Zoom in" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus"
+        <MenuItem Name="ZoomInItem" Header="Zoom in" Command="{Binding ZoomInCommand}" local:Shortcut.For="ZoomIn"
                   ToolTip.Tip="Zoom in - or Ctrl+scroll">
           <MenuItem.Icon><PathIcon Data="{StaticResource PlusIcon}" /></MenuItem.Icon>
         </MenuItem>
-        <MenuItem Name="ZoomOutItem" Header="Zoom out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus"
+        <MenuItem Name="ZoomOutItem" Header="Zoom out" Command="{Binding ZoomOutCommand}" local:Shortcut.For="ZoomOut"
                   ToolTip.Tip="Zoom out - or Ctrl+scroll">
           <MenuItem.Icon><PathIcon Data="{StaticResource MinusIcon}" /></MenuItem.Icon>
         </MenuItem>
         <Separator />
-        <MenuItem Name="FitPageItem" Header="Fit page" Command="{Binding FitPageCommand}" InputGesture="Ctrl+D0"
+        <MenuItem Name="FitPageItem" Header="Fit page" Command="{Binding FitPageCommand}" local:Shortcut.For="FitPage"
                   ToolTip.Tip="Show the whole page" />
-        <MenuItem Name="ActualSizeItem" Header="Actual size" Command="{Binding ActualSizeCommand}" InputGesture="Ctrl+D1"
+        <MenuItem Name="ActualSizeItem" Header="Actual size" Command="{Binding ActualSizeCommand}" local:Shortcut.For="ActualSize"
                   ToolTip.Tip="Show the page at its printed size" />
       </MenuFlyout>
     </Button.Flyout>

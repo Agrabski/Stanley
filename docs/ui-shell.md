@@ -46,7 +46,8 @@ being worked in.
 - **Keyboard shortcuts don't live on the ribbon buttons.** Single-key tools (V, P,
   B, H, D, F, L, R, E, T), Ctrl+C/X/V/D/G, zoom, arrows and Delete are handled in
   `PageCanvasControl.OnKeyDown`; Ctrl+S/Z/Y/N/O, Ctrl+Shift+S, F12 and Alt+F are
-  `KeyBindings` on `MainWindow`. A button's `local:Shortcut.Keys` is only the label
+  `KeyBindings` on `MainWindow` - all from one list people can change
+  (docs/keyboard-shortcuts.md). A button's `local:Shortcut.For` is only the label
   its KeyTip shows while Ctrl is held (`Shortcut.RevealWhileCtrlHeld`, drawn in the
   adorner layer for any control in the window). So a shell without the ribbon loses
   no shortcut, and any button anywhere gets a KeyTip by setting that property.

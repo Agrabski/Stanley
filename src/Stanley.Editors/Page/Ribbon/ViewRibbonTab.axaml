@@ -11,7 +11,7 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Classes="tool" Command="{Binding FitPageCommand}" ToolTip.Tip="Show the whole page"
-                      local:Shortcut.Keys="Ctrl+0">
+                      local:Shortcut.For="FitPage">
                   <StackPanel>
                       <PathIcon
                           Data="M3,3 H9 V5 H5 V9 H3 Z M15,3 H21 V9 H19 V5 H15 Z M3,15 H5 V19 H9 V21 H3 Z M19,15 H21 V21 H15 V19 H19 Z M8,8 H16 V16 H8 Z" />
@@ -19,7 +19,7 @@
                   </StackPanel>
               </Button>
               <Button Classes="tool" Command="{Binding ActualSizeCommand}"
-                      ToolTip.Tip="Show the page at its printed size" local:Shortcut.Keys="Ctrl+1">
+                      ToolTip.Tip="Show the page at its printed size" local:Shortcut.For="ActualSize">
                   <StackPanel>
                       <TextBlock Text="1:1" FontSize="15" FontWeight="SemiBold" Margin="0" />
                       <TextBlock Text="Actual size" />
@@ -27,13 +27,13 @@
               </Button>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
                   <Button Classes="small" Command="{Binding ZoomOutCommand}"
-                          ToolTip.Tip="Zoom out - or Ctrl+scroll" local:Shortcut.Keys="Ctrl+−" FontSize="16">
+                          ToolTip.Tip="Zoom out - or Ctrl+scroll" local:Shortcut.For="ZoomOut" FontSize="16">
                       −
                   </Button>
                   <TextBlock Name="ZoomText" Width="52" TextAlignment="Center" VerticalAlignment="Center"
                              FontSize="12" Text="{Binding ZoomText}" />
                   <Button Classes="small" Command="{Binding ZoomInCommand}"
-                          ToolTip.Tip="Zoom in - or Ctrl+scroll" local:Shortcut.Keys="Ctrl++" FontSize="16">
+                          ToolTip.Tip="Zoom in - or Ctrl+scroll" local:Shortcut.For="ZoomIn" FontSize="16">
                       +
                   </Button>
               </StackPanel>

@@ -66,15 +66,15 @@
                         </ToggleSwitch>
                         <Rectangle Width="1" Height="16" Fill="#50FFFFFF" Margin="6,0" VerticalAlignment="Center" />
                         <Button Name="QuickSaveButton" Classes="qat" Command="{Binding SaveCommand}" ToolTip.Tip="Save"
-                                editors:Shortcut.Keys="Ctrl+S">
+                                editors:Shortcut.For="Save">
                             <PathIcon Data="{StaticResource SaveIcon}" />
                         </Button>
                         <Button Name="QuickUndoButton" Classes="qat" Command="{Binding UndoCommand}" ToolTip.Tip="Undo"
-                                editors:Shortcut.Keys="Ctrl+Z">
+                                editors:Shortcut.For="Undo">
                             <PathIcon Data="{StaticResource UndoIcon}" />
                         </Button>
                         <Button Name="QuickRedoButton" Classes="qat" Command="{Binding RedoCommand}" ToolTip.Tip="Redo"
-                                editors:Shortcut.Keys="Ctrl+Y">
+                                editors:Shortcut.For="Redo">
                             <PathIcon Data="{StaticResource RedoIcon}" />
                         </Button>
                     </StackPanel>
@@ -130,7 +130,7 @@
                         </ContentControl>
                         <Button Name="FileButton" Classes="fileTab" Command="{Binding OpenBackstageCommand}"
                                 HorizontalAlignment="Left" VerticalAlignment="Top"
-                                ToolTip.Tip="New, open, save, export" editors:Shortcut.Keys="Alt+F">
+                                ToolTip.Tip="New, open, save, export" editors:Shortcut.For="File">
                             File
                         </Button>
                     </Grid>

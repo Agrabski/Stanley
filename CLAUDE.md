@@ -102,8 +102,9 @@ Fill / Shape Outline act on the **selection** — a shape, a text's box, or a pa
 background colour and border (`Panel.BorderStyle`: colour, weight, dashes) — and set
 the pen only with nothing selected or a drawing tool on. **Holding Ctrl** shows every
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
-(`local:Shortcut.Keys`, drawn in the adorner layer so nothing moves); menus show theirs
-all the time via `InputGesture`. After File › Export a note offers **Open** and
+(`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
+all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;
+`KeyboardShortcuts` is the one list keys, keycaps and menus all come from (docs/keyboard-shortcuts.md). After File › Export a note offers **Open** and
 **Show in folder** (`IFileLauncher`). File-view messages go through `ShowNotice`
 (green: "Saved to …") or `ShowProblem` (red), never a bare `Message =` (#85); a button
 that confirms something that can't be undone (Delete an issue, Remove from My Assets,

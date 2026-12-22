@@ -107,6 +107,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _scheduler = scheduler;
         _tokenStore = tokenStore ?? new GithubTokenStore(null);
         _updates = updates;
+        Shortcuts = new ShortcutsOptions(KeyboardShortcuts.Current, _settings);
         ThemeSwitcher.Apply(_settings.Theme);
 
         OpenBackstageCommand = new RelayCommand<BackstagePage?>(page => ShowBackstage(page ?? (HasDocument ? BackstagePage.Info : BackstagePage.New)));
@@ -286,7 +287,7 @@ public sealed class MainWindowViewModel : ObservableObject
         ? "AutoSave - switch on to pick a folder for this comic; after that every change is saved automatically."
         : AutoSaveEnabled
             ? "AutoSave is on: changes are saved a moment after you make them."
-            : "AutoSave is off: save with Ctrl+S.";
+            : KeyboardShortcuts.Current["Save"].Text is { Length: > 0 } keys ? $"AutoSave is off: save with {keys}." : "AutoSave is off: save in the File view.";
 
     /// <summary>Saves now if AutoSave is on and there's anything to save; failures are logged and shown, never prompted. Called by the timer (and by tests).</summary>
     public void AutoSaveNow()
@@ -460,6 +461,9 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
     public IAsyncRelayCommand InstallUpdateCommand { get; }
+
+    /// <summary>File &gt; Options &gt; Keyboard shortcuts.</summary>
+    public ShortcutsOptions Shortcuts { get; }
 
     /// <summary>
     /// File &gt; Options &gt; SVG editor: what "Draw your own..."/"Edit drawing..." opens sticker

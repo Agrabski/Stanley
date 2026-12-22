@@ -43,6 +43,8 @@ internal static class CanvasLayoutHarness
         InspectorColumn(window).GetVisualDescendants().Concat(TopBar(window).GetVisualDescendants())
             .OfType<T>().FirstOrDefault(control => control.Name == name);
 
+    public static IFileDialogs NoFileDialogs() => new NoDialogs();
+
     private sealed class NoDialogs : IFileDialogs
     {
         public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);

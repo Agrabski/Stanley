@@ -54,25 +54,44 @@ public partial class MainWindow : Window
         };
         ShowWorkspace();
 
-        void Bind(Key key, KeyModifiers modifiers, System.Windows.Input.ICommand command, object? parameter = null)
-        {
-            var binding = new KeyBinding { Gesture = new KeyGesture(key, modifiers), Command = command };
-            if (parameter != null)
-                binding.CommandParameter = parameter;
-            KeyBindings.Add(binding);
-        }
-
-        Bind(Key.Z, KeyModifiers.Control, ViewModel.UndoCommand);
-        Bind(Key.Z, KeyModifiers.Control | KeyModifiers.Shift, ViewModel.RedoCommand);
-        Bind(Key.Y, KeyModifiers.Control, ViewModel.RedoCommand);
-        Bind(Key.S, KeyModifiers.Control, ViewModel.SaveCommand);
-        Bind(Key.S, KeyModifiers.Control | KeyModifiers.Shift, ViewModel.SaveAsCommand);
-        Bind(Key.F12, KeyModifiers.None, ViewModel.SaveAsCommand);
-        Bind(Key.N, KeyModifiers.Control, ViewModel.NewCommand);
-        Bind(Key.O, KeyModifiers.Control, ViewModel.OpenBackstageCommand, BackstagePage.Open);
-        Bind(Key.F, KeyModifiers.Alt, ViewModel.OpenBackstageCommand);
+        BindShortcuts();
+        KeyboardShortcuts.Current.Changed += OnShortcutsChanged;
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         Shortcut.RevealWhileCtrlHeld(this); // hold Ctrl: every button shows its shortcut
+    }
+
+    private void OnShortcutsChanged(object? sender, EventArgs e) => BindShortcuts();
+
+    /// <summary>
+    /// Listens for the window's own shortcuts on the keys they have now - none of them while
+    /// File › Options is waiting for new ones, or pressing Ctrl+S there would save.
+    /// </summary>
+    private void BindShortcuts()
+    {
+        KeyBindings.Clear();
+        if (KeyboardShortcuts.Current.IsRecording)
+            return;
+        foreach (var shortcut in KeyboardShortcuts.Current.All.Where(s => s.Scope == ShortcutScope.Window))
+        {
+            var (command, parameter) = shortcut.Id switch
+            {
+                "Undo" => (ViewModel.UndoCommand, (object?)null),
+                "Redo" => (ViewModel.RedoCommand, null),
+                "Save" => (ViewModel.SaveCommand, null),
+                "SaveAs" => (ViewModel.SaveAsCommand, null),
+                "New" => (ViewModel.NewCommand, null),
+                "Open" => (ViewModel.OpenBackstageCommand, BackstagePage.Open),
+                "File" => (ViewModel.OpenBackstageCommand, null),
+                _ => throw new InvalidOperationException($"The window doesn't know the shortcut \"{shortcut.Id}\".")
+            };
+            foreach (var gesture in shortcut.Gestures)
+            {
+                var binding = new KeyBinding { Gesture = gesture, Command = command };
+                if (parameter != null)
+                    binding.CommandParameter = parameter;
+                KeyBindings.Add(binding);
+            }
+        }
     }
 
     public MainWindowViewModel ViewModel { get; }
@@ -131,7 +150,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && ViewModel.IsBackstageOpen && ViewModel.HasDocument)
+        if (e.Key == Key.Escape && ViewModel.IsBackstageOpen && ViewModel.HasDocument && ViewModel.Shortcuts.Recording is null)
         {
             ViewModel.IsBackstageOpen = false;
             e.Handled = true;
@@ -143,6 +162,7 @@ public partial class MainWindow : Window
     {
         base.OnClosed(e);
         ViewModel.EndSession();
+        KeyboardShortcuts.Current.Changed -= OnShortcutsChanged;
         // Options' "Restart now": only once this session has ended cleanly, so the new one doesn't take it for a crash.
         if (_restartAfterClose)
             AppRestart.StartNewInstance();
