@@ -102,4 +102,18 @@ public class PanelStackJsonTests
 
         Assert.Single(read.Bubbles);
     }
+
+    [Fact]
+    public void A_lifted_limb_is_one_more_line_in_the_stack_and_round_trips()
+    {
+        var character = Character(CharacterInstanceId.New());
+        var panel = Panel([character], [], [PanelStack.Token(character)!, PanelStack.Token(character, BodyPart.RightArm)!]);
+
+        var json = ProjectJson.Serialize(panel);
+        var read = ProjectJson.Deserialize<Panel>(json);
+
+        Assert.Contains("\"c:" + character.Id!.Value.Value + "/rightArm\"", json, StringComparison.Ordinal);
+        Assert.Equal([new StackItem(StackKind.Character, 0), new StackItem(StackKind.Character, 0, BodyPart.RightArm)], PanelStack.Order(read));
+        Assert.Equal(json, ProjectJson.Serialize(read));
+    }
 }

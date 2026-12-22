@@ -154,6 +154,8 @@ front view:  back │ left leg │ right leg │ torso (+neck) │ head │ left
 side view:   back │ far arm │ body (torso, neck, legs) │ head │ near foot │ near arm │ front
 ```
 
+- A limb can also be taken out of this order and drawn apart from the rest, with what's
+  worn on it (docs/limb-layers.md); `back` stays with the body.
 - This generalises the side view's existing two layers (`Limbs`/`NearLimbs`) and
   keeps its choices: the legs merge into the body, and only the near foot and arm are
   drawn over it. In the front view, arms are in front of the body (hands on hips,

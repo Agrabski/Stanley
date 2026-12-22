@@ -257,7 +257,7 @@ internal sealed class ArtItem(IReadOnlyList<ArtStroke> elements, SKPath area, St
 
     public override StickerId? Owner { get; } = owner;
 
-    public override void Draw(SKCanvas canvas, SKPaint ink)
+    public override void Draw(SKCanvas canvas, SKPaint ink, Action<SKCanvas>? between)
     {
         canvas.Save();
         if (keep != null)
@@ -338,7 +338,7 @@ internal sealed class TextItem(IReadOnlyList<Lettering.TextRun> runs, SKColor co
 
     public override StickerId? Owner { get; } = owner;
 
-    public override void Draw(SKCanvas canvas, SKPaint ink)
+    public override void Draw(SKCanvas canvas, SKPaint ink, Action<SKCanvas>? between)
     {
         canvas.Save();
         if (keep != null)

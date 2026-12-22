@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 
 namespace Stanley.Editors;
@@ -47,6 +48,14 @@ public sealed class LayerRow : ObservableObject
     /// <summary>Which bubble, character or element of the panel this is; -1 for a panel or its background.</summary>
     public int Index { get; }
 
+    /// <summary>For a character's row: the limb lifted out of it this row stands for (docs/limb-layers.md); null for the character itself.</summary>
+    public BodyPart? Part { get; init; }
+
+    public bool IsLimb => Part is not null;
+
+    /// <summary>Joins a lifted limb on to its body again, which takes its row away; null for every other row.</summary>
+    public IRelayCommand? PutBackCommand { get; init; }
+
     public string Label { get; }
 
     /// <summary>The quieter second line: what a bubble says, what a group holds. Empty for none.</summary>
@@ -62,8 +71,8 @@ public sealed class LayerRow : ObservableObject
     /// <summary>A panel's header stands out from the layers under it.</summary>
     public FontWeight LabelWeight => IsPanel ? FontWeight.SemiBold : FontWeight.Normal;
 
-    /// <summary>Indents what sits under a panel's header.</summary>
-    public Thickness Indent => IsPanel ? default : new Thickness(22, 0, 0, 0);
+    /// <summary>Indents what sits under a panel's header, and a limb a step further: it's part of a character.</summary>
+    public Thickness Indent => IsPanel ? default : new Thickness(IsLimb ? 38 : 22, 0, 0, 0);
 
     /// <summary>Whether a panel row is open, showing its layers.</summary>
     public bool IsExpanded { get; init; }

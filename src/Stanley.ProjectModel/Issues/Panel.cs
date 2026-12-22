@@ -32,7 +32,8 @@ namespace Stanley.ProjectModel.Issues;
 /// <param name="Stack">
 /// What's in front of what, once it's been arranged by hand in the Layers pane: every bubble,
 /// character and element of the panel, back to front, each as the token <see cref="PanelStack.Token"/>
-/// makes of it. Null - and not written - until then: the panel stacks the usual way, behind-the-characters
+/// makes of it; a limb lifted out of a character to go over or under something is one more
+/// (docs/limb-layers.md). Null - and not written - until then: the panel stacks the usual way, behind-the-characters
 /// drawings, characters, in-front drawings, bubbles (<see cref="PanelStack.Order"/>, which also
 /// says how a list that has fallen out of step with the panel's contents is read).
 /// </param>

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Mvvm.Controls;
 using Stanley.Editing;
+using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
@@ -23,6 +24,10 @@ public sealed class LayersViewModel : Tool
     // list grows to where you've been working; the arrow on a panel's row closes it again.
     private readonly HashSet<PanelId> _expanded = [];
     private PageEditorViewModel? _editor;
+
+    // The limb whose row was picked, of the character that's selected on the page: selecting there is
+    // always the whole character, but the buttons and the highlight here are about its arm.
+    private (PanelId Panel, StackItem Item)? _pickedLimb;
 
     // Where the selected layer sits in its panel's stack (0 is the back), and how many layers the panel stacks; null when no layer is selected.
     private int? _slot;
@@ -117,6 +122,8 @@ public sealed class LayersViewModel : Tool
                 break;
             case LayerRowKind.Character:
                 editor.SelectCharacter(row.PanelId, row.Index);
+                _pickedLimb = row.IsLimb ? (row.PanelId, StackItemOf(row)) : null;
+                RefreshSelection();
                 break;
             case LayerRowKind.Element when additive:
                 editor.ToggleSelect(row.PanelId, elementIndex: row.Index);
@@ -221,7 +228,7 @@ public sealed class LayersViewModel : Tool
     private static StackItem StackItemOf(LayerRow row) => row.Kind switch
     {
         LayerRowKind.Bubble => new StackItem(StackKind.Bubble, row.Index),
-        LayerRowKind.Character => new StackItem(StackKind.Character, row.Index),
+        LayerRowKind.Character => new StackItem(StackKind.Character, row.Index, row.Part),
         _ => new StackItem(StackKind.Element, row.Index)
     };
 
@@ -232,12 +239,22 @@ public sealed class LayersViewModel : Tool
             return null;
         if (editor.HasSelectedBubble)
             return (panel, new StackItem(StackKind.Bubble, editor.SelectedBubbleIndex));
+        if (PickedLimb() is { } limb)
+            return limb;
         if (editor.HasSelectedCharacter)
             return (panel, new StackItem(StackKind.Character, editor.SelectedCharacterIndex));
         if (editor.HasSelectedElement)
             return (panel, new StackItem(StackKind.Element, editor.SelectedElementIndex));
         return null;
     }
+
+    /// <summary>The limb picked in the list, as long as it's still lifted and its character is still what's selected, on its own.</summary>
+    private (PanelId Panel, StackItem Item)? PickedLimb() =>
+        _pickedLimb is { } picked && _editor is { HasSelectedCharacter: true, HasMultiSelection: false } editor
+        && editor.SelectedPanelId == picked.Panel && editor.SelectedCharacterIndex == picked.Item.Index
+        && editor.Committed.Panels.TryGetValue(picked.Panel, out var panel) && PanelStack.Order(panel).Contains(picked.Item)
+            ? picked
+            : null;
 
     private void MoveSelected(StackMove move)
     {
@@ -259,6 +276,14 @@ public sealed class LayersViewModel : Tool
                     _slot = i;
             }
             _count = order.Count;
+            // A character's own lifted limbs aren't in its way: next to nothing but them, it's at that end.
+            if (layer.Item is { Kind: StackKind.Character, IsWhole: true } && _slot is { } at)
+            {
+                if (order.Skip(at).All(layer.Item.SameCharacter))
+                    _slot = _count - 1;
+                else if (order.Take(at + 1).All(layer.Item.SameCharacter))
+                    _slot = 0;
+            }
         }
         BringToFrontCommand.NotifyCanExecuteChanged();
         BringForwardCommand.NotifyCanExecuteChanged();
@@ -347,6 +372,12 @@ public sealed class LayersViewModel : Tool
             case StackKind.Character:
                 var instance = panel.CharacterInstances[item.Index];
                 var name = editor.CharacterSnapshot.TryGetValue(instance.CharacterId, out var character) ? character.Name : "Missing character";
+                if (item.Part is { } part)
+                    return new LayerRow(LayerRowKind.Character, panelId, item.Index, BodyParts.Label(part, instance.Pose.ViewAngle, instance.Placement.Mirrored), name, "LimbIcon")
+                    {
+                        Part = part,
+                        PutBackCommand = new RelayCommand(() => editor.PutLimbBack(panelId, item.Index, part))
+                    };
                 return new LayerRow(LayerRowKind.Character, panelId, item.Index, name, "", "CharacterIcon");
             default:
                 var element = panel.Elements[item.Index];
@@ -357,6 +388,8 @@ public sealed class LayersViewModel : Tool
 
     private void RefreshSelection()
     {
+        var limb = PickedLimb();
+        _pickedLimb = limb; // selecting anything else on the page is about that now
         RefreshMoves();
         if (_editor is not { } editor)
             return;
@@ -367,6 +400,8 @@ public sealed class LayersViewModel : Tool
             {
                 LayerRowKind.Panel => !itemSelected && Equals(editor.SelectedPanelId, row.PanelId),
                 LayerRowKind.Bubble => editor.IsPartOfSelection(row.PanelId, bubbleIndex: row.Index),
+                LayerRowKind.Character when limb is { } picked && picked.Panel == row.PanelId => StackItemOf(row) == picked.Item,
+                LayerRowKind.Character when row.IsLimb => false,
                 LayerRowKind.Character => editor.IsPartOfSelection(row.PanelId, characterIndex: row.Index),
                 LayerRowKind.Element => editor.IsPartOfSelection(row.PanelId, elementIndex: row.Index),
                 _ => false

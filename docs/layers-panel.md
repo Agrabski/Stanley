@@ -65,7 +65,9 @@ draw in `PanelOrder`, a thought cloud last so it floats on top.
 ### 3.2 `Panel.Stack`
 
 `IReadOnlyList<string>?`, back to front: every bubble, character and element of
-the panel as a token - `b:<BubbleId>`, `c:<CharacterInstanceId>`, `e:<ElementId>`.
+the panel as a token - `b:<BubbleId>`, `c:<CharacterInstanceId>`, `e:<ElementId>` - and,
+only for one lifted out of its character, a limb: `c:<CharacterInstanceId>/rightArm`
+(docs/limb-layers.md).
 Null (and absent from the JSON) until the user arranges the panel; an empty list
 is read as null. Plain strings, not typed ids, so one bad token can never stop a
 panel reading. The kind prefix keeps a bubble and an element that happen to share
@@ -78,8 +80,8 @@ stack is first written, never on load, so opening a comic dirties no files.
 
 ### 3.3 Reading it — `PanelStack.Order`
 
-`Stanley.ProjectModel/Issues/PanelStack.cs`; returns `StackItem(Kind, Index)`
-back to front, the index being the item's place in its list - the same addressing
+`Stanley.ProjectModel/Issues/PanelStack.cs`; returns `StackItem(Kind, Index,
+Part)` back to front (`Part` only for a lifted limb), the index being the item's place in its list - the same addressing
 the editor's selection uses. Reconcile on read:
 
 1. Tokens that name nothing are skipped; a token met twice counts once; a token two
@@ -156,6 +158,8 @@ gets can't disagree:
 - Rows: each panel (reading order) as a header, then - if open - its layers front to
   back, then "Background" (never movable). A panel opens when anything in it is
   selected, from the page or the pane, and the arrow on its row closes it.
+- A limb lifted out of a character is a row of its own, wherever it is in the stack,
+  with an arrow that puts it back (docs/limb-layers.md §6).
 - Labels have no names to draw on: a bubble is its style and what it says, a
   character its name (`CharacterSnapshot`, "Missing character" if the comic lost
   it), a text its words, shapes/pictures/speed lines/groups their kind.

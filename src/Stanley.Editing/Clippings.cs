@@ -16,7 +16,8 @@ public abstract record Clipping(PanelId FromPanel, Rect2D FromPanelBounds);
 
 public sealed record BubbleClipping(PanelId FromPanel, Rect2D FromPanelBounds, Bubble Bubble) : Clipping(FromPanel, FromPanelBounds);
 
-public sealed record CharacterClipping(PanelId FromPanel, Rect2D FromPanelBounds, CharacterInstance Character) : Clipping(FromPanel, FromPanelBounds);
+/// <param name="Stack">How its lifted limbs lie around it (<see cref="PanelStackEditing.OrderAmong"/>); null for a character in one piece.</param>
+public sealed record CharacterClipping(PanelId FromPanel, Rect2D FromPanelBounds, CharacterInstance Character, IReadOnlyList<StackItem>? Stack = null) : Clipping(FromPanel, FromPanelBounds);
 
 public sealed record ElementClipping(PanelId FromPanel, Rect2D FromPanelBounds, PanelElement Element) : Clipping(FromPanel, FromPanelBounds);
 
@@ -27,12 +28,14 @@ public sealed record PanelClipping(PanelId FromPanel, Rect2D FromPanelBounds, Pa
 /// say - so Copy takes all of it, not just the last thing clicked. Each list is in the panel's own
 /// order (the end is the front), so what was in front of what among them stays so.
 /// </summary>
+/// <param name="Stack">How they're stacked among themselves when a character among them has limbs lifted out - a box held between its arms (<see cref="PanelStackEditing.OrderAmong"/>); null otherwise.</param>
 public sealed record SelectionClipping(
     PanelId FromPanel,
     Rect2D FromPanelBounds,
     IReadOnlyList<Bubble> Bubbles,
     IReadOnlyList<CharacterInstance> Characters,
-    IReadOnlyList<PanelElement> Elements) : Clipping(FromPanel, FromPanelBounds)
+    IReadOnlyList<PanelElement> Elements,
+    IReadOnlyList<StackItem>? Stack = null) : Clipping(FromPanel, FromPanelBounds)
 {
     public int Count => Bubbles.Count + Characters.Count + Elements.Count;
 }
