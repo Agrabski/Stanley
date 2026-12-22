@@ -33,7 +33,7 @@ public sealed record PageCanvasScene(
     IReadOnlyDictionary<CharacterId, CharacterDefinition>? Characters = null,
     IReadOnlyDictionary<CharacterId, CharacterRevisionId>? IssueLooks = null,
     int SelectedCharacterIndex = -1,
-    Rect2D? SelectedCharacterBounds = null,
+    RotatedRect? SelectedCharacterFrame = null,
     IReadOnlyList<Point2D>? LimbHandles = null,
     IReadOnlyList<Point2D>? BendHandles = null,
     IReadOnlyList<Point2D>? TrunkHandles = null,
@@ -58,7 +58,9 @@ public sealed record PageCanvasScene(
     /// <summary>Where the pointer is while the Freeform tool waits for the next point: the edge to it previews what a click adds.</summary>
     Point2D? FreeformPointer = null,
     /// <summary>The selected bubble's tail Remove tail would take off - ringed when the bubble has more than one, so it's clear which.</summary>
-    int CurrentTailIndex = -1);
+    int CurrentTailIndex = -1,
+    /// <summary>The selected character or element can be turned: it shows the round handle over its box.</summary>
+    bool CanRotate = false);
 
 /// <summary>
 /// The bubble whose text is being typed in the inline editor: drawn without its lettering
@@ -212,7 +214,7 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             var panelRect = Screen(AnchorRing.BoundingBox(selectedPanel.Shape.Anchors));
             var hasBubble = _scene.SelectedBubbleIndex >= 0 && _scene.SelectedBubbleIndex < selectedPanel.Bubbles.Count;
             var hasCharacter = !hasBubble && _scene.SelectedCharacterIndex >= 0
-                && _scene.SelectedCharacterIndex < selectedPanel.CharacterInstances.Count && _scene.SelectedCharacterBounds is not null;
+                && _scene.SelectedCharacterIndex < selectedPanel.CharacterInstances.Count && _scene.SelectedCharacterFrame is not null;
             var hasElement = !hasBubble && !hasCharacter && _scene.SelectedElementIndex >= 0 && _scene.SelectedElementIndex < selectedPanel.Elements.Count;
 
             // The outline shows whether or not the layout is locked - a locked panel can
@@ -231,14 +233,14 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             }
             else if (hasCharacter)
             {
-                DrawCharacterSelection(canvas, selectedPanel.CharacterInstances[_scene.SelectedCharacterIndex], _scene.SelectedCharacterBounds!.Value);
+                DrawCharacterSelection(canvas, selectedPanel.CharacterInstances[_scene.SelectedCharacterIndex], _scene.SelectedCharacterFrame!.Value);
             }
             else if (hasElement)
             {
                 // Typing into it: no box or handles over the text.
                 var element = selectedPanel.Elements[_scene.SelectedElementIndex];
                 if (_scene.EditingPoints && element is ShapeElement shape)
-                    DrawPointEditing(canvas, shape);
+                    DrawPointEditing(canvas, ElementRotation.Baked(shape));
                 else if (element.Id != _scene.EditingText)
                     DrawElementSelection(canvas, element);
             }
@@ -314,6 +316,13 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             canvas.DrawCircle(tip, 6f, fill);
             canvas.DrawCircle(tip, 6f, outline);
 
+            // Its middle: smaller, so it reads as "bend here" rather than as another end.
+            if (TailBendHandle(bubble, t, _scene.Zoom) is { } middle)
+            {
+                canvas.DrawCircle(Screen(middle), 3.5f, fill);
+                canvas.DrawCircle(Screen(middle), 3.5f, outline);
+            }
+
             // With several tails, the one Remove tail takes off wears a ring, base and tip.
             if (t == _scene.CurrentTailIndex && bubble.Tails.Count > 1)
             {
@@ -322,6 +331,18 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                 canvas.DrawCircle(baseScreen, 8f, current);
             }
         }
+    }
+
+    /// <summary>The shortest a tail can be on screen, in pixels, and still have a middle dot: any shorter and it would crowd the ones at its ends.</summary>
+    private const double MinBendableTailPx = 44;
+
+    /// <summary>Where the dot that curves a bubble's tail sits (page mm): the middle of its centre line - or null for a tail too short on screen to have one.</summary>
+    public static Point2D? TailBendHandle(ProjectModel.Bubbles.Bubble bubble, int tail, double zoom)
+    {
+        var from = AnchorRing.PointAt(bubble.Shape.Anchors, bubble.Tails[tail].AttachmentT);
+        var tip = bubble.Tails[tail].Target;
+        var length = Math.Sqrt((tip.X - from.X) * (tip.X - from.X) + (tip.Y - from.Y) * (tip.Y - from.Y));
+        return length * zoom >= MinBendableTailPx ? bubble.Tails[tail].PointOn(from, 0.5) : null;
     }
 
     /// <summary>A thought cloud's trail handles, the same two dots a bubble tail's base and tip get.</summary>
@@ -348,7 +369,10 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
     /// </summary>
     private void DrawElementSelection(SKCanvas canvas, PanelElement element)
     {
-        var rect = Screen(PanelElements.Bounds(element));
+        var frame = PanelElements.Frame(element);
+        var rect = Screen(frame.Rect);
+        using var turned = new SKAutoCanvasRestore(canvas);
+        Turn(canvas, frame);
         using (var box = Stroke(Accent, 1f))
         {
             box.PathEffect = SKPathEffect.CreateDash([4, 3], 0);
@@ -367,6 +391,46 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             DrawSquareHandle(canvas, corner, Accent);
         foreach (var mid in new[] { new SKPoint(rect.MidX, rect.Top), new SKPoint(rect.Right, rect.MidY), new SKPoint(rect.MidX, rect.Bottom), new SKPoint(rect.Left, rect.MidY) })
             DrawSquareHandle(canvas, mid, Accent, 3.5f);
+        DrawRotateHandle(canvas, frame.Rect);
+    }
+
+    /// <summary>How far over the box the handle that turns it floats, in screen px.</summary>
+    private const double RotateHandlePx = 24;
+
+    /// <summary>Where the round handle that turns a selection is, in its box's own unturned frame: over the middle of its top edge.</summary>
+    internal static Point2D RotateHandle(Rect2D box, double zoom) => new(box.MidX, box.Top - RotateHandlePx / zoom);
+
+    /// <summary>Turns what's drawn next as <paramref name="frame"/> is, so its box and handles can be drawn as if it were upright.</summary>
+    private void Turn(SKCanvas canvas, RotatedRect frame)
+    {
+        if (frame.Rotation == 0)
+            return;
+        var middle = Screen(frame.Centre);
+        canvas.RotateDegrees((float)frame.Rotation, middle.X, middle.Y);
+    }
+
+    /// <summary>The handle that turns the selection: a ring on a stalk with an arrow going round in it, as in Word.</summary>
+    private void DrawRotateHandle(SKCanvas canvas, Rect2D box)
+    {
+        if (!_scene.CanRotate)
+            return;
+        var at = Screen(RotateHandle(box, _scene.Zoom));
+        using var line = Stroke(Accent, 1f);
+        canvas.DrawLine(at.X, at.Y + 7, at.X, ScreenY(box.Top) - 4, line);
+        using var fill = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        using var ring = Stroke(Accent, 1.5f);
+        canvas.DrawCircle(at, 7f, fill);
+        canvas.DrawCircle(at, 7f, ring);
+        // Three quarters of the way round, ending at three o'clock in an arrowhead pointing down.
+        canvas.DrawArc(new SKRect(at.X - 3.2f, at.Y - 3.2f, at.X + 3.2f, at.Y + 3.2f), 100, 260, false, ring);
+        using var arrow = new SKPaint { Color = Accent, IsAntialias = true };
+        using var head = new SKPathBuilder();
+        head.MoveTo(at.X + 0.9f, at.Y - 0.4f);
+        head.LineTo(at.X + 5.5f, at.Y - 0.4f);
+        head.LineTo(at.X + 3.2f, at.Y + 2.6f);
+        head.Close();
+        using var path = head.Detach();
+        canvas.DrawPath(path, arrow);
     }
 
     /// <summary>
@@ -502,22 +566,29 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             foreach (var element in panel.Elements)
             {
                 if (element is TextElement { Style: { BoxFill: null, BoxStroke: null } } text && string.IsNullOrWhiteSpace(text.Text) && text.Id != _scene.EditingText)
+                {
+                    using var turned = new SKAutoCanvasRestore(canvas);
+                    Turn(canvas, PanelElements.Frame(text));
                     canvas.DrawRect(Screen(text.Bounds), faint);
+                }
             }
         }
     }
 
     /// <summary>A dashed box around the figure, resize handles on its two top corners (it scales about its feet) and a marker on the ground point.</summary>
-    private void DrawCharacterSelection(SKCanvas canvas, ProjectModel.Issues.CharacterInstance instance, Rect2D bounds)
+    private void DrawCharacterSelection(SKCanvas canvas, ProjectModel.Issues.CharacterInstance instance, RotatedRect frame)
     {
-        var rect = Screen(bounds);
+        var rect = Screen(frame.Rect);
+        using (var turned = new SKAutoCanvasRestore(canvas))
         using (var box = Stroke(Accent, 1f))
         {
+            Turn(canvas, frame);
             box.PathEffect = SKPathEffect.CreateDash([4, 3], 0);
             canvas.DrawRect(rect, box);
+            DrawSquareHandle(canvas, new SKPoint(rect.Left, rect.Top), Accent);
+            DrawSquareHandle(canvas, new SKPoint(rect.Right, rect.Top), Accent);
+            DrawRotateHandle(canvas, frame.Rect);
         }
-        DrawSquareHandle(canvas, new SKPoint(rect.Left, rect.Top), Accent);
-        DrawSquareHandle(canvas, new SKPoint(rect.Right, rect.Top), Accent);
 
         // Hands and feet: drag one to pose that limb.
         using (var limbFill = new SKPaint { Color = PoseHandle, IsAntialias = true })

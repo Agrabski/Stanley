@@ -61,6 +61,19 @@ public static class CharacterPlacementEditing
     public static CharacterInstance Flip(CharacterInstance instance) =>
         instance with { Placement = instance.Placement with { Mirrored = !instance.Placement.Mirrored } };
 
+    /// <summary>Turns the character to <paramref name="degrees"/> clockwise from standing upright, about the middle of its box - so it spins where it is, as a shape does, rather than swinging round its feet.</summary>
+    /// <param name="figure">The character's figure-space extent (<see cref="BodyFigure.Extent"/>).</param>
+    public static CharacterInstance SetRotation(CharacterInstance instance, Rect2D figure, double degrees)
+    {
+        var placement = instance.Placement;
+        var rotation = RotatedRect.Normalize(degrees);
+        if (rotation == placement.Rotation)
+            return instance;
+        var middle = placement.Frame(figure).Centre;
+        var ground = RotatedRect.Rotate(placement.Ground, middle, rotation - placement.Rotation);
+        return instance with { Placement = placement with { Ground = ground, Rotation = rotation } };
+    }
+
     /// <summary>
     /// Slides the character back until at least <see cref="MinVisibleMm"/> of its bounding
     /// box overlaps the panel in each direction (less, for a panel or figure smaller than

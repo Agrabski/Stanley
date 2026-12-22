@@ -133,9 +133,34 @@ public sealed class AppSettings
         set => Set(nameof(DeclinedHairUpgrades), string.Join(',', value));
     }
 
+    private const string ShortcutPrefix = "Shortcut.";
+
+    /// <summary>File &gt; Options &gt; Keyboard shortcuts: the ones the user changed, as id to keys (<c>Shortcut.Duplicate=Ctrl+J</c>,
+    /// a comma between several, nothing for none). One left at its default isn't in the file, so a later version can improve it.</summary>
+    public IReadOnlyDictionary<string, string> Shortcuts =>
+        _values.Where(v => v.Key.StartsWith(ShortcutPrefix, StringComparison.Ordinal)).ToDictionary(v => v.Key[ShortcutPrefix.Length..], v => v.Value);
+
+    /// <summary>Keeps <paramref name="custom"/> as <see cref="Shortcuts"/>, dropping those of <paramref name="known"/> not in it. A newer version's, which this one doesn't know, stay.</summary>
+    public void SetShortcuts(IEnumerable<string> known, IReadOnlyDictionary<string, string> custom)
+    {
+        foreach (var id in known)
+        {
+            if (custom.TryGetValue(id, out var keys))
+                _values[ShortcutPrefix + id] = keys;
+            else
+                _values.Remove(ShortcutPrefix + id);
+        }
+        Save();
+    }
+
     private void Set(string key, string value)
     {
         _values[key] = value;
+        Save();
+    }
+
+    private void Save()
+    {
         if (_path is null)
             return;
 

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Stanley.Editing;
 using Stanley.Editors;
@@ -12,6 +13,9 @@ public partial class Backstage : UserControl
     public Backstage()
     {
         InitializeComponent();
+
+        // Tunnelled: the keys being chosen for a shortcut go to it before the button with the focus takes its Space or Enter.
+        AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
 
         // File > New: a tile per starting layout, like Word's template gallery - the
         // one-panel page first, as "Blank page".
@@ -61,6 +65,31 @@ public partial class Backstage : UserControl
             tile.Click += (_, _) => (DataContext as MainWindowViewModel)?.NewFromTemplateCommand.Execute(template);
             (template.Kind == ComicTemplateKind.Strip ? StripTiles : WebcomicTiles).Children.Add(tile);
         }
+    }
+
+    private ShortcutsOptions? Shortcuts => (DataContext as MainWindowViewModel)?.Shortcuts;
+
+    /// <summary>File › Options › Keyboard shortcuts: while a row waits for its new keys, every key pressed is for it.</summary>
+    private void OnShortcutKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (Shortcuts is not { Recording: not null } shortcuts)
+            return;
+        shortcuts.Press(e.Key, e.KeyModifiers);
+        e.Handled = true;
+    }
+
+    /// <summary>Clicking anywhere else stops waiting...</summary>
+    private void ShortcutLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: ShortcutRow { IsRecording: true } })
+            Shortcuts?.StopRecording();
+    }
+
+    /// <summary>...and so does folding the list away.</summary>
+    private void ShortcutsExpanderPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Expander.IsExpandedProperty && e.NewValue is false)
+            Shortcuts?.StopRecording();
     }
 
     /// <summary>File › My Assets › Rename: the name box takes the focus with its text selected as it appears...</summary>

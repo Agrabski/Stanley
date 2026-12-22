@@ -655,4 +655,37 @@ public class PageEditorTests
         Dispatcher.UIThread.RunJobs();
         return window.GetVisualDescendants().OfType<PageCanvasControl>().FirstOrDefault();
     }
+
+    [Fact]
+    public void Dragging_a_tails_middle_dot_curves_it()
+    {
+        var window = new MainWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var canvas = window.GetVisualDescendants().OfType<PageCanvasControl>().First();
+        var editor = window.Editor;
+        var panelId = editor.Working.PanelOrder[0];
+        var bounds = editor.PanelBounds(panelId);
+        var index = editor.CreateBubble(panelId, new Point2D(bounds.MidX, bounds.Top + 25));
+        editor.BeginMoveBubbleTail(panelId, index, 0);
+        editor.UpdateMoveBubbleTail(panelId, index, 0, new Point2D(bounds.MidX, bounds.Bottom - 5));
+        editor.CommitGesture();
+        Dispatcher.UIThread.RunJobs();
+
+        var middle = PageCanvasDrawOperation.TailBendHandle(editor.SelectedBubble!, 0, zoom: 100)!.Value;
+        var at = canvas.TranslatePoint(canvas.PageToControl(middle), window)!.Value;
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseUp(at, MouseButton.Left);
+        Assert.Equal(0, editor.SelectedBubble!.Tails[0].Bend); // a click alone bends nothing
+
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseMove(at + new Point(30, 0));
+        window.MouseMove(at + new Point(50, 0));
+        window.MouseUp(at + new Point(50, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.NotEqual(0, editor.SelectedBubble!.Tails[0].Bend);
+        Assert.True(editor.IsCurrentTailCurved);
+        window.Close();
+    }
 }

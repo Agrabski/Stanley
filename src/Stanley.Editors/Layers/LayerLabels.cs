@@ -44,6 +44,7 @@ public static class LayerLabels
         TextElement => "Text",
         PictureElement => "Picture",
         SpeedLinesElement => "Speed lines",
+        SolidElement solid => SolidChoices.Name(solid.Shape),
         GroupElement => "Group",
         _ => "Drawing"
     };
@@ -55,6 +56,7 @@ public static class LayerLabels
         TextElement => "TextIcon",
         PictureElement => "BackgroundIcon",
         SpeedLinesElement => "SpeedLinesIcon",
+        SolidElement => "SolidIcon",
         GroupElement => "DuplicateIcon",
         _ => "PenIcon"
     };

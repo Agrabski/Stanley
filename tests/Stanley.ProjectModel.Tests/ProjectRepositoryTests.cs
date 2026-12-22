@@ -232,7 +232,7 @@ public class ProjectRepositoryTests : IDisposable
                 BubbleId.New(),
                 BubbleStylePresets.GenerateShape(BubbleStylePreset.Speech, new Rect2D(20, 20, 120, 60)),
                 BubbleStylePreset.Speech,
-                [new BubbleTail(0.75, new Point2D(10, 120), TailKind.SmoothTriangle)],
+                [new BubbleTail(0.75, new Point2D(10, 120), TailKind.SmoothTriangle) { Bend = 0.25 }],
                 "Hello!")]);
         repository.SavePanel(issue.Id, page.Id, panel);
 

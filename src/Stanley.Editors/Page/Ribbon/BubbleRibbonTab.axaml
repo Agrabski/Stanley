@@ -75,6 +75,12 @@
                       HorizontalAlignment="Stretch">
                   Remove tail
               </Button>
+              <ToggleButton Name="CurvedTailButton" Classes="small" IsChecked="{Binding IsCurrentTailCurved}"
+                            IsEnabled="{Binding SelectedBubbleHasTails}"
+                            ToolTip.Tip="Curve the tail round to the speaker - or drag the small orange dot in its middle"
+                            HorizontalAlignment="Stretch">
+                  Curved
+              </ToggleButton>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Tails" />
       </DockPanel>

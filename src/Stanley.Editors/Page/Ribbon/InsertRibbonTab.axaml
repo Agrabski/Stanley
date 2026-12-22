@@ -5,6 +5,7 @@
              xmlns:characters="using:Stanley.ProjectModel.Characters"
              xmlns:objects="using:Stanley.ProjectModel.Objects"
              xmlns:editing="using:Stanley.Editing"
+             xmlns:geometry="using:Stanley.ProjectModel.Geometry"
              x:Class="Stanley.Editors.InsertRibbonTab"
              x:DataType="local:PageEditorViewModel">
   <StackPanel Classes="tabContent">
@@ -74,7 +75,7 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="DrawPanelButton" Classes="tool" Command="{Binding DrawPanelCommand}"
-                      ToolTip.Tip="Drag on the page to draw a new panel" local:Shortcut.Keys="P">
+                      ToolTip.Tip="Drag on the page to draw a new panel" local:Shortcut.For="Panel">
                   <StackPanel>
                       <PathIcon
                           Data="M2,2 H22 V22 H2 Z M4,4 V11 H11 V4 Z M13,4 V11 H20 V4 Z M4,13 V20 H20 V13 Z" />
@@ -161,7 +162,7 @@
               <RadioButton Name="InsertDrawButton" Classes="tool" GroupName="InsertShapeTool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsDrawTool}" ToolTip.Tip="Draw freehand inside a panel"
-                           local:Shortcut.Keys="D">
+                           local:Shortcut.For="Draw">
                   <StackPanel>
                       <PathIcon Data="{StaticResource PenIcon}" /><TextBlock Text="Draw" />
                   </StackPanel>
@@ -170,7 +171,7 @@
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsFreeformTool}"
                            ToolTip.Tip="Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line"
-                           local:Shortcut.Keys="F">
+                           local:Shortcut.For="Freeform">
                   <StackPanel>
                       <PathIcon Data="{StaticResource FreeformIcon}" /><TextBlock Text="Freeform" />
                   </StackPanel>
@@ -180,7 +181,7 @@
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsLineTool}"
                                ToolTip.Tip="Drag to draw a straight line - Shift keeps it level or at 45°"
-                               local:Shortcut.Keys="L" HorizontalAlignment="Stretch"
+                               local:Shortcut.For="Line" HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                           <PathIcon Data="{StaticResource LineIcon}" /><TextBlock Text="Line" />
@@ -190,7 +191,7 @@
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsRectangleTool}"
                                ToolTip.Tip="Drag to draw a rectangle - Shift for a square"
-                               local:Shortcut.Keys="R" HorizontalAlignment="Stretch"
+                               local:Shortcut.For="Rectangle" HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                           <PathIcon Data="{StaticResource RectangleIcon}" /><TextBlock Text="Rectangle" />
@@ -200,13 +201,42 @@
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsEllipseTool}"
                                ToolTip.Tip="Drag to draw an ellipse - Shift for a circle"
-                               local:Shortcut.Keys="E" HorizontalAlignment="Stretch"
+                               local:Shortcut.For="Ellipse" HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                           <PathIcon Data="{StaticResource EllipseIcon}" /><TextBlock Text="Ellipse" />
                       </StackPanel>
                   </RadioButton>
               </StackPanel>
+              <DropDownButton Name="InsertSolidButton" Classes="slotGallery" Width="92"
+                              ToolTip.Tip="Shapes that look solid - pick one, then drag it out in a panel">
+                  <StackPanel Spacing="2">
+                      <local:SolidPicture Kind="{Binding NewSolidKind}" Width="20" Height="20" />
+                      <TextBlock Text="3D shape" FontSize="11" HorizontalAlignment="Center" />
+                  </StackPanel>
+                  <DropDownButton.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                          <MenuItem Header="Box" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Box}">
+                              <MenuItem.Icon><local:SolidPicture Kind="Box" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="Cylinder" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Cylinder}">
+                              <MenuItem.Icon><local:SolidPicture Kind="Cylinder" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="Cone" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Cone}">
+                              <MenuItem.Icon><local:SolidPicture Kind="Cone" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="Sphere" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Sphere}">
+                              <MenuItem.Icon><local:SolidPicture Kind="Sphere" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="Pyramid" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Pyramid}">
+                              <MenuItem.Icon><local:SolidPicture Kind="Pyramid" /></MenuItem.Icon>
+                          </MenuItem>
+                          <MenuItem Header="Prism" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Prism}">
+                              <MenuItem.Icon><local:SolidPicture Kind="Prism" /></MenuItem.Icon>
+                          </MenuItem>
+                      </MenuFlyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Shapes" />
       </DockPanel>
@@ -260,7 +290,7 @@
                               </ItemsControl>
                           </ScrollViewer>
                           <TextBlock IsVisible="{Binding !HasMyAssetsObjectGroups}" TextWrapping="Wrap" FontSize="11" Opacity="0.7"
-                                     Text="Nothing kept yet. Group a few things on a page (Ctrl+G), right-click the group and choose Keep in My Assets - it'll be here in every comic." />
+                                     Text="Nothing kept yet. Group a few things on a page, right-click the group and choose Keep in My Assets - it'll be here in every comic." />
                       </StackPanel>
                   </Flyout>
               </DropDownButton.Flyout>

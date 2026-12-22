@@ -15,14 +15,25 @@ namespace Stanley.Editors;
 /// A control's keyboard shortcut, shown on it while Ctrl is held - the way Office shows its
 /// KeyTips while Alt is: hold Ctrl and every button on screen with a shortcut gets a keycap
 /// right by it (under a big ribbon button or an icon, just past a small one), let go and they're
-/// gone. Nothing moves to make room: the keycaps float over the window. Written once, on the
-/// control: <c>local:Shortcut.Keys="Ctrl+C"</c>. Menus show theirs all the time, with
-/// <see cref="MenuItem.InputGesture"/>.
+/// gone. Nothing moves to make room: the keycaps float over the window. Menus show theirs all
+/// the time. Written once, on the control: <c>local:Shortcut.For="Copy"</c> shows whatever
+/// keys that shortcut has now (<see cref="KeyboardShortcuts"/>), on a button or a menu item;
+/// <c>local:Shortcut.Keys="Enter"</c> is for the few keys nobody can change.
 /// </summary>
 public static class Shortcut
 {
     public static readonly AttachedProperty<string?> KeysProperty =
         AvaloniaProperty.RegisterAttached<Control, string?>("Keys", typeof(Shortcut));
+
+    /// <summary>The changeable shortcut this control does, by its <see cref="ShortcutEntry.Id"/>.</summary>
+    public static readonly AttachedProperty<string?> ForProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>("For", typeof(Shortcut));
+
+    static Shortcut() => ForProperty.Changed.AddClassHandler<Control>((control, e) =>
+    {
+        if (e.NewValue is string id)
+            KeyboardShortcuts.Current[id].ShowOn(control);
+    });
 
     private static readonly ConditionalWeakTable<TopLevel, Reveal> Reveals = new();
 
@@ -32,6 +43,10 @@ public static class Shortcut
     public static string? GetKeys(Control control) => control.GetValue(KeysProperty);
 
     public static void SetKeys(Control control, string? keys) => control.SetValue(KeysProperty, keys);
+
+    public static string? GetFor(Control control) => control.GetValue(ForProperty);
+
+    public static void SetFor(Control control, string? id) => control.SetValue(ForProperty, id);
 
     /// <summary>Makes holding Ctrl in <paramref name="topLevel"/> show the keycaps of everything in it with <see cref="KeysProperty"/>.</summary>
     public static void RevealWhileCtrlHeld(TopLevel topLevel)
@@ -90,6 +105,8 @@ public static class Shortcut
         {
             _pending = null;
             Hide();
+            if (KeyboardShortcuts.Current.IsRecording)
+                return; // Ctrl is the start of the keys being chosen
             var placed = new List<(KeyCapPlacement Placement, Rect At)>();
             foreach (var host in _topLevel.GetVisualDescendants().OfType<Control>().ToList())
             {

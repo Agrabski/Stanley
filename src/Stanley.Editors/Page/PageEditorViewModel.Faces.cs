@@ -77,8 +77,9 @@ public sealed partial class PageEditorViewModel
             foreach (var slot in SavedFaces.Slots)
             {
                 var worn = WornIn(character, slot);
-                // Any face can blush, with nothing worn for it (Blush).
-                IEnumerable<StickerAsset> drawn = slot == StickerSlots.Cheeks && worn.Count == 0 && Blush.Suits(character) ? [Blush.Sticker] : worn;
+                // Any face can blush or stick its tongue out, with nothing worn for it (Blush, Tongue).
+                var builtIn = slot switch { StickerSlots.Cheeks => Blush.Sticker, StickerSlots.Tongue => Tongue.Sticker, _ => null };
+                IEnumerable<StickerAsset> drawn = builtIn is not null && worn.Count == 0 && Blush.Suits(character) ? [builtIn] : worn;
                 var variants = SavedFaces.VariantsFor(slot, drawn.Select(a => a.Sticker));
                 if (variants.Count < 2)
                     continue;

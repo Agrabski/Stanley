@@ -25,7 +25,7 @@
               <RadioButton Name="FrontViewButton" Classes="tool" GroupName="CharacterView"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsSelectedCharacterFront}" ToolTip.Tip="Facing the reader"
-                           local:Shortcut.Keys="F">
+                           local:Shortcut.For="FrontView">
                   <StackPanel>
                       <PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="Front" />
                   </StackPanel>
@@ -34,7 +34,7 @@
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsSelectedCharacterSide}"
                            ToolTip.Tip="Seen from the side - Flip to face the other way"
-                           local:Shortcut.Keys="S">
+                           local:Shortcut.For="SideView">
                   <StackPanel>
                       <PathIcon Data="{StaticResource SideViewIcon}" /><TextBlock Text="Side" />
                   </StackPanel>

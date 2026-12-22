@@ -29,6 +29,7 @@ public enum ElementLayer
 [JsonDerivedType(typeof(TextElement), "text")]
 [JsonDerivedType(typeof(PictureElement), "picture")]
 [JsonDerivedType(typeof(SpeedLinesElement), "speedLines")]
+[JsonDerivedType(typeof(SolidElement), "solid")]
 [JsonDerivedType(typeof(GroupElement), "group")]
 public abstract record PanelElement(ElementId Id, ElementLayer Layer)
 {
@@ -40,6 +41,14 @@ public abstract record PanelElement(ElementId Id, ElementLayer Layer)
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GroupLinkId? Link { get; init; }
+
+    /// <summary>
+    /// How far the element is turned, in degrees clockwise about the middle of its box
+    /// (<see cref="PanelElements.Bounds"/>), from -180 to 180. The rest of its geometry is as
+    /// it lies unturned. Absent from the file when it isn't turned; speed lines never are.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double Rotation { get; init; }
 }
 
 /// <summary>The pattern a line is drawn in - Word's "Dashes" - each scaled to the line's thickness.</summary>
@@ -68,6 +77,16 @@ public sealed record ShapeStyle(ColorValue? Stroke, ColorValue? Fill, double Str
 /// hatch for any shape at all.
 /// </summary>
 public sealed record ShapeElement(ElementId Id, ElementLayer Layer, IReadOnlyList<ShapeAnchor> Anchors, bool Closed, ShapeStyle Style)
+    : PanelElement(Id, Layer);
+
+/// <summary>
+/// A shape that gives an impression of three dimensions - a box, a cylinder, a ball (issue #137,
+/// docs/solid-shapes.md) - looked at from <paramref name="View"/> and drawn to fill
+/// <paramref name="Bounds"/> (page millimetres). Only that is stored: its faces are worked out by
+/// <see cref="SolidShapes"/>, their lighter and darker colours from the style's fill.
+/// </summary>
+/// <param name="View">As picked; one that means nothing for a round solid is drawn as the nearest that does (<see cref="SolidShapes.Shown"/>).</param>
+public sealed record SolidElement(ElementId Id, ElementLayer Layer, Rect2D Bounds, SolidKind Shape, SolidView View, ShapeStyle Style)
     : PanelElement(Id, Layer);
 
 [JsonConverter(typeof(CamelCaseEnumConverter<TextAlign>))]
@@ -163,8 +182,8 @@ public sealed record SpeedLinesElement(ElementId Id, ElementLayer Layer, Rect2D 
 /// Several elements welded into one selectable, draggable, resizable object (issue #86) -
 /// what today's transient Shift+click multi-selection becomes once it's made persistent.
 /// <see cref="Children"/> keep their own absolute geometry, the same as when they were loose
-/// in <see cref="Panel.Elements"/>; there's no separate position, rotation or scale on the
-/// group itself, matching every other <see cref="PanelElement"/>. All children share the
+/// in <see cref="Panel.Elements"/>; there's no separate position or scale on the group itself,
+/// only its <see cref="PanelElement.Rotation"/>, which turns them all as one. All children share the
 /// group's <see cref="PanelElement.Layer"/> - grouping across background and foreground
 /// isn't offered, since a group would otherwise have to split across both drawing passes.
 /// </summary>

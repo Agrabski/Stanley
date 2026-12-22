@@ -323,4 +323,66 @@ public class BubbleEditingTests
         Assert.True(grownALot.Width > grownALittle.Width);
         Assert.True(grownALot.Height > grownALittle.Height);
     }
+
+    // ---------------------------------------------------------------- curved tails (#172)
+
+    /// <summary>A bubble with one tail straight down from its bottom to 40mm below it and 30mm left.</summary>
+    private static Bubble WithTail()
+    {
+        var bubble = BubbleEditing.Create(new Rect2D(40, 10, 60, 30), BubbleStylePreset.Speech).Value;
+        var target = new Point2D(40, 80);
+        bubble = BubbleEditing.AddTail(bubble, target).Value;
+        return BubbleEditing.SlideTailAttachment(bubble, 0, new Point2D(70, 40)).Value;
+    }
+
+    private static Point2D Middle(Bubble bubble) =>
+        bubble.Tails[0].PointOn(AnchorRing.PointAt(bubble.Shape.Anchors, bubble.Tails[0].AttachmentT), 0.5);
+
+    [Fact]
+    public void Bending_a_tail_brings_its_middle_to_the_pointer_and_leaves_its_ends()
+    {
+        var bubble = WithTail();
+        var from = AnchorRing.PointAt(bubble.Shape.Anchors, bubble.Tails[0].AttachmentT);
+        var straight = Middle(bubble);
+        // Straight out to one side of the line: that's exactly where the curve's middle can go.
+        var (dx, dy) = (bubble.Tails[0].Target.X - from.X, bubble.Tails[0].Target.Y - from.Y);
+        var pointer = new Point2D(straight.X + dy * 0.3, straight.Y - dx * 0.3);
+
+        var bent = BubbleEditing.BendTail(bubble, 0, pointer).Value;
+
+        Assert.Equal(0.3, bent.Tails[0].Bend, 3);
+        Assert.Equal(pointer.X, Middle(bent).X, 2);
+        Assert.Equal(pointer.Y, Middle(bent).Y, 2);
+        Assert.Equal(bubble.Tails[0].Target, bent.Tails[0].Target);
+        Assert.Equal(bubble.Tails[0].AttachmentT, bent.Tails[0].AttachmentT);
+
+        // Back near the line, it's straight again; far out, it stops at the most a tail bends.
+        Assert.Equal(0, BubbleEditing.BendTail(bent, 0, new Point2D(straight.X + 0.5, straight.Y)).Value.Tails[0].Bend);
+        Assert.Equal(-BubbleEditing.MaxTailBend, BubbleEditing.BendTail(bent, 0, new Point2D(straight.X - dy * 5, straight.Y + dx * 5)).Value.Tails[0].Bend);
+    }
+
+    [Fact]
+    public void Curving_a_tail_sweeps_it_away_from_the_bubble_and_straightening_undoes_it()
+    {
+        var bubble = WithTail();
+        var curved = BubbleEditing.SetTailCurved(bubble, 0, true).Value;
+
+        // Down out of the bubble first, then round to the left: its middle is below and right of the straight line's.
+        Assert.True(Middle(curved).X > Middle(bubble).X && Middle(curved).Y > Middle(bubble).Y);
+        Assert.Equal(curved.Tails[0], BubbleEditing.SetTailCurved(curved, 0, true).Value.Tails[0]);
+        Assert.Equal(bubble.Tails[0], BubbleEditing.SetTailCurved(curved, 0, false).Value.Tails[0]);
+        Assert.False(BubbleEditing.SetTailCurved(bubble, 3, true).IsValid);
+        Assert.False(BubbleEditing.BendTail(bubble, -1, default).IsValid);
+    }
+
+    [Fact]
+    public void A_curve_survives_moving_restyling_and_a_panel_resize()
+    {
+        var curved = BubbleEditing.SetTailCurved(WithTail(), 0, true).Value;
+        var bend = curved.Tails[0].Bend;
+
+        Assert.Equal(bend, BubbleEditing.Move(curved, 5, 5).Value.Tails[0].Bend);
+        Assert.Equal(bend, BubbleEditing.MoveTailTarget(curved, 0, new Point2D(90, 90)).Value.Tails[0].Bend);
+        Assert.Equal(bend, BubbleEditing.SetStyle(curved, BubbleStylePreset.Thought).Value.Tails[0].Bend);
+    }
 }

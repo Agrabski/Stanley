@@ -25,7 +25,7 @@
                a character is being edited (IsPageEditor) - or with no comic open. -->
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedLeft">
-              <MenuItem Name="MenuNewItem" Header="New" Command="{Binding NewCommand}" InputGesture="Ctrl+N"
+              <MenuItem Name="MenuNewItem" Header="New" Command="{Binding NewCommand}" editors:Shortcut.For="New"
                         ToolTip.Tip="Start a new blank comic straight away">
                 <MenuItem.Icon><PathIcon Data="{StaticResource NewIcon}" /></MenuItem.Icon>
               </MenuItem>
@@ -33,15 +33,15 @@
                         Command="{Binding OpenBackstageCommand}" CommandParameter="{x:Static app:BackstagePage.New}"
                         ToolTip.Tip="A comic book page with a starting layout, a comic strip or a webcomic" />
               <MenuItem Name="MenuOpenItem" Header="Open…" Command="{Binding OpenBackstageCommand}"
-                        CommandParameter="{x:Static app:BackstagePage.Open}" InputGesture="Ctrl+O"
+                        CommandParameter="{x:Static app:BackstagePage.Open}" editors:Shortcut.For="Open"
                         ToolTip.Tip="Open a comic - a recent one, or browse for its folder">
                 <MenuItem.Icon><PathIcon Data="{StaticResource FolderIcon}" /></MenuItem.Icon>
               </MenuItem>
               <Separator />
-              <MenuItem Name="MenuSaveItem" Header="Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S">
+              <MenuItem Name="MenuSaveItem" Header="Save" Command="{Binding SaveCommand}" editors:Shortcut.For="Save">
                 <MenuItem.Icon><PathIcon Data="{StaticResource SaveIcon}" /></MenuItem.Icon>
               </MenuItem>
-              <MenuItem Name="MenuSaveAsItem" Header="Save As…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S"
+              <MenuItem Name="MenuSaveAsItem" Header="Save As…" Command="{Binding SaveAsCommand}" editors:Shortcut.For="SaveAs"
                         ToolTip.Tip="Save the comic under another name or somewhere else" />
               <MenuItem Name="MenuExportItem" Header="Export" IsEnabled="{Binding HasDocument}">
                 <MenuItem Name="MenuExportPdfItem" Header="PDF…" Command="{Binding ExportPdfCommand}"
@@ -55,29 +55,29 @@
               </MenuItem>
               <Separator />
               <MenuItem Name="MenuEditItem" Header="Edit" IsEnabled="{Binding HasDocument}">
-                <MenuItem Name="MenuUndoItem" Header="Undo" Command="{Binding UndoCommand}" InputGesture="Ctrl+Z">
+                <MenuItem Name="MenuUndoItem" Header="Undo" Command="{Binding UndoCommand}" editors:Shortcut.For="Undo">
                   <MenuItem.Icon><PathIcon Data="{StaticResource UndoIcon}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Name="MenuRedoItem" Header="Redo" Command="{Binding RedoCommand}" InputGesture="Ctrl+Y">
+                <MenuItem Name="MenuRedoItem" Header="Redo" Command="{Binding RedoCommand}" editors:Shortcut.For="Redo">
                   <MenuItem.Icon><PathIcon Data="{StaticResource RedoIcon}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Name="MenuCutItem" Header="Cut" Command="{Binding Editor.CutCommand}" InputGesture="Ctrl+X"
+                <MenuItem Name="MenuCutItem" Header="Cut" Command="{Binding Editor.CutCommand}" editors:Shortcut.For="Cut"
                           IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}"
                           ToolTip.Tip="Take what's selected off the page, to paste somewhere else">
                   <MenuItem.Icon><PathIcon Data="{StaticResource CutIcon}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Name="MenuCopyItem" Header="Copy" Command="{Binding Editor.CopyCommand}" InputGesture="Ctrl+C"
+                <MenuItem Name="MenuCopyItem" Header="Copy" Command="{Binding Editor.CopyCommand}" editors:Shortcut.For="Copy"
                           IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}"
                           ToolTip.Tip="Copy what's selected, with its words, colours and pose - then paste it on any page">
                   <MenuItem.Icon><PathIcon Data="{StaticResource CopyIcon}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Name="MenuPasteItem" Header="Paste" Command="{Binding Editor.PasteCommand}" InputGesture="Ctrl+V"
+                <MenuItem Name="MenuPasteItem" Header="Paste" Command="{Binding Editor.PasteCommand}" editors:Shortcut.For="Paste"
                           IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}"
                           ToolTip.Tip="Paste what you copied - into the selected panel, stepped aside from anything in the same spot">
                   <MenuItem.Icon><PathIcon Data="{StaticResource PasteIcon}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Name="MenuDuplicateItem" Header="Duplicate" Command="{Binding Editor.DuplicateCommand}" InputGesture="Ctrl+D"
+                <MenuItem Name="MenuDuplicateItem" Header="Duplicate" Command="{Binding Editor.DuplicateCommand}" editors:Shortcut.For="Duplicate"
                           IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}"
                           ToolTip.Tip="A copy of what's selected, right beside it - or hold Alt and drag it to pull a copy away">
                   <MenuItem.Icon><PathIcon Data="{StaticResource DuplicateIcon}" /></MenuItem.Icon>
@@ -93,24 +93,24 @@
                   <MenuItem.Icon><PathIcon Data="{StaticResource TextIcon}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem Name="MenuGroupItem" Header="Group" Command="{Binding Editor.GroupSelectionCommand}" InputGesture="Ctrl+G"
+                <MenuItem Name="MenuGroupItem" Header="Group" Command="{Binding Editor.GroupSelectionCommand}" editors:Shortcut.For="Group"
                           IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}"
                           ToolTip.Tip="Group what's selected - shapes, text, characters, bubbles - so it is picked, moved and deleted as one" />
-                <MenuItem Name="MenuUngroupItem" Header="Ungroup" Command="{Binding Editor.UngroupSelectionCommand}" InputGesture="Ctrl+Shift+G"
+                <MenuItem Name="MenuUngroupItem" Header="Ungroup" Command="{Binding Editor.UngroupSelectionCommand}" editors:Shortcut.For="Ungroup"
                           IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}"
                           ToolTip.Tip="Take a group back apart into its separate pieces" />
               </MenuItem>
               <MenuItem Name="MenuViewItem" Header="View"
                         IsEnabled="{Binding Workspace.ActiveEditor, Converter={x:Static app:CanvasTopBar.IsPageEditor}, FallbackValue=False}">
-                <MenuItem Name="MenuZoomInItem" Header="Zoom in" Command="{Binding Editor.ZoomInCommand}" InputGesture="Ctrl+OemPlus">
+                <MenuItem Name="MenuZoomInItem" Header="Zoom in" Command="{Binding Editor.ZoomInCommand}" editors:Shortcut.For="ZoomIn">
                   <MenuItem.Icon><PathIcon Data="{StaticResource PlusIcon}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Name="MenuZoomOutItem" Header="Zoom out" Command="{Binding Editor.ZoomOutCommand}" InputGesture="Ctrl+OemMinus">
+                <MenuItem Name="MenuZoomOutItem" Header="Zoom out" Command="{Binding Editor.ZoomOutCommand}" editors:Shortcut.For="ZoomOut">
                   <MenuItem.Icon><PathIcon Data="{StaticResource MinusIcon}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Name="MenuFitPageItem" Header="Fit page" Command="{Binding Editor.FitPageCommand}" InputGesture="Ctrl+D0"
+                <MenuItem Name="MenuFitPageItem" Header="Fit page" Command="{Binding Editor.FitPageCommand}" editors:Shortcut.For="FitPage"
                           ToolTip.Tip="Show the whole page" />
-                <MenuItem Name="MenuActualSizeItem" Header="Actual size" Command="{Binding Editor.ActualSizeCommand}" InputGesture="Ctrl+D1"
+                <MenuItem Name="MenuActualSizeItem" Header="Actual size" Command="{Binding Editor.ActualSizeCommand}" editors:Shortcut.For="ActualSize"
                           ToolTip.Tip="Show the page at its printed size" />
                 <Separator />
                 <MenuItem Name="MenuMarginGuidesItem" Header="Margin guides" ToggleType="CheckBox"
@@ -128,7 +128,7 @@
               </MenuItem>
               <Separator />
               <!-- The File view itself (Alt+F), at its Info page. -->
-              <MenuItem Name="MenuFileItem" Header="Info" Command="{Binding OpenBackstageCommand}" InputGesture="Alt+F"
+              <MenuItem Name="MenuFileItem" Header="Info" Command="{Binding OpenBackstageCommand}" editors:Shortcut.For="File"
                         ToolTip.Tip="The File view: the comic's title, issues, where it's saved and how it's doing" />
               <MenuItem Name="MenuMyAssetsItem" Header="My Assets" IsVisible="{Binding HasMyAssets}"
                         Command="{Binding OpenBackstageCommand}" CommandParameter="{x:Static app:BackstagePage.MyAssets}"
@@ -179,10 +179,10 @@
       <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <TextBlock Name="MessageText" Text="{Binding Message}" Foreground="{DynamicResource StanleyErrorBrush}" FontSize="12"
                    VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="260" TextTrimming="CharacterEllipsis" />
-        <Button Name="UndoButton" Classes="barTool" Command="{Binding UndoCommand}" ToolTip.Tip="Undo" editors:Shortcut.Keys="Ctrl+Z">
+        <Button Name="UndoButton" Classes="barTool" Command="{Binding UndoCommand}" ToolTip.Tip="Undo" editors:Shortcut.For="Undo">
           <PathIcon Data="{StaticResource UndoIcon}" />
         </Button>
-        <Button Name="RedoButton" Classes="barTool" Command="{Binding RedoCommand}" ToolTip.Tip="Redo" editors:Shortcut.Keys="Ctrl+Y">
+        <Button Name="RedoButton" Classes="barTool" Command="{Binding RedoCommand}" ToolTip.Tip="Redo" editors:Shortcut.For="Redo">
           <PathIcon Data="{StaticResource RedoIcon}" />
         </Button>
         <Rectangle Classes="barDivider" />
@@ -201,7 +201,7 @@
         <TextBlock Text="AutoSave" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0" />
         <ToggleSwitch Name="AutoSaveSwitch" IsChecked="{Binding AutoSaveEnabled}" IsEnabled="{Binding HasDocument}"
                       OnContent="" OffContent="" MinWidth="0" ToolTip.Tip="{Binding AutoSaveTip}" Focusable="False" />
-        <Button Name="SaveButton" Classes="barTool" Command="{Binding SaveCommand}" ToolTip.Tip="Save" editors:Shortcut.Keys="Ctrl+S">
+        <Button Name="SaveButton" Classes="barTool" Command="{Binding SaveCommand}" ToolTip.Tip="Save" editors:Shortcut.For="Save">
           <PathIcon Data="{StaticResource SaveIcon}" />
         </Button>
       </StackPanel>

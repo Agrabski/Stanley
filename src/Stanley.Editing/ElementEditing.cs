@@ -22,16 +22,28 @@ public static class ElementEditing
         TextElement text => TextEditing.Move(text, dx, dy),
         PictureElement picture => PictureEditing.Move(picture, dx, dy),
         SpeedLinesElement speedLines => SpeedLinesEditing.Move(speedLines, dx, dy),
+        SolidElement solid => SolidEditing.Move(solid, dx, dy),
         GroupElement group => group with { Children = group.Children.Select(c => Move(c, dx, dy)).ToList() },
         _ => element
     };
 
-    public static EditResult<PanelElement> Resize(PanelElement element, Rect2D bounds) => element switch
+    /// <summary>
+    /// Gives the element the box <paramref name="bounds"/>. For a turned one that's the box in
+    /// its own, unturned frame, and the side that didn't move there doesn't move on the page
+    /// either (<see cref="ElementRotation.KeepAnchored"/>).
+    /// </summary>
+    public static EditResult<PanelElement> Resize(PanelElement element, Rect2D bounds) =>
+        ResizeInFrame(element, bounds) is var resized && resized.IsValid
+            ? EditResult<PanelElement>.Success(ElementRotation.KeepAnchored(element, resized.Value))
+            : resized;
+
+    private static EditResult<PanelElement> ResizeInFrame(PanelElement element, Rect2D bounds) => element switch
     {
         ShapeElement shape => Widen(ShapeEditing.Resize(shape, bounds)),
         TextElement text => Widen(TextEditing.Resize(text, bounds)),
         PictureElement picture => Widen(PictureEditing.Resize(picture, bounds)),
         SpeedLinesElement speedLines => Widen(SpeedLinesEditing.Resize(speedLines, bounds)),
+        SolidElement solid => Widen(SolidEditing.Resize(solid, bounds)),
         GroupElement group => ResizeGroup(group, bounds),
         _ => EditResult<PanelElement>.Failure("This can't be resized.")
     };
@@ -41,7 +53,10 @@ public static class ElementEditing
     /// <paramref name="newBounds"/> - the same linear remap <see cref="ShapeEditing.Resize"/>
     /// applies to a shape's anchors, applied here to each child's own bounds (which maps a
     /// child's axis-aligned box to another axis-aligned box), then recursing into
-    /// <see cref="Resize"/> so nested groups and every leaf type resize correctly for free.
+    /// <see cref="ResizeInFrame"/> so nested groups and every leaf type resize correctly for free.
+    /// A turned child keeps its angle, its own width and height each stretched as much as the
+    /// group is along the way they point - exact when the group keeps its proportions, and as
+    /// near as an unskewed box gets when it doesn't.
     /// </summary>
     private static EditResult<PanelElement> ResizeGroup(GroupElement group, Rect2D newBounds)
     {
@@ -49,18 +64,18 @@ public static class ElementEditing
         if (from.Width <= 1e-9 || from.Height <= 1e-9)
             return EditResult<PanelElement>.Failure("This group has no size to resize from.");
 
-        Point2D Map(Point2D p) => new(
-            newBounds.Left + (p.X - from.Left) * newBounds.Width / from.Width,
-            newBounds.Top + (p.Y - from.Top) * newBounds.Height / from.Height);
-
+        var (sx, sy) = (newBounds.Width / from.Width, newBounds.Height / from.Height);
         var resizedChildren = new List<PanelElement>(group.Children.Count);
         foreach (var child in group.Children)
         {
-            var childBounds = PanelElements.Bounds(child);
-            var topLeft = Map(new Point2D(childBounds.Left, childBounds.Top));
-            var bottomRight = Map(new Point2D(childBounds.Right, childBounds.Bottom));
+            var box = PanelElements.Bounds(child);
+            var (sin, cos) = RotatedRect.SinCos(child.Rotation);
+            var width = box.Width * Math.Sqrt(cos * sx * cos * sx + sin * sy * sin * sy);
+            var height = box.Height * Math.Sqrt(sin * sx * sin * sx + cos * sy * cos * sy);
+            var midX = newBounds.Left + (box.MidX - from.Left) * sx;
+            var midY = newBounds.Top + (box.MidY - from.Top) * sy;
 
-            var childResult = Resize(child, Rect2D.FromEdges(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y));
+            var childResult = ResizeInFrame(child, new Rect2D(midX - width / 2, midY - height / 2, width, height));
             if (!childResult.IsValid)
                 return EditResult<PanelElement>.Failure(childResult.Error!);
             resizedChildren.Add(childResult.Value);
@@ -81,7 +96,7 @@ public static class ElementEditing
     /// <summary>Slides the element back until at least <see cref="MinVisibleMm"/> of its box overlaps the panel each way (less for something smaller than that).</summary>
     public static PanelElement KeepReachable(PanelElement element, Rect2D panel)
     {
-        var box = PanelElements.Bounds(element);
+        var box = PanelElements.VisualBounds(element);
         var dx = Shift(box.Left, box.Right, panel.Left, panel.Right);
         var dy = Shift(box.Top, box.Bottom, panel.Top, panel.Bottom);
         return dx == 0 && dy == 0 ? element : Move(element, dx, dy);
@@ -99,6 +114,7 @@ public static class ElementEditing
         TextElement text => TextEditing.Scale(text, scale),
         PictureElement picture => picture with { Bounds = scale.Map(picture.Bounds) },
         SpeedLinesElement speedLines => speedLines with { Focus = scale.Map(speedLines.Focus) },
+        SolidElement solid => solid with { Bounds = scale.Map(solid.Bounds) },
         GroupElement group => group with { Children = group.Children.Select(c => Scale(c, scale)).ToList() },
         _ => element
     };
@@ -108,7 +124,7 @@ public static class ElementEditing
     {
         if (oldPanel.Width <= 0 || oldPanel.Height <= 0)
             return KeepReachable(element, newPanel);
-        var box = PanelElements.Bounds(element);
+        var box = PanelElements.VisualBounds(element);
         var x = newPanel.Left + (box.MidX - oldPanel.Left) / oldPanel.Width * newPanel.Width;
         var y = newPanel.Top + (box.MidY - oldPanel.Top) / oldPanel.Height * newPanel.Height;
         return KeepReachable(Move(element, x - box.MidX, y - box.MidY), newPanel);

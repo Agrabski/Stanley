@@ -119,7 +119,7 @@ public static class TextEditing
 
     /// <summary>Grows the box downwards to <paramref name="neededHeight"/> (from the renderer's measurement) so typed text never has to shrink to fit; never shrinks a box the user made bigger.</summary>
     public static TextElement GrowToFit(TextElement text, double neededHeight) =>
-        neededHeight > text.Bounds.Height + 1e-6 ? text with { Bounds = text.Bounds with { Height = neededHeight } } : text;
+        neededHeight > text.Bounds.Height + 1e-6 ? ElementRotation.KeepAnchored(text, text with { Bounds = text.Bounds with { Height = neededHeight } }) : text;
 
     /// <summary>
     /// Makes the box exactly as big as its text needs (<paramref name="neededWidth"/> by
@@ -138,12 +138,13 @@ public static class TextEditing
             TextAlign.Right => was.Right - width,
             _ => was.MidX - width / 2
         };
-        if (was.Left >= panel.Left && was.Right <= panel.Right && width <= panel.Width)
+        // (A turned box isn't slid: the panel's edges aren't its own.)
+        if (text.Rotation == 0 && was.Left >= panel.Left && was.Right <= panel.Right && width <= panel.Width)
             left = Math.Clamp(left, panel.Left, panel.Right - width);
         var top = was.Top;
-        if (was.Top >= panel.Top && was.Bottom <= panel.Bottom && height <= panel.Height)
+        if (text.Rotation == 0 && was.Top >= panel.Top && was.Bottom <= panel.Bottom && height <= panel.Height)
             top = Math.Clamp(top, panel.Top, panel.Bottom - height);
-        return text with { Bounds = new Rect2D(left, top, width, height), FitToText = true };
+        return ElementRotation.KeepAnchored(text, text with { Bounds = new Rect2D(left, top, width, height), FitToText = true });
     }
 
     public static bool IsValidSize(double points) => double.IsFinite(points) && points >= MinFontSizePt && points <= MaxFontSizePt;

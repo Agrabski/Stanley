@@ -244,6 +244,23 @@ public class ElementRendererTests
             for (var x = 16; x < 55; x++)
                 Assert.Equal(new SKColor(255, 255, 0), bitmap.GetPixel(x, y));
     }
+
+    [Fact]
+    public void A_turned_shape_is_drawn_and_clicked_where_it_is_turned_to_in_a_group_too()
+    {
+        // 40 wide and 10 high round (50, 40): upright it covers (35, 40), on its end (50, 25).
+        var box = Box(new Rect2D(30, 35, 40, 10), Red, ElementLayer.Foreground);
+        var onEnd = box with { Rotation = 90 };
+        var group = new GroupElement(ElementId.New(), ElementLayer.Foreground, [box with { Rotation = 45 }]) { Rotation = 45 };
+        foreach (var element in new PanelElement[] { onEnd, group })
+        {
+            using var bitmap = Render(PanelWith(null, [], element));
+            Assert.Equal(new SKColor(255, 0, 0), bitmap.GetPixel(50, 25));
+            Assert.Equal(SKColors.White, bitmap.GetPixel(35, 40));
+            Assert.True(ElementRenderer.Hits(element, new Point2D(50, 25), 0.5));
+        }
+        Assert.False(ElementRenderer.Hits(onEnd, new Point2D(35, 40), 0.5));
+    }
 }
 
 public class LineStyleRenderingTests

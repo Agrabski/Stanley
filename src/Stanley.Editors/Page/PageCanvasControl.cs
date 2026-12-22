@@ -60,6 +60,9 @@ public sealed class PageCanvasControl : Control
     private int _dragTailIndex = -1;
     private RectEdges _dragEdges;
     private Rect2D _dragStartBounds;
+
+    /// <summary>The box, turned as it is, of the character or element being resized or rotated, as the drag began.</summary>
+    private RotatedRect _dragStartFrame;
     private GutterHit? _dragGutter;
     private Vector _panStartOffset;
     private Rect2D? _rubberBand;
@@ -342,7 +345,7 @@ public sealed class PageCanvasControl : Control
             _viewModel.CharacterSnapshot,
             _viewModel.IssueLooks,
             _viewModel.SelectedCharacterIndex,
-            _viewModel.SelectedCharacter is { } selectedCharacter ? _viewModel.CharacterBounds(selectedCharacter) : null,
+            _viewModel.SelectedCharacter is { } selectedCharacter ? _viewModel.CharacterFrame(selectedCharacter) : null,
             _viewModel.SelectedCharacter is { } posed ? _viewModel.LimbHandles(posed).Select(h => h.Point).ToList() : null,
             _viewModel.SelectedCharacter is { } bent ? _viewModel.BendHandles(bent).Select(h => h.Point).ToList() : null,
             _viewModel.SelectedCharacter is { } trunk ? _viewModel.TrunkHandles(trunk).Select(h => h.Point).ToList() : null,
@@ -359,7 +362,8 @@ public sealed class PageCanvasControl : Control
             FreeformDraft(),
             _freeformPanel is { } freeformPanel && _viewModel.Working.Panels.ContainsKey(freeformPanel) ? _viewModel.PanelBounds(freeformPanel) : null,
             _drag == DragKind.None ? _freeformPointer : null,
-            _viewModel.CurrentTailIndex)));
+            _viewModel.CurrentTailIndex,
+            _viewModel.CanRotate)));
     }
 
     /// <summary>The Freeform tool's shape so far, in the current pen - closed (and filled) when the pointer is on the first point, where a click closes it.</summary>
@@ -391,6 +395,7 @@ public sealed class PageCanvasControl : Control
         ShapeOutline,
         TailTarget,
         TailBase,
+        TailBend,
         TrailTarget,
         TrailBase,
         BubbleHandle,
@@ -399,6 +404,7 @@ public sealed class PageCanvasControl : Control
         TrunkHandle,
         CharacterHandle,
         ElementHandle,
+        RotateHandle,
         PanelCorner,
         Gutter,
         BubbleBody,
@@ -429,7 +435,7 @@ public sealed class PageCanvasControl : Control
     /// selected point's curve handles, its points and its outline come first (<see cref="PointAt"/>);
     /// then the selected bubble's own handles (they sit on top), then the selected character's
     /// pose handles (hand/foot, then elbow/knee, then trunk) and resize handles, the selected
-    /// element's resize handles, panel corners and gutters, then bubble bodies (so a bubble
+    /// element's resize handles, the handle that turns either, panel corners and gutters, then bubble bodies (so a bubble
     /// flush against a panel edge is still grabbable), foreground elements, characters, panel edges, background
     /// elements (scenery covering a panel mustn't stop its edges being dragged), and last
     /// panel bodies - front to back, the way they're drawn.
@@ -440,7 +446,7 @@ public sealed class PageCanvasControl : Control
         var doc = vm.Working;
         var tol = HitRadiusPx / _zoom;
 
-        if (vm.IsEditingPoints && vm.SelectedShape is { } edited && vm.SelectedPanelId is { } editedPanel && PointAt(edited, editedPanel, p, tol) is { } pointHit)
+        if (vm.IsEditingPoints && vm.PointShape is { } edited && vm.SelectedPanelId is { } editedPanel && PointAt(edited, editedPanel, p, tol) is { } pointHit)
             return pointHit;
 
         if (vm.SelectedBubble is { } selected && vm.SelectedPanelId is { } selectedPanel)
@@ -454,6 +460,11 @@ public sealed class PageCanvasControl : Control
             {
                 if (Dist(AnchorRing.PointAt(selected.Shape.Anchors, selected.Tails[t].AttachmentT), p) <= tol)
                     return new Hit(HitKind.TailBase, selectedPanel, vm.SelectedBubbleIndex, t);
+            }
+            for (var t = selected.Tails.Count - 1; t >= 0; t--)
+            {
+                if (PageCanvasDrawOperation.TailBendHandle(selected, t, _zoom) is { } middle && Dist(middle, p) <= tol)
+                    return new Hit(HitKind.TailBend, selectedPanel, vm.SelectedBubbleIndex, t);
             }
             var handleEdges = HitHandles(AnchorRing.BoundingBox(selected.Shape.Anchors), p, tol, includeMidpoints: true);
             if (handleEdges != RectEdges.None)
@@ -477,19 +488,23 @@ public sealed class PageCanvasControl : Control
                 if (Dist(point, p) <= tol)
                     return new Hit(HitKind.TrunkHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Trunk: part);
             }
-            var box = vm.CharacterBounds(character);
-            if (Dist(new Point2D(box.Left, box.Top), p) <= tol)
-                return new Hit(HitKind.CharacterHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Edges: RectEdges.Left | RectEdges.Top);
-            if (Dist(new Point2D(box.Right, box.Top), p) <= tol)
-                return new Hit(HitKind.CharacterHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Edges: RectEdges.Right | RectEdges.Top);
+            var frame = vm.CharacterFrame(character);
+            var edges = HitHandles(frame.Rect, frame.ToLocal(p), tol, includeMidpoints: false);
+            if (edges.HasFlag(RectEdges.Top)) // the bottom corners have no handles: it's sized about its feet
+                return new Hit(HitKind.CharacterHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Edges: edges);
+            if (OnRotateHandle(frame, p, tol))
+                return new Hit(HitKind.RotateHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex);
         }
 
         // A shape whose points are being edited has its points to grab instead of a box to resize.
         if (vm.SelectedElement is { } element && vm.SelectedPanelId is { } elementPanel && element.Id != _editingText && !vm.IsEditingPoints)
         {
-            var handleEdges = HitHandles(ProjectModel.Issues.PanelElements.Bounds(element), p, tol, includeMidpoints: true);
+            var frame = ProjectModel.Issues.PanelElements.Frame(element);
+            var handleEdges = HitHandles(frame.Rect, frame.ToLocal(p), tol, includeMidpoints: true);
             if (handleEdges != RectEdges.None)
                 return new Hit(HitKind.ElementHandle, elementPanel, ElementIndex: vm.SelectedElementIndex, Edges: handleEdges);
+            if (OnRotateHandle(frame, p, tol))
+                return new Hit(HitKind.RotateHandle, elementPanel, ElementIndex: vm.SelectedElementIndex);
             // Selected speed lines keep their clear circle even where a character stands in it
             // (the usual place for one), so dragging there always moves where the lines radiate from.
             if (element is ProjectModel.Issues.SpeedLinesElement speedLines && InEllipse(speedLines.Focus, p))
@@ -550,6 +565,10 @@ public sealed class PageCanvasControl : Control
 
         return new Hit(HitKind.None);
     }
+
+    /// <summary>Whether <paramref name="p"/> is on the round handle over the selection that turns it.</summary>
+    private bool OnRotateHandle(RotatedRect frame, Point2D p, double tol) =>
+        _viewModel!.CanRotate && Dist(PageCanvasDrawOperation.RotateHandle(frame.Rect, _zoom), frame.ToLocal(p)) <= tol;
 
     /// <summary>
     /// What of the shape being edited is under <paramref name="p"/>: one of the selected point's
@@ -847,7 +866,7 @@ public sealed class PageCanvasControl : Control
                 }
                 return;
 
-            case PageEditorTool.Draw or PageEditorTool.Line or PageEditorTool.Rectangle or PageEditorTool.Ellipse:
+            case PageEditorTool.Draw or PageEditorTool.Line or PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Solid:
                 if (PanelAt(page) is { } drawPanel)
                 {
                     _viewModel.ClearSelection();
@@ -1014,14 +1033,14 @@ public sealed class PageCanvasControl : Control
         switch (hit.Kind)
         {
             case HitKind.ShapePoint:
-                _dragStartPoint = vm.SelectedShape!.Anchors[hit.PointIndex].Point;
+                _dragStartPoint = vm.PointShape!.Anchors[hit.PointIndex].Point;
                 _dragPointIndex = hit.PointIndex;
                 vm.SelectPoint(hit.PointIndex);
                 StartDrag(e, DragKind.PendingMovePoint);
                 break;
 
             case HitKind.ShapeHandle:
-                var anchor = vm.SelectedShape!.Anchors[hit.PointIndex];
+                var anchor = vm.PointShape!.Anchors[hit.PointIndex];
                 _dragAnchorPoint = anchor.Point;
                 _dragStartPoint = hit.Side == HandleSide.In ? anchor.InHandle : anchor.OutHandle;
                 _dragPointIndex = hit.PointIndex;
@@ -1049,6 +1068,12 @@ public sealed class PageCanvasControl : Control
             case HitKind.TailBase:
                 vm.BeginSlideBubbleTailAttachment(hit.PanelId!.Value, hit.BubbleIndex, hit.TailIndex);
                 StartDrag(e, DragKind.SlideTailAttachment);
+                break;
+
+            case HitKind.TailBend:
+                // Held still until the drag is one: the middle dot is easy to brush, and a click on it only picks the tail.
+                vm.BeginBendBubbleTail(hit.PanelId!.Value, hit.BubbleIndex, hit.TailIndex);
+                StartDrag(e, DragKind.BendTail);
                 break;
 
             case HitKind.TrailTarget:
@@ -1086,9 +1111,15 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case HitKind.ElementHandle:
-                _dragStartBounds = ProjectModel.Issues.PanelElements.Bounds(vm.Working.Panels[hit.PanelId!.Value].Elements[hit.ElementIndex]);
-                vm.BeginResizeElement(hit.PanelId.Value, hit.ElementIndex);
+                _dragStartFrame = vm.SelectedFrame!.Value;
+                vm.BeginResizeElement(hit.PanelId!.Value, hit.ElementIndex);
                 StartDrag(e, DragKind.ResizeElement);
+                break;
+
+            case HitKind.RotateHandle:
+                _dragStartFrame = vm.SelectedFrame!.Value;
+                vm.BeginRotate();
+                StartDrag(e, DragKind.Rotate);
                 break;
 
             case HitKind.ElementBody:
@@ -1119,8 +1150,8 @@ public sealed class PageCanvasControl : Control
             case HitKind.CharacterHandle:
                 var placement = vm.Working.Panels[hit.PanelId!.Value].CharacterInstances[hit.CharacterIndex].Placement;
                 _dragStartUnit = placement.UnitHeightMm;
-                _dragStartGroundY = placement.Ground.Y;
-                _dragStartBounds = vm.CharacterBounds(vm.Working.Panels[hit.PanelId.Value].CharacterInstances[hit.CharacterIndex]);
+                _dragStartFrame = vm.SelectedFrame!.Value;
+                _dragStartGroundY = _dragStartFrame.ToLocal(placement.Ground).Y;
                 vm.BeginResizeCharacter(hit.PanelId.Value, hit.CharacterIndex);
                 StartDrag(e, DragKind.ResizeCharacter);
                 break;
@@ -1233,9 +1264,9 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.ResizeCharacter:
-                // Scales about the feet: the handle's height above the ground sets the size.
-                var startHeight = _dragStartGroundY - _dragStartBounds.Top;
-                var newHeight = _dragStartGroundY - (_dragStartBounds.Top + dy);
+                // Scales about the feet: the handle's height above the ground - along the character, however it's turned - sets the size.
+                var startHeight = _dragStartGroundY - _dragStartFrame.Rect.Top;
+                var newHeight = startHeight - RotatedRect.Rotate(new Point2D(dx, dy), default, -_dragStartFrame.Rotation).Y;
                 if (startHeight > 1e-6 && newHeight > 1)
                     _viewModel.UpdateResizeCharacter(_dragPanelId!.Value, _dragCharacterIndex, _dragStartUnit * newHeight / startHeight,
                         together: !e.KeyModifiers.HasFlag(KeyModifiers.Shift));
@@ -1274,6 +1305,10 @@ public sealed class PageCanvasControl : Control
 
             case DragKind.SlideTailAttachment:
                 _viewModel.UpdateSlideBubbleTailAttachment(_dragPanelId!.Value, _dragBubbleIndex, _dragTailIndex, page);
+                break;
+
+            case DragKind.BendTail when _dragMoved:
+                _viewModel.UpdateBendBubbleTail(_dragPanelId!.Value, _dragBubbleIndex, _dragTailIndex, page);
                 break;
 
             case DragKind.MoveTrailTarget:
@@ -1316,7 +1351,15 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.ResizeElement:
-                _viewModel.UpdateResizeElement(_dragPanelId!.Value, _dragElementIndex, MoveEdges(_dragStartBounds, _dragEdges, dx, dy));
+                var inFrame = RotatedRect.Rotate(new Point2D(dx, dy), default, -_dragStartFrame.Rotation);
+                _viewModel.UpdateResizeElement(_dragPanelId!.Value, _dragElementIndex, MoveEdges(_dragStartFrame.Rect, _dragEdges, inFrame.X, inFrame.Y));
+                break;
+
+            case DragKind.Rotate when _dragMoved:
+                // By as much as the pointer has gone round the middle, from wherever on the handle it was grabbed.
+                var middle = _dragStartFrame.Centre;
+                var turned = (Math.Atan2(page.Y - middle.Y, page.X - middle.X) - Math.Atan2(_pressPage.Y - middle.Y, _pressPage.X - middle.X)) * 180 / Math.PI;
+                _viewModel.UpdateRotate(_dragStartFrame.Rotation + turned, step: e.KeyModifiers.HasFlag(KeyModifiers.Shift), free: alt);
                 break;
 
             case DragKind.PendingMoveGroup when beyondThreshold:
@@ -1432,8 +1475,12 @@ public sealed class PageCanvasControl : Control
                 }
                 break;
 
+            case DragKind.Rotate:
+                vm.EndRotate(commit);
+                break;
+
             case DragKind.MoveBubble or DragKind.MovePanel or DragKind.ResizePanel or DragKind.ResizeBubble
-                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
+                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
                 or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup
                 or DragKind.MovePoint or DragKind.MoveHandle or DragKind.InsertPoint:
@@ -1454,11 +1501,11 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.DrawShape when commit:
-                // A click with the rectangle or ellipse tool places a standard-size one there.
+                // A click with the rectangle, ellipse or 3D shape tool places a standard-size one there.
                 if (!_dragMoved && vm.Tool is PageEditorTool.Rectangle or PageEditorTool.Ellipse)
-                    vm.UpdateDrawShape(
-                        new Point2D(_pressPage.X - PageEditorViewModel.DefaultShapeWidthMm / 2, _pressPage.Y - PageEditorViewModel.DefaultShapeHeightMm / 2),
-                        new Point2D(_pressPage.X + PageEditorViewModel.DefaultShapeWidthMm / 2, _pressPage.Y + PageEditorViewModel.DefaultShapeHeightMm / 2));
+                    DrawStandardSize(vm, PageEditorViewModel.DefaultShapeWidthMm, PageEditorViewModel.DefaultShapeHeightMm);
+                else if (!_dragMoved && vm.Tool == PageEditorTool.Solid)
+                    DrawStandardSize(vm, PageEditorViewModel.DefaultSolidSizeMm, PageEditorViewModel.DefaultSolidSizeMm);
                 vm.CommitDrawShape();
                 break;
 
@@ -1524,6 +1571,10 @@ public sealed class PageCanvasControl : Control
         }
     }
 
+    /// <summary>The shape being drawn, this big around where it was pressed.</summary>
+    private void DrawStandardSize(PageEditorViewModel vm, double width, double height) => vm.UpdateDrawShape(
+        new Point2D(_pressPage.X - width / 2, _pressPage.Y - height / 2), new Point2D(_pressPage.X + width / 2, _pressPage.Y + height / 2));
+
     private void UpdateHover(Point2D page)
     {
         var vm = _viewModel!;
@@ -1540,7 +1591,7 @@ public sealed class PageCanvasControl : Control
         }
         _hoverHit = hit;
         // Over the outline of a shape whose points are being edited: mark where a click adds one.
-        Point2D? ghost = hit is { Kind: HitKind.ShapeOutline } outline && vm.SelectedShape is { } shape
+        Point2D? ghost = hit is { Kind: HitKind.ShapeOutline } outline && vm.PointShape is { } shape
             ? ShapePointEditing.PointOn(shape, outline.Segment, outline.T)
             : null;
         if (!Equals(ghost, _pointGhost))
@@ -1560,7 +1611,6 @@ public sealed class PageCanvasControl : Control
         if (vm == null)
             return;
 
-        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
         var step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 5.0 : 1.0;
 
         switch (e.Key)
@@ -1627,76 +1677,46 @@ public sealed class PageCanvasControl : Control
                 _altHeld = true;
                 UpdateCursor(_drag == DragKind.None ? _hoverHit : null);
                 return;
-            case Key.C when ctrl && _drag == DragKind.None:
-                vm.Copy();
-                break;
-            case Key.X when ctrl && _drag == DragKind.None:
-                vm.Cut();
-                break;
-            case Key.V when ctrl && _drag == DragKind.None:
-                vm.Paste();
-                break;
-            case Key.D when ctrl && _drag == DragKind.None:
-                vm.Duplicate();
-                break;
-            case Key.G when ctrl && !e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _drag == DragKind.None:
-                if (vm.GroupSelectionCommand.CanExecute(null)) vm.GroupSelectionCommand.Execute(null);
-                break;
-            case Key.G when ctrl && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _drag == DragKind.None:
-                if (vm.UngroupSelectionCommand.CanExecute(null)) vm.UngroupSelectionCommand.Execute(null);
-                break;
-            case Key.D0 or Key.NumPad0 when ctrl:
-                FitPage();
-                break;
-            case Key.D1 or Key.NumPad1 when ctrl:
-                ActualSize();
-                break;
-            case Key.OemPlus or Key.Add when ctrl:
-                ZoomIn();
-                break;
-            case Key.OemMinus or Key.Subtract when ctrl:
-                ZoomOut();
-                break;
-            case Key.V when !ctrl:
-                vm.Tool = PageEditorTool.Select;
-                break;
-            case Key.P when !ctrl:
-                vm.Tool = PageEditorTool.Panel;
-                break;
-            case Key.B when !ctrl:
-                vm.Tool = PageEditorTool.Bubble;
-                break;
-            case Key.H when !ctrl:
-                vm.Tool = PageEditorTool.Pan;
-                break;
-            case Key.D when !ctrl:
-                vm.Tool = PageEditorTool.Draw;
-                break;
-            case Key.L when !ctrl:
-                vm.Tool = PageEditorTool.Line;
-                break;
-            case Key.R when !ctrl:
-                vm.Tool = PageEditorTool.Rectangle;
-                break;
-            case Key.E when !ctrl:
-                vm.Tool = PageEditorTool.Ellipse;
-                break;
-            case Key.T when !ctrl:
-                vm.Tool = PageEditorTool.Text;
-                break;
-            case Key.S when !ctrl && vm.HasSelectedCharacter:
-                vm.IsSelectedCharacterSide = true;
-                break;
-            case Key.F when !ctrl && vm.HasSelectedCharacter:
-                vm.IsSelectedCharacterFront = true;
-                break;
-            case Key.F when !ctrl:
-                vm.Tool = PageEditorTool.Freeform;
-                break;
             default:
-                return;
+                if (KeyboardShortcuts.Current.OnPage(e.Key, e.KeyModifiers, vm.HasSelectedCharacter) is not { } shortcut)
+                    return;
+                Run(vm, shortcut);
+                break;
         }
         e.Handled = true;
+    }
+
+    /// <summary>Does what a changeable shortcut (<see cref="KeyboardShortcuts"/>) is for.</summary>
+    private void Run(PageEditorViewModel vm, ShortcutEntry shortcut)
+    {
+        if (shortcut.Group == "Edit" && _drag != DragKind.None)
+            return; // not in the middle of moving the very things
+        switch (shortcut.Id)
+        {
+            case "Copy": vm.Copy(); break;
+            case "Cut": vm.Cut(); break;
+            case "Paste": vm.Paste(); break;
+            case "Duplicate": vm.Duplicate(); break;
+            case "Group": if (vm.GroupSelectionCommand.CanExecute(null)) vm.GroupSelectionCommand.Execute(null); break;
+            case "Ungroup": if (vm.UngroupSelectionCommand.CanExecute(null)) vm.UngroupSelectionCommand.Execute(null); break;
+            case "FitPage": FitPage(); break;
+            case "ActualSize": ActualSize(); break;
+            case "ZoomIn": ZoomIn(); break;
+            case "ZoomOut": ZoomOut(); break;
+            case "FrontView": vm.IsSelectedCharacterFront = true; break;
+            case "SideView": vm.IsSelectedCharacterSide = true; break;
+            case "Select": vm.Tool = PageEditorTool.Select; break;
+            case "Pan": vm.Tool = PageEditorTool.Pan; break;
+            case "Panel": vm.Tool = PageEditorTool.Panel; break;
+            case "Bubble": vm.Tool = PageEditorTool.Bubble; break;
+            case "Text": vm.Tool = PageEditorTool.Text; break;
+            case "Draw": vm.Tool = PageEditorTool.Draw; break;
+            case "Freeform": vm.Tool = PageEditorTool.Freeform; break;
+            case "Line": vm.Tool = PageEditorTool.Line; break;
+            case "Rectangle": vm.Tool = PageEditorTool.Rectangle; break;
+            case "Ellipse": vm.Tool = PageEditorTool.Ellipse; break;
+            default: throw new InvalidOperationException($"The page doesn't know the shortcut \"{shortcut.Id}\".");
+        }
     }
 
     protected override void OnKeyUp(KeyEventArgs e)
@@ -1748,15 +1768,15 @@ public sealed class PageCanvasControl : Control
         {
             // Cut, Copy, Paste and Duplicate take the whole selection, as Group does.
             items.AddRange(ClipboardItems(vm));
-            var group = Item("Group", () => vm.GroupSelectionCommand.Execute(null), "Ctrl+G");
+            var group = Item("Group", () => vm.GroupSelectionCommand.Execute(null), shortcut: "Group");
             group.IsEnabled = vm.GroupSelectionCommand.CanExecute(null);
             items.Add(group);
             if (vm.UngroupSelectionCommand.CanExecute(null))
-                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), "Ctrl+Shift+G"));
+                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
             return items;
         }
 
-        if (hit.Kind is HitKind.BubbleBody or HitKind.BubbleHandle or HitKind.TailBase or HitKind.TailTarget && hit.PanelId is { } bubblePanel)
+        if (hit.Kind is HitKind.BubbleBody or HitKind.BubbleHandle or HitKind.TailBase or HitKind.TailTarget or HitKind.TailBend && hit.PanelId is { } bubblePanel)
         {
             var index = hit.BubbleIndex;
             vm.Select(bubblePanel, index);
@@ -1769,9 +1789,11 @@ public sealed class PageCanvasControl : Control
             items.Add(styles);
             items.Add(new Separator());
             items.Add(Item("Add tail", () => vm.AddBubbleTail(bubblePanel, index)));
-            if (hit.Kind == HitKind.TailTarget || hit.Kind == HitKind.TailBase)
+            if (hit.Kind is HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend)
             {
                 var tail = hit.TailIndex;
+                var curved = vm.Working.Panels[bubblePanel].Bubbles[index].Tails[tail].Bend != 0;
+                items.Add(Item(curved ? "Straighten this tail" : "Curve this tail", () => vm.SetTailCurved(bubblePanel, index, tail, !curved)));
                 items.Add(Item("Remove this tail", () => vm.RemoveBubbleTail(bubblePanel, index, tail)));
             }
             items.Add(new Separator());
@@ -1780,7 +1802,7 @@ public sealed class PageCanvasControl : Control
             items.Add(new Separator());
             items.Add(Item("Delete bubble", () => vm.DeleteBubble(bubblePanel, index), "Del"));
         }
-        else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle && hit.PanelId is { } elementPanel)
+        else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle or HitKind.RotateHandle && hit.ElementIndex >= 0 && hit.PanelId is { } elementPanel)
         {
             var index = hit.ElementIndex;
             vm.SelectElement(elementPanel, index);
@@ -1804,13 +1826,30 @@ public sealed class PageCanvasControl : Control
                 items.Add(ColorMenu("Shape Outline", new ColorMenuOptions(vm.SetBoxOutlineCommand, "No Outline", "More Outline Colors…", style.BoxStroke,
                     vm.SetBoxWeightCommand, style.BoxStrokeWidthMm, vm.SetBoxDashCommand, style.BoxDash)));
             }
-            else if (element is ProjectModel.Issues.ShapeElement)
+            else if (element is ProjectModel.Issues.ShapeElement or ProjectModel.Issues.SolidElement)
             {
-                var editPoints = vm.IsEditingPoints
-                    ? Item("Done editing points", () => vm.IsEditingPoints = false, "Esc")
-                    : Item("Edit points", () => vm.IsEditingPoints = true, "Enter");
-                editPoints.IsEnabled = vm.CanEditPoints;
-                items.Add(editPoints);
+                if (element is ProjectModel.Issues.SolidElement)
+                {
+                    items.Add(new MenuItem
+                    {
+                        Header = "Seen from",
+                        ItemsSource = vm.SolidViewChoices.Select(choice => PictureItem(choice.Name, choice.Kind, choice.View, () => vm.SetSolidViewCommand.Execute(choice.View))).ToList()
+                    });
+                    items.Add(new MenuItem
+                    {
+                        Header = "Kind",
+                        ItemsSource = vm.SolidKindChoices.Select(choice => PictureItem(choice.Name, choice.Kind, SolidView.AboveRight, () => vm.SetSolidKindCommand.Execute(choice.Kind))).ToList()
+                    });
+                    items.Add(Item("Convert to shapes", () => vm.ConvertSolidCommand.Execute(null)));
+                }
+                else
+                {
+                    var editPoints = vm.IsEditingPoints
+                        ? Item("Done editing points", () => vm.IsEditingPoints = false, "Esc")
+                        : Item("Edit points", () => vm.IsEditingPoints = true, "Enter");
+                    editPoints.IsEnabled = vm.CanEditPoints;
+                    items.Add(editPoints);
+                }
                 var style = vm.CurrentShapeStyle;
                 items.Add(ColorMenu("Fill", new ColorMenuOptions(vm.SetFillColorCommand, "No Fill", "More Fill Colors…", style.Fill)));
                 items.Add(ColorMenu("Outline", new ColorMenuOptions(vm.SetStrokeColorCommand, "No Outline", "More Outline Colors…", style.Stroke,
@@ -1831,7 +1870,7 @@ public sealed class PageCanvasControl : Control
             }
             else if (element is ProjectModel.Issues.GroupElement)
             {
-                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), "Ctrl+Shift+G"));
+                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
                 {
                     var state = vm.SelectedGroupKeptState();
@@ -1845,6 +1884,8 @@ public sealed class PageCanvasControl : Control
                     items.Add(keep);
                 }
             }
+            if (vm.CanRotate)
+                items.Add(RotateMenu(vm));
             items.Add(new Separator());
             var inFront = element.Layer == ProjectModel.Issues.ElementLayer.Foreground;
             items.Add(Item(inFront ? "Put behind the characters" : "Put in front of the characters",
@@ -1858,10 +1899,11 @@ public sealed class PageCanvasControl : Control
                 ProjectModel.Issues.PictureElement => "Delete picture",
                 ProjectModel.Issues.SpeedLinesElement => "Delete speed lines",
                 ProjectModel.Issues.GroupElement => "Delete group",
+                ProjectModel.Issues.SolidElement solid => $"Delete {SolidChoices.Name(solid.Shape).ToLowerInvariant()}",
                 _ => "Delete shape"
             }, () => vm.DeleteElement(elementPanel, index), "Del"));
         }
-        else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle && hit.PanelId is { } characterPanel)
+        else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle or HitKind.RotateHandle && hit.CharacterIndex >= 0 && hit.PanelId is { } characterPanel)
         {
             var index = hit.CharacterIndex;
             vm.SelectCharacter(characterPanel, index);
@@ -1876,6 +1918,8 @@ public sealed class PageCanvasControl : Control
             items.Add(Item("Smaller", () => vm.ScaleCharacter(characterPanel, index, 1 / 1.1)));
             if (vm.SelectedCharacterHasOddScale)
                 items.Add(Item("Match size to panel", () => vm.MatchCharacterSize(characterPanel, index)));
+            if (vm.CanRotate)
+                items.Add(RotateMenu(vm));
             var poses = new MenuItem { Header = "Pose" };
             poses.ItemsSource = PosePresets.All.Select(preset => Item(preset.Name, () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
             items.Add(poses);
@@ -1920,7 +1964,7 @@ public sealed class PageCanvasControl : Control
             if (vm.CanPaste)
             {
                 // Paste explicitly targets the panel that was right-clicked, regardless of what's selected.
-                items.Add(Item("Paste", () => vm.PasteInto(lockedPanelId), "Ctrl+V"));
+                items.Add(Item("Paste", () => vm.PasteInto(lockedPanelId), shortcut: "Paste"));
                 items.Add(new Separator());
             }
             var at = page;
@@ -1987,14 +2031,14 @@ public sealed class PageCanvasControl : Control
             vm.ClearSelection();
             if (vm.CanPaste)
             {
-                items.Add(Item("Paste", () => vm.Paste(), "Ctrl+V"));
+                items.Add(Item("Paste", () => vm.Paste(), shortcut: "Paste"));
                 items.Add(new Separator());
             }
             var layouts = new MenuItem { Header = "Page layout" };
             layouts.ItemsSource = PanelLayoutPresets.All.Select(preset => Item(preset.Name, () => vm.ApplyLayoutPreset(preset))).ToList();
             items.Add(layouts);
-            items.Add(Item("Fit page", FitPage, "Ctrl+0"));
-            items.Add(Item("Actual size", ActualSize, "Ctrl+1"));
+            items.Add(Item("Fit page", FitPage, shortcut: "FitPage"));
+            items.Add(Item("Actual size", ActualSize, shortcut: "ActualSize"));
         }
         return items;
     }
@@ -2038,14 +2082,14 @@ public sealed class PageCanvasControl : Control
     /// <summary>Word's Cut, Copy and Paste - and Duplicate - for what the menu was opened on (already selected), then a separator.</summary>
     private static IEnumerable<Control> ClipboardItems(PageEditorViewModel vm)
     {
-        var paste = Item("Paste", () => vm.Paste(), "Ctrl+V");
+        var paste = Item("Paste", () => vm.Paste(), shortcut: "Paste");
         paste.IsEnabled = vm.CanPaste;
         return
         [
-            Item("Cut", () => vm.Cut(), "Ctrl+X"),
-            Item("Copy", () => vm.Copy(), "Ctrl+C"),
+            Item("Cut", () => vm.Cut(), shortcut: "Cut"),
+            Item("Copy", () => vm.Copy(), shortcut: "Copy"),
             paste,
-            Item("Duplicate", () => vm.Duplicate(), "Ctrl+D"),
+            Item("Duplicate", () => vm.Duplicate(), shortcut: "Duplicate"),
             new Separator()
         ];
     }
@@ -2058,6 +2102,23 @@ public sealed class PageCanvasControl : Control
     }, "T");
 
     /// <summary>Background ▸ every choice, for this panel - offered on a locked layout too, since a background isn't layout.</summary>
+    private static MenuItem RotateMenu(PageEditorViewModel vm)
+    {
+        var straighten = Item("Straighten", () => vm.StraightenCommand.Execute(null));
+        straighten.IsEnabled = vm.StraightenCommand.CanExecute(null);
+        return new MenuItem
+        {
+            Header = "Rotate",
+            ItemsSource = new List<Control>
+            {
+                Item("Right 90°", () => vm.RotateRightCommand.Execute(null)),
+                Item("Left 90°", () => vm.RotateLeftCommand.Execute(null)),
+                Item("Upside down", () => vm.SelectedRotation += 180),
+                straighten
+            }
+        };
+    }
+
     private static MenuItem BackgroundMenu(PageEditorViewModel vm, PanelId panelId)
     {
         var items = vm.BackgroundChoices.Select(choice => (object)Item(choice.Name, () => vm.SetPanelBackground(panelId, choice.Background))).ToList();
@@ -2083,12 +2144,23 @@ public sealed class PageCanvasControl : Control
     private MenuItem ColorMenu(string header, ColorMenuOptions options) =>
         new() { Header = header, ItemsSource = ColorMenus.Items(options, () => _contextMenu?.Close(), this, atPointer: true) };
 
-    private static MenuItem Item(string header, Action action, string? gesture = null)
+    /// <param name="gesture">Keys nobody can change (Del, Enter).</param>
+    /// <param name="shortcut">A changeable shortcut's id, to show the keys it has now.</param>
+    private static MenuItem Item(string header, Action action, string? gesture = null, string? shortcut = null)
     {
         var item = new MenuItem { Header = header };
+        if (shortcut != null)
+            Shortcut.SetFor(item, shortcut);
         if (gesture != null)
             item.InputGesture = KeyGesture.Parse(gesture switch { "Del" => "Delete", "Esc" => "Escape", _ => gesture });
         item.Click += (_, _) => action();
+        return item;
+    }
+
+    private static MenuItem PictureItem(string header, SolidKind kind, SolidView view, Action action)
+    {
+        var item = Item(header, action);
+        item.Icon = new SolidPicture { Kind = kind, View = view };
         return item;
     }
 
@@ -2116,11 +2188,12 @@ public sealed class PageCanvasControl : Control
         else
             type = hit.Kind switch
             {
-                HitKind.TailTarget or HitKind.TailBase or HitKind.TrailTarget or HitKind.TrailBase
-                    or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle => StandardCursorType.Hand,
+                HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TrailTarget or HitKind.TrailBase
+                    or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle => StandardCursorType.Hand,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
                 HitKind.ShapeOutline => StandardCursorType.Cross,
-                HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge or HitKind.CharacterHandle or HitKind.ElementHandle => EdgeCursor(hit.Edges),
+                HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge => EdgeCursor(hit.Edges),
+                HitKind.CharacterHandle or HitKind.ElementHandle => EdgeCursor(Turned(hit.Edges, vm.SelectedRotation)),
                 HitKind.Gutter => hit.Gutter!.Drag.Orientation == BoundaryOrientation.Vertical ? StandardCursorType.SizeWestEast : StandardCursorType.SizeNorthSouth,
                 HitKind.PanelBody when vm.Working.LayoutLocked => StandardCursorType.Arrow,
                 HitKind.BubbleBody or HitKind.PanelBody or HitKind.CharacterBody or HitKind.ElementBody => StandardCursorType.SizeAll,
@@ -2153,6 +2226,18 @@ public sealed class PageCanvasControl : Control
 
     /// <summary>The cursor showing now, for headless UI tests (which have no real cursor to look at).</summary>
     public StandardCursorType CursorType { get; private set; } = StandardCursorType.Arrow;
+
+    /// <summary>The edges a handle of something turned <paramref name="degrees"/> now points like, to the nearest eighth of a turn.</summary>
+    private static RectEdges Turned(RectEdges edges, double degrees)
+    {
+        RectEdges[] round = // clockwise from the top
+        [
+            RectEdges.Top, RectEdges.Top | RectEdges.Right, RectEdges.Right, RectEdges.Right | RectEdges.Bottom,
+            RectEdges.Bottom, RectEdges.Bottom | RectEdges.Left, RectEdges.Left, RectEdges.Left | RectEdges.Top
+        ];
+        var at = Array.IndexOf(round, edges);
+        return at < 0 ? edges : round[((at + (int)Math.Round(degrees / 45)) % 8 + 8) % 8];
+    }
 
     private static StandardCursorType EdgeCursor(RectEdges edges) => edges switch
     {
@@ -2220,6 +2305,7 @@ public sealed class PageCanvasControl : Control
         ResizeBubble,
         MoveTailTarget,
         SlideTailAttachment,
+        BendTail,
         MoveTrailTarget,
         SlideTrailAttachment,
         DragGutter,
@@ -2234,6 +2320,7 @@ public sealed class PageCanvasControl : Control
         PendingMoveElement,
         MoveElement,
         ResizeElement,
+        Rotate,
         DrawShape,
         CreateText,
         PendingMoveGroup,

@@ -153,8 +153,10 @@ public static class CharacterPosing
     public static CharacterInstance MoveHips(CharacterDefinition character, CharacterInstance start, Point2D pageDelta)
     {
         var height = Math.Max(CharacterRig.Height(character), 1e-6);
-        var unit = Math.Max(start.Placement.UnitHeightMm, 1e-6);
-        var delta = new Point2D((start.Placement.Mirrored ? -pageDelta.X : pageDelta.X) / unit / height, pageDelta.Y / unit / height);
+        // From the ground point, which is figure space's origin, so the delta comes out turned and mirrored as the figure is.
+        var ground = start.Placement.Ground;
+        var figureDelta = start.Placement.ToFigure(new Point2D(ground.X + pageDelta.X, ground.Y + pageDelta.Y));
+        var delta = new Point2D(figureDelta.X / height, figureDelta.Y / height);
         var from = start.Pose.HipsShift ?? default;
         var range = BodyRig.HipsShiftRange;
         var shift = new Point2D(Math.Clamp(from.X + delta.X, range.Left, range.Right),

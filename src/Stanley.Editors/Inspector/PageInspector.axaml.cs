@@ -55,6 +55,7 @@ public partial class PageInspector : UserControl
         : vm.IsTextContext ? "Text"
         : vm.IsPictureContext ? "Picture"
         : vm.IsSpeedLinesContext ? "Speed lines"
+        : vm.HasSelectedSolid ? vm.SolidKindName
         : vm.IsShapeContext ? "Shape"
         : vm.IsPanelContext ? (vm.IsSelectedPanelCloud ? "Thought cloud" : "Panel")
         : vm.IsShapeTool ? "New shape"

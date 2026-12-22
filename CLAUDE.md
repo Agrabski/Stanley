@@ -52,7 +52,9 @@ The project/data model (persistence layer), editing operations (validation +
 transformation), editor framework (undo/redo + gesture lifecycle), and one
 concrete page/panel/bubble editor (Word-style tabbed ribbon + File view, zoom,
 snapping, page navigator) all exist. File › Options › Layout swaps the ribbon for a
-Figma-style **canvas layout** (an app-level setting, applied at the next start): one top
+Figma-style **canvas layout** (an app-level setting, applied at the next start) - **the
+direction Stanley is heading: design new UI for it first**, and give the ribbon only a plain
+way to reach the same thing: one top
 bar of tools and a main menu, Pages and Layers stacked on the left, and an inspector of the
 selection's properties on the right - every feature in both layouts, held there by
 `LayoutParityTests` (docs/ui-shell.md). The GUI opens/saves real project folders, one
@@ -80,7 +82,8 @@ given its own (`hairFringe`, ...), with hairstyles as one-click presets of piece
 rainbow), hand-placed streaks clipped to the hair (`clip: hair`), one-click colour schemes,
 and a switch for characters still wearing an old whole hairstyle - all behind one Hair
 button. Any character can **blush** (the Blushing expression, or
-Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §24), and the eyes' **spacing** is a
+Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §24) and
+**stick its tongue out** (Tongue out, Cheeky, Yummy, or any way under Tongue; built in too, §25), and the eyes' **spacing** is a
 slider on the Sticker tab (its §6). No three-quarter view yet. A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
 text, pictures and speed lines** (focus lines radiating from a point you drag)
 behind or in front of the characters, over a colour, gradient or picture
@@ -88,7 +91,10 @@ behind or in front of the characters, over a colour, gradient or picture
 shape's **points can be edited** like Figma's (double-click it or Shape › Edit Points:
 drag a point, press the outline to add one, bend the curve by a point's handles, make a
 point smooth or a corner, delete it, open or close the shape), and Insert › **Freeform**
-builds one point by point (`ShapePointEditing`, docs/shape-editing.md, #84). A comic
+builds one point by point (`ShapePointEditing`, docs/shape-editing.md, #84). The Shapes menu also has **3D shapes** (#137,
+docs/solid-shapes.md): a box, cylinder, cone, sphere, pyramid or prism (`SolidElement`) seen from any
+of nine angles picked in the inspector, its faces shaded from the one fill; Convert to shapes takes
+it down to ordinary ones. A comic
 can start with a **title page** (Insert › Title page) and be a **comic strip or
 webcomic** rather than a comic book page (File › New templates) — see "Title pages
 and comic formats (implemented)" below. Anything selected on a page (bubble,
@@ -101,8 +107,9 @@ Fill / Shape Outline act on the **selection** — a shape, a text's box, or a pa
 background colour and border (`Panel.BorderStyle`: colour, weight, dashes) — and set
 the pen only with nothing selected or a drawing tool on. **Holding Ctrl** shows every
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
-(`local:Shortcut.Keys`, drawn in the adorner layer so nothing moves); menus show theirs
-all the time via `InputGesture`. After File › Export a note offers **Open** and
+(`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
+all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;
+`KeyboardShortcuts` is the one list keys, keycaps and menus all come from (docs/keyboard-shortcuts.md). After File › Export a note offers **Open** and
 **Show in folder** (`IFileLauncher`). File-view messages go through `ShowNotice`
 (green: "Saved to …") or `ShowProblem` (red), never a bare `Message =` (#85); a button
 that confirms something that can't be undone (Delete an issue, Remove from My Assets,
@@ -113,7 +120,10 @@ drives the ribbon. **Lock layout** protects a page's panel geometry (move, resiz
 split, delete, re-tile) but leaves panels selectable, so a double-clicked character
 still lands in the selected one. **Resizing a panel scales what's in it** as one picture
 (`PanelContentScale`: as big as fits uncropped, held to the edges that didn't move, line
-weights unchanged) so its composition never comes apart (docs/panel-layout.md). **To front / To back** on a drawn element cross the
+weights unchanged) so its composition never comes apart (docs/panel-layout.md). **Characters, shapes, texts,
+pictures and groups turn** (the round handle over the selection, or Rotate in the
+inspector and Home › Arrange; `PanelElement.Rotation`, `CharacterPlacement.Rotation`,
+docs/rotation.md); panels, bubbles and speed lines don't. **To front / To back** on a drawn element cross the
 character layer: the top of the foreground, the bottom of the background. The
 **Layers pane** (docs/layers-panel.md; showing unless View › Panes › Layers turns it off) docks
 a list on the right of the page - each panel in reading order, opening to its bubbles,
@@ -123,7 +133,9 @@ overlapping things and move them forward or back (or all the way) with its butto
 the page follow each other. A panel arranged that way keeps its own
 `Panel.Stack` (written only then; `PanelStack.Order` is what the renderer, picking and the
 pane all walk), and its To front / To back mean the front / back of the whole stack. A bubble with several tails rings the one **Remove tail** takes off - the newest until
-you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`). A bubble's
+you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`) - and can be
+**curved** (Bubble › Curved tail, or drag the small dot in its middle; `BubbleTail.Bend`,
+docs/bubble-tails.md). A bubble's
 **font size is absolute** - a bubble too small for its text grows to fit
 (`BubbleTextRenderer.NeededScale` → `BubbleEditing.GrowToFit`) instead of the letters
 shrinking; one dragged smaller by hand lets its text spill. A free text's box can **fit its

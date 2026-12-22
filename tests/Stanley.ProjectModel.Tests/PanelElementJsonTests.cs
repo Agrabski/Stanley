@@ -191,6 +191,20 @@ public class PanelElementJsonTests
         Assert.NotNull(panel.Elements);
         Assert.Empty(panel.Elements);
     }
+
+    [Fact]
+    public void A_turn_is_written_only_for_what_is_turned()
+    {
+        var picture = new PictureElement(ElementId.New(), ElementLayer.Foreground, new Rect2D(12, 12, 40, 10), "a.png");
+        var standing = new CharacterInstance(CharacterId.New(), new CharacterPlacement(new Point2D(50, 80), 60, Mirrored: false), null, new PoseData(ViewAngle.Front, [], []), null);
+        var upright = PanelWith(null, picture) with { CharacterInstances = [standing] };
+        Assert.DoesNotContain("rotation\"", ProjectJson.Serialize(upright), StringComparison.Ordinal);
+
+        var turned = PanelWith(null, picture with { Rotation = 30 }) with { CharacterInstances = [standing with { Placement = standing.Placement with { Rotation = -90 } }] };
+        var read = ProjectJson.Deserialize<Panel>(ProjectJson.Serialize(turned));
+        Assert.Equal(30, read.Elements[0].Rotation);
+        Assert.Equal(-90, read.CharacterInstances[0].Placement.Rotation);
+    }
 }
 
 public class IssueArtTests : IDisposable

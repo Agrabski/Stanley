@@ -46,7 +46,8 @@ being worked in.
 - **Keyboard shortcuts don't live on the ribbon buttons.** Single-key tools (V, P,
   B, H, D, F, L, R, E, T), Ctrl+C/X/V/D/G, zoom, arrows and Delete are handled in
   `PageCanvasControl.OnKeyDown`; Ctrl+S/Z/Y/N/O, Ctrl+Shift+S, F12 and Alt+F are
-  `KeyBindings` on `MainWindow`. A button's `local:Shortcut.Keys` is only the label
+  `KeyBindings` on `MainWindow` - all from one list people can change
+  (docs/keyboard-shortcuts.md). A button's `local:Shortcut.For` is only the label
   its KeyTip shows while Ctrl is held (`Shortcut.RevealWhileCtrlHeld`, drawn in the
   adorner layer for any control in the window). So a shell without the ribbon loses
   no shortcut, and any button anywhere gets a KeyTip by setting that property.
@@ -130,9 +131,9 @@ whichever dock holds them (the main row, or the side column when stacked).
 
 ## 6. The canvas layout
 
-An alternative to the ribbon for people coming from Figma-like tools. The ribbon stays
-the default: priority 1 in `CLAUDE.md` is the flat learning curve, and this is an
-option, not a replacement.
+Figma-like, instead of the ribbon - and where Stanley is heading: it's moving away from the
+Office look. New features are designed for this layout first; the ribbon is still the default
+for now, so it gets a plain way to reach the same thing, no more.
 
 ### 6.1 The setting
 
@@ -165,7 +166,7 @@ dock layout, open flyouts or focus while the app runs.
   menu of zoom in/out, fit, actual size), AutoSave and Save on the right. `PageToolbar` is
   the Home tab's tools and the Insert tab: Select, Pan; Panel, Bubble and Text each with a
   narrow chevron menu that inserts at once (thought cloud; speech/shout/whisper/thought;
-  caption/text/sound effect); a Shapes button (rectangle, ellipse, line) and a Draw button
+  caption/text/sound effect); a Shapes button (rectangle, ellipse, line and, by kind, 3D shapes) and a Draw button
   (freehand, freeform), kept apart because nobody looks for a circle under a pen (#171), each
   showing its tool in hand or used last (radio buttons on the `Is…Tool` flags, only the
   current one shown) with a chevron menu of the rest; Picture; Speed lines; and Insert ▾ (characters, background, title page, My Assets).
@@ -188,7 +189,8 @@ canvas layout.
 `Inspector/PageInspector` stacks one control per kind of thing, each its own
 `UserControl` under `Inspector/Page/` with the page's `PageEditorViewModel` as
 `DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
-`PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `ShapeSection`,
+`PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `SolidSection` (a 3D shape's
+kind and angle, over the Shape section's colours), `ShapeSection`,
 `PictureSection`, `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
 next shape gets) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
 layout presets, spacing, page numbers, title page, guides). **Delete is the Arrange row's

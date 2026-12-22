@@ -17,22 +17,22 @@
           <PathIcon Data="{StaticResource BackIcon}" Width="22" Height="22" />
         </Button>
         <RadioButton Name="NewPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsNewPage}"
-                     ToolTip.Tip="Start a new comic - the shortcut starts a blank one straight away" editors:Shortcut.Keys="Ctrl+N">
+                     ToolTip.Tip="Start a new comic - the shortcut starts a blank one straight away" editors:Shortcut.For="New">
           <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource NewIcon}" /><TextBlock Text="New" /></StackPanel>
         </RadioButton>
         <RadioButton Name="OpenPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsOpenPage}"
-                     ToolTip.Tip="Open a comic" editors:Shortcut.Keys="Ctrl+O">
+                     ToolTip.Tip="Open a comic" editors:Shortcut.For="Open">
           <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="Open" /></StackPanel>
         </RadioButton>
         <Rectangle Height="1" Fill="#40FFFFFF" Margin="20,8" />
         <RadioButton Name="InfoPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsInfoPage}" IsEnabled="{Binding HasDocument}">
           <TextBlock Text="Info" Margin="26,0,0,0" />
         </RadioButton>
-        <Button Name="SaveButton" Command="{Binding SaveCommand}" ToolTip.Tip="Save" editors:Shortcut.Keys="Ctrl+S">
+        <Button Name="SaveButton" Command="{Binding SaveCommand}" ToolTip.Tip="Save" editors:Shortcut.For="Save">
           <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource SaveIcon}" /><TextBlock Text="Save" /></StackPanel>
         </Button>
         <RadioButton Name="SaveAsPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSaveAsPage}" IsEnabled="{Binding HasDocument}"
-                     ToolTip.Tip="Save the comic under another name or somewhere else" editors:Shortcut.Keys="Ctrl+Shift+S">
+                     ToolTip.Tip="Save the comic under another name or somewhere else" editors:Shortcut.For="SaveAs">
           <TextBlock Text="Save As" Margin="26,0,0,0" />
         </RadioButton>
         <RadioButton Name="ExportPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsExportPage}" IsEnabled="{Binding HasDocument}">
@@ -239,7 +239,7 @@
               </DockPanel>
             </Border>
             <TextBlock Name="MyAssetsEmptyText" IsVisible="{Binding IsEmpty}" Opacity="0.7" TextWrapping="Wrap" MaxWidth="640"
-                       Text="Nothing kept yet. Group a few shapes, texts or pictures on a page (select them, then Ctrl+G) and right-click the group - or right-click a character - and choose Keep in My Assets." />
+                       Text="Nothing kept yet. Group a few shapes, texts or pictures on a page (select them, then Home › Group) and right-click the group - or right-click a character - and choose Keep in My Assets." />
             <TextBlock IsVisible="{Binding IsFilteredEmpty}" Opacity="0.7" Text="None of these kept yet." />
             <ItemsControl Name="MyAssetsGrid" ItemsSource="{Binding Tiles}">
               <ItemsControl.ItemsPanel>
@@ -304,6 +304,46 @@
             <Button Name="RestartButton" Content="Restart now" Command="{Binding RestartCommand}"
                     ToolTip.Tip="Close Stanley - asking about unsaved changes first - and start it again in the new layout" />
           </StackPanel>
+
+          <TextBlock Classes="backstageSubheading" Text="Keyboard shortcuts" Margin="0,24,0,8" />
+          <Expander Name="ShortcutsExpander" Header="See or change them" DataContext="{Binding Shortcuts}" x:DataType="app:ShortcutsOptions"
+                    HorizontalAlignment="Left" MaxWidth="980" PropertyChanged="ShortcutsExpanderPropertyChanged">
+            <StackPanel Spacing="8">
+              <TextBlock TextWrapping="Wrap" Opacity="0.7" Text="Click a shortcut's keys, then press the ones you'd rather use. Buttons and menus show the new ones straight away." />
+              <ItemsControl Name="ShortcutGroups" ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:ShortcutGroup">
+                    <StackPanel Width="340" Margin="0,0,16,16" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                      <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="app:ShortcutRow">
+                            <Grid ColumnDefinitions="*,186,32" RowDefinitions="Auto,Auto" Margin="0,1">
+                              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                              <ToggleButton Grid.Column="1" Classes="shortcutKeysButton" Content="{Binding KeysText}" IsChecked="{Binding IsRecording, Mode=OneWay}"
+                                            Command="{Binding RecordCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            LostFocus="ShortcutLostFocus"
+                                            AutomationProperties.Name="{Binding Name}" ToolTip.Tip="Click, then press the new keys" />
+                              <Button Grid.Column="2" Content="↺" Command="{Binding ResetCommand}" IsVisible="{Binding IsCustom}" Background="Transparent"
+                                      Padding="6,4" ToolTip.Tip="{Binding ResetTip}" AutomationProperties.Name="Reset" />
+                              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                         TextWrapping="Wrap" FontSize="12" Margin="0,2,0,6" />
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Name="ResetShortcutsButton" Content="Reset all" Command="{Binding ResetAllCommand}" IsEnabled="{Binding HasCustom}" ToolTip.Tip="Every shortcut back to how it came" />
+            </StackPanel>
+          </Expander>
 
           <TextBlock Classes="backstageSubheading" Text="Updates" Margin="0,24,0,8" />
           <CheckBox Name="AutoCheckForUpdatesBox" Content="Check for updates automatically" IsChecked="{Binding AutoCheckForUpdates}" />

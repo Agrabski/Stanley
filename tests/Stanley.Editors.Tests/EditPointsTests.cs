@@ -269,4 +269,28 @@ public class EditPointsTests
         Assert.False(history.CanUndo);
         Assert.Equal(PageEditorTool.Freeform, editor.Tool);
     }
+
+    [Fact]
+    public void Points_of_a_turned_shape_are_edited_where_they_are_seen()
+    {
+        var (editor, _, panel) = EditingSquare();
+        editor.IsEditingPoints = false;
+        editor.RotateRightCommand.Execute(null);
+        editor.IsEditingPoints = true;
+
+        // The square's top left corner is seen top right now.
+        editor.SelectPoint(0);
+        Assert.Equal(new Point2D(70, 30), editor.SelectedPoint!.Point);
+        editor.NudgeSelectedPoint(5, -3);
+        Assert.Equal(75, editor.SelectedPoint!.Point.X, 6);
+        Assert.Equal(27, editor.SelectedPoint!.Point.Y, 6);
+        Assert.Equal(new Point2D(70, 70), new Point2D(Math.Round(editor.PointShape!.Anchors[1].Point.X, 6), Math.Round(editor.PointShape!.Anchors[1].Point.Y, 6)));
+
+        var added = editor.BeginInsertPoint(panel, 0, 2, 0.5);
+        editor.UpdateMovePoint(panel, 0, added, new Point2D(20, 50));
+        editor.EndGesture(commit: true);
+        Assert.Equal(20, editor.PointShape!.Anchors[added].Point.X, 6);
+        Assert.Equal(50, editor.PointShape!.Anchors[added].Point.Y, 6);
+        Assert.Equal(90, Shape(editor, panel).Rotation);
+    }
 }

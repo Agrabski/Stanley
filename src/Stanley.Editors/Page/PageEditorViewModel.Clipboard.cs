@@ -185,8 +185,8 @@ public sealed partial class PageEditorViewModel
             case ElementClipping { Element: var original }:
                 {
                     var element = WithPictures(ElementEditing.Refit(Clippings.Copy(original), clipping.FromPanelBounds, bounds), TakeInPictures(pictures));
-                    var box = PanelElements.Bounds(element);
-                    var spot = Clippings.FreeSpot(box, panel.Elements.Select(PanelElements.Bounds).ToList(), bounds);
+                    var box = PanelElements.VisualBounds(element);
+                    var spot = Clippings.FreeSpot(box, panel.Elements.Select(PanelElements.VisualBounds).ToList(), bounds);
                     element = ElementEditing.KeepReachable(ElementEditing.Move(element, spot.X - box.X, spot.Y - box.Y), bounds);
                     Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(p with { Elements = [.. p.Elements, element] })));
                     var index = IndexOfElement(panelId, element.Id);
@@ -249,8 +249,8 @@ public sealed partial class PageEditorViewModel
         var characters = copies.Characters.Select(c => CharacterPlacementEditing.Refit(c, from, bounds)).ToList();
         var elements = copies.Elements.Select(e => WithPictures(ElementEditing.Refit(e, from, bounds), renames)).ToList();
 
-        var boxes = bubbles.Select(BubbleBox).Concat(characters.Select(CharacterBounds)).Concat(elements.Select(PanelElements.Bounds)).ToList();
-        var taken = panel.Bubbles.Select(BubbleBox).Concat(panel.CharacterInstances.Select(CharacterBounds)).Concat(panel.Elements.Select(PanelElements.Bounds)).ToList();
+        var boxes = bubbles.Select(BubbleBox).Concat(characters.Select(CharacterBounds)).Concat(elements.Select(PanelElements.VisualBounds)).ToList();
+        var taken = panel.Bubbles.Select(BubbleBox).Concat(panel.CharacterInstances.Select(CharacterBounds)).Concat(panel.Elements.Select(PanelElements.VisualBounds)).ToList();
         // With a character among them it's sideways only, as for a lone character: along the same floor, not down into it.
         var (dx, dy) = Clippings.FreeOffset(boxes, taken, bounds, stepY: characters.Count > 0 ? 0 : Clippings.CascadeStepMm);
         bubbles = bubbles.Select(b => BubbleEditing.KeepInside(BubbleEditing.Move(b, dx, dy, withTails: true).Value, bounds)).ToList();

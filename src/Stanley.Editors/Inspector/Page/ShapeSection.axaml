@@ -1,5 +1,5 @@
 <!--
-  The selected drawn shape: fill, outline, points and layer - the ribbon's Shape tab. Delete
+  The selected drawn shape, flat or 3D: fill, outline, points (a flat one's) and layer - the ribbon's Shape tab. Delete
   is the Arrange row's, at the top of the inspector.
   Part of the canvas layout's inspector (docs/ui-shell.md §6).
 -->
@@ -40,7 +40,7 @@
                                ToolTip.Tip="Shape Outline - the line's colour, weight and dashes" />
       </UniformGrid>
 
-      <DockPanel Classes="propertyRow">
+      <DockPanel Classes="propertyRow" IsVisible="{Binding HasSelectedShape}">
         <TextBlock Classes="propertyLabel" Text="Points" />
         <ToggleButton Name="EditPointsButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                       IsChecked="{Binding IsEditingPoints}" IsEnabled="{Binding CanEditPoints}"

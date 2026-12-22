@@ -187,9 +187,11 @@ public partial class PageNavigatorView : UserControl
         var item = ItemFrom(e.Source) ?? vm.CurrentPage;
         vm.Reveal(item);
 
-        MenuItem Item(string header, System.Windows.Input.ICommand command, string? gesture = null)
+        MenuItem Item(string header, System.Windows.Input.ICommand command, string? gesture = null, string? shortcut = null)
         {
             var menuItem = new MenuItem { Header = header, Command = command, CommandParameter = item };
+            if (shortcut != null)
+                Shortcut.SetFor(menuItem, shortcut);
             if (gesture != null)
                 menuItem.InputGesture = KeyGesture.Parse(gesture);
             return menuItem;
@@ -200,7 +202,7 @@ public partial class PageNavigatorView : UserControl
             ItemsSource = new Control[]
             {
                 Item("New page after", vm.AddPageCommand),
-                Item("Duplicate page", vm.DuplicatePageCommand, "Ctrl+D"),
+                Item("Duplicate page", vm.DuplicatePageCommand, shortcut: "Duplicate"),
                 new Separator(),
                 Item("Move earlier", vm.MovePageUpCommand, "Ctrl+Left"),
                 Item("Move later", vm.MovePageDownCommand, "Ctrl+Right"),
@@ -230,9 +232,6 @@ public partial class PageNavigatorView : UserControl
             case Key.Delete or Key.Back when !ctrl:
                 vm.DeletePageCommand.Execute(null);
                 break;
-            case Key.D when ctrl:
-                vm.DuplicatePageCommand.Execute(null);
-                break;
             case Key.Up or Key.Left when ctrl:
                 vm.MovePageUpCommand.Execute(null);
                 break;
@@ -240,7 +239,11 @@ public partial class PageNavigatorView : UserControl
                 vm.MovePageDownCommand.Execute(null);
                 break;
             default:
-                return;
+                // Duplicate means the page here, whatever its keys are.
+                if (KeyboardShortcuts.Current.OnPage(e.Key, e.KeyModifiers, hasCharacter: false)?.Id != "Duplicate")
+                    return;
+                vm.DuplicatePageCommand.Execute(null);
+                break;
         }
         e.Handled = true;
     }

@@ -23,7 +23,8 @@ move, resize and restyle.
   `Smooth`/`Corner`) plus `Closed`, in page millimetres. Editing points only
   rewrites that list, so the file format, undo, clipboard, grouping, My Assets
   and panel resizing all carry on unchanged, and a rectangle, an ellipse and a
-  scribble edit alike.
+  scribble edit alike. (A 3D shape is the exception - a `SolidElement`, turned into ordinary
+  shapes when its points are wanted: docs/solid-shapes.md.)
 - **Figma's gestures, PowerPoint's names.** The user-facing model is Figma's
   vector editing, which the issue asks for. The words are Office's, like the
   rest of Stanley's ribbon: "Edit Points", "Freeform", "Smooth point", "Corner

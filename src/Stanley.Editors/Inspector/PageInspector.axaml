@@ -19,6 +19,7 @@
       <local:CharacterSection Name="CharacterProperties" />
       <local:BubbleSection Name="BubbleProperties" />
       <local:TextSection Name="TextProperties" />
+      <local:SolidSection Name="SolidProperties" />
       <local:ShapeSection Name="ShapeProperties" />
       <local:PictureSection Name="PictureProperties" />
       <local:SpeedLinesSection Name="SpeedLinesProperties" />
