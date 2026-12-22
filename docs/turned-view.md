@@ -54,7 +54,8 @@ what's on the near side stretched. How big a push depends on what it is:
 - Pinned vector art on the head or torso goes through the same slide; a PNG or typed text can't
   bend, so it gets one squeeze for its middle.
 - **A tail, and a hair piece that hangs behind and to one side** (a ponytail, a braid), is flipped to
-  the trailing side (`ArtSource.FromBack`).
+  the trailing side (`ArtSource.FromBack`). Of an old whole hairstyle (slot `hair`) only the parts
+  behind the head are: its front keeps its parting.
 - **A sticker with its own `three-quarter.svg` is drawn as it is**, unwarped. That's the escape hatch
   for something that doesn't turn well. Import a file tagged `data-stanley-view="three-quarter"`,
   or put one in the sticker's folder. *Draw your own* with the stage turned opens the front, which
@@ -73,8 +74,7 @@ what's on the near side stretched. How big a push depends on what it is:
 ## 5. Known limits
 
 - A cap's brim points at the reader still, only shifted; it needs turned art to stick out ahead.
-- Hair on the far side is a copy of the near side's, squeezed. An old whole hairstyle with a ponytail
-  keeps it where the front has it.
+- Hair on the far side is a copy of the near side's, squeezed.
 - Shapes with nothing but a front outline (a horn on one side) only get narrower.
 - The nose is the front's: the head has no profile bump.
 

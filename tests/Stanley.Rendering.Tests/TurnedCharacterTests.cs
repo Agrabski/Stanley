@@ -105,9 +105,12 @@ public class TurnedCharacterTests
     [Theory]
     [InlineData("tail/fox")]
     [InlineData("hairExtras/ponytail")]
+    [InlineData("hair/ponytail")]
     public void What_hangs_behind_and_to_one_side_trails(string key)
     {
-        var item = Item(key);
+        // What hangs is what's lowest: an old ponytail is one sticker with the hair on the head.
+        var whole = Item(key);
+        var item = whole with { Sticker = whole.Sticker with { Parts = whole.Sticker.Parts.Where(p => p.Depth == PartDepth.Back || whole.Sticker.Slot != StickerSlots.Hair).ToList() } };
         var outline = Outline(Wearing(item), item, ViewAngle.ThreeQuarter);
 
         Assert.True(outline.MidX < 0, $"{key} is behind it: {outline}");

@@ -568,7 +568,9 @@ internal static class StickerArtPieces
         var source = new ArtSource(drawnFor, part.Depth == PartDepth.Back)
         {
             Slot = worn.Slot,
-            FromBack = worn.Slot == StickerSlots.Tail || (worn.Slot == StickerSlots.HairExtras && HangsToOneSide(worn.Asset.Sticker, parsed)),
+            // An old hairstyle in one piece (docs/sticker-system.md §22) keeps its front, parting and all, and only what hangs behind trails.
+            FromBack = worn.Slot == StickerSlots.Tail
+                || ((worn.Slot == StickerSlots.HairExtras || (worn.Slot == StickerSlots.Hair && part.Depth == PartDepth.Back)) && HangsToOneSide(worn.Asset.Sticker, parsed)),
         };
         var elements = parsed.Part(part.Name);
         var apart = SideShift(parsed, elements, art.Spacing);
