@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization.Metadata;
 using Stanley.ProjectModel.Ids;
+using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Serialization;
 
 namespace Stanley.ProjectModel.Tests;
@@ -35,6 +37,15 @@ public class ProjectJsonTests : IDisposable
         Assert.True(heightMmIndex < widthMmIndex);
 
         Assert.Contains("\n  \"", json); // two-space indent
+    }
+
+    /// <summary>A generated writer skips the key sorting, and one on a list type was used now and then depending on what was written first.</summary>
+    [Fact]
+    public void No_type_carries_a_generated_writer_that_would_skip_the_sorting()
+    {
+        Assert.Null(StanleyJsonContext.Default.Panel.SerializeHandler);
+        var elements = Assert.IsType<JsonTypeInfo<IReadOnlyList<PanelElement>>>(StanleyJsonContext.Default.GetTypeInfo(typeof(IReadOnlyList<PanelElement>)), exactMatch: false);
+        Assert.Null(elements.SerializeHandler);
     }
 
     [Fact]

@@ -17,6 +17,9 @@ internal static class CanvasLayoutHarness
     {
         var settings = new AppSettings(null) { InterfaceLayout = InterfaceLayout.Canvas };
         var window = new MainWindow(new MainWindowViewModel(new NoDialogs(), new RecentProjects(null), settings: settings));
+        // Headless tooltips are drawn inside the window and open on the real clock, so on a slow
+        // machine the last-clicked button's one can cover the next button and swallow its click.
+        ToolTip.SetServiceEnabled(window, false);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return window;
