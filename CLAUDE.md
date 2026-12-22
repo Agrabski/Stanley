@@ -118,7 +118,7 @@ the pen only with nothing selected or a drawing tool on, and are then labelled "
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
 (`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
 all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;
-`KeyboardShortcuts` is the one list keys, keycaps and menus all come from (docs/keyboard-shortcuts.md). After File › Export a note offers **Open** and
+`KeyboardShortcuts` is the one list keys, keycaps and menus all come from (docs/keyboard-shortcuts.md). **Lettering fonts** (docs/lettering-fonts.md): Stanley ships seven comic fonts beside Inter (`BundledFonts`, embedded in Stanley.Rendering, all covering Polish), the font box lists "Comes with Stanley" / "In this comic" / "On this computer", and a comic **keeps a copy of any computer font it's lettered in** in its `fonts/<family>/` folder on save when the font's embedding bits allow it (`ComicFonts`, `FontFiles`), told through ShowNotice/ShowProblem, so a clone letters the same; a headless path calls `LetteringFonts.Install()` then `ComicFonts.Use(project)`. After File › Export a note offers **Open** and
 **Show in folder** (`IFileLauncher`). File-view messages go through `ShowNotice`
 (green: "Saved to …") or `ShowProblem` (red), never a bare `Message =` (#85); a button
 that confirms something that can't be undone (Delete an issue, Remove from My Assets,
@@ -247,8 +247,10 @@ The project is **AGPL-3.0**. Check the licence of every dependency before adding
 it — including its transitive dependencies (e.g. Svg.Skia is MIT but sits on
 MS-PL SVG.NET code, which the FSF lists as GPL-incompatible; VectSharp.SVG,
 LGPL-3.0, is the chosen SVG reader instead) — and of every bundled *font*: SIL OFL
-1.1 or Apache-2.0 fonts may ship alongside AGPL code, as Inter does; fonts free
-only for personal use, like many comic lettering fonts, may not. The starter sticker/pattern library's
+1.1 or Apache-2.0 fonts may ship alongside AGPL code, as Inter and the comic fonts in
+`src/Stanley.Rendering/Fonts/` do (each beside its licence text, listed in
+`THIRD-PARTY-NOTICES.md`, unmodified, and covering the Polish alphabet - docs/lettering-fonts.md §2);
+fonts free only for personal use, like many comic lettering fonts, may not. The starter sticker/pattern library's
 *art* is **CC0-1.0**, not AGPL, so comics made with it carry no obligations —
 only add original or already-CC0 art to it. Some character-animation runtimes
 need proprietary or per-user licences (for example the Spine runtimes and the

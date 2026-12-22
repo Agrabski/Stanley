@@ -315,6 +315,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AppLog.Info($"AutoSaved \"{DocumentTitle}\" to {_project.Location}.");
             MarkSaved();
             TellEverywhereProblem();
+            TellFontNotes();
         }
         catch (Exception e) when (IsFileProblem(e))
         {
@@ -1048,6 +1049,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AppLog.Info($"Saved \"{DocumentTitle}\" to {_project.Location}.");
             MarkSaved();
             TellEverywhereProblem();
+            TellFontNotes();
             return true;
         }
         catch (Exception e) when (IsFileProblem(e))
@@ -1088,6 +1090,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             RefreshFields(); // a new comic took the name it was saved under
             MarkSaved();
             ShowNotice($"Saved to {saved}");
+            TellFontNotes(afterSaved: true);
             TellEverywhereProblem();
             OnPropertyChanged(nameof(AutoSaveEnabled)); // no longer untitled - AutoSave can apply
             OnPropertyChanged(nameof(AutoSaveTip));
@@ -1272,6 +1275,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Unload();
         AppLog.Info($"Loaded \"{project.Title}\" ({(project.IsUntitled ? "new, unsaved" : project.Location)}).");
         _project = project;
+        UseFontsOf(project);
         var session = PageEditorHost.CreateWorkspace(project, MyAssets, new LayersPaneMemory(() => _settings.ShowLayers, on => _settings.ShowLayers = on),
             IsCanvasActive ? SidePaneArrangement.Stacked : SidePaneArrangement.Beside);
         (_workspace, _navigator, _characters, _pictures, _objectGroups) = session;
@@ -1290,6 +1294,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FollowMyAssets(session);
         _infoDirty = false;
         ClearMessage();
+        TellMissingFonts();
         if (project.NeedsNewerStanley)
         {
             AppLog.Info($"\"{project.Title}\" needs a newer Stanley (project format {ProjectFormat.Current} is this one's latest): opened to look at, not to save.");

@@ -188,7 +188,7 @@
       </StackPanel>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-        <TextBlock Name="MessageText" Text="{Binding Message}" Foreground="{DynamicResource StanleyErrorBrush}" FontSize="12"
+        <TextBlock Name="MessageText" Text="{Binding Message}" ToolTip.Tip="{Binding Message}" Foreground="{DynamicResource StanleyErrorBrush}" FontSize="12"
                    VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="260" TextTrimming="CharacterEllipsis" />
         <Button Name="UndoButton" Classes="barTool" Command="{Binding UndoCommand}" ToolTip.Tip="Undo" editors:Shortcut.For="Undo">
           <PathIcon Data="{StaticResource UndoIcon}" />

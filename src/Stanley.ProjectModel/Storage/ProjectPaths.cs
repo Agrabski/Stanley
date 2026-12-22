@@ -26,6 +26,9 @@ internal static class ProjectPaths
     public const string PacksDirName = "packs";
     public const string ShapesDirName = "shapes";
 
+    /// <summary>The fonts the comic carries with it, so it letters the same on any computer: <c>fonts/&lt;family&gt;/&lt;file&gt;.ttf</c> (docs/lettering-fonts.md).</summary>
+    public const string FontsDirName = "fonts";
+
     /// <summary>The comic's title page, which every issue opens with unless it has its own: <c>title-page/page.json</c>, <c>panels/</c> and <c>art/</c>.</summary>
     public const string TitlePageDirName = "title-page";
 

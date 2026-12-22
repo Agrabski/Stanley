@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Fonts.Inter;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
 using Avalonia.Platform;
 using Stanley.Rendering;
 
@@ -12,9 +13,10 @@ namespace Stanley.Editors;
 /// Avalonia's font manager, so the inline text editor and the font box show them too) and
 /// maps a family name to the Avalonia <see cref="FontFamily"/> that looks like what the page
 /// draws. Stanley ships <see cref="Inter"/> (the Avalonia.Fonts.Inter package: MIT, the
-/// font itself under the SIL Open Font License 1.1) as the default lettering font, so a
-/// comic looks the same on every computer; every font installed on the computer is offered
-/// beside it.
+/// font itself under the SIL Open Font License 1.1) as the default lettering font and a
+/// handful of comic lettering fonts (<see cref="BundledFonts"/>), so a comic looks the same
+/// on every computer; the fonts the open comic carries with it (<see cref="ComicFonts"/>) and
+/// every font installed on the computer are offered beside them (docs/lettering-fonts.md).
 /// </summary>
 public static class LetteringFonts
 {
@@ -23,6 +25,10 @@ public static class LetteringFonts
 
     private static readonly Uri InterAssets = new("avares://Avalonia.Fonts.Inter/Assets");
     private static readonly FontFamily InterFamily = new("fonts:Inter#Inter");
+    private static readonly Uri BundledKey = new("fonts:Stanley");
+    private static Uri? _comicKey;
+    private static int _comicCollections;
+    private static IReadOnlyList<FontBoxItem>? _boxItems;
     private static readonly Lock Gate = new();
     private static bool _installed;
     private static IReadOnlyList<FontChoice>? _choices;
@@ -46,31 +52,96 @@ public static class LetteringFonts
             stream.CopyTo(bytes);
             Lettering.AddBundledFace(Inter, bytes.ToArray(), isDefault: true);
         }
+        BundledFonts.Register();
     }
 
     /// <summary>Installs the bundled fonts and makes them available to Avalonia's text too (the inline editor, the font box).</summary>
     public static AppBuilder WithLetteringFonts(this AppBuilder builder)
     {
         Install();
-        return builder.WithInterFont();
+        return builder.WithInterFont().ConfigureFonts(fonts => fonts.AddFontCollection(new LetteringFontCollection(BundledKey, BundledFonts.Faces().Select(f => f.Data))));
+    }
+
+    /// <summary>
+    /// Follows the fonts the open comic carries (<see cref="ComicFonts.Use"/>, which has just given
+    /// them to <see cref="Lettering"/>): the font box lists them, and Avalonia's text gets them
+    /// too - in a collection of this comic's own, so the last comic's go with it.
+    /// </summary>
+    internal static void UseComicFonts(IReadOnlyList<byte[]> files)
+    {
+        lock (Gate)
+        {
+            _choices = null;
+            _boxItems = null;
+        }
+        if (Application.Current is null)
+            return; // no Avalonia text to tell (the command line, unit tests)
+        try
+        {
+            if (_comicKey is { } old)
+                FontManager.Current.RemoveFontCollection(old);
+            _comicKey = null;
+            if (files.Count == 0)
+                return;
+            var key = new Uri($"fonts:StanleyComic{++_comicCollections}");
+            FontManager.Current.AddFontCollection(new LetteringFontCollection(key, files));
+            _comicKey = key;
+        }
+        catch (Exception)
+        {
+            // The page still draws in them (SkiaSharp has them); only the inline editor and the previews fall back.
+            _comicKey = null;
+        }
     }
 
     /// <summary>What <paramref name="family"/> is drawn in on the page (itself, or the default when this computer lacks it), as an Avalonia font family.</summary>
     public static FontFamily AvaloniaFamily(string? family)
     {
         var drawn = Lettering.Resolve(family);
-        return string.Equals(drawn, Inter, StringComparison.OrdinalIgnoreCase) && Lettering.IsBundled(Inter) ? InterFamily : new FontFamily(drawn);
+        if (string.Equals(drawn, Inter, StringComparison.OrdinalIgnoreCase) && Lettering.IsBundled(Inter))
+            return InterFamily;
+        if (BundledFonts.Find(drawn) is { } bundled && Lettering.IsBundled(drawn))
+            return new FontFamily($"{BundledKey}#{bundled.Name}");
+        // Avalonia knows a comic's font by the name the font gives itself, whatever its folder is called.
+        if (Lettering.IsFromComic(drawn) && _comicKey is { } comic)
+            return new FontFamily($"{comic}#{Lettering.Typeface(drawn).FamilyName}");
+        return new FontFamily(drawn);
     }
 
-    /// <summary>Every font the font box offers: the bundled ones first, then the computer's own, by name.</summary>
+    /// <summary>Every font the font box offers: the bundled ones first, then the open comic's own, then the computer's, by name.</summary>
     public static IReadOnlyList<FontChoice> Choices
     {
         get
         {
             lock (Gate)
-                return _choices ??= Lettering.BundledFamilies.Select(f => new FontChoice(f, isBundled: true))
-                    .Concat(Lettering.SystemFamilies.Select(f => new FontChoice(f, isBundled: false)))
+            {
+                if (_choices is not null)
+                    return _choices;
+                var comic = Lettering.ComicFamilies;
+                return _choices = Lettering.BundledFamilies.Select(f => new FontChoice(f, FontSource.Stanley))
+                    .Concat(comic.Select(f => new FontChoice(f, FontSource.Comic)))
+                    .Concat(Lettering.SystemFamilies.Except(comic, StringComparer.OrdinalIgnoreCase).Select(f => new FontChoice(f, FontSource.Computer)))
                     .ToList();
+            }
+        }
+    }
+
+    /// <summary>
+    /// What the font box lists: <see cref="Choices"/> under a heading for where each lot comes
+    /// from - "Comes with Stanley" (the same on every computer), "In this comic" (kept in its
+    /// <c>fonts/</c> folder) and "On this computer". A heading can't be picked.
+    /// </summary>
+    public static IReadOnlyList<FontBoxItem> BoxItems
+    {
+        get
+        {
+            var choices = Choices;
+            lock (Gate)
+            {
+                return _boxItems ??= choices.GroupBy(c => c.Source).OrderBy(g => g.Key)
+                    .SelectMany(g => new FontBoxItem[] { new FontHeading(FontHeading.TitleOf(g.Key), FontHeading.TipOf(g.Key)) }.Concat(g))
+                    .ToList();
+            }
         }
     }
 
@@ -86,21 +157,83 @@ public static class LetteringFonts
         string.IsNullOrWhiteSpace(family) || string.Equals(family.Trim(), Lettering.DefaultFamily, StringComparison.OrdinalIgnoreCase) ? null : family.Trim();
 }
 
-/// <summary>One entry in the font box: a family name, shown in its own face.</summary>
-public sealed class FontChoice(string name, bool isBundled)
+/// <summary>Where a font in the font box comes from, in the order the box lists them.</summary>
+public enum FontSource
 {
+    /// <summary>Shipped with Stanley: the same on every computer.</summary>
+    Stanley,
 
+    /// <summary>Kept in the open comic's <c>fonts/</c> folder: the same wherever the comic goes.</summary>
+    Comic,
+
+    /// <summary>Installed on this computer.</summary>
+    Computer
+}
+
+/// <summary>A row of the font box: a <see cref="FontChoice"/>, or the <see cref="FontHeading"/> over a lot of them.</summary>
+public abstract class FontBoxItem
+{
+    /// <summary>A heading: shown, never picked.</summary>
+    public bool IsHeading => this is FontHeading;
+}
+
+/// <summary>The line over each lot of fonts in the font box, saying where they come from.</summary>
+public sealed class FontHeading(string title, string tip) : FontBoxItem
+{
+    public string Title { get; } = title;
+
+    public string Tip { get; } = tip;
+
+    public static string TitleOf(FontSource source) => source switch
+    {
+        FontSource.Stanley => "Comes with Stanley",
+        FontSource.Comic => "In this comic",
+        _ => "On this computer"
+    };
+
+    public static string TipOf(FontSource source) => source switch
+    {
+        FontSource.Stanley => "These look the same on every computer",
+        FontSource.Comic => "Kept in the comic's fonts folder, so they go wherever it goes",
+        _ => "Installed here - Stanley keeps a copy with the comic when you save, if the font allows it"
+    };
+
+    public override string ToString() => Title;
+}
+
+/// <summary>One entry in the font box: a family name, shown in its own face.</summary>
+public sealed class FontChoice(string name, FontSource source) : FontBoxItem
+{
     public string Name { get; } = name;
 
+    /// <summary>Where it comes from: its heading in the font box.</summary>
+    public FontSource Source { get; } = source;
+
     /// <summary>Shipped with Stanley, so it looks the same on every computer.</summary>
-    public bool IsBundled { get; } = isBundled;
+    public bool IsBundled => Source == FontSource.Stanley;
 
     public bool IsDefault => string.Equals(Name, Lettering.DefaultFamily, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The small note beside the name: the default, or built in.</summary>
-    public string Note => IsDefault ? "default" : IsBundled ? "built in" : "";
+    /// <summary>The small note beside the name: the default, or what a font Stanley ships is for ("dialogue", "shouting").</summary>
+    public string Note => IsDefault ? "default" : IsBundled ? BundledFonts.Find(Name)?.Use ?? "built in" : "";
 
     public FontFamily Preview => field ??= LetteringFonts.AvaloniaFamily(Name);
 
     public override string ToString() => Name;
+}
+
+/// <summary>Fonts from bytes rather than from Avalonia resources, for Avalonia's own text (the inline editor, the font box's previews): the ones Stanley ships, or the open comic's.</summary>
+internal sealed class LetteringFontCollection : FontCollectionBase
+{
+    public LetteringFontCollection(Uri key, IEnumerable<byte[]> files)
+    {
+        Key = key;
+        foreach (var file in files)
+        {
+            using var stream = new MemoryStream(file, writable: false);
+            TryAddGlyphTypeface(stream, out _); // a file Avalonia can't read just isn't offered to it
+        }
+    }
+
+    public override Uri Key { get; }
 }
