@@ -282,7 +282,7 @@
 
       <DockPanel Classes="group">
           <DropDownButton Name="InsertSceneryButton" Classes="slotGallery" Width="88"
-                          ToolTip.Tip="Plants Stanley draws for you, each one different - put in the selected panel, behind the characters">
+                          ToolTip.Tip="Plants and buildings Stanley draws for you, each one different - put in the selected panel, behind the characters">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource SceneryIcon}" Width="20" Height="20" />
                   <TextBlock Text="Scenery" FontSize="11" HorizontalAlignment="Center" />

@@ -89,6 +89,46 @@ public class GeneratedSceneryTests
     }
 
     [Fact]
+    public void A_buildings_floors_width_roof_walls_and_windows_change_in_place_and_undo()
+    {
+        var (editor, history, panel) = NewEditor();
+        var tile = new GeneratorChoice(new BuildingRecipe(BuildingKind.TownHouse, 7, 2, 2, BuildingRoof.Gable));
+        editor.InsertGeneratedCommand.Execute(tile);
+        BuildingRecipe Recipe() => (BuildingRecipe)((GroupElement)editor.Working.Panels[panel].Elements[0]).Recipe!;
+        Assert.Equal(tile.Recipe, Recipe());
+        Assert.Equal((true, false, "Town house"), (editor.IsBuildingContext, editor.IsPlantContext, editor.GeneratorName));
+
+        editor.BuildingFloors = 5;
+        editor.BuildingBays = 99;
+        Assert.Equal((5, 4), (Recipe().Floors, Recipe().Bays));
+        editor.SetBuildingPartCommand.Execute(editor.BuildingRoofChoices.Single(c => c.Name == "Stepped"));
+        editor.SetBuildingPartCommand.Execute(editor.BuildingWallChoices.Single(c => c.Name == "Timber"));
+        editor.SetBuildingPartCommand.Execute(editor.BuildingWindowChoices.Single(c => c.Name == "Arched"));
+        Assert.Equal((BuildingRoof.Stepped, BuildingWalls.Timber, BuildingWindows.Arched), (Recipe().Roof, Recipe().Walls, Recipe().Windows));
+        Assert.False(editor.HasGeneratorAccent);
+
+        history.Undo();
+        history.Undo();
+        Assert.Equal((BuildingRoof.Stepped, ((BuildingRecipe)tile.Recipe).Walls), (Recipe().Roof, Recipe().Walls));
+    }
+
+    [Fact]
+    public void Another_kind_of_building_keeps_what_it_can_have_and_stays_in_the_panel()
+    {
+        var (editor, _, panel) = NewEditor();
+        editor.InsertGenerated(new GeneratorChoice(new BuildingRecipe(BuildingKind.Shop, 4, 3, 4, BuildingRoof.Gable, BuildingWalls.Brick, BuildingWindows.Arched)));
+        BuildingRecipe As(BuildingKind kind) => editor.GeneratorKindChoices.Select(c => (BuildingRecipe)c.Recipe).Single(r => r.Kind == kind);
+
+        Assert.Equal(((BuildingRecipe)editor.SelectedRecipe!) with { Kind = BuildingKind.TownHouse }, As(BuildingKind.TownHouse));
+        Assert.InRange(As(BuildingKind.Skyscraper).Floors, 16, 26);
+        editor.SetGeneratorKindCommand.Execute(new GeneratorChoice(As(BuildingKind.Skyscraper)));
+
+        Assert.False(editor.HasBuildingWalls);
+        Assert.Equal((8, 40), (editor.MinBuildingFloors, editor.MaxBuildingFloors));
+        Assert.True(PanelElements.Bounds(editor.Working.Panels[panel].Elements[0]).Top >= PanelBounds.Top);
+    }
+
+    [Fact]
     public void Taken_apart_it_is_plain_shapes_with_nothing_left_to_shuffle()
     {
         var (editor, _, panel) = NewEditor();

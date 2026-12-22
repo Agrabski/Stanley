@@ -17,6 +17,14 @@ public class GeneratorsTests
         foreach (var kind in Enum.GetValues<PlantKind>())
             foreach (var fullness in new[] { 0, 0.5, 1 })
                 data.Add(new PlantRecipe(kind, 1, fullness));
+        foreach (var kind in Enum.GetValues<BuildingKind>())
+        {
+            data.Add(Generators.Building(kind, 1));
+            var (floors, bays, roofs) = (Generators.FloorsOf(kind), Generators.BaysOf(kind), Generators.RoofsOf(kind));
+            for (var i = 0; i < Math.Max(4, roofs.Count); i++)
+                data.Add(new BuildingRecipe(kind, 1, i % 2 == 0 ? floors.High : floors.Low, i % 2 == 0 ? bays.High : bays.Low, roofs[i % roofs.Count],
+                    (BuildingWalls)(i % 4), (BuildingWindows)(i % 4)));
+        }
         return data;
     }
 
@@ -65,7 +73,7 @@ public class GeneratorsTests
         {
             var group = Generators.Create(each, box, ElementLayer.Foreground);
             AssertBox(box, PanelElements.Bounds(group));
-            Assert.InRange(group.Children.Count, 3, 80);
+            Assert.InRange(group.Children.Count, 3, 110);
             Assert.All(group.Children, child =>
             {
                 var shape = Assert.IsType<ShapeElement>(child);
@@ -122,6 +130,69 @@ public class GeneratorsTests
             // A disc fills about 0.785 of its box; a ring that crossed itself or lost a scallop would fall well short.
             Assert.InRange(Area(leaves) / (box.Width * box.Height), 0.62, 0.95);
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Recipes))]
+    public void A_building_stays_within_its_walls_and_its_windows_clear_of_each_other(GeneratorRecipe recipe)
+    {
+        if (recipe is not BuildingRecipe { Kind: not BuildingKind.Skyscraper } building)
+            return;
+        var (width, height) = Generators.SizeOf(recipe);
+        var glass = new[] { "#a5cbdb", "#f7dc8a" }.Select(ColorValue.FromHex).ToList();
+        foreach (var each in Seeds(building, 40))
+        {
+            var shapes = Generators.Create(each, new Rect2D(0, 0, width, height)).Children.Cast<ShapeElement>().ToList();
+            Assert.All(shapes.Select(PanelElements.Bounds), b => Assert.True(b.Left > -0.1 && b.Right < width + 0.1 && b.Top > -0.1 && b.Bottom < height + 0.1));
+            var windows = shapes.Where(s => s.Style.Fill is { } fill && glass.Contains(fill)).Select(PanelElements.Bounds).ToList();
+            Assert.True(windows.Count >= (building.Kind == BuildingKind.Shop ? 1 : building.Floors - 1));
+            Assert.All(windows, w => Assert.True(w.Left > 4 && w.Right < width - 4));
+            for (var i = 0; i < windows.Count; i++)
+                for (var j = 0; j < i; j++)
+                    Assert.False(windows[i].Left < windows[j].Right && windows[j].Left < windows[i].Right && windows[i].Top < windows[j].Bottom && windows[j].Top < windows[i].Bottom);
+        }
+    }
+
+    [Fact]
+    public void A_floor_more_makes_a_building_taller_by_a_floor_and_no_wider()
+    {
+        var recipe = new BuildingRecipe(BuildingKind.TownHouse, 5, 2, 3, BuildingRoof.Gable);
+        var group = Generators.Create(recipe, NaturalBox(recipe));
+
+        var taller = Generators.Change(group, recipe with { Floors = 3 });
+
+        var (before, after) = (PanelElements.Bounds(group), PanelElements.Bounds(taller));
+        Assert.Equal((before.Left, before.Right, before.Bottom), (after.Left, after.Right, after.Bottom));
+        Assert.Equal(28 * 0.6, after.Height - before.Height, 0.05);
+    }
+
+    [Fact]
+    public void A_building_takes_only_what_its_kind_can_have_whatever_a_file_says()
+    {
+        var absurd = new BuildingRecipe(BuildingKind.Cottage, 5, 400, -3, BuildingRoof.Stepped, (BuildingWalls)99, (BuildingWindows)99);
+
+        var fitting = Generators.Fitting(absurd);
+
+        Assert.Equal((2, 2, BuildingRoof.Hipped), (fitting.Floors, fitting.Bays, fitting.Roof));
+        Assert.Equal(Generators.SizeOf(fitting), Generators.SizeOf(absurd));
+        Assert.InRange(Generators.Create(absurd, new Rect2D(0, 0, 40, 40)).Children.Count, 3, 80);
+        Assert.All(Enumerable.Range(1, 200).SelectMany(seed => Enum.GetValues<BuildingKind>().Select(kind => Generators.Building(kind, seed))), b => Assert.Equal(b, Generators.Fitting(b)));
+    }
+
+    [Fact]
+    public void Made_something_far_bigger_it_can_be_kept_inside_its_panel()
+    {
+        var panel = new Rect2D(0, 0, 100, 100);
+        var cottage = Generators.Place(Generators.Building(BuildingKind.Cottage, 3), panel);
+        var tower = Generators.Building(BuildingKind.Skyscraper, 3);
+
+        var (width, height) = Generators.SizeOf(tower);
+        var box = PanelElements.Bounds(Generators.Change(cottage, tower, panel));
+
+        Assert.True(box.Top >= -0.01);
+        Assert.Equal(PanelElements.Bounds(cottage).Bottom, box.Bottom, 0.01);
+        Assert.Equal(width / height, box.Width / box.Height, 0.01);
+        Assert.True(PanelElements.Bounds(Generators.Change(cottage, tower)).Top < 0);
     }
 
     [Fact]
@@ -236,5 +307,9 @@ public class GeneratorsTests
         Assert.Equal(group.Recipe, ((GroupElement)read.Elements[0]).Recipe);
         Assert.Null(((GroupElement)read.Elements[1]).Recipe);
         Assert.Equal(json, ProjectJson.Serialize(read));
+
+        GeneratorRecipe shop = Generators.Building(BuildingKind.Shop, 8);
+        Assert.Contains("\"generator\": \"building\"", ProjectJson.Serialize(shop));
+        Assert.Equal(shop, ProjectJson.Deserialize<GeneratorRecipe>(ProjectJson.Serialize(shop)));
     }
 }

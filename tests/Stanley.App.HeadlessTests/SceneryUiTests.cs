@@ -87,6 +87,36 @@ public class SceneryUiTests
     }
 
     [Fact]
+    public void A_buildings_sliders_follow_whichever_is_selected_without_changing_any()
+    {
+        var window = CanvasLayoutHarness.Open();
+        var editor = window.Editor;
+        var panel = editor.Working.PanelOrder[0];
+        BuildingRecipe[] recipes = [new(BuildingKind.Skyscraper, 1, 20, 7, BuildingRoof.Flat), new(BuildingKind.Cottage, 2, 1, 3, BuildingRoof.Gable), new(BuildingKind.Apartments, 3, 6, 4, BuildingRoof.Mansard)];
+        foreach (var recipe in recipes)
+            editor.InsertGenerated(new GeneratorChoice(recipe));
+        Dispatcher.UIThread.RunJobs();
+        var section = CanvasLayoutHarness.PageInspector(window).GetVisualDescendants().OfType<ScenerySection>().Single();
+
+        foreach (var i in new[] { 0, 1, 2, 1, 0, 2 })
+        {
+            editor.SelectElement(panel, i);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((recipes[i].Floors, recipes[i].Bays), (Named<Slider>(section, "BuildingFloorsSlider").Value, Named<Slider>(section, "BuildingBaysSlider").Value));
+            Assert.Equal(recipes, editor.Working.Panels[panel].Elements.Select(e => ((GroupElement)e).Recipe));
+        }
+        LookTabTests.Snapshot(window, "building-inspector");
+
+        Named<Slider>(section, "BuildingFloorsSlider").Value = 4;
+        Click(window, Named<DropDownButton>(section, "BuildingRoofButton"));
+        LookTabTests.Snapshot(window, "building-roofs");
+        var flyout = (Flyout)Named<DropDownButton>(section, "BuildingRoofButton").Flyout!;
+        Click(window, Tile((Control)flyout.Content!, r => r is BuildingRecipe { Roof: BuildingRoof.Hipped }));
+        Assert.False(flyout.IsOpen);
+        Assert.Equal(recipes[2] with { Floors = 4, Roof = BuildingRoof.Hipped }, editor.SelectedRecipe);
+    }
+
+    [Fact]
     public void A_drag_of_a_scenery_slider_is_one_undo_step()
     {
         var window = CanvasLayoutHarness.Open();
@@ -130,6 +160,9 @@ public class SceneryUiTests
         ribbon.TabControl.SelectedItem = tab;
         Dispatcher.UIThread.RunJobs();
         LookTabTests.Snapshot(window, "scenery-ribbon");
+        editor.InsertGenerated(editor.BuildingChoices[0]);
+        Dispatcher.UIThread.RunJobs();
+        LookTabTests.Snapshot(window, "building-ribbon");
         var seed = editor.SelectedRecipe!.Seed;
         Click(window, ribbon.FindControl<Button>("ShuffleSceneryButton")!);
         Assert.Equal(seed + 1, editor.SelectedRecipe!.Seed);

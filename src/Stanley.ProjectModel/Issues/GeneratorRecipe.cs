@@ -15,6 +15,7 @@ namespace Stanley.ProjectModel.Issues;
 /// <param name="Accent">The second colour (trunk, stem, roof); null lets the seed pick one that suits.</param>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "generator")]
 [JsonDerivedType(typeof(PlantRecipe), "plant")]
+[JsonDerivedType(typeof(BuildingRecipe), "building")]
 public abstract record GeneratorRecipe(int Seed, ColorValue? Color, ColorValue? Accent);
 
 /// <summary>The plants <see cref="PlantRecipe"/> can draw.</summary>
@@ -33,4 +34,59 @@ public enum PlantKind
 
 /// <param name="Fullness">From sparse (0) to lush (1): the size of a crown, how many tiers, branches, blossoms, blades or arms.</param>
 public sealed record PlantRecipe(PlantKind Kind, int Seed, double Fullness = 0.5, ColorValue? Color = null, ColorValue? Accent = null)
+    : GeneratorRecipe(Seed, Color, Accent);
+
+/// <summary>The buildings <see cref="BuildingRecipe"/> can draw, all seen from straight in front.</summary>
+[JsonConverter(typeof(CamelCaseEnumConverter<BuildingKind>))]
+public enum BuildingKind
+{
+    TownHouse,
+    Cottage,
+    Shop,
+    Apartments,
+    Skyscraper
+}
+
+/// <summary>What a building has on top; not every kind takes every one.</summary>
+[JsonConverter(typeof(CamelCaseEnumConverter<BuildingRoof>))]
+public enum BuildingRoof
+{
+    /// <summary>Its gable to the street: a triangle.</summary>
+    Gable,
+
+    /// <summary>Sloping up from the street; a point on a skyscraper.</summary>
+    Hipped,
+
+    /// <summary>Steep, with dormer windows.</summary>
+    Mansard,
+    Flat,
+
+    /// <summary>A gable climbing in steps, as in Amsterdam; setbacks on a skyscraper.</summary>
+    Stepped
+}
+
+[JsonConverter(typeof(CamelCaseEnumConverter<BuildingWalls>))]
+public enum BuildingWalls
+{
+    Plain,
+    Brick,
+    Stone,
+
+    /// <summary>Half-timbered: dark beams with plaster between.</summary>
+    Timber
+}
+
+[JsonConverter(typeof(CamelCaseEnumConverter<BuildingWindows>))]
+public enum BuildingWindows
+{
+    Paned,
+    Arched,
+    Shuttered,
+    Wide
+}
+
+/// <param name="Floors">How many storeys, the ground floor included.</param>
+/// <param name="Bays">How wide, in windows.</param>
+public sealed record BuildingRecipe(BuildingKind Kind, int Seed, int Floors, int Bays, BuildingRoof Roof, BuildingWalls Walls = BuildingWalls.Plain,
+    BuildingWindows Windows = BuildingWindows.Paned, ColorValue? Color = null, ColorValue? Accent = null)
     : GeneratorRecipe(Seed, Color, Accent);

@@ -10,5 +10,7 @@
   <StackPanel Spacing="4">
     <TextBlock Text="Plants" FontWeight="SemiBold" FontSize="12" />
     <local:GeneratorTiles Name="PlantGallery" ItemsSource="{Binding PlantChoices}" Pick="{Binding InsertGeneratedCommand}" />
+    <TextBlock Text="Buildings" FontWeight="SemiBold" FontSize="12" />
+    <local:GeneratorTiles Name="BuildingGallery" TileWidth="74" ItemsSource="{Binding BuildingChoices}" Pick="{Binding InsertGeneratedCommand}" />
   </StackPanel>
 </UserControl>

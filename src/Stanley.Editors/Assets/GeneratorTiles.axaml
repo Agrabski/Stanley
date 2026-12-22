@@ -1,4 +1,4 @@
-<!-- A few generated drawings to pick one from, four to a row (docs/generators.md). -->
+<!-- A few generated drawings to pick one from, four to a row unless told otherwise (docs/generators.md). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:Stanley.Editors"
@@ -9,7 +9,7 @@
     </ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate>
       <DataTemplate x:DataType="local:GeneratorChoice">
-        <Button Classes="small" Width="94" Height="94" Padding="3" Margin="0,0,4,4"
+        <Button Classes="small" Width="{Binding #Self.TileWidth}" Height="94" Padding="3" Margin="0,0,4,4"
                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                 Command="{Binding #Self.Pick}" CommandParameter="{Binding}"
                 AutomationProperties.Name="{Binding Name}">

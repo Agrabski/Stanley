@@ -33,6 +33,44 @@
           </Grid>
           <TextBlock Classes="groupLabel" Text="Size" />
       </DockPanel>
+      <DockPanel Classes="group" IsVisible="{Binding IsBuildingContext}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Grid ColumnDefinitions="Auto,Auto,52" RowDefinitions="Auto,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+              <TextBlock Grid.Row="0" Text="Floors" FontSize="12" VerticalAlignment="Center" />
+              <Slider Name="BuildingFloorsSlider" Grid.Row="0" Grid.Column="1" Classes="body" Width="130" Minimum="{Binding MinBuildingFloors}" Maximum="{Binding MaxBuildingFloors}"
+                      Value="{Binding BuildingFloors}" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                      local:DragGesture.Target="{Binding}" ToolTip.Tip="How many storeys" />
+              <local:SliderValueBox Grid.Row="0" Grid.Column="2" For="{Binding #BuildingFloorsSlider}" Display="{Binding BuildingFloors, StringFormat='{}{0:0}'}" />
+              <TextBlock Grid.Row="1" Text="Width" FontSize="12" VerticalAlignment="Center" />
+              <Slider Name="BuildingBaysSlider" Grid.Row="1" Grid.Column="1" Classes="body" Width="130" Minimum="{Binding MinBuildingBays}" Maximum="{Binding MaxBuildingBays}"
+                      Value="{Binding BuildingBays}" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
+                      local:DragGesture.Target="{Binding}" ToolTip.Tip="How many windows wide" />
+              <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #BuildingBaysSlider}" Display="{Binding BuildingBays, StringFormat='{}{0:0}'}" />
+            </Grid>
+              <DropDownButton Name="BuildingRoofButton" Classes="slotGallery" Width="88" Content="Roof" ToolTip.Tip="What it has on top">
+              <DropDownButton.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <local:GeneratorTiles ItemsSource="{Binding BuildingRoofChoices}" Pick="{Binding SetBuildingPartCommand}" />
+                </Flyout>
+              </DropDownButton.Flyout>
+            </DropDownButton>
+              <DropDownButton Name="BuildingWallsButton" Classes="slotGallery" Width="88" Content="Walls" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="What it is built of">
+              <DropDownButton.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <local:GeneratorTiles ItemsSource="{Binding BuildingWallChoices}" Pick="{Binding SetBuildingPartCommand}" />
+                </Flyout>
+              </DropDownButton.Flyout>
+            </DropDownButton>
+              <DropDownButton Name="BuildingWindowsButton" Classes="slotGallery" Width="104" Content="Windows" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="What kind of windows it has">
+              <DropDownButton.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <local:GeneratorTiles ItemsSource="{Binding BuildingWindowChoices}" Pick="{Binding SetBuildingPartCommand}" />
+                </Flyout>
+              </DropDownButton.Flyout>
+            </DropDownButton>
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="Building" />
+      </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Spacing="4" VerticalAlignment="Center">

@@ -190,7 +190,7 @@ canvas layout.
 `UserControl` under `Inspector/Page/` with the page's `PageEditorViewModel` as
 `DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `ShapeSection`,
-`PictureSection`, `ScenerySection` (a generated plant, docs/generators.md), `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
+`PictureSection`, `ScenerySection` (a generated plant or building, docs/generators.md), `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
 next shape gets) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
 layout presets, spacing, page numbers, title page, guides). **Delete is the Arrange row's
 alone**, for whatever is selected (its tooltip follows the kind, in the ribbon tab's words);

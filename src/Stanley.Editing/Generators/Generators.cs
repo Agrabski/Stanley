@@ -23,6 +23,7 @@ public static class Generators
     public static (double Width, double Height) SizeOf(GeneratorRecipe recipe) => recipe switch
     {
         PlantRecipe plant => PlantSketcher.Size(plant),
+        BuildingRecipe building => BuildingSketcher.Size(building),
         _ => (100, 100)
     };
 
@@ -30,14 +31,31 @@ public static class Generators
     public static (ColorValue Main, ColorValue Accent) ColorsOf(GeneratorRecipe recipe) => recipe switch
     {
         PlantRecipe plant => PlantSketcher.Palette(plant),
+        BuildingRecipe building => BuildingSketcher.Palette(building),
         _ => (Sketch.InkColor, Sketch.InkColor)
     };
 
     internal static Sketch Draw(GeneratorRecipe recipe) => recipe switch
     {
         PlantRecipe plant => PlantSketcher.Draw(plant),
+        BuildingRecipe building => BuildingSketcher.Draw(building),
         _ => new Sketch()
     };
+
+    /// <summary>A building of a kind as they come: the seed picks how many floors and bays, what roof, walls and windows.</summary>
+    public static BuildingRecipe Building(BuildingKind kind, int seed) => BuildingSketcher.Typical(kind, seed);
+
+    /// <summary>The recipe with whatever its kind of building can't have - twelve floors on a cottage - brought to the nearest it can.</summary>
+    public static BuildingRecipe Fitting(BuildingRecipe recipe) => BuildingSketcher.Fitting(recipe);
+
+    /// <summary>The fewest and most storeys a kind of building can have.</summary>
+    public static (int Low, int High) FloorsOf(BuildingKind kind) => BuildingSketcher.Floors(kind);
+
+    /// <summary>The narrowest and widest a kind of building can be, in windows.</summary>
+    public static (int Low, int High) BaysOf(BuildingKind kind) => BuildingSketcher.Bays(kind);
+
+    /// <summary>The roofs a kind of building can have.</summary>
+    public static IReadOnlyList<BuildingRoof> RoofsOf(BuildingKind kind) => BuildingSketcher.RoofsFor(kind);
 
     /// <summary>The recipe drawn to fill <paramref name="box"/>, page millimetres.</summary>
     public static GroupElement Create(GeneratorRecipe recipe, Rect2D box, ElementLayer layer = ElementLayer.Background)
@@ -55,7 +73,7 @@ public static class Generators
     {
         var (width, height) = SizeOf(recipe);
         var tall = Math.Min(panel.Height, panel.Width * 1.6);
-        var scale = Math.Min(tall * PanelShare / Math.Max(height, 100), panel.Width * 0.9 / width);
+        var scale = Math.Min(tall * PanelShare / Math.Max(height, 100), panel.Width * (recipe is BuildingRecipe ? 0.6 : 0.9) / width);
         (width, height) = (Math.Max(width * scale, MinSizeMm), Math.Max(height * scale, MinSizeMm));
         var top = panel.Bottom - panel.Height * 0.05 - height;
         var crowded = double.MaxValue;
@@ -63,6 +81,9 @@ public static class Generators
         foreach (var across in new[] { 0.5, 0.24, 0.76, 0.37, 0.63, 0.12, 0.88 })
         {
             var x = panel.Left + panel.Width * across;
+            // Half a tree is fine at a panel's edge, but a house should show its door.
+            if (recipe is BuildingRecipe)
+                x = Math.Clamp(x, panel.Left + width / 2, panel.Right - width / 2);
             var here = (taken ?? []).Sum(t => Math.Max(0, 1 - Math.Abs(t.MidX - x) / (width * 0.75)));
             if (here < crowded - 1e-9)
                 (crowded, left) = (here, x - width / 2);
@@ -74,9 +95,10 @@ public static class Generators
     /// The group drawn again to another recipe, in its place: the same box, turn, layer and identity.
     /// Settings that change what size the thing is (a floor more, a fuller crown) grow or shrink the
     /// box by as much, from the middle of its foot - so nothing gets squashed, and a drawing the
-    /// user has stretched stays as stretched.
+    /// user has stretched stays as stretched. Given <paramref name="within"/>, it's kept from
+    /// outgrowing that: a cottage made a skyscraper is a small one, not one with its top cut off.
     /// </summary>
-    public static GroupElement Change(GroupElement group, GeneratorRecipe recipe)
+    public static GroupElement Change(GroupElement group, GeneratorRecipe recipe, Rect2D? within = null)
     {
         if (group.Recipe is not { } was || recipe == was)
             return group;
@@ -84,6 +106,11 @@ public static class Generators
         var (before, after) = (SizeOf(was), SizeOf(recipe));
         var width = Math.Max(box.Width * after.Width / before.Width, MinSizeMm);
         var height = Math.Max(box.Height * after.Height / before.Height, MinSizeMm);
+        if (within is { } room)
+        {
+            var fit = Math.Min(1, Math.Min(Math.Max(room.Width, box.Width) / width, Math.Max(room.Height * 0.95, box.Height) / height));
+            (width, height) = (Math.Max(width * fit, MinSizeMm), Math.Max(height * fit, MinSizeMm));
+        }
         if (Math.Abs(width - box.Width) > 1e-9 || Math.Abs(height - box.Height) > 1e-9)
             box = new Rect2D(box.MidX - width / 2, box.Bottom - height, width, height);
         var drawn = group with { Recipe = recipe, Children = Draw(recipe).ToShapes(box, group.Layer, group.Id) };
