@@ -76,6 +76,7 @@ public sealed class SlowArtUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         var before = window.ViewModel.Project;
         bool TakesClicks() => window.InputHitTest(new Point(window.Bounds.Width / 2, window.Bounds.Height / 2)) is Visual hit && ((Visual)window.Content!).IsVisualAncestorOf(hit);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(); // only what's been drawn is hit, and whether it has been by now is down to the clock
         Assert.True(TakesClicks());
 
         var opening = window.ViewModel.OpenAsync(folder);
