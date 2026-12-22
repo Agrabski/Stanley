@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Stanley.Editing;
 
 namespace Stanley.Editors;
 
@@ -184,19 +185,28 @@ public partial class CharacterLibraryView : UserControl
 		}
 	}
 
-	/// <summary>Keep in My Assets, Save to My Assets once it's changed here, or a quiet "Kept in My Assets" while it matches.</summary>
+	/// <summary>Keep in My Assets, or a quiet "Kept in My Assets" while it matches; once the two differ, ways to bring them back together (docs/asset-packs.md §6.4).</summary>
 	private static Control[] MyAssetsItems(CharacterLibraryViewModel vm, CharacterItem item)
 	{
 		if (!vm.HasMyAssets)
 			return [];
-		var keep = vm.KeptStateOf(item) switch
+		var state = vm.KeptStateOf(item);
+		var keep = state switch
 		{
 			KeptState.NotKept => Item("Keep in My Assets", () => vm.KeepInMyAssetsCommand.Execute(item)),
-			KeptState.ChangedHere => Item("Save to My Assets", () => vm.KeepInMyAssetsCommand.Execute(item)),
-			_ => Item("Kept in My Assets", () => { }, enabled: false)
+			KeptState.Kept => Item("Kept in My Assets", () => { }, enabled: false),
+			KeptState.ChangedInMyAssets or KeptState.ChangedInBoth => Item("Update from My Assets", () => vm.UpdateFromMyAssets(item)),
+			_ => Item("Save to My Assets", () => vm.KeepInMyAssetsCommand.Execute(item))
 		};
 		keep.Icon = new PathIcon { Data = (Avalonia.Media.Geometry)Application.Current!.FindResource("StarIcon")!, Width = 14, Height = 14 };
-		return [keep, new Separator()];
+		Control[] more = state switch
+		{
+			KeptState.ChangedInMyAssets => [Item("Keep as is", () => vm.KeepAsIs(item))],
+			KeptState.ChangedInBoth => [Item("Keep as is", () => vm.KeepAsIs(item)), Item("Save this one to My Assets", () => vm.KeepInMyAssetsCommand.Execute(item))],
+			KeptState.ChangedHere or KeptState.Different => [Item("Use the one in My Assets", () => vm.UpdateFromMyAssets(item))],
+			_ => []
+		};
+		return [keep, .. more, new Separator()];
 	}
 
 	private static MenuItem Item(string header, Action action, bool enabled = true, string? gesture = null)

@@ -31,6 +31,58 @@
       </Border>
       <!-- Draw shape (docs/shape-characters.md §9.3): over the stage, taking its clicks, only while drawing. -->
       <local:ShapeDrawOverlay Name="DrawOverlay" Stage="{Binding #Stage}" />
+      <!-- A kept character and My Assets (docs/asset-packs.md §6.4): a small note in the stage's corner, clear of the head, there only while the two differ. -->
+      <Border Name="MyAssetsBar" Classes="toast" Padding="10,8" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Top"
+              DataContext="{Binding Item}" x:DataType="local:CharacterItem" IsVisible="{Binding ShowsMyAssetsBar, FallbackValue=False}">
+        <Border.Styles>
+          <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MaxWidth" Value="190" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+          </Style>
+          <Style Selector="Button.inspectorButton">
+            <Setter Property="Height" Value="26" />
+          </Style>
+        </Border.Styles>
+        <Panel>
+          <StackPanel Name="AskWherePanel" Spacing="6" IsVisible="{Binding IsAskingWhere}">
+            <TextBlock Classes="note" Text="{Binding MyAssetsQuestion}" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Name="JustHereButton" Classes="inspectorButton" Command="{Binding JustHereCommand}"
+                      ToolTip.Tip="The one in My Assets, and your other comics, stay as they are - what happens anyway if you leave this">Just here</Button>
+              <Button Name="EverywhereButton" Classes="inspectorButton" Command="{Binding EverywhereCommand}"
+                      ToolTip.Tip="Save this to My Assets now, and again whenever this comic is saved. Your other comics will offer to update">Everywhere</Button>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding IsChangedJustHere}">
+            <TextBlock Classes="note" Text="Changed just in this comic" Opacity="0.8" />
+            <Button Name="SaveToMyAssetsButton" Classes="inspectorButton" Command="{Binding SaveToMyAssetsCommand}"
+                    ToolTip.Tip="This version replaces the one in My Assets. Your other comics will offer to update">Save to My Assets</Button>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <StackPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="IsChangingEverywhere" />
+                <Binding Path="!HasUpdate" />
+              </MultiBinding>
+            </StackPanel.IsVisible>
+            <TextBlock Classes="note" Text="{Binding EverywhereText}" Opacity="0.8" />
+            <Button Name="StopEverywhereButton" Classes="inspectorButton" Command="{Binding StopEverywhereCommand}"
+                    ToolTip.Tip="From now on, changes stay in this comic">Stop</Button>
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding HasUpdate}">
+            <TextBlock Classes="note" Text="Changed in My Assets since" />
+            <Button Name="CompareWithMyAssetsButton" Classes="inspectorButton" Content="Compare">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft" ShowMode="Transient">
+                  <local:AssetUpdateCard Width="270" DataContext="{Binding Update}" />
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+        </Panel>
+      </Border>
       <!-- Two small notes about the hair, over the foot of the stage like the export note over the page; neither is ever a dialog. -->
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,12" Spacing="6">
         <!-- After a hairstyle click threw away your own mix. Any other edit, or leaving the editor, takes it down. -->

@@ -235,6 +235,32 @@ public sealed class MyAssetsTests : IDisposable
     }
 
     [Fact]
+    public void Updating_a_group_brings_the_new_versions_pictures_into_the_comic()
+    {
+        var library = NewLibrary();
+        var (editor, _, panel, _, _) = PageSession(library);
+        MakeGroup(editor, panel);
+        var kept = editor.KeepGroupInMyAssets()!;
+
+        var (target, _, _, pictures, groups) = PageSession(library);
+        Assert.True(target.InsertObjectGroup(kept));
+        var green = Png(SKColors.Green);
+        var name = new PictureLibrary().Add(green, "png"); // named after what's in it
+        library.KeepObjectGroup(kept with
+        {
+            Children = [.. kept.Children.Select(c => c is PictureElement p ? p with { ArtFileName = name } : c)],
+            ArtFiles = new Dictionary<string, ArtFile> { [name] = green }
+        });
+        Assert.True(target.HasSelectedGroupUpdate);
+        target.SelectedGroupUpdate!.UpdateCommand.Execute(null);
+
+        var picture = Assert.Single(Assert.IsType<GroupElement>(target.SelectedElement).Children.OfType<PictureElement>());
+        Assert.Equal(green.Bytes, pictures.Files[picture.ArtFileName].Bytes);
+        Assert.True(target.IsSelectedGroupKept);
+        Assert.Contains(name, groups.Groups[kept.Id].ArtFiles.Keys);
+    }
+
+    [Fact]
     public void Keeping_a_group_names_it_writes_it_with_its_pictures_and_links_it_as_one_undo_step()
     {
         var library = NewLibrary();

@@ -1917,17 +1917,7 @@ public sealed class PageCanvasControl : Control
                     items.Add(Item("Shuffle", () => vm.ShuffleGeneratedCommand.Execute(null)));
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
-                {
-                    var state = vm.SelectedGroupKeptState();
-                    var keep = Item(state switch
-                    {
-                        KeptState.NotKept => "Keep in My Assets",
-                        KeptState.ChangedHere => "Save to My Assets",
-                        _ => "Kept in My Assets"
-                    }, () => vm.KeepGroupInMyAssetsCommand.Execute(null));
-                    keep.IsEnabled = state != KeptState.Kept;
-                    items.Add(keep);
-                }
+                    items.AddRange(MyAssetsItems(vm));
             }
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
@@ -2147,6 +2137,31 @@ public sealed class PageCanvasControl : Control
         if (index >= 0)
             vm.RequestElementTextEdit(panelId, index);
     }, "T");
+
+    /// <summary>A group and My Assets: keeping it there, or bringing the two back together (docs/asset-packs.md §6.4) - what the inspector's My Assets section offers too.</summary>
+    private static IEnumerable<Control> MyAssetsItems(PageEditorViewModel vm)
+    {
+        var state = vm.SelectedGroupKeptState();
+        MenuItem Save(string header) => Item(header, () => vm.KeepGroupInMyAssetsCommand.Execute(null));
+        MenuItem Update(string header) => Item(header, () => vm.UpdateGroupFromMyAssetsCommand.Execute(null));
+        MenuItem KeepAsNew() => Item("Keep as a new one in My Assets", () => vm.KeepGroupAsNewCommand.Execute(null));
+        switch (state)
+        {
+            case KeptState.NotKept:
+                return [Save("Keep in My Assets")];
+            case KeptState.Kept:
+                var kept = Save("Kept in My Assets");
+                kept.IsEnabled = false;
+                return [kept];
+            case KeptState.ChangedInMyAssets or KeptState.ChangedInBoth when vm.SelectedGroupUpdate is { } update:
+                List<Control> items = [Update("Update from My Assets"), Item("Keep as is", () => update.KeepAsIsCommand.Execute(null))];
+                if (update.CanSave)
+                    items.Add(Save("Save this one to My Assets"));
+                return items;
+            default:
+                return [Save("Save to My Assets"), Update("Use the one in My Assets"), KeepAsNew()];
+        }
+    }
 
     /// <summary>Background ▸ every choice, for this panel - offered on a locked layout too, since a background isn't layout.</summary>
     private static MenuItem RotateMenu(PageEditorViewModel vm)

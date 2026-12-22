@@ -25,8 +25,8 @@ in a later version that draws trees differently, until somebody changes a settin
 
 - A group's children can't be edited without ungrouping it, which drops the recipe - so redrawing
   never loses hand edits. **Anything new that edits a shape inside a group must clear `Recipe`.**
-- What My Assets keeps is the children (`ObjectGroup`), so a tree put back from there is a plain
-  group with no settings. The one on the page it was kept from still has its own.
+- My Assets keeps the recipe with the children (`ObjectGroup.Recipe`, absent for a drawn group), so a
+  tree put back from there still has its settings. One kept before that was so comes back as a plain group.
 - Grouped with other things it's a child of that group: its settings are back when the outer group
   is taken apart.
 

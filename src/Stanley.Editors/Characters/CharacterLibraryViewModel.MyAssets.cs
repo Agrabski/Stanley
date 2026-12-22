@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
+using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Storage;
@@ -30,7 +31,6 @@ public sealed record OtherComicCharacters(string Title, IReadOnlyList<CharacterC
 /// </summary>
 public sealed partial class CharacterLibraryViewModel
 {
-    private HashSet<CharacterId> _keptIds = [];
     // Recent comics' characters, read once a session: title and characters, or null for one that couldn't be read.
     private readonly Dictionary<string, (string Title, IReadOnlyList<CharacterDefinition> Characters)?> _otherComics = new(StringComparer.Ordinal);
 
@@ -95,61 +95,202 @@ public sealed partial class CharacterLibraryViewModel
 
     private void OnMyAssetsChanged()
     {
-        try
-        {
-            _keptIds = MyAssets?.Characters().Select(c => c.Id).ToHashSet() ?? [];
-        }
-        catch (Exception e) when (IsUnreadable(e))
-        {
-            _keptIds = [];
-        }
         foreach (var item in Items)
         {
-            item.IsKept = IsKept(item.Editor.Committed);
+            RefreshKept(item);
             item.Editor.OnMyAssetsChanged();
         }
         OnPropertyChanged(nameof(HasMyAssets));
         KeepInMyAssetsCommand?.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Kept, as the pane's star shows it: this comic's copy records a My Assets version, and My Assets still has it.</summary>
-    private bool IsKept(CharacterDefinition character) => character.MyAssetsVersion != null && _keptIds.Contains(character.Id);
+    // ---------------------------------------------------------------- staying in step (docs/asset-packs.md §6.4)
 
-    /// <summary>Whether <paramref name="item"/> is kept in My Assets and whether this comic's copy still matches it - what its right-click menu offers.</summary>
+    // The version a character's Everywhere writes brought My Assets to. Kept apart from the
+    // character, whose own record is part of its undo history: undoing a change that already
+    // went to My Assets is one more change to send there, not a newer version found there.
+    private readonly Dictionary<CharacterId, string> _sentVersions = [];
+    // Answered "Just in this comic": not asked again until the comic is opened anew.
+    private readonly HashSet<CharacterId> _justHere = [];
+    // What each item's state was worked out from, as fingerprints cost too much for every step of a drag.
+    private readonly Dictionary<CharacterItem, (CharacterDefinition Here, string? Version, KeptCharacter? There)> _comparedKept = [];
+
+    /// <summary>Where a character is used across the whole comic, its other issues included; set by whoever knows the pages.</summary>
+    public Func<CharacterId, CharacterUses> Uses { get; set; } = _ => CharacterUses.None;
+
+    private string? VersionOf(CharacterDefinition character) => _sentVersions.GetValueOrDefault(character.Id) ?? character.MyAssetsVersion;
+
+    /// <summary>Brings an item's star, mark and bar up to date with its character and My Assets.</summary>
+    private void RefreshKept(CharacterItem item)
+    {
+        var here = item.Editor.Committed;
+        var there = MyAssets?.Kept(item.Id);
+        var version = VersionOf(here);
+        item.IsKept = there != null && version != null;
+        if (_comparedKept.TryGetValue(item, out var last) && ReferenceEquals(last.Here, here) && last.Version == version && ReferenceEquals(last.There, there))
+            return;
+        _comparedKept[item] = (here, version, there);
+
+        var before = item.KeptState;
+        var state = KeptAssets.StateOf(here, version, there);
+        item.KeptState = state;
+        var update = item.Update;
+        item.Update = there != null && state is KeptState.ChangedInMyAssets or KeptState.ChangedInBoth
+            ? AssetUpdate.Of(here, there!.Character, state, () => UpdateFromMyAssets(item), () => KeepAsIs(item), () => KeepInMyAssets(item))
+            : null;
+        if (state != KeptState.ChangedHere)
+            item.IsAskingWhere = false;
+        else if (before == KeptState.Kept && !item.IsChangingEverywhere && !_justHere.Contains(item.Id))
+            item.IsAskingWhere = true;
+        if (item.Update != update)
+            UpdatesChanged?.Invoke();
+    }
+
+    /// <summary>Raised when some character came to have, or no longer has, a newer version in My Assets to decide about.</summary>
+    public event Action? UpdatesChanged;
+
+    /// <summary>How <paramref name="item"/> stands to My Assets - what its right-click menu offers.</summary>
     public KeptState KeptStateOf(CharacterItem item)
     {
-        var character = item.Editor.Committed;
-        if (!IsKept(character))
-            return KeptState.NotKept;
-        return AssetFingerprint.CharacterFingerprint(character) == character.MyAssetsVersion ? KeptState.Kept : KeptState.ChangedHere;
+        RefreshKept(item);
+        return item.KeptState;
     }
 
     /// <summary>
     /// Right-click › Keep in My Assets (or Save to My Assets): writes the character to My
     /// Assets straight away - its stickers, patterns and looks with it - and records in this
     /// comic which version it now matches, as one undo step. Undoing forgets that record but
-    /// leaves My Assets as it is: the comic's undo can't reach My Assets. Returns what was
-    /// kept, or null (with no My Assets, or when it couldn't be written).
+    /// leaves My Assets as it is: the comic's undo can't reach My Assets - the note that comes
+    /// up offers its own Undo for that. Returns what was kept, or null (with no My Assets, or
+    /// when it couldn't be written).
     /// </summary>
     public CharacterDefinition? KeepInMyAssets(CharacterItem item)
     {
-        if (MyAssets is not { } myAssets || !Items.Contains(item))
+        if (!Items.Contains(item) || WriteToMyAssets(item) is not { } written)
             return null;
-        CharacterDefinition kept;
+        var before = VersionOf(item.Editor.Committed);
+        _sentVersions.Remove(item.Id);
+        SetVersion(item, written.Kept.MyAssetsVersion, $"Keep \"{item.Name}\" in My Assets");
+        MyAssets!.Announce($"{item.Name} saved to My Assets", written.Undo is null ? null : () =>
+        {
+            written.Undo();
+            if (item.Editor.Committed.MyAssetsVersion == written.Kept.MyAssetsVersion)
+                SetVersion(item, before, $"Take \"{item.Name}\" back from My Assets");
+        });
+        return written.Kept;
+    }
+
+    private (CharacterDefinition Kept, Action? Undo)? WriteToMyAssets(CharacterItem item)
+    {
+        if (MyAssets is not { } myAssets)
+            return null;
         try
         {
-            kept = myAssets.KeepCharacter(item.Editor.Committed);
+            // Without what was only tried on, as the comic itself is saved.
+            var kept = myAssets.KeepCharacter(KeptAssets.Essentials(item.Editor.Committed), out var undo);
+            return (kept, undo);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             KeepFailed?.Invoke($"Couldn't keep {item.Name} in My Assets: {e.Message}");
             return null;
         }
-        if (item.Editor.Committed.MyAssetsVersion != kept.MyAssetsVersion)
-            EditCharacter(item.Id, $"Keep \"{item.Name}\" in My Assets", c => c with { MyAssetsVersion = kept.MyAssetsVersion }, this);
-        item.IsKept = true;
-        return kept;
     }
+
+    private void SetVersion(CharacterItem item, string? version, string description)
+    {
+        if (item.Editor.Committed.MyAssetsVersion != version)
+            EditCharacter(item.Id, description, c => c with { MyAssetsVersion = version }, this);
+        RefreshKept(item);
+    }
+
+    /// <summary>
+    /// My Assets' version of the character in place of this comic's, one undo step - keeping any
+    /// look or sticker the comic still shows that the new version hasn't got
+    /// (<see cref="AssetSync.Update"/>).
+    /// </summary>
+    public void UpdateFromMyAssets(CharacterItem item)
+    {
+        if (!Items.Contains(item) || MyAssets?.Kept(item.Id) is not { } there)
+            return;
+        var uses = Uses(item.Id);
+        _sentVersions.Remove(item.Id);
+        EditCharacter(item.Id, $"Update \"{item.Name}\" from My Assets",
+            here => AssetSync.Update(here, there.Character, uses) with { MyAssetsVersion = there.Version }, this);
+        RefreshKept(item);
+    }
+
+    /// <summary>Leaves this comic's version as it is and records that it has seen My Assets' one, so it isn't brought up again until that changes; one undo step.</summary>
+    public void KeepAsIs(CharacterItem item)
+    {
+        if (!Items.Contains(item) || MyAssets?.Kept(item.Id) is not { } there)
+            return;
+        _sentVersions.Remove(item.Id);
+        SetVersion(item, there.Version, $"Keep \"{item.Name}\" as is");
+    }
+
+    /// <summary>The bar's Just in this comic: nothing more to do, and no asking again.</summary>
+    public void ChangeJustHere(CharacterItem item)
+    {
+        _justHere.Add(item.Id);
+        item.IsAskingWhere = false;
+    }
+
+    /// <summary>The bar's Everywhere: the change goes to My Assets now, and later ones each time the comic is saved (<see cref="SaveEverywhere"/>), until <see cref="StopChangingEverywhere"/>.</summary>
+    public void ChangeEverywhere(CharacterItem item)
+    {
+        if (KeptStateOf(item) != KeptState.ChangedHere || SendToMyAssets(item) is not { } sent)
+            return;
+        item.IsChangingEverywhere = true;
+        RefreshKept(item);
+        MyAssets!.Announce($"{item.Name} saved to My Assets", sent.Undo is null ? null : () =>
+        {
+            StopChangingEverywhere(item);
+            ChangeJustHere(item);
+            sent.Undo();
+            if (_sentVersions.GetValueOrDefault(item.Id) == sent.Version)
+                _sentVersions.Remove(item.Id);
+            RefreshKept(item);
+        });
+    }
+
+    public void StopChangingEverywhere(CharacterItem item) => item.IsChangingEverywhere = false;
+
+    /// <summary>
+    /// Called as the comic is saved: sends the characters being changed everywhere to My Assets.
+    /// One that has meanwhile been changed there by something else - another window, another
+    /// computer - is left alone and shows as updated instead, for the user to choose.
+    /// </summary>
+    public void SaveEverywhere()
+    {
+        if (!Items.Any(i => i.IsChangingEverywhere))
+            return;
+        MyAssets?.CheckForChanges();
+        foreach (var item in Items.Where(i => i.IsChangingEverywhere).ToList())
+        {
+            if (KeptStateOf(item) == KeptState.ChangedHere && SendToMyAssets(item) is null)
+                StopChangingEverywhere(item); // said once, not at every save
+        }
+    }
+
+    private (string Version, Action? Undo)? SendToMyAssets(CharacterItem item)
+    {
+        var known = _sentVersions.GetValueOrDefault(item.Id);
+        if (WriteToMyAssets(item) is not { } written)
+            return null;
+        _sentVersions[item.Id] = written.Kept.MyAssetsVersion!;
+        RefreshKept(item);
+        return (written.Kept.MyAssetsVersion!, written.Undo is null ? null : () =>
+        {
+            written.Undo();
+            if (known != null)
+                _sentVersions[item.Id] = known;
+        });
+    }
+
+    /// <summary>A character as it's saved with the comic: recording the My Assets version it last matched, a version sent there by Everywhere included.</summary>
+    private CharacterDefinition Recorded(CharacterDefinition character) =>
+        VersionOf(character) is var version && version == character.MyAssetsVersion ? character : character with { MyAssetsVersion = version };
 
     /// <summary>Raised when something couldn't be written to My Assets, with what to tell the user.</summary>
     public event Action<string>? KeepFailed;
@@ -167,7 +308,7 @@ public sealed partial class CharacterLibraryViewModel
         {
             kept = MyAssets?.Characters() ?? [];
         }
-        catch (Exception e) when (IsUnreadable(e))
+        catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
             kept = [];
         }
@@ -219,7 +360,6 @@ public sealed partial class CharacterLibraryViewModel
             character = KeepPicked(character);
 
         var item = AddCharacter(character, $"Add character \"{character.Name}\"");
-        item.IsKept = IsKept(character);
         CharacterRevealed?.Invoke(item);
         return item;
     }
@@ -254,7 +394,7 @@ public sealed partial class CharacterLibraryViewModel
                 read = (repository.LoadManifest().Title, repository.ListCharacters());
             }
         }
-        catch (Exception e) when (IsUnreadable(e))
+        catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
         }
         _otherComics[folder] = read;
@@ -264,7 +404,4 @@ public sealed partial class CharacterLibraryViewModel
     private static bool SameFolder(string a, string b) =>
         string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)),
             OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-
-    private static bool IsUnreadable(Exception e) =>
-        e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException or ArgumentException or NotSupportedException;
 }

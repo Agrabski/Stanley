@@ -71,18 +71,19 @@ public sealed partial class PageEditorViewModel
         var grouped = Grouping.Group(indices.Select(i => panel.Elements[i]).ToList());
         if (!grouped.IsValid)
             return false;
+        var group = AsBeforeTakenApart(grouped.Value);
 
         var elements = new List<PanelElement>(panel.Elements);
         var members = indices.Select(i => panel.Elements[i].Id).ToList();
         var frontmost = indices[^1];
         for (var k = indices.Count - 1; k >= 0; k--)
             elements.RemoveAt(indices[k]);
-        elements.Insert(frontmost - (indices.Count - 1), grouped.Value);
+        elements.Insert(frontmost - (indices.Count - 1), group);
 
         // In a panel stacked by hand the group takes its frontmost member's place in the stack too.
-        Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(PanelStackEditing.Grouped(p, p with { Elements = elements }, members, grouped.Value))));
+        Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(PanelStackEditing.Grouped(p, p with { Elements = elements }, members, group))));
 
-        var newIndex = IndexOfElement(panelId, grouped.Value.Id);
+        var newIndex = IndexOfElement(panelId, group.Id);
         if (newIndex >= 0)
             SelectElement(panelId, newIndex);
         return true;
@@ -135,6 +136,7 @@ public sealed partial class PageEditorViewModel
 
         var oldIndex = _selectedElementIndex;
         var children = Grouping.Ungroup(group);
+        RememberTakenApart(group);
 
         Apply(EditPanel(Working, panelId, p =>
         {

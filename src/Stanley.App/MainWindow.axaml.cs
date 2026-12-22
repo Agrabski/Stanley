@@ -54,6 +54,8 @@ public partial class MainWindow : Window
                 ShowWorkspace();
         };
         ShowWorkspace();
+        // Another Stanley window, or a sync, may have changed My Assets while this one was in the background.
+        Activated += (_, _) => _ = ViewModel.CheckMyAssetsAsync();
 
         BindShortcuts();
         KeyboardShortcuts.Current.Changed += OnShortcutsChanged;

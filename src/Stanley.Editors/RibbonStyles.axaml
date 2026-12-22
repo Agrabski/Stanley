@@ -487,6 +487,17 @@
     <Setter Property="FontWeight" Value="Light" />
     <Setter Property="Margin" Value="0,0,0,18" />
   </Style>
+  <!-- "Updated": My Assets has a newer version of this - a small pill on a row, not a call to action. -->
+  <Style Selector="Button.assetUpdated">
+    <Setter Property="Background" Value="{DynamicResource StanleySelectedTintBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StanleySelectionBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="7,1" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="FontSize" Value="11" />
+  </Style>
+
   <!-- Filter chips (File › My Assets' kinds): a pill each, the chosen one filled. -->
   <Style Selector="RadioButton.chip">
     <Setter Property="CornerRadius" Value="12" />

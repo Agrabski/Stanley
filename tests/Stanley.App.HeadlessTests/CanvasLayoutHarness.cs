@@ -13,10 +13,12 @@ namespace Stanley.App.HeadlessTests;
 /// </summary>
 internal static class CanvasLayoutHarness
 {
-    public static MainWindow Open()
+    /// <param name="myAssets">A My Assets to open it with; none by default.</param>
+    /// <param name="layout">The other layout, for a test of something both have.</param>
+    public static MainWindow Open(MyAssetsLibrary? myAssets = null, InterfaceLayout layout = InterfaceLayout.Canvas)
     {
-        var settings = new AppSettings(null) { InterfaceLayout = InterfaceLayout.Canvas };
-        var window = new MainWindow(new MainWindowViewModel(new NoDialogs(), new RecentProjects(null), settings: settings));
+        var settings = new AppSettings(null) { InterfaceLayout = layout };
+        var window = new MainWindow(new MainWindowViewModel(new NoDialogs(), new RecentProjects(null), settings: settings, myAssets: myAssets));
         // Headless tooltips are drawn inside the window and open on the real clock, so on a slow
         // machine the last-clicked button's one can cover the next button and swallow its click.
         ToolTip.SetServiceEnabled(window, false);
