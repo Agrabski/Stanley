@@ -349,13 +349,13 @@ PNG art (LFS, per the existing `.gitattributes`) is supported for Pin parts only
 with fixed colours in V1. Tint masks (`front.hair.png`: alpha marks where the `hair`
 colour applies) and warped rasters (Skia `DrawVertices`) come later.
 
-### 6.5 SVGs that would hang or crash the reader
+### 6.5 SVGs that would hang, crash or hold up Stanley
 
 VectSharp hangs on a `<use>` that uses itself, and overflows the stack - which ends the
 app, no catch can stop it - on a clip path that clips itself or on deep nesting. All SVG
 text reaches it through `StickerSvg.Parse`, whether it was just imported or lay in a
 comic's folder that came through git, so that's where `SvgGuard` stands. **It refuses only
-what would hang or crash**: DTDs, scripts, metadata, embedded pictures and outside links
+what would hang, crash or take far too long**: DTDs, scripts, metadata, embedded pictures and outside links
 pass, as they always did. What a *stranger's* file may hold is `SharedSvg`'s stricter
 business (docs/asset-packs.md §10.3); don't merge the two.
 
@@ -366,9 +366,41 @@ business (docs/asset-packs.md §10.3); don't merge the two.
   stylesheet rules that refer to themselves are harmless in this reader, and still draw.
   The model and its costs were read from and measured on VectSharp.SVG 1.10.2: **check
   them again when upgrading it.**
-- **Limits** (constants in `SvgGuard`): 1,000 levels, a million elements read or copied,
-  about 20 seconds of reading by its estimate. Past 64 levels the reader gets a thread
-  with a larger stack.
+- **Limits** (constants in `SvgGuard`): 1,000 levels, 400,000 elements read or copied (a flat
+  file's count twice: read, then drawn), about 6 seconds of reading by its estimate, which
+  counts cutting nested clips to each other too, and about 10 seconds of drawing once, 800
+  pixels large. Past 64 levels the reader gets a thread with a larger stack.
+- **Drawing is limited apart from reading** (`DrawingCost`): half a megabyte of path that's
+  read in 20 ms can take Skia 12 seconds *every time its page is drawn*. What costs is how
+  many edges cross each row of pixels (about the square of it), then the area painted over,
+  hardly the number of points: fifty thousand little curves are drawn in no time.
+- **The margins**, by the same estimates: the most any file of the starter library takes is
+  3 ms to read and 1.3 ms to draw. A photo traced into 10,000 shapes of 20 curves (6 MB)
+  takes 1.3 s and 0.4 s, 5,000 outlined ones 0.7 s and 0.8 s, 30,000 (18 MB) 3.8 s and
+  1.3 s. Refusing someone's real drawing is worse than a slow file, so don't go much lower.
+- **What a file just under the limits takes** (measured, one core): 1 to 9 s to read - a
+  thousand gradient stops used by everything, thousands of clip paths, one number of 100,000
+  digits - and up to 9 s to draw. Before, with only the 20 s limit on reading: 16 s for the
+  gradients, 33 s in 900 nested groups, and minutes for clips nested in each other,
+  a hundred thousand ellipses or masks (our own code looking through all of them for each),
+  or drawing one long scribble. That's too long for the UI thread still, so:
+- **Slow files are read ahead of being used, on other threads**: `PictureRenderer.ReadAhead`.
+  The answer is kept with the `ArtFile`, so the very same object must be used afterwards and
+  everything after that can stay synchronous, on the UI thread. Imports await it
+  (`ImportPictureAsync`, `PickArt`; the status bar says "Reading x.svg…"), a comic is read
+  before it's shown (`ComicProject.ReadArtAhead`; the window ignores clicks and shortcuts
+  while `IsOpening`, or changes to the comic it's leaving would be lost), and previews wait a
+  fifth of a second at most and are drawn once it's there (`ArtReading.Ready`). A `.stpack`
+  was always checked off the UI thread. Anything new that takes in files should do the same.
+- **An SVG picture that's slow to draw** (over 0.1 s) is drawn once, up to 2,048 pixels large,
+  and that's shown on screen instead: 2 ms where the traced photo took a second or more. Exports
+  draw the vectors all the same (`PictureRenderer.InFull`).
+- **What's left on the UI thread**: a *sticker* of thousands of shapes takes about a second
+  the first time it's worn or its pose changes, since its art is bent to the body and
+  outlined there, and one built for the purpose two to six (it was eleven, and one and a half
+  on every frame after): what takes over 3 s to draw 800 pixels large can't be worn
+  (`ParsedArt.IsWearable`), only used as a picture. A drawing saved in the user's own SVG
+  editor is taken in directly, and an export draws slow art for as long as that takes.
 - **SVGs inside `data:` links** are read by VectSharp too, so they are followed too. A
   `@font-face` that never closes is refused.
 - **Fonts**: VectSharp opens a `font-family` as a file name and recurses into glyphs made

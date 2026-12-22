@@ -175,8 +175,8 @@ matched. When the two differ the user chooses, nothing changes by itself (§10.1
 the character's row, a My Assets section in a group's inspector and a count by the comic's name offer
 **Update** or **Keep as is**, and changing a kept character asks **Just here** or **Everywhere**
 (`AssetSync`, `KeptAssets`, `MyAssetsUpdates`). **An SVG that would hang or crash the reader** (loops, endless nesting or
-unfolding) is refused by `SvgGuard` inside `StickerSvg.Parse`, imported or already in a comic
-(docs/sticker-system.md §6.5); always read SVG through it. **Insert ›
+unfolding), or take far too long to read or draw, is refused by `SvgGuard` inside `StickerSvg.Parse`, imported or already in a comic
+(docs/sticker-system.md §6.5); always read SVG through it, and off the UI thread first (`PictureRenderer.ReadAhead`): one just within the limits takes seconds. **Insert ›
 Thought cloud** adds a scalloped panel for what a character imagines (`Panel.Kind =
 cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats over the
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on

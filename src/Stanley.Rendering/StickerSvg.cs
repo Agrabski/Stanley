@@ -51,6 +51,15 @@ public sealed class ParsedArt
     /// <summary>Layer name → elements, back to front. A file without layers is one layer named "".</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<ArtElement>> Layers { get; }
 
+    /// <summary>What reading it took by the guard's reckoning, in nanoseconds (<see cref="SvgGuard.MaxWork"/>).</summary>
+    internal long ReadingWork { get; init; }
+
+    /// <summary>What drawing it once takes, <see cref="SvgGuard.DrawnPixels"/> large, in nanoseconds (<see cref="DrawingCost"/>); 0 for a PNG.</summary>
+    internal double DrawingWork { get; set; }
+
+    /// <summary>Whether a character can wear it without every pose taking seconds.</summary>
+    internal bool IsWearable => DrawingWork <= SvgGuard.MaxWornDrawing;
+
     /// <summary>What was skipped or approximated ("1 blur ignored"), for the import message.</summary>
     public IReadOnlyList<string> Report { get; }
 
@@ -150,6 +159,9 @@ public static class StickerSvg
         }
     }
 
+    /// <summary>Whether <see cref="Parse(ArtFile)"/> has its answer for <paramref name="file"/> already; a PNG takes no reading.</summary>
+    internal static bool IsRead(ArtFile file) => file.Text is null || Cache.TryGetValue(file, out _) || Failed.TryGetValue(file, out _);
+
     /// <summary>Why <see cref="Parse(ArtFile)"/> gives nothing for <paramref name="file"/>, to put after "Couldn't import x.svg:"; null if it does.</summary>
     public static string? Problem(ArtFile file) =>
         Parse(file) is not null ? null : Failed.TryGetValue(file, out var why) ? why : "not an SVG file Stanley can read";
@@ -183,12 +195,19 @@ public static class StickerSvg
         // its drawing tag (elements that already have an id keep it - <use> refers to them).
         var slots = new Dictionary<string, (string? Slot, bool Solid, LimbSide? Side)>(StringComparer.Ordinal);
         var n = 0;
-        foreach (var element in root.Descendants().Where(IsDrawable))
+        var followed = new Dictionary<XElement, (string? Slot, bool Solid, LimbSide? Side)>();
+        foreach (var element in root.DescendantsAndSelf())
         {
+            // From the top down, each from the one it's in: looking all the way up for every one takes seconds in deep drawings.
+            var slot = SlotOf(element, element.Parent is { } parent ? followed[parent] : default);
+            if (element.HasElements)
+                followed[element] = slot;
+            if (element == root || !IsDrawable(element))
+                continue;
             var id = (string?)element.Attribute("id");
             if (string.IsNullOrEmpty(id))
                 element.SetAttributeValue("id", id = TagPrefix + n++);
-            slots[id] = SlotOf(element);
+            slots[id] = slot;
         }
 
         var children = root.Elements().ToList();
@@ -196,14 +215,12 @@ public static class StickerSvg
         var isLayer = layerElements.ToHashSet();
         var shared = children.Where(e => e.Name.LocalName is "defs" or "style" or "symbol").ToList();
 
-        var layers = new Dictionary<string, IReadOnlyList<ArtElement>>(StringComparer.Ordinal);
+        var layers = new Dictionary<string, List<ArtElement>>(StringComparer.Ordinal);
         var pivots = new Dictionary<string, SKPoint>(StringComparer.Ordinal);
         if (layerElements.Count == 0)
         {
             // No layers: the whole file (minus any guide) is one part.
-            var copy = new XElement(root);
-            foreach (var guide in copy.Elements().Where(IsGuide).ToList())
-                guide.Remove();
+            var copy = new XElement(root.Name, root.Attributes(), root.Nodes().Where(n => n is not XElement e || !IsGuide(e)));
             layers[""] = Replay(copy, viewBox, slots, report, guard);
         }
         else
@@ -216,15 +233,25 @@ public static class StickerSvg
                 var single = new XElement(root.Name, root.Attributes(), shared.Select(s => new XElement(s)), new XElement(layer));
                 var elements = Replay(single, viewBox, slots, report, guard);
                 if (layers.TryGetValue(name, out var existing))
-                    elements = [.. existing, .. elements];
-                layers[name] = elements;
+                    existing.AddRange(elements);
+                else
+                    layers[name] = elements;
                 if (PivotOf(layer) is { } pivot)
                     pivots[name] = pivot;
             }
         }
 
         // What VectSharp may pass over silently, found in the file itself.
-        var art = root.Descendants().Where(e => !e.AncestorsAndSelf().Any(IsGuide)).ToList();
+        var art = new List<XElement>();
+        var inGuide = new HashSet<XElement>();
+        foreach (var e in root.DescendantsAndSelf())
+        {
+            if (!IsGuide(e) && !(e.Parent is { } parent && inGuide.Contains(parent)))
+                art.Add(e);
+            else if (e.HasElements)
+                inGuide.Add(e);
+        }
+        art.Remove(root);
         foreach (var e in art)
         {
             var style = (string?)e.Attribute("style") ?? "";
@@ -239,7 +266,10 @@ public static class StickerSvg
             report.Add("SVG pattern fill drawn as a flat colour");
         report.RemoveAll(r => r is "embedded image skipped" && !art.Any(e => e.Name.LocalName == "image"));
         var summary = report.Distinct().Select(r => report.Count(x => x == r) is var count && count > 1 ? $"{count} x {r}" : r).ToList();
-        return new ParsedArt(viewBox, layers, summary, (string?)root.Attribute("data-stanley-view"), (string?)root.Attribute("data-stanley-slot"), pivots);
+        var parsed = new ParsedArt(viewBox, layers.ToDictionary(l => l.Key, IReadOnlyList<ArtElement> (l) => l.Value, StringComparer.Ordinal), summary,
+            (string?)root.Attribute("data-stanley-view"), (string?)root.Attribute("data-stanley-slot"), pivots) { ReadingWork = guard.Work };
+        SvgGuard.CheckDrawing(parsed);
+        return parsed;
     }
 
     /// <summary>A layer's <c>data-stanley-pivot="x,y"</c>, in the art's units; null without one, or one that doesn't read as two numbers.</summary>
@@ -261,7 +291,7 @@ public static class StickerSvg
         foreach (var ellipse in root.Descendants().Where(e => e.Name.LocalName == "ellipse").ToList())
         {
             if (ShapeData(ellipse) is { } d)
-                ellipse.ReplaceWith(AsPath(ellipse, d, "cx", "cy", "rx", "ry"));
+                MakePath(ellipse, d, "cx", "cy", "rx", "ry");
         }
         foreach (var clip in root.Descendants().Where(e => e.Name.LocalName == "clipPath").ToList())
         {
@@ -285,11 +315,13 @@ public static class StickerSvg
         }
     }
 
-    private static XElement AsPath(XElement shape, string d, params string[] geometry)
+    /// <summary>Turns a shape into a path where it is: putting another in its place looks through all the ones beside it, which takes minutes for a hundred thousand of them.</summary>
+    private static void MakePath(XElement shape, string d, params string[] geometry)
     {
-        var path = new XElement(Svg + "path", shape.Attributes().Where(a => !geometry.Contains(a.Name.LocalName) || a.Name.Namespace != XNamespace.None));
-        path.SetAttributeValue("d", d);
-        return path;
+        shape.Attributes().Where(a => geometry.Contains(a.Name.LocalName) && a.Name.Namespace == XNamespace.None).Remove();
+        shape.RemoveNodes();
+        shape.Name = Svg + "path";
+        shape.SetAttributeValue("d", d);
     }
 
     /// <summary>A basic shape's outline as path data, or null if it has none.</summary>
@@ -329,7 +361,7 @@ public static class StickerSvg
         var context = SvgGuard.WithStack(guard.Follow(svg), () =>
         {
             var page = VectSharp.SVG.Parser.FromString(svg.ToString(SaveOptions.DisableFormatting));
-            var replay = new ReplayContext(viewBox, slots, report, guard.Clipping);
+            var replay = new ReplayContext(viewBox, slots, report, guard);
             page.Graphics.CopyToIGraphicsContext(replay);
             return replay;
         });
@@ -389,26 +421,24 @@ public static class StickerSvg
         e.Attribute("data-stanley-guide") != null
         || string.Equals((string?)e.Attribute(Inkscape + "label"), "template", StringComparison.OrdinalIgnoreCase);
 
-    private static (string? Slot, bool Solid, LimbSide? Side) SlotOf(XElement element)
+    /// <summary>What an element's classes say it follows; what they leave open, the group it's in decides.</summary>
+    private static (string? Slot, bool Solid, LimbSide? Side) SlotOf(XElement element, (string? Slot, bool Solid, LimbSide? Side) group)
     {
         string? slot = null;
-        var solid = false;
+        var solid = group.Solid;
         LimbSide? side = null;
-        for (var e = element; e != null; e = e.Parent)
+        foreach (var c in ((string?)element.Attribute("class") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            foreach (var c in ((string?)e.Attribute("class") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (c.StartsWith("slot-", StringComparison.Ordinal))
-                    slot ??= c["slot-".Length..];
-                else if (c == "solid")
-                    solid = true;
-                else if (c == "side-left")
-                    side ??= LimbSide.Left;
-                else if (c == "side-right")
-                    side ??= LimbSide.Right;
-            }
+            if (c.StartsWith("slot-", StringComparison.Ordinal))
+                slot ??= c["slot-".Length..];
+            else if (c == "solid")
+                solid = true;
+            else if (c == "side-left")
+                side ??= LimbSide.Left;
+            else if (c == "side-right")
+                side ??= LimbSide.Right;
         }
-        return (slot, solid, side);
+        return (slot ?? group.Slot, solid, side ?? group.Side);
     }
 
     /// <summary>
@@ -416,7 +446,7 @@ public static class StickerSvg
     /// transform stack, the path being built, clipping, and each fill or stroke as an
     /// element with its tag's colour slot.
     /// </summary>
-    private sealed class ReplayContext(SKRect viewBox, IReadOnlyDictionary<string, (string? Slot, bool Solid, LimbSide? Side)> slots, List<string> report, FigureGeometry.Effort effort) : IGraphicsContext
+    private sealed class ReplayContext(SKRect viewBox, IReadOnlyDictionary<string, (string? Slot, bool Solid, LimbSide? Side)> slots, List<string> report, SvgGuard guard) : IGraphicsContext
     {
         private SKMatrix _matrix = SKMatrix.CreateTranslation(viewBox.Left, viewBox.Top);
         private SKPath? _clip;
@@ -486,8 +516,7 @@ public static class StickerSvg
                 _clip = path;
                 return;
             }
-            var both = effort.Spent(_clip, path) || FigureGeometry.Tangled(_clip, path) ? FigureGeometry.RegionIntersect(_clip, path) : _clip.Op(path, SKPathOp.Intersect) ?? path;
-            _clip = both;
+            _clip = guard.CutToEachOther(_clip, path);
         }
 
         public void FillText(string text, double x, double y)

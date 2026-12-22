@@ -58,6 +58,33 @@ public sealed class HangingSvgTests : IDisposable
         Assert.Same(before, editor.Working);
     });
 
+    [Fact(Timeout = Hangs)]
+    public async Task A_picture_is_read_before_it_is_imported_and_the_status_bar_says_so()
+    {
+        var project = ComicProject.CreateNew();
+        var history = new EditorHistory();
+        var page = new PageNavigatorViewModel(history, project.Pages, pictures: new PictureLibrary(project.Pictures)).CurrentPage.Editor;
+        var request = new PictureImportRequest(page.Working.PanelOrder[0], AsBackground: false);
+        var hints = new List<string>();
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(page.Hint))
+                hints.Add(page.Hint);
+        };
+
+        Assert.False(await page.ImportPictureAsync(request, "odd.svg", Encoding.UTF8.GetBytes(Loop)));
+        Assert.Contains("odd.svg: it can't be used", page.LastError, StringComparison.Ordinal);
+        Assert.False(history.CanUndo);
+        Assert.Equal("Reading odd.svg…", hints[0]);
+        Assert.DoesNotContain("Reading", page.Hint, StringComparison.Ordinal);
+
+        Assert.True(await page.ImportPictureAsync(request, "good.svg", Encoding.UTF8.GetBytes(Doc("""<rect width="9" height="9"/>"""))));
+        Assert.Single(page.Working.Panels[request.Panel].Elements);
+        history.Undo();
+        Assert.Empty(page.Working.Panels[request.Panel].Elements);
+        Assert.False(history.CanUndo);
+    }
+
     [Theory(Timeout = Hangs)]
     [MemberData(nameof(Bad), DisableDiscoveryEnumeration = true)]
     public Task A_comic_with_it_opens_draws_and_keeps_the_file_as_it_is(string svg) => Run(() =>

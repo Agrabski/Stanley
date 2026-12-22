@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using SkiaSharp;
 using Stanley.ProjectModel.Characters;
+using Stanley.ProjectModel.Geometry;
 using Xunit;
 
 namespace Stanley.Rendering.Tests;
@@ -157,6 +158,135 @@ public class SvgGuardTests
             .Where(f => f.File.IsSvg).ToList();
         Assert.True(files.Count > 300);
         Assert.All(files, f => Assert.True(StickerSvg.Problem(f.File) is null, f.Name));
+    }
+
+    [Fact]
+    public void The_whole_starter_library_takes_a_thousandth_of_what_a_drawing_may()
+    {
+        foreach (var file in StickerLibrary.StickerLibrary.All.SelectMany(s => s.Asset.Files.Values).Concat(StickerLibrary.StickerLibrary.PatternTiles.Values).Where(f => f.IsSvg))
+        {
+            var art = StickerSvg.Parse(file)!;
+            Assert.InRange(art.ReadingWork, 1, SvgGuard.MaxWork / 1_000);
+            Assert.InRange(art.DrawingWork, 1, SvgGuard.MaxDrawing / 1_000);
+        }
+    }
+
+    // ---------------------------------------------------------------- slow to draw
+
+    private static string Wander(Random random, int curves, double step)
+    {
+        double x = random.NextDouble() * 10, y = random.NextDouble() * 10;
+        string Next() => FormattableString.Invariant($"{x = Math.Clamp(x + (random.NextDouble() - 0.5) * step, 0, 10):0.##},{y = Math.Clamp(y + (random.NextDouble() - 0.5) * step, 0, 10):0.##}");
+        return "M" + Next() + Many(curves, _ => $"C{Next()} {Next()} {Next()}");
+    }
+
+    /// <summary>Ten thousand outlined shapes: a photo traced in far more detail than most.</summary>
+    private static string Traced()
+    {
+        var random = new Random(1);
+        return Doc(Many(10_000, n => $"""<path fill="#a{n % 10}c" stroke="#000" stroke-width="0.03" d="{Wander(random, 12, 0.3)}Z"/>"""));
+    }
+
+    [Fact(Timeout = Hangs)]
+    public async Task A_traced_photo_is_drawn_with_plenty_to_spare()
+    {
+        var art = await Drawn(Traced());
+        Assert.InRange(art.ReadingWork, 0, SvgGuard.MaxWork / 4);
+        Assert.InRange(art.DrawingWork, 0, SvgGuard.MaxDrawing / 4);
+        Assert.InRange(art.DrawingWork, 0, SvgGuard.MaxWornDrawing / 3);
+        // An engraving, and hatching right across the page: a great many lines, but not much to draw.
+        var random = new Random(1);
+        await Drawn(Doc($"""<path fill="none" stroke="#000" stroke-width="0.01" d="{Many(20_000, _ => Wander(random, 2, 0.3))}"/>"""));
+        await Drawn(Doc($"""<path fill="none" stroke="#000" stroke-width="0.01" d="{Many(3_000, n => FormattableString.Invariant($"M{n % 1000 / 100.0:0.##},0L{n % 991 / 100.0:0.##},10"))}"/>"""));
+    }
+
+    [Fact(Timeout = Hangs)]
+    public async Task A_small_file_that_takes_ages_to_draw_is_refused()
+    {
+        var random = new Random(1);
+        // A megabyte that's read in no time - and then took over ten seconds each time the page was drawn.
+        await Refused(Doc($"""<path fill="none" stroke="#000" stroke-width="0.1" d="{Wander(random, 40_000, 20)}"/>"""));
+        await Refused(Doc($"""<path fill="none" stroke="#000" stroke-width="1" stroke-dasharray="0.001 0.001" d="{Wander(random, 60, 20)}"/>"""));
+        await Refused(Doc("<g>" + $"""<g id="a">{Many(300, Square)}</g>""" + Many(300, """<use href="#a"/>""") + "</g>"));
+    }
+
+    [Fact(Timeout = Hangs)]
+    public async Task Whats_too_slow_to_draw_for_a_character_is_still_a_picture()
+    {
+        var file = ArtFile.Svg(Doc(Many(20_000, Square)));
+        var art = await Run(() => StickerSvg.Parse(file));
+        Assert.InRange(art!.DrawingWork, SvgGuard.MaxWornDrawing, SvgGuard.MaxDrawing);
+        Assert.True(PictureRenderer.CanRead(file));
+        var worn = StickerImport.FromFile(StickerSlots.Accessory, "Heavy", file, ViewAngle.Front);
+        Assert.Null(worn.Asset);
+        Assert.Contains("too complicated to wear", worn.Error, StringComparison.Ordinal);
+        // One that's in a comic already isn't drawn, as if it couldn't be read.
+        var light = StickerImport.FromFile(StickerSlots.Accessory, "Light", ArtFile.Svg(Doc(Square)), ViewAngle.Front).Asset!;
+        Assert.NotNull(StickerArtPieces.ArtFor(light, "default", ViewAngle.Front));
+        Assert.Null(StickerArtPieces.ArtFor(light with { Files = light.Files.ToDictionary(f => f.Key, _ => file) }, "default", ViewAngle.Front));
+    }
+
+    [Fact(Timeout = Hangs)]
+    public async Task Clips_in_clips_over_and_over_are_refused()
+    {
+        var random = new Random(1);
+        await Refused(Doc(Many(20, n => $"""<clipPath id="c{n}"><path d="{Wander(random, 1_000, 20)}"/></clipPath>""") + "<g>"
+            + Many(100, Many(20, n => $"""<g clip-path="url(#c{n})">""") + Square + Many(20, "</g>")) + "</g>"));
+        // A thousand ordinary ones are nothing.
+        await Drawn(Doc("""<clipPath id="a"><circle cx="5" cy="5" r="4"/></clipPath><clipPath id="b"><rect x="1" width="7" height="9"/></clipPath><g>"""
+            + Many(1_000, $"""<g clip-path="url(#a)"><g clip-path="url(#b)">{Square}</g></g>""") + "</g>"));
+    }
+
+    [Fact(Timeout = Hangs)]
+    public async Task A_slow_drawing_is_shown_as_a_picture_of_itself_and_exported_as_drawn()
+    {
+        var simple = ArtFile.Svg(Doc(Square));
+        Assert.False(PictureRenderer.HasStandIn(simple));
+        var slow = ArtFile.Svg(Traced());
+        Assert.True(await Run(() => PictureRenderer.HasStandIn(slow)));
+
+        SKBitmap Shown(bool inFull)
+        {
+            var bitmap = new SKBitmap(200, 200);
+            using var canvas = new SKCanvas(bitmap);
+            void Draw() => PictureRenderer.Draw(canvas, slow, new(0, 0, 200, 200), cover: false);
+            if (inFull)
+                PictureRenderer.InFull(Draw);
+            else
+                Draw();
+            return bitmap;
+        }
+        using var stoodIn = Shown(inFull: false);
+        using var drawn = Shown(inFull: true);
+        Assert.InRange(stoodIn.Pixels.Zip(drawn.Pixels, (a, b) => Math.Abs(a.Green - b.Green) + Math.Abs(a.Alpha - b.Alpha)).Average(), 0.0001, 12);
+
+        var panel = new ProjectModel.Issues.Panel(ProjectModel.Ids.PanelId.New(), ProjectModel.Geometry.PanelShapes.Rectangle(new(0, 0, 100, 100)), new ProjectModel.Issues.InlineBackground("slow.svg"), [], []);
+        using var pdf = new MemoryStream();
+        PageRenderer.ExportPdf(pdf, new(0, 0, 100, 100), [panel], pictures: new Dictionary<string, ArtFile> { ["slow.svg"] = slow });
+        Assert.DoesNotContain("/Subtype /Image", Encoding.Latin1.GetString(pdf.ToArray()), StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = Hangs)]
+    public async Task Files_read_ahead_have_their_answer_ready()
+    {
+        ArtFile[] files = [ArtFile.Svg(Doc(Square)), ArtFile.Svg(Doc("""<g id="a"><use href="#a"/></g>""")), ArtFile.Svg("<svg"), ArtFile.Png([1, 2, 3])];
+        await PictureRenderer.ReadAhead(files.Take(2), files);
+        Assert.All(files, f => Assert.True(StickerSvg.IsRead(f)));
+        Assert.True(PictureRenderer.ReadAhead(files.Take(2), files).IsCompleted);
+        Assert.True(PictureRenderer.CanRead(files[0]));
+        Assert.Contains("can't be used", StickerSvg.Problem(files[1]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void What_an_element_follows_comes_from_its_own_class_first_and_then_its_groups()
+    {
+        var art = StickerSvg.Parse(Doc("""
+            <g class="slot-hair side-left"><g class="solid"><rect width="1" height="1"/><rect class="slot-eyes side-right" width="2" height="2"/></g><rect width="3" height="3"/></g>
+            <g data-stanley-guide="1"><g><rect filter="url(#f)" width="4" height="4"/></g></g><rect filter="url(#f)" width="5" height="5"/>
+            """));
+        Assert.Equal([("hair", true, LimbSide.Left), ("eyes", true, LimbSide.Right), ("hair", false, LimbSide.Left), (null, false, null)],
+            art.Part("").Select(e => (e.Slot, e.Solid, e.Side)));
+        Assert.Equal(["filter (blur, shadow) ignored"], art.Report);
     }
 
     [Fact]

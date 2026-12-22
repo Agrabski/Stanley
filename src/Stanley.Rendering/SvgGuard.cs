@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using SkiaSharp;
 
 namespace Stanley.Rendering;
 
@@ -25,10 +26,27 @@ internal sealed class SvgGuard
     private const int StackBytes = 32 * 1024 * 1024;
 
     /// <summary>Elements read, drawn or copied; the reader takes over a kilobyte for each.</summary>
-    private const long MaxElements = 1_000_000;
+    private const long MaxElements = 400_000;
 
-    /// <summary>About what the reader may take, in nanoseconds. The costs below were measured (VectSharp.SVG 1.10.2), rounded up.</summary>
-    private const long MaxWork = 20_000_000_000;
+    /// <summary>
+    /// About what the reader may take, in nanoseconds: some five times what a traced drawing of ten thousand shapes
+    /// needs, and a thousand times the most of anything in the starter library. The costs below were measured (VectSharp.SVG 1.10.2), rounded up.
+    /// </summary>
+    internal const long MaxWork = 6_000_000_000;
+
+    /// <summary>
+    /// About what drawing the art once, <see cref="DrawnPixels"/> large, may take, in nanoseconds (<see cref="DrawingCost"/>).
+    /// The same ten thousand shapes take less than a tenth of it, with outlines too.
+    /// </summary>
+    internal const double MaxDrawing = 10_000_000_000;
+
+    /// <summary>
+    /// The same for art worn by a character, which has no stand-in (<see cref="PictureRenderer"/>): it's bent to the
+    /// body and outlined for every pose, and drawn afresh each time.
+    /// </summary>
+    internal const double MaxWornDrawing = 3_000_000_000;
+
+    internal const int DrawnPixels = 800;
 
     private const int MaxEmbedded = 20;
     private const string Embedded = "data:image/svg+xml;base64,";
@@ -37,8 +55,8 @@ internal sealed class SvgGuard
     private long _work;
     private readonly Dictionary<string, XElement> _embedded = new(StringComparer.Ordinal);
 
-    /// <summary>What cutting this drawing's clips to each other may still take.</summary>
-    public FigureGeometry.Effort Clipping { get; } = new();
+    /// <summary>What this drawing takes by the guard's reckoning, in nanoseconds.</summary>
+    internal long Work => _work;
 
     private void Charge(long elements, long work)
     {
@@ -46,6 +64,28 @@ internal sealed class SvgGuard
         _work += work;
         if (_elements > MaxElements || _work > MaxWork || _elements < 0 || _work < 0)
             throw new SvgTooMuchException("drawing that unfolds into too much");
+    }
+
+    /// <summary>Where two clips in each other both let through: exactly, or as regions if they're too tangled for that (<see cref="FigureGeometry.Tangled"/>).</summary>
+    public SKPath CutToEachOther(SKPath a, SKPath b)
+    {
+        var points = (long)a.PointCount + b.PointCount;
+        var crossings = FigureGeometry.Crossings(a, b);
+        if (crossings is { } few)
+        {
+            Charge(0, 50_000 + points * 1_000 + few * 2_000L);
+            return a.Op(b, SKPathOp.Intersect) ?? b;
+        }
+        Charge(0, 10_000_000 + points * 5_000);
+        return FigureGeometry.RegionIntersect(a, b);
+    }
+
+    /// <summary>Refuses art that would take too long to draw: it would again on every change to its page.</summary>
+    public static void CheckDrawing(ParsedArt art)
+    {
+        art.DrawingWork = DrawingCost.Of(art, DrawnPixels);
+        if (!(art.DrawingWork <= MaxDrawing))
+            throw new SvgTooMuchException("drawing that takes too long to draw");
     }
 
     /// <summary>Runs <paramref name="read"/> with the stack that <paramref name="depth"/> nested levels need.</summary>
@@ -159,7 +199,11 @@ internal sealed class SvgGuard
     // ---------------------------------------------------------------- following it
 
     /// <summary>Goes where the reader will go in <paramref name="svg"/>, and returns how deep that is.</summary>
-    public int Follow(XElement svg) => Follow(svg, 1);
+    public int Follow(XElement svg)
+    {
+        Charge(0, 50_000); // for calling the reader at all: a file can have fifty thousand layers
+        return Follow(svg, 1);
+    }
 
     private int Follow(XElement svg, int depth) => new Walk(this, svg).Run(depth);
 
@@ -172,6 +216,7 @@ internal sealed class SvgGuard
         public readonly XElement Element = element;
         public readonly int Index = index;
         public readonly List<Node> Children = [];
+        public Node? Parent;
         public long Cost;
 
         /// <summary>Elements in it by now: the reader leaves a copy of what a <c>use</c> refers to inside the <c>use</c>, and copies that copy with it next time.</summary>
@@ -191,7 +236,7 @@ internal sealed class SvgGuard
         private readonly bool _stylesGiveIds;
         private readonly int _firstUse;
         private readonly long _perShape;
-        private readonly long _perLetter = 1_000;
+        private readonly long _perLetter = 40_000;
         private long _copied;
         private int _deepest;
 
@@ -206,7 +251,10 @@ internal sealed class SvgGuard
                 _nodes.Add(node);
                 nodes[element] = node;
                 if (element.Parent is { } parent && nodes.TryGetValue(parent, out var above))
+                {
                     above.Children.Add(node);
+                    node.Parent = above;
+                }
                 if (Is(element, "use"))
                     _firstUse = Math.Min(_firstUse, node.Index);
                 var styled = Styled(element, "id");
@@ -268,7 +316,7 @@ internal sealed class SvgGuard
             foreach (var mask in _nodes.Where(n => Is(n.Element, "mask") && n.Element.Parent is { } p && (Is(p, "svg") || Is(p, "defs"))))
             {
                 var grown = Visit(mask, depth, How.Drawn, inPlace: true);
-                for (var above = _nodes[0]; above != mask; above = above.Children.Last(c => c.Index <= mask.Index))
+                for (var above = mask.Parent; above is not null; above = above.Parent)
                     above.Size += grown;
             }
             foreach (var svg in Is(_nodes[0].Element, "svg") ? [_nodes[0]] : _nodes.Where(n => Is(n.Element, "svg")))
@@ -369,14 +417,15 @@ internal sealed class SvgGuard
 
         private static long CostOf(XElement element, long rules, long longestRule)
         {
-            long cost = 0;
+            long cost = 0, attributes = 0;
             foreach (var attribute in element.Attributes())
             {
+                attributes++;
                 var value = attribute.Value;
                 switch (attribute.Name.LocalName)
                 {
                     case "d" or "points" or "transform":
-                        cost += value.Length * 300L + Digits(value);
+                        cost += value.Length * 200L + Digits(value);
                         break;
                     case "style":
                         long items = value.Count(c => c == ';');
@@ -391,7 +440,7 @@ internal sealed class SvgGuard
                         break;
                 }
             }
-            return cost;
+            return cost + (attributes > 100 ? attributes * 7_000 : 0); // each is looked through again for every one that's asked for
         }
 
         /// <summary>The reader puts a number together one digit at a time, copying what it has.</summary>
