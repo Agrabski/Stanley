@@ -55,7 +55,7 @@ the AppImage still runs. To silence it: `sudo apt install libfuse2t64` (Ubuntu
 ### Uninstall
 
 ```sh
-rm ~/bin/stanley ~/.local/share/applications/stanley.desktop ~/.local/share/mime/packages/stanley.xml
+rm ~/.local/bin/stanley ~/.local/share/applications/stanley.desktop ~/.local/share/mime/packages/stanley.xml
 update-mime-database ~/.local/share/mime
 ```
 
@@ -77,5 +77,5 @@ fork), add your own token: GitHub → Settings → Developer settings →
 Personal access tokens → Fine-grained tokens → this repo only →
 **Contents: Read-only** — then paste it into **GitHub token**.
 
-Only works when launched from the AppImage (`~/bin/stanley`; the menu entry above
+Only works when launched from the AppImage (`~/.local/bin/stanley`; the menu entry above
 does that).
