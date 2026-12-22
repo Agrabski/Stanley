@@ -46,6 +46,7 @@ public static class ElementEditing
         PictureElement picture => Widen(PictureEditing.Resize(picture, bounds)),
         SpeedLinesElement speedLines => Widen(SpeedLinesEditing.Resize(speedLines, bounds)),
         SolidElement solid => Widen(SolidEditing.Resize(solid, bounds)),
+        GroupElement { Recipe: not null } generated => Widen(Generators.Resize(generated, bounds)),
         GroupElement group => ResizeGroup(group, bounds),
         FaceElement face => Widen(FaceEditing.Resize(face, bounds)),
         LimbElement limb => Widen(LimbEditing.Resize(limb, bounds)),

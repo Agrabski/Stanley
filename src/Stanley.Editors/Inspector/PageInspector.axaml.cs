@@ -41,7 +41,7 @@ public partial class PageInspector : UserControl
     {
         if (e.PropertyName is { } name && (name.EndsWith("Context", StringComparison.Ordinal) || name is nameof(PageEditorViewModel.SelectionCount)
                 or nameof(PageEditorViewModel.HasMultiSelection) or nameof(PageEditorViewModel.SelectedCharacterName)
-                or nameof(PageEditorViewModel.FaceFeatureRows) or nameof(PageEditorViewModel.IsSelectedPanelCloud) or nameof(PageEditorViewModel.Tool)))
+                or nameof(PageEditorViewModel.FaceFeatureRows) or nameof(PageEditorViewModel.IsSelectedPanelCloud) or nameof(PageEditorViewModel.GeneratorName) or nameof(PageEditorViewModel.Tool)))
             UpdateTitle();
     }
 
@@ -54,6 +54,7 @@ public partial class PageInspector : UserControl
         : vm.IsBubbleContext ? "Bubble"
         : vm.IsTextContext ? "Text"
         : vm.IsPictureContext ? "Picture"
+        : vm.IsGeneratedContext ? vm.GeneratorName
         : vm.IsSpeedLinesContext ? "Speed lines"
         : vm.HasSelectedSolid ? vm.SolidKindName
         : vm.IsShapeContext ? "Shape"

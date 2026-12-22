@@ -1913,6 +1913,8 @@ public sealed class PageCanvasControl : Control
             }
             else if (element is ProjectModel.Issues.GroupElement)
             {
+                if (vm.IsGeneratedContext)
+                    items.Add(Item("Shuffle", () => vm.ShuffleGeneratedCommand.Execute(null)));
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
                 {
@@ -1941,6 +1943,7 @@ public sealed class PageCanvasControl : Control
                 ProjectModel.Issues.TextElement => "Delete text",
                 ProjectModel.Issues.PictureElement => "Delete picture",
                 ProjectModel.Issues.SpeedLinesElement => "Delete speed lines",
+                ProjectModel.Issues.GroupElement { Recipe: { } recipe } => $"Delete {GeneratorNames.Of(recipe).ToLowerInvariant()}",
                 ProjectModel.Issues.GroupElement => "Delete group",
                 ProjectModel.Issues.SolidElement solid => $"Delete {SolidChoices.Name(solid.Shape).ToLowerInvariant()}",
                 ProjectModel.Issues.FaceElement or ProjectModel.Issues.LimbElement => $"Delete {LayerLabels.ElementName(element).ToLowerInvariant()}",

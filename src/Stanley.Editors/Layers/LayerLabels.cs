@@ -46,6 +46,7 @@ public static class LayerLabels
         PictureElement => "Picture",
         SpeedLinesElement => "Speed lines",
         SolidElement solid => SolidChoices.Name(solid.Shape),
+        GroupElement { Recipe: { } recipe } => GeneratorNames.Of(recipe),
         GroupElement => "Group",
         FaceElement face => FaceName(face),
         LimbElement { Part: LimbPart.Arm } => "Arm",
@@ -66,6 +67,7 @@ public static class LayerLabels
         PictureElement => "BackgroundIcon",
         SpeedLinesElement => "SpeedLinesIcon",
         SolidElement => "SolidIcon",
+        GroupElement { Recipe: not null } => "SceneryIcon",
         GroupElement => "DuplicateIcon",
         FaceElement => "FaceIcon",
         LimbElement => "LimbIcon",
@@ -76,6 +78,7 @@ public static class LayerLabels
     public static string ElementDetail(PanelElement element) => element switch
     {
         TextElement text => Preview(text.Text),
+        GroupElement { Recipe: not null } => "",
         GroupElement group => group.Children.Count == 1 ? "1 item" : $"{group.Children.Count} items",
         _ => ""
     };

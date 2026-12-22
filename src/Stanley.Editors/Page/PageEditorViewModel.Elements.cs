@@ -235,6 +235,7 @@ public sealed partial class PageEditorViewModel
         InitializePictureCommands();
         InitializeSpeedLinesCommands();
         InitializeBodyPartCommands();
+        InitializeGeneratorCommands();
         InitializePanelStyleCommands();
         InitializePointCommands();
         InitializeSolidCommands();
@@ -252,6 +253,7 @@ public sealed partial class PageEditorViewModel
         NotifyPictureCommands();
         NotifySpeedLinesCommands();
         NotifyBodyPartCommands();
+        InsertGeneratedCommand.NotifyCanExecuteChanged();
         NotifyPointCommands();
         ConvertSolidCommand.NotifyCanExecuteChanged();
     }
@@ -379,6 +381,7 @@ public sealed partial class PageEditorViewModel
     private void RaiseElementDerivedChanged()
     {
         RaiseFontChanged();
+        RaiseGeneratorChanged();
         RaiseBodyPartsChanged();
         var key = (_selectedPanelId, SelectedShape?.Style, SelectedLimb?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
             _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted,

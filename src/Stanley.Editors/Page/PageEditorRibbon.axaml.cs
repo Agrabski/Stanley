@@ -47,7 +47,7 @@ public partial class PageEditorRibbon : UserControl
                 or nameof(PageEditorViewModel.IsCharacterContext) or nameof(PageEditorViewModel.IsShapeContext)
                 or nameof(PageEditorViewModel.IsTextContext) or nameof(PageEditorViewModel.IsPictureContext)
                 or nameof(PageEditorViewModel.IsSpeedLinesContext) or nameof(PageEditorViewModel.IsFaceContext)
-                or nameof(PageEditorViewModel.IsLimbContext)) || ViewModel is not { } vm)
+                or nameof(PageEditorViewModel.IsLimbContext) or nameof(PageEditorViewModel.IsGeneratedContext)) || ViewModel is not { } vm)
             return;
         // Read the view model rather than the tabs' IsVisible: those bindings may not have
         // caught up with this same change notification yet.
@@ -55,7 +55,8 @@ public partial class PageEditorRibbon : UserControl
             || (Tabs.SelectedItem == CharacterTab && !vm.IsCharacterContext) || (Tabs.SelectedItem == ShapeTab && !vm.IsShapeContext)
             || (Tabs.SelectedItem == TextTab && !vm.IsTextContext) || (Tabs.SelectedItem == PictureTab && !vm.IsPictureContext)
             || (Tabs.SelectedItem == SpeedLinesTab && !vm.IsSpeedLinesContext)
-            || (Tabs.SelectedItem == FaceTab && !vm.IsFaceContext) || (Tabs.SelectedItem == LimbTab && !vm.IsLimbContext))
+            || (Tabs.SelectedItem == FaceTab && !vm.IsFaceContext) || (Tabs.SelectedItem == LimbTab && !vm.IsLimbContext)
+            || (Tabs.SelectedItem == SceneryTab && !vm.IsGeneratedContext))
             Tabs.SelectedItem = HomeTab;
     }
 }

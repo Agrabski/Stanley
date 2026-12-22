@@ -16,6 +16,7 @@ public partial class InsertRibbonTab : UserControl
         void CloseTitlePageGallery() => Dispatcher.UIThread.Post(() => TitlePageButton.Flyout?.Hide());
         TitlePageGallery.AddHandler(Button.ClickEvent, (_, _) => CloseTitlePageGallery());
         RemoveTitlePageButton.Click += (_, _) => CloseTitlePageGallery();
+        InsertSceneryGallery.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertSceneryButton.Flyout?.Hide()));
         // Insert › My Assets closes behind a pick the same way.
         MyAssetsGroupGallery.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertFromMyAssetsButton.Flyout?.Hide()));
         FacesAndLimbs.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertFacesAndLimbsButton.Flyout?.Hide()));

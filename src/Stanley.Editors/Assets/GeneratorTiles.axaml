@@ -1,0 +1,27 @@
+<!-- A few generated drawings to pick one from, four to a row unless told otherwise (docs/generators.md). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.GeneratorTiles" Name="Self">
+  <ItemsControl Name="Tiles" ItemsSource="{Binding #Self.ItemsSource}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate><WrapPanel MaxWidth="392" /></ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="local:GeneratorChoice">
+        <Button Classes="small" Width="{Binding #Self.TileWidth}" Height="94" Padding="3" Margin="0,0,4,4"
+                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                Command="{Binding #Self.Pick}" CommandParameter="{Binding}"
+                AutomationProperties.Name="{Binding Name}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="11"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Border Background="#eef4f8" CornerRadius="3">
+              <local:ObjectGroupPreview Group="{Binding Preview}" />
+            </Border>
+          </DockPanel>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

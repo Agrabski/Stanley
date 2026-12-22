@@ -328,6 +328,23 @@
       <Rectangle Classes="divider" />
 
       <DockPanel Classes="group">
+          <DropDownButton Name="InsertSceneryButton" Classes="slotGallery" Width="88"
+                          ToolTip.Tip="Plants and buildings Stanley draws for you, each one different - put in the selected panel, behind the characters">
+              <StackPanel Spacing="2">
+                  <PathIcon Data="{StaticResource SceneryIcon}" Width="20" Height="20" />
+                  <TextBlock Text="Scenery" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+              <DropDownButton.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft">
+                      <local:SceneryGallery Name="InsertSceneryGallery" />
+                  </Flyout>
+              </DropDownButton.Flyout>
+          </DropDownButton>
+          <TextBlock Classes="groupLabel" Text="Scenery" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+
+      <DockPanel Classes="group">
           <DropDownButton Name="InsertBackgroundButton" Classes="slotGallery" Width="100"
                           IsEnabled="{Binding HasSelectedPanel}"
                           ToolTip.Tip="{Binding InsertBackgroundTip}" ToolTip.ShowOnDisabled="True">
