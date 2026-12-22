@@ -215,4 +215,105 @@ public sealed class KeptKindsTests : IDisposable
         Refused(One(With(ArtFile.Svg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1e30 1e30\"/>"))), "drawing that can't be read");
         AssetSharing.Write(Path.Combine(_root, "fine.stpack"), One(With(ArtFile.Svg(Logo), "default", "gone")), "1.0"); // a variant without art draws nothing, or another
     }
+
+    // ---------------------------------------------------------------- patterns
+
+    private const string Stars = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3" fill="#ffcc00"/></svg>""";
+
+    /// <summary>A character in a T-shirt, and the dropdown for its colour.</summary>
+    private (CharacterEditorViewModel Editor, ColorSlotEditor Top) Dressed(string name = "Bob")
+    {
+        var editor = NewCharacter(name);
+        editor.WearCommand.Execute(editor.Gallery(StickerSlots.Top).Choices.First(c => c.Library != null));
+        return (editor, editor.ColorEditors.Single(e => e.Slot == StickerSlots.Top));
+    }
+
+    [Fact]
+    public void A_tile_of_your_own_is_kept_from_the_colour_s_dropdown_and_offered_to_every_other_character()
+    {
+        var (editor, top) = Dressed();
+        top.SetPattern.Execute(top.PatternChoices.First(c => c.Tile != null)); // the library's
+        Assert.False(top.CanKeepPattern);
+        Assert.True(editor.ImportTile(top.Slot, "Night stars.svg", ArtFile.Svg(Stars), texture: false));
+        Assert.True(top.CanKeepPattern);
+        Assert.False(top.CanKeepTexture);
+        var raised = new List<string?>();
+        top.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        top.KeepPattern.Execute(null);
+        Assert.Equal("Night stars", Assert.Single(_mine.Patterns.All()).Name);
+        Assert.Equal("Night stars saved to My Assets", Assert.Single(_notes).Text);
+        Assert.False(top.CanKeepPattern);
+        Assert.Contains(nameof(ColorSlotEditor.CanKeepPattern), raised);
+        Assert.False(top.HasKeptPatterns); // Bob has it among his own
+
+        var (alice, hers) = Dressed("Alice");
+        // Another tile of the same name isn't lost to it.
+        Assert.True(alice.ImportTile(hers.Slot, "night-stars.svg", ArtFile.Svg(Stars.Replace("ffcc00", "ff0000", StringComparison.Ordinal)), texture: false));
+        var choice = Assert.Single(hers.KeptPatternChoices);
+        Assert.False(hers.HasKeptTextures);
+        hers.SetPattern.Execute(choice);
+        Assert.Equal("night-stars-2.svg", hers.Fabric!.Pattern!.Tile);
+        Assert.Equal(Stars, alice.Working.Wardrobe.Tiles["night-stars-2.svg"].Text);
+        Assert.Equal(2, alice.Working.Wardrobe.Tiles.Count);
+        Assert.False(hers.HasKeptPatterns);
+
+        _notes[0].Undo!();
+        Assert.Empty(_mine.Patterns.All());
+        Assert.True(top.CanKeepPattern);
+    }
+
+    [Fact]
+    public void A_texture_is_kept_as_one_and_a_pack_and_a_file_carry_both()
+    {
+        var (editor, top) = Dressed();
+        Assert.True(editor.ImportTile(top.Slot, "comets.svg", ArtFile.Svg(Stars), texture: false));
+        Assert.True(editor.ImportTile(top.Slot, "weave.svg", ArtFile.Svg(Stars), texture: true));
+        top.KeepPattern.Execute(null);
+        top.KeepTexture.Execute(null);
+        Assert.Equal([("Comets", false), ("Weave", true)], _mine.Patterns.All().Select(p => (p.Name, p.ShadesTheColor)));
+
+        var (alice, hers) = Dressed("Alice");
+        hers.SetTexture.Execute(Assert.Single(hers.KeptTextureChoices));
+        Assert.Equal(("texture-weave.svg", null), (hers.Fabric!.Texture!.Tile, hers.Fabric.Pattern));
+        Assert.True(hers.HasKeptPatterns);
+
+        var page = new MyAssetsPageViewModel(_mine) { IsPatterns = true };
+        Assert.Equal("Patterns (2)", page.PatternsText);
+        Assert.Equal(["Pattern", "Texture"], page.Tiles.Select(t => t.KindText));
+        page.Tiles[0].Name = "Sky";
+        _mine.NewPack("Cloth", page.Tiles.Select(t => t.Member).ToList(), out _);
+        var theirs = Sent([.. page.Tiles.Select(t => t.Member)]);
+        Assert.Equal(["Sky", "Weave"], theirs.Patterns.All().Select(p => p.Name));
+        foreach (var tile in page.Tiles.ToList())
+        {
+            page.RemoveCommand.Execute(tile);
+            Assert.Contains("Characters that use it", page.RemovalQuestion, StringComparison.Ordinal);
+            page.ConfirmRemoveCommand.Execute(null);
+        }
+        Assert.False(page.HasPatterns);
+        Assert.True(page.IsAll);
+        Assert.Empty(Assert.Single(_mine.Packs()).Members);
+        Assert.Single(alice.Working.Wardrobe.Tiles); // hers stays
+    }
+
+    [Fact]
+    public void Hair_takes_a_kept_pattern_from_among_its_other_patterns()
+    {
+        _mine.Patterns.Keep(new PatternAsset(PatternAssetId.New(), "Comets") { Tile = ArtFile.Svg(Stars) }, out _);
+        var editor = NewCharacter();
+        editor.WearHairstyleCommand.Execute(editor.HairstylesGallery().Choices.First(c => c.Label != "None"));
+        var hair = editor.ColorEditors.Single(e => e.Slot == StickerSlots.Hair);
+        Assert.Equal((true, false), (hair.HasKeptPatterns, hair.ShowsKeptPatterns));
+        hair.SetPattern.Execute(Assert.Single(hair.KeptPatternChoices));
+        Assert.Equal("comets.svg", hair.Fabric!.Pattern!.Tile);
+    }
+
+    [Fact]
+    public void A_pattern_that_cannot_be_drawn_is_not_let_in()
+    {
+        SharedAssets One(ArtFile tile) => new([], [], []) { Patterns = [new PatternAsset(PatternAssetId.New(), "Odd") { Tile = tile }] };
+        Refused(One(ArtFile.Png([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3])), "picture that can't be read");
+        Refused(One(ArtFile.Svg(Stars.Replace("0 0 10 10", "0 0 1e30 1e30", StringComparison.Ordinal))), "drawing that can't be read");
+        AssetSharing.Write(Path.Combine(_root, "thin.stpack"), One(ArtFile.Svg(Stars.Replace("0 0 10 10", "0 0 1000000 0.001", StringComparison.Ordinal))), "1.0"); // odd, but drawn at once
+    }
 }

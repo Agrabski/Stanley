@@ -394,3 +394,22 @@ public readonly record struct ShapeAssetId : IStrongId<ShapeAssetId>, IParsable<
     public int CompareTo(ShapeAssetId other) => string.CompareOrdinal(Value, other.Value);
     public override string ToString() => Value;
 }
+
+/// <summary>Identifies a <c>patterns/&lt;id&gt;-slug/</c> tile kept in My Assets (docs/asset-packs.md §5, §10.5).</summary>
+[JsonConverter(typeof(StrongIdJsonConverter<PatternAssetId>))]
+public readonly record struct PatternAssetId : IStrongId<PatternAssetId>, IParsable<PatternAssetId>, IComparable<PatternAssetId>
+{
+    public string Value { get; }
+    private PatternAssetId(string value) => Value = value;
+    public static PatternAssetId New() => new(EntityIdValue.NewToken());
+    public static PatternAssetId FromValue(string value) => new(EntityIdValue.Validate(value, nameof(value)));
+    public static PatternAssetId Parse(string s, IFormatProvider? provider = null) => FromValue(s);
+    public static bool TryParse(string? s, IFormatProvider? provider, out PatternAssetId result)
+    {
+        if (EntityIdValue.TryValidate(s, out var validated)) { result = new PatternAssetId(validated); return true; }
+        result = default;
+        return false;
+    }
+    public int CompareTo(PatternAssetId other) => string.CompareOrdinal(Value, other.Value);
+    public override string ToString() => Value;
+}

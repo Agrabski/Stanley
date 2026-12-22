@@ -25,10 +25,12 @@ public sealed class MyAssetsLibrary
         _store = new MyAssets(rootDirectory);
         KeptShapes = new(() => _store.Shapes, s => s.Id, s => s.Name, (s, name) => s with { Name = name }, RaiseChanged);
         Stickers = new(() => _store.Stickers, s => s.Id, s => s.Sticker.Name, (s, name) => s with { Sticker = s.Sticker with { Name = name } }, RaiseChanged);
+        Patterns = new(() => _store.Patterns, p => p.Id, p => p.Name, (p, name) => p with { Name = name }, RaiseChanged);
         _simple = new()
         {
             [AssetKind.Shape] = KeptShapes,
-            [AssetKind.Sticker] = Stickers
+            [AssetKind.Sticker] = Stickers,
+            [AssetKind.Pattern] = Patterns
         };
     }
 
@@ -37,6 +39,9 @@ public sealed class MyAssetsLibrary
 
     /// <summary>Kept stickers, for the galleries of the slot each goes in.</summary>
     public KeptKind<StickerId, StickerAsset> Stickers { get; }
+
+    /// <summary>Kept patterns and textures, for the galleries in a colour's dropdown.</summary>
+    public KeptKind<PatternAssetId, PatternAsset> Patterns { get; }
 
     /// <summary>The folder My Assets lives in.</summary>
     public string RootDirectory => _store.RootDirectory;
@@ -312,7 +317,7 @@ public sealed class MyAssetsLibrary
     }
 
     /// <summary>Everything kept, for File › My Assets: object groups, then characters, then the simple kinds, each by name. Throws if My Assets can't be read.</summary>
-    public SharedAssets Everything() => new(Characters(), ObjectGroups(), Shapes()) { Stickers = Stickers.All() };
+    public SharedAssets Everything() => new(Characters(), ObjectGroups(), Shapes()) { Stickers = Stickers.All(), Patterns = Patterns.All() };
 
     // ---------------------------------------------------------------- shared files
 
@@ -329,7 +334,8 @@ public sealed class MyAssetsLibrary
             Wanted(AssetKind.Shape, KeptShapes, ShapeAssetId.FromValue),
             pack)
         {
-            Stickers = Wanted(AssetKind.Sticker, Stickers, StickerId.FromValue)
+            Stickers = Wanted(AssetKind.Sticker, Stickers, StickerId.FromValue),
+            Patterns = Wanted(AssetKind.Pattern, Patterns, PatternAssetId.FromValue)
         };
 
         List<T> Wanted<TId, T>(AssetKind kind, KeptKind<TId, T> kept, Func<string, TId> id) where TId : struct, IStrongId<TId> where T : class =>

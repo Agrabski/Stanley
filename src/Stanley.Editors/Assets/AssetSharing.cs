@@ -2,6 +2,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using SkiaSharp;
+using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
@@ -79,6 +80,7 @@ public static class AssetSharing
             var pixels = 0L;
             foreach (var art in assets.Characters.SelectMany(c => c.Wardrobe.Tiles.Values)
                          .Concat(assets.Characters.SelectMany(c => c.Wardrobe.Stickers.Values).Concat(assets.Stickers).SelectMany(s => s.Files.Values))
+                         .Concat(assets.Patterns.Select(p => p.Tile))
                          .Concat(assets.Groups.SelectMany(g => g.ArtFiles.Values)))
                 CheckArt(art, ref pixels);
             using var bitmap = new SKBitmap(120, 160);
@@ -87,6 +89,8 @@ public static class AssetSharing
                 TryDrawing(canvas, character);
             foreach (var sticker in assets.Stickers)
                 TryDrawing(canvas, sticker);
+            foreach (var pattern in assets.Patterns)
+                TryDrawing(canvas, pattern);
             foreach (var group in assets.Groups)
                 TryDrawing(canvas, group);
         }
@@ -135,6 +139,14 @@ public static class AssetSharing
         var worn = new AssetPreview(Sticker: sticker).Figure!;
         foreach (var variant in sticker.Sticker.Variants.Distinct())
             TryDrawing(canvas, worn with { StickerVariants = new() { [sticker.Id] = variant } });
+    }
+
+    private static void TryDrawing(SKCanvas canvas, PatternAsset pattern)
+    {
+        using var outline = new SKPathBuilder();
+        outline.AddRect(new SKRect(0, 0, 120, 160));
+        using var path = outline.Detach();
+        FabricShaders.Fill(canvas, path, SKColors.Gray, KeptPatterns.AsFabric(pattern), SKMatrix.Identity, 400, name => name == pattern.TileFileName ? pattern.Tile : null);
     }
 
     private static void TryDrawing(SKCanvas canvas, ObjectGroup group)

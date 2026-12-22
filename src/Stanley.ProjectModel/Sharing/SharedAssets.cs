@@ -13,6 +13,7 @@ public sealed record SharedAssets(
     AssetPack? Pack = null)
 {
     public IReadOnlyList<StickerAsset> Stickers { get; init; } = [];
+    public IReadOnlyList<PatternAsset> Patterns { get; init; } = [];
 
     public int Count => Members.Count();
 
@@ -22,7 +23,8 @@ public sealed record SharedAssets(
         .. Characters.Select(c => new AssetPackMember(AssetKind.Character, c.Id.Value)),
         .. Groups.Select(g => new AssetPackMember(AssetKind.ObjectGroup, g.Id.Value)),
         .. Shapes.Select(s => new AssetPackMember(AssetKind.Shape, s.Id.Value)),
-        .. Stickers.Select(s => new AssetPackMember(AssetKind.Sticker, s.Id.Value))
+        .. Stickers.Select(s => new AssetPackMember(AssetKind.Sticker, s.Id.Value)),
+        .. Patterns.Select(p => new AssetPackMember(AssetKind.Pattern, p.Id.Value))
     ];
 }
 
@@ -83,11 +85,15 @@ public static class SharedForm
 
     public static ShapeAsset Of(ShapeAsset shape) => shape with { Shape = shape.Shape with { Source = null, MyAssetsVersion = null } };
 
+    public static PatternAsset Of(PatternAsset pattern) => pattern with { Tile = SharedArt.Clean(pattern.Tile) };
+
     public static string Fingerprint(CharacterDefinition character) => AssetFingerprint.CharacterFingerprint(Of(character));
 
     public static string Fingerprint(ObjectGroup group) => AssetFingerprint.ObjectGroupFingerprint(Of(group));
 
     public static string Fingerprint(StickerAsset asset) => AssetFingerprint.StickerFingerprint(Of(asset));
+
+    public static string Fingerprint(PatternAsset pattern) => AssetFingerprint.PatternFingerprint(Of(pattern));
 
     /// <summary>The name counts here, unlike in <see cref="AssetFingerprint.ShapeFingerprint"/>: a shape sent again under a new name isn't the one that's there.</summary>
     public static string Fingerprint(ShapeAsset shape) => AssetFingerprint.ShapeFingerprint(shape) + shape.Name;

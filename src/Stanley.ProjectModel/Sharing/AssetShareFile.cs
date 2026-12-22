@@ -40,7 +40,7 @@ public static class AssetShareFile
     private const int MaxStickerParts = 100;
 
     /// <summary>Kinds the plan has a folder for (§7.2) but this version doesn't share yet.</summary>
-    private static readonly string[] LaterFolders = [ProjectPaths.PatternsDirName, ProjectPaths.BackgroundsDirName, ProjectPaths.PosesDirName];
+    private static readonly string[] LaterFolders = [ProjectPaths.BackgroundsDirName, ProjectPaths.PosesDirName];
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -89,6 +89,12 @@ public static class AssetShareFile
             Json($"{ProjectPaths.ShapesDirName}/{ShareFileNames.Folder(shape.Id.Value, shape.Name)}.json", shape);
         foreach (var sticker in assets.Stickers.Select(SharedForm.Of))
             StickerIn("", sticker);
+        foreach (var pattern in assets.Patterns.Select(SharedForm.Of))
+        {
+            var dir = $"{ProjectPaths.PatternsDirName}/{ShareFileNames.Folder(pattern.Id.Value, pattern.Name)}";
+            Json($"{dir}/{ProjectPaths.PatternFileName}", pattern);
+            entries[$"{dir}/{pattern.TileFileName}"] = pattern.Tile.ToBytes();
+        }
         if (assets.Pack is { } pack)
         {
             // Only what's in the file: a pack can list things that aren't in My Assets any more.
@@ -222,7 +228,8 @@ public static class AssetShareFile
             if (parts.Length > 1 && LaterFolders.Contains(parts[0]))
                 later = true;
             else if (path != ManifestFileName && !(parts.Length > 1
-                         && parts[0] is ProjectPaths.CharactersDirName or ProjectPaths.ObjectsDirName or ProjectPaths.ShapesDirName or ProjectPaths.PacksDirName or ProjectPaths.StickersDirName))
+                         && parts[0] is ProjectPaths.CharactersDirName or ProjectPaths.ObjectsDirName or ProjectPaths.ShapesDirName or ProjectPaths.PacksDirName or ProjectPaths.StickersDirName
+                             or ProjectPaths.PatternsDirName))
                 throw ShareFileException.Damaged("unknown folder");
         }
         if (later)
@@ -266,10 +273,11 @@ public static class AssetShareFile
             var groups = Folders(ProjectPaths.ObjectsDirName).Select(f => Group(f.Id, f.Path)).ToList();
             var shapes = Files(ProjectPaths.ShapesDirName).Select(f => Shape(f.Id, f.Path)).ToList();
             var stickers = Folders(ProjectPaths.StickersDirName).Select(f => OwnSticker(f.Id, f.Path)).ToList();
+            var patterns = Folders(ProjectPaths.PatternsDirName).Select(f => Pattern(f.Id, f.Path)).ToList();
             var packs = Files(ProjectPaths.PacksDirName).Select(f => Pack(f.Id, f.Path)).ToList();
             if (_unused.Count > 0)
                 throw ShareFileException.Damaged("something that belongs to nothing");
-            var assets = new SharedAssets(characters, groups, shapes, packs.FirstOrDefault()) { Stickers = stickers };
+            var assets = new SharedAssets(characters, groups, shapes, packs.FirstOrDefault()) { Stickers = stickers, Patterns = patterns };
             if (assets.Count == 0)
                 throw ShareFileException.Damaged("nothing in it");
             if (packs.Count > 1)
@@ -346,6 +354,16 @@ public static class AssetShareFile
             if (asset.Sticker.Parts.Count == 0 || asset.Sticker.Parts.Count > MaxStickerParts || asset.Sticker.Variants.Count > MaxStickerParts)
                 throw ShareFileException.Damaged("sticker with nothing in it, or without end");
             return asset with { Sticker = SharedForm.OnItsOwn(asset.Sticker) };
+        }
+
+        private PatternAsset Pattern(string id, string dir)
+        {
+            var pattern = Json<PatternAsset>($"{dir}/{ProjectPaths.PatternFileName}");
+            Same(id, pattern.Id.Value);
+            Name(pattern.Name);
+            if (Under(dir) is not [PatternAsset.TileFileStem + ".svg" or PatternAsset.TileFileStem + ".png"] tile)
+                throw ShareFileException.Damaged("pattern that isn't one tile");
+            return pattern with { Tile = Art($"{dir}/{tile[0]}") };
         }
 
         private ObjectGroup Group(string id, string dir)

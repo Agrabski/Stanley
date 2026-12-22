@@ -14,7 +14,8 @@ public enum AssetKind
     ObjectGroup,
     Character,
     Shape,
-    Sticker
+    Sticker,
+    Pattern
 }
 
 /// <summary>One asset in a pack: its kind (so a pack can freely mix kinds, docs/asset-packs.md §6.2) and its id's raw token.</summary>

@@ -308,7 +308,7 @@ public sealed class AssetShareFileTests : IDisposable
 
     [Theory]
     [InlineData("backgrounds/nebula0001-nebula/background.json")]
-    [InlineData("patterns/dots000001-dots/pattern.json")]
+    [InlineData("poses/wave000001-wave.json")]
     public void Kinds_that_are_planned_but_not_shared_yet_are_from_a_newer_version(string path) =>
         Assert.Equal(ShareFileException.NewerMessage, Assert.Throws<ShareFileException>(() => AssetShareFile.Unpack(With(path, "{}"))).Message);
 

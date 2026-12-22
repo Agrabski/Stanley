@@ -39,4 +39,5 @@ namespace Stanley.ProjectModel.Serialization;
 [JsonSerializable(typeof(ObjectGroup))]
 [JsonSerializable(typeof(AssetPack))]
 [JsonSerializable(typeof(ShapeAsset))]
+[JsonSerializable(typeof(PatternAsset))]
 public sealed partial class StanleyJsonContext : JsonSerializerContext;

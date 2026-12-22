@@ -9,6 +9,7 @@
       <local:CharacterFigure Character="{Binding Figure}" Closeup="{Binding Closeup}" IsVisible="{Binding HasFigure}" />
       <local:ObjectGroupPreview Group="{Binding Group}" IsVisible="{Binding IsGroup}" />
       <local:ModuleShapeIcon Shape="{Binding Outline}" Fill="{Binding ShapeFill}" IsVisible="{Binding IsShape}" Margin="14" />
+      <local:FabricSwatch Color="{Binding Cloth}" Fabric="{Binding Fabric}" Tiles="{Binding Tiles}" IsVisible="{Binding IsPattern}" Margin="14" />
     </Panel>
   </Border>
 </UserControl>

@@ -81,6 +81,7 @@ public sealed class KeptKindsUiTests : IDisposable
         window.ViewModel.ShowBackstage(BackstagePage.MyAssets);
         Dispatcher.UIThread.RunJobs();
         Click(Named<RadioButton>(window.BackstageControl, chip));
+        Assert.True(Named<RadioButton>(window.BackstageControl, chip).IsChecked);
         Assert.Single(In<ToggleButton>(window.BackstageControl), b => b.DataContext is MyAssetTile && b.IsEffectivelyVisible);
         LookTabTests.Snapshot(window, snapshot);
     }
@@ -128,6 +129,55 @@ public sealed class KeptKindsUiTests : IDisposable
         Assert.Equal("sun", alice.SelectedStickerName);
 
         ShowsOnMyAssets(window, "MyAssetsStickersChip", "kinds-sticker-page-" + Name(layout, dark));
+        window.Close();
+    }
+
+    [Theory]
+    [InlineData(InterfaceLayout.Canvas, false)]
+    [InlineData(InterfaceLayout.Canvas, true)]
+    [InlineData(InterfaceLayout.Ribbon, false)]
+    public void A_pattern_is_kept_in_the_colour_s_dropdown_and_offered_in_everyone_s(InterfaceLayout layout, bool dark)
+    {
+        const string stars = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3" fill="#ffcc00"/><rect width="2" height="2" fill="#c0392b"/></svg>""";
+        var window = Open(layout, dark);
+        DropDownButton Dress(CharacterEditorViewModel editor)
+        {
+            editor.WearCommand.Execute(editor.Gallery(StickerSlots.Top).Choices.First(c => c.Library != null));
+            editor.SelectSticker(null);
+            Dispatcher.UIThread.RunJobs();
+            if (layout == InterfaceLayout.Ribbon)
+            {
+                var ribbon = In<CharacterEditorRibbon>(window).Single();
+                ribbon.TabControl.SelectedItem = ribbon.FindControl<TabItem>("LookTab");
+                Dispatcher.UIThread.RunJobs();
+            }
+            return In<DropDownButton>(In<ColorSlotDropdown>(window).First(d => d.DataContext is ColorSlotEditor { Slot: StickerSlots.Top } && d.IsEffectivelyVisible)).Single();
+        }
+
+        var bob = NewCharacter(window);
+        var button = Dress(bob);
+        var content = Open(button);
+        Assert.DoesNotContain(In<Control>(content), c => c.Name is "KeptPatterns" or "KeptTextures" or "KeepPatternButton" or "KeepTextureButton" && c.IsEffectivelyVisible);
+        Assert.True(bob.ImportTile(StickerSlots.Top, "comets.svg", ArtFile.Svg(stars), texture: false));
+        Dispatcher.UIThread.RunJobs();
+        LookTabTests.Snapshot(window, "kinds-pattern-keep-" + Name(layout, dark));
+        var keep = Named<Button>(content, "KeepPatternButton");
+        Click(keep);
+        Assert.Equal("Comets", Assert.Single(_library.Patterns.All()).Name);
+        Assert.False(keep.IsEffectivelyVisible);
+        button.Flyout!.Hide();
+
+        var alice = NewCharacter(window);
+        button = Dress(alice);
+        content = Open(button);
+        LookTabTests.Snapshot(window, "kinds-pattern-gallery-" + Name(layout, dark));
+        Click(Assert.Single(In<Button>(Named<ItemsControl>(content, "KeptPatterns"))));
+        Assert.Equal("comets.svg", alice.ColorEditors.Single(e => e.Slot == StickerSlots.Top).Fabric!.Pattern!.Tile);
+        button.Flyout!.Hide();
+        Dispatcher.UIThread.RunJobs();
+        LookTabTests.Snapshot(window, "kinds-pattern-worn-" + Name(layout, dark));
+
+        ShowsOnMyAssets(window, "MyAssetsPatternsChip", "kinds-pattern-page-" + Name(layout, dark));
         window.Close();
     }
 }

@@ -24,9 +24,13 @@ public sealed class SharedKindsTests : IDisposable
             Fabrics: new SortedDictionary<string, Fabric> { ["print"] = new(new PatternFill(PatternKind.Dots, [ColorValue.FromHex("#ffffff")])) }),
         new Dictionary<string, ArtFile> { ["variants/default/front.svg"] = ArtFile.Svg(Drawing), ["variants/default/profile.png"] = ArtFile.Png(PlainPng) });
 
+    private static PatternAsset Stars() => new(PatternAssetId.FromValue("stars00001"), "Stars") { Tile = ArtFile.Svg(Drawing) };
+
+    private static PatternAsset Weave() => new(PatternAssetId.FromValue("weave00001"), "Weave", IsTexture: true) { Tile = ArtFile.Png(PlainPng) };
+
     private static SharedAssets All()
     {
-        var all = new SharedAssets([], [], []) { Stickers = [Badge()] };
+        var all = new SharedAssets([], [], []) { Stickers = [Badge()], Patterns = [Stars(), Weave()] };
         return all with { Pack = new AssetPack(AssetPackId.FromValue("mixed00001"), "Mixed", all.Members.ToList()) };
     }
 
@@ -60,7 +64,7 @@ public sealed class SharedKindsTests : IDisposable
 
         var assets = new MyAssets(_root);
         assets.SaveTogether(back, new HashSet<AssetPackMember>());
-        var kept = new SharedAssets([], [], []) { Stickers = assets.Stickers.List() };
+        var kept = new SharedAssets([], [], []) { Stickers = assets.Stickers.List(), Patterns = assets.Patterns.List() };
         Assert.Equal(Prints(all), Prints(kept));
         Assert.All(all.Members, m => Assert.True(assets.Has(m)));
         Assert.Equal(all.Members, Assert.Single(assets.ListPacks()).Members);
@@ -69,7 +73,18 @@ public sealed class SharedKindsTests : IDisposable
         Assert.Empty(assets.Stickers.List());
         Assert.DoesNotContain(new AssetPackMember(AssetKind.Sticker, "badge00001"), Assert.Single(assets.ListPacks()).Members);
 
-        static string[] Prints(SharedAssets assets) => [.. assets.Stickers.Select(SharedForm.Fingerprint)];
+        static string[] Prints(SharedAssets assets) => [.. assets.Stickers.Select(SharedForm.Fingerprint), .. assets.Patterns.Select(SharedForm.Fingerprint)];
+    }
+
+    [Fact]
+    public void A_kept_pattern_is_two_files_and_says_only_what_it_must()
+    {
+        var assets = new MyAssets(_root);
+        assets.Patterns.Save(Stars());
+        assets.Patterns.Save(Stars() with { Name = "Night sky", Tile = ArtFile.Png(PlainPng) });
+        var dir = Assert.Single(Directory.GetDirectories(Path.Combine(_root, "patterns")));
+        Assert.Equal(["pattern.json", "tile.png"], Directory.GetFiles(dir).Select(Path.GetFileName).Order());
+        Assert.Equal(["{", "\"id\": \"stars00001\",", "\"name\": \"Night sky\"", "}"], File.ReadAllLines(Path.Combine(dir, "pattern.json")).Select(l => l.Trim()));
     }
 
     // ---------------------------------------------------------------- hostile files
@@ -82,6 +97,11 @@ public sealed class SharedKindsTests : IDisposable
     [InlineData("stickers/BADGE00002-badge/sticker.json", "without a plain id")]
     [InlineData("stickers/other00001-other/variants/default/front.png", "something missing")]
     [InlineData("stickers/loose.json", "file where a folder belongs")]
+    [InlineData("patterns/stars00001-stars/tile.png", "isn't one tile")]
+    [InlineData("patterns/stars00001-stars/art/tile.png", "isn't one tile")]
+    [InlineData("patterns/stars00001-stars/tile.exe", "isn't one tile")]
+    [InlineData("patterns/other00001-other/tile.png", "something missing")]
+    [InlineData("patterns/tile.png", "file where a folder belongs")]
     public void An_entry_that_does_not_belong_refuses_the_whole_file(string path, string reason) => Refused(With(path, PlainPng), reason);
 
     [Fact]
@@ -95,6 +115,17 @@ public sealed class SharedKindsTests : IDisposable
         Refused(Without("sticker.json"), "something missing");
         Refused(AssetShareFile.Pack(All() with { Stickers = [Badge() with { Sticker = Badge().Sticker with { Parts = [] } }] }, "1.0"), "nothing in it, or without end");
         Refused(AssetShareFile.Pack(All() with { Stickers = [Badge() with { Sticker = Badge().Sticker with { Variants = Enumerable.Range(0, 101).Select(i => $"v{i}").ToList() } }] }, "1.0"), "without end");
+    }
+
+    [Fact]
+    public void A_hostile_pattern_is_refused()
+    {
+        Refused(Changed("pattern.json", s => s.Replace("stars00001", "stars00002", StringComparison.Ordinal)), "named after another id");
+        Refused(Changed("pattern.json", s => s.Replace("\"Stars\"", $"\"{new string('x', 300)}\"", StringComparison.Ordinal)), "name that isn't one");
+        Refused(Changed("stars/tile.svg", s => s.Replace("<rect", "<image href=\"file:///etc/passwd\"/><rect", StringComparison.Ordinal)), "");
+        Refused(Changed("weave/tile.png", _ => "<svg/>"), "picture that isn't one");
+        Refused(Without("stars/tile.svg"), "isn't one tile");
+        Refused(Without("weave/pattern.json"), "something missing");
     }
 
     [Fact]

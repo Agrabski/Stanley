@@ -505,22 +505,29 @@ public sealed partial class CharacterEditorViewModel
     /// </summary>
     public bool ImportTile(string slot, string fileName, ArtFile file, bool texture)
     {
-        var extension = file.IsSvg ? ".svg" : ".png";
         if (file.IsSvg ? Stanley.Rendering.StickerSvg.Parse(file) is null : !Stanley.Rendering.ArtFiles.IsImage(file))
         {
             ShowMessage(file.IsSvg ? $"Couldn't import {fileName}: {Stanley.Rendering.StickerSvg.Problem(file)}." : $"Couldn't read {fileName} as a PNG tile.");
             return false;
         }
-        var stem = new string(Path.GetFileNameWithoutExtension(fileName).ToLowerInvariant()
-            .Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
-        var baseName = (texture ? TextureTilePrefix : "") + (stem.Length == 0 ? "tile" : stem);
-        var name = baseName + extension;
-        for (var n = 2; Committed.Wardrobe.Tiles.TryGetValue(name, out var taken) && !taken.SameContent(file); n++)
-            name = $"{baseName}-{n}{extension}";
-        SetTile(slot, name, file, texture);
+        SetTile(slot, NewTileName(Path.GetFileNameWithoutExtension(fileName), file, texture), file, texture);
         if (file.IsSvg && Stanley.Rendering.StickerSvg.Parse(file) is { Report.Count: > 0 } art)
             ShowMessage($"{fileName}: {string.Join("; ", art.Report)}.");
         return true;
+    }
+
+    /// <summary>What <paramref name="file"/> is called among the character's tiles: after <paramref name="name"/>, and not like another tile.</summary>
+    internal string NewTileName(string name, ArtFile file, bool texture)
+    {
+        var extension = file.IsSvg ? ".svg" : ".png";
+        var stem = new string(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+        var baseName = (texture ? TextureTilePrefix : "") + (stem.Length == 0 ? "tile" : stem);
+        var tile = baseName + extension;
+        for (var n = 2; IsAnother(Committed.Wardrobe.Tiles) || IsAnother(Stanley.StickerLibrary.StickerLibrary.PatternTiles); n++)
+            tile = $"{baseName}-{n}{extension}";
+        return tile;
+
+        bool IsAnother(IReadOnlyDictionary<string, ArtFile> tiles) => tiles.TryGetValue(tile, out var taken) && !taken.SameContent(file);
     }
 
     public static string ColorSlotLabel(string slot) => slot switch

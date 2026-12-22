@@ -1,5 +1,6 @@
 using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
+using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Sharing;
@@ -7,23 +8,26 @@ using Stanley.ProjectModel.Sharing;
 namespace Stanley.Editors;
 
 /// <summary>Something from My Assets or a shared file, of whatever kind: exactly one of these. Drawn small by AssetPreviewBox.</summary>
-public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectGroup? Group = null, ShapeAsset? Shape = null, StickerAsset? Sticker = null)
+public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectGroup? Group = null, ShapeAsset? Shape = null, StickerAsset? Sticker = null,
+    PatternAsset? Pattern = null)
 {
     public bool IsCharacter => Character != null;
     public bool IsGroup => Group != null;
     public bool IsShape => Shape != null;
     public bool IsSticker => Sticker != null;
+    public bool IsPattern => Pattern != null;
 
     /// <summary>What a pack holding it lists.</summary>
     public AssetPackMember Member =>
         Character is { } character ? new(AssetKind.Character, character.Id.Value)
         : Shape is { } shape ? new(AssetKind.Shape, shape.Id.Value)
         : Sticker is { } sticker ? new(AssetKind.Sticker, sticker.Id.Value)
+        : Pattern is { } pattern ? new(AssetKind.Pattern, pattern.Id.Value)
         : new(AssetKind.ObjectGroup, Group!.Id.Value);
 
-    public string Name => Character?.Name ?? Shape?.Name ?? Sticker?.Sticker.Name ?? Group!.Name;
+    public string Name => Character?.Name ?? Shape?.Name ?? Sticker?.Sticker.Name ?? Pattern?.Name ?? Group!.Name;
 
-    public string KindText => TextOf(Member.Kind);
+    public string KindText => Pattern is { ShadesTheColor: true } ? "Texture" : TextOf(Member.Kind);
 
     public static string TextOf(AssetKind kind) => kind switch
     {
@@ -36,6 +40,7 @@ public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectG
         Character is { } character ? SharedForm.Fingerprint(character)
         : Shape is { } shape ? SharedForm.Fingerprint(shape)
         : Sticker is { } sticker ? SharedForm.Fingerprint(sticker)
+        : Pattern is { } pattern ? SharedForm.Fingerprint(pattern)
         : SharedForm.Fingerprint(Group!);
 
     /// <summary>The same thing as another one, called <paramref name="name"/>.</summary>
@@ -50,6 +55,8 @@ public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectG
             return new(Shape: shape with { Id = ShapeAssetId.New(), Name = name });
         if (Sticker is { } sticker)
             return new(Sticker: sticker with { Sticker = sticker.Sticker with { Id = StickerId.New(), Name = name } });
+        if (Pattern is { } pattern)
+            return new(Pattern: pattern with { Id = PatternAssetId.New(), Name = name });
         // What's in a kept group is named after it (ObjectGroupLibrary.FromElement).
         var groupId = ObjectGroupId.New();
         return new(Group: Group! with { Id = groupId, Name = name, Children = ObjectGroupLibrary.WithStableIds(ObjectGroupLibrary.ToElement(Group), groupId.Value).Children });
@@ -61,13 +68,14 @@ public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectG
         .. assets.Groups.Select(g => new AssetPreview(Group: g)),
         .. assets.Characters.Select(c => new AssetPreview(Character: c)),
         .. assets.Shapes.Select(s => new AssetPreview(Shape: s)),
-        .. assets.Stickers.Select(s => new AssetPreview(Sticker: s))
+        .. assets.Stickers.Select(s => new AssetPreview(Sticker: s)),
+        .. assets.Patterns.Select(p => new AssetPreview(Pattern: p))
     ];
 
     internal static SharedAssets Gather(IReadOnlyCollection<AssetPreview> things, AssetPack? pack = null)
     {
         List<T> All<T>(Func<AssetPreview, T?> of) where T : class => things.Select(of).OfType<T>().ToList();
-        return new SharedAssets(All(t => t.Character), All(t => t.Group), All(t => t.Shape), pack) { Stickers = All(t => t.Sticker) };
+        return new SharedAssets(All(t => t.Character), All(t => t.Group), All(t => t.Shape), pack) { Stickers = All(t => t.Sticker), Patterns = All(t => t.Pattern) };
     }
 
     // ---------------------------------------------------------------- drawing it
@@ -85,4 +93,10 @@ public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectG
 
     /// <summary>Worn on the head: shown close up.</summary>
     public bool Closeup => Sticker is { } sticker && StickerSlots.Get(sticker.Sticker.Slot).Region == BodyRegion.Head;
+
+    /// <summary>What a pattern is shown on: a plain cloth, light enough for a texture's shade to show.</summary>
+    public ColorValue Cloth { get; } = ColorValue.FromHex("#9fb4cc");
+
+    public Fabric? Fabric => Pattern is { } pattern ? KeptPatterns.AsFabric(pattern) : null;
+    public IReadOnlyDictionary<string, ArtFile>? Tiles => field ??= Pattern is { } pattern ? new Dictionary<string, ArtFile> { [pattern.TileFileName] = pattern.Tile } : null;
 }

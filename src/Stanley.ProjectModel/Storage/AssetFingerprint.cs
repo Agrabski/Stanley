@@ -75,6 +75,14 @@ public static class AssetFingerprint
         return Compute(files);
     }
 
+    /// <summary>A kept pattern: <c>pattern.json</c> and its tile.</summary>
+    public static string PatternFingerprint(PatternAsset pattern) =>
+        Compute(new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["pattern.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(pattern)),
+            [pattern.TileFileName] = CanonicalBytes(pattern.Tile)
+        });
+
     /// <summary>
     /// A kept shape: its outline and hand-placed sockets only. The name is left out - a
     /// character's copy of the shape has none, so renaming it in My Assets is no change - and
