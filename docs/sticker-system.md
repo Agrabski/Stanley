@@ -349,6 +349,38 @@ PNG art (LFS, per the existing `.gitattributes`) is supported for Pin parts only
 with fixed colours in V1. Tint masks (`front.hair.png`: alpha marks where the `hair`
 colour applies) and warped rasters (Skia `DrawVertices`) come later.
 
+### 6.5 SVGs that would hang or crash the reader
+
+VectSharp hangs on a `<use>` that uses itself, and overflows the stack - which ends the
+app, no catch can stop it - on a clip path that clips itself or on deep nesting. All SVG
+text reaches it through `StickerSvg.Parse`, whether it was just imported or lay in a
+comic's folder that came through git, so that's where `SvgGuard` stands. **It refuses only
+what would hang or crash**: DTDs, scripts, metadata, embedded pictures and outside links
+pass, as they always did. What a *stranger's* file may hold is `SharedSvg`'s stricter
+business (docs/asset-packs.md §10.3); don't merge the two.
+
+- **It follows the drawing as VectSharp does**, copy for copy, rather than guessing from
+  the references: `use` finds the first element with the id anywhere and copies it *into*
+  itself, so a chain of 25 single `use`s already doubles 25 times; a clip path is followed
+  only from `clip-path`, attribute or inline style. Patterns, masks, gradients and
+  stylesheet rules that refer to themselves are harmless in this reader, and still draw.
+  The model and its costs were read from and measured on VectSharp.SVG 1.10.2: **check
+  them again when upgrading it.**
+- **Limits** (constants in `SvgGuard`): 1,000 levels, a million elements read or copied,
+  about 20 seconds of reading by its estimate. Past 64 levels the reader gets a thread
+  with a larger stack.
+- **SVGs inside `data:` links** are read by VectSharp too, so they are followed too. A
+  `@font-face` that never closes is refused.
+- **Fonts**: VectSharp opens a `font-family` as a file name and recurses into glyphs made
+  of themselves. `SvgFonts`, installed as its font library, gives it only the standard
+  fonts and embedded ones that check out; other text falls back as for any unknown font.
+- **Outlines**: Skia's path ops take minutes over a scribble of a thousand points, or over
+  a thousand dots added up one by one. `FigureGeometry.Tangled` and `.Effort` notice, and
+  the outlines are combined as regions, a little coarser.
+- **Once per file**: the outcome, good or bad, is kept with the `ArtFile`, not worked out
+  per draw. `StickerSvg.Problem` says why a file can't be used, for the import message; a
+  refused file in a comic draws as any unreadable art and stays on disk as it was.
+
 ## 7. Variants and expressions
 
 `variants` lists the sticker's variant folders, and the first one is the fallback.

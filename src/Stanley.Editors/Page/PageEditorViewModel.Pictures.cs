@@ -90,7 +90,9 @@ public sealed partial class PageEditorViewModel
         var extension = Path.GetExtension(fileName).TrimStart('.').ToLowerInvariant();
         if (!IssueArt.Extensions.Contains(extension) || PictureRenderer.Size(file) is not { } size)
         {
-            Apply(EditResult<PageDocument>.Failure($"Couldn't read {fileName} as a picture (PNG, JPEG, WebP, GIF, BMP or SVG)."));
+            Apply(EditResult<PageDocument>.Failure(file.IsSvg && extension == "svg"
+                ? $"Couldn't import {fileName}: {StickerSvg.Problem(file)}."
+                : $"Couldn't read {fileName} as a picture (PNG, JPEG, WebP, GIF, BMP or SVG)."));
             return false;
         }
 

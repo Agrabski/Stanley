@@ -502,7 +502,7 @@ public sealed partial class CharacterEditorViewModel
         var extension = file.IsSvg ? ".svg" : ".png";
         if (file.IsSvg ? Stanley.Rendering.StickerSvg.Parse(file) is null : !Stanley.Rendering.ArtFiles.IsImage(file))
         {
-            ShowMessage($"Couldn't read {fileName} as a {(file.IsSvg ? "SVG" : "PNG")} tile.");
+            ShowMessage(file.IsSvg ? $"Couldn't import {fileName}: {Stanley.Rendering.StickerSvg.Problem(file)}." : $"Couldn't read {fileName} as a PNG tile.");
             return false;
         }
         var stem = new string(Path.GetFileNameWithoutExtension(fileName).ToLowerInvariant()
