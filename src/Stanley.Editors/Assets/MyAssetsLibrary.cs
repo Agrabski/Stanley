@@ -18,7 +18,25 @@ public sealed class MyAssetsLibrary
 {
     private MyAssets _store;
 
-    public MyAssetsLibrary(string rootDirectory) => _store = new MyAssets(rootDirectory);
+    private readonly Dictionary<AssetKind, IKeptKind> _simple;
+
+    public MyAssetsLibrary(string rootDirectory)
+    {
+        _store = new MyAssets(rootDirectory);
+        KeptShapes = new(() => _store.Shapes, s => s.Id, s => s.Name, (s, name) => s with { Name = name }, RaiseChanged);
+        Stickers = new(() => _store.Stickers, s => s.Id, s => s.Sticker.Name, (s, name) => s with { Sticker = s.Sticker with { Name = name } }, RaiseChanged);
+        _simple = new()
+        {
+            [AssetKind.Shape] = KeptShapes,
+            [AssetKind.Sticker] = Stickers
+        };
+    }
+
+    /// <summary>Kept shapes (docs/shape-characters.md §9.3) - what every comic's shape galleries list under My shapes.</summary>
+    public KeptKind<ShapeAssetId, ShapeAsset> KeptShapes { get; }
+
+    /// <summary>Kept stickers, for the galleries of the slot each goes in.</summary>
+    public KeptKind<StickerId, StickerAsset> Stickers { get; }
 
     /// <summary>The folder My Assets lives in.</summary>
     public string RootDirectory => _store.RootDirectory;
@@ -59,7 +77,7 @@ public sealed class MyAssetsLibrary
         }
     }
 
-    private static IReadOnlyList<T> Quietly<T>(Func<IReadOnlyList<T>> list)
+    internal static IReadOnlyList<T> Quietly<T>(Func<IReadOnlyList<T>> list)
     {
         try
         {
@@ -123,7 +141,8 @@ public sealed class MyAssetsLibrary
     {
         _kept = null;
         _readSignature = null;
-        _shapes = null;
+        foreach (var kind in _simple.Values)
+            kind.Forget();
         if (_batches > 0)
             _changedInBatch = true;
         else
@@ -250,61 +269,50 @@ public sealed class MyAssetsLibrary
 
     // ---------------------------------------------------------------- shapes
 
-    // Read once and kept until something is written here (or the folder moves): every shape
-    // gallery lists them, and those are rebuilt on every step of a slider drag.
-    private IReadOnlyList<ShapeAsset>? _shapes;
-
-    /// <summary>Every kept shape (docs/shape-characters.md §9.3), by name - what every comic's shape galleries list under My shapes. A file that can't be read is left out.</summary>
-    public IReadOnlyList<ShapeAsset> Shapes() => _shapes ??= _store.ListShapes();
+    /// <summary>Every kept shape, by name.</summary>
+    public IReadOnlyList<ShapeAsset> Shapes() => KeptShapes.All();
 
     /// <summary>The kept shape with <paramref name="id"/>, or null if My Assets doesn't have it (or can't read it).</summary>
-    public ShapeAsset? FindShape(ShapeAssetId id) => Shapes().FirstOrDefault(s => s.Id == id);
+    public ShapeAsset? FindShape(ShapeAssetId id) => KeptShapes.Find(id);
 
     /// <summary>
     /// Keeps <paramref name="outline"/> (in its own proportions, <see cref="ShapeAsset.Shape"/>)
     /// in My Assets as a new shape called <paramref name="name"/>, and returns it - a comic's
     /// copy records <see cref="AssetFingerprint.ShapeFingerprint"/> of it.
     /// </summary>
-    public ShapeAsset KeepShape(string name, ModuleShape outline)
-    {
-        var kept = new ShapeAsset(ShapeAssetId.New(), name.Trim(), outline with { Source = null, MyAssetsVersion = null });
-        SaveShape(kept);
-        return kept;
-    }
+    public ShapeAsset KeepShape(string name, ModuleShape outline) =>
+        KeptShapes.Keep(new ShapeAsset(ShapeAssetId.New(), name.Trim(), outline with { Source = null, MyAssetsVersion = null }), out _);
 
     /// <summary>Renames a kept shape. Its fingerprint leaves the name out, so the characters that use it don't see a change.</summary>
-    public void RenameShape(ShapeAssetId id, string name)
+    public void RenameShape(ShapeAssetId id, string name) => KeptShapes.Rename(id, name);
+
+    public void RemoveShape(ShapeAssetId id) => KeptShapes.Remove(id);
+
+    public string NextShapeName(string name) => KeptShapes.NextName(name);
+
+    // ---------------------------------------------------------------- any kind
+
+    /// <summary>Renames what a tile on File › My Assets shows. A character's name is changed in a comic instead.</summary>
+    internal void Rename(AssetPackMember member, string name)
     {
-        if (FindShape(id) is not { } shape || string.IsNullOrWhiteSpace(name) || shape.Name == name.Trim())
-            return;
-        SaveShape(shape with { Name = name.Trim() });
+        if (_simple.TryGetValue(member.Kind, out var kind))
+            kind.Rename(member.Id, name);
+        else if (member.Kind == AssetKind.ObjectGroup)
+            RenameObjectGroup(ObjectGroupId.FromValue(member.Id), name);
     }
 
-    /// <summary>Takes a shape out of My Assets (and out of every pack). Characters that use it keep their own copy.</summary>
-    public void RemoveShape(ShapeAssetId id)
+    internal void Remove(AssetPackMember member)
     {
-        _store.RemoveShape(id);
-        RaiseChanged();
+        if (_simple.TryGetValue(member.Kind, out var kind))
+            kind.Remove(member.Id);
+        else if (member.Kind == AssetKind.ObjectGroup)
+            RemoveObjectGroup(ObjectGroupId.FromValue(member.Id));
+        else
+            RemoveCharacter(CharacterId.FromValue(member.Id));
     }
 
-    /// <summary><paramref name="name"/>, or "<paramref name="name"/> 2", "... 3" - the first that no kept shape has yet.</summary>
-    public string NextShapeName(string name)
-    {
-        var taken = Shapes().Select(s => s.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
-        if (!taken.Contains(name))
-            return name;
-        for (var n = 2; ; n++)
-        {
-            if (!taken.Contains($"{name} {n}"))
-                return $"{name} {n}";
-        }
-    }
-
-    private void SaveShape(ShapeAsset shape)
-    {
-        _store.SaveShape(shape);
-        RaiseChanged();
-    }
+    /// <summary>Everything kept, for File › My Assets: object groups, then characters, then the simple kinds, each by name. Throws if My Assets can't be read.</summary>
+    public SharedAssets Everything() => new(Characters(), ObjectGroups(), Shapes()) { Stickers = Stickers.All() };
 
     // ---------------------------------------------------------------- shared files
 
@@ -318,8 +326,14 @@ public sealed class MyAssetsLibrary
         return new SharedAssets(
             wanted.Where(m => m.Kind == AssetKind.Character).Select(m => Kept(CharacterId.FromValue(m.Id))?.Character).OfType<CharacterDefinition>().ToList(),
             wanted.Where(m => m.Kind == AssetKind.ObjectGroup).Select(m => Kept(ObjectGroupId.FromValue(m.Id))?.Group).OfType<ObjectGroup>().ToList(),
-            wanted.Where(m => m.Kind == AssetKind.Shape).Select(m => ShapesQuietly().FirstOrDefault(s => s.Id.Value == m.Id)).OfType<ShapeAsset>().ToList(),
-            pack);
+            Wanted(AssetKind.Shape, KeptShapes, ShapeAssetId.FromValue),
+            pack)
+        {
+            Stickers = Wanted(AssetKind.Sticker, Stickers, StickerId.FromValue)
+        };
+
+        List<T> Wanted<TId, T>(AssetKind kind, KeptKind<TId, T> kept, Func<string, TId> id) where TId : struct, IStrongId<TId> where T : class =>
+            wanted.Where(m => m.Kind == kind).Select(m => kept.Find(id(m.Id))).OfType<T>().ToList();
     }
 
     /// <summary>Saves what came from a shared file, and its pack: everything, or - when this throws - nothing (<see cref="MyAssets.SaveTogether"/>).</summary>
@@ -327,10 +341,11 @@ public sealed class MyAssetsLibrary
     {
         try
         {
-            _store.SaveTogether(
-                assets.Characters.Select(c => c with { MyAssetsVersion = AssetFingerprint.CharacterFingerprint(c) }).ToList(),
-                assets.Groups.Select(g => g with { MyAssetsVersion = AssetFingerprint.ObjectGroupFingerprint(g) }).ToList(),
-                assets.Shapes, assets.Pack, replacing);
+            _store.SaveTogether(assets with
+            {
+                Characters = assets.Characters.Select(c => c with { MyAssetsVersion = AssetFingerprint.CharacterFingerprint(c) }).ToList(),
+                Groups = assets.Groups.Select(g => g with { MyAssetsVersion = AssetFingerprint.ObjectGroupFingerprint(g) }).ToList()
+            }, replacing);
         }
         finally
         {
@@ -348,10 +363,8 @@ public sealed class MyAssetsLibrary
     {
         AssetKind.Character => KeptNow.Characters.Keys.Any(id => id.Value == member.Id),
         AssetKind.ObjectGroup => KeptNow.Groups.Any(g => g.Group.Id.Value == member.Id),
-        _ => ShapesQuietly().Any(s => s.Id.Value == member.Id)
+        _ => _simple.TryGetValue(member.Kind, out var kind) && kind.Has(member.Id)
     };
-
-    private IReadOnlyList<ShapeAsset> ShapesQuietly() => _shapes ??= Quietly(_store.ListShapes);
 
     /// <summary>Makes a pack called <paramref name="name"/> (or that and a number, if one is called that already) of <paramref name="members"/>.</summary>
     /// <param name="undo">Takes the pack away again, leaving what's in it.</param>

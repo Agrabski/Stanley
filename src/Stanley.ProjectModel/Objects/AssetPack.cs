@@ -5,17 +5,16 @@ using Stanley.ProjectModel.Serialization;
 namespace Stanley.ProjectModel.Objects;
 
 /// <summary>
-/// A kind of asset My Assets can hold (docs/asset-packs.md §5). Object groups and characters
-/// (what #99 and the original "My Characters" ask needed), and the outlines of parts of
-/// characters built from shapes (docs/shape-characters.md §9.3); the rest are added one at a
-/// time in a later slice (§10 item 8).
+/// A kind of asset My Assets can hold (docs/asset-packs.md §5). Packs keep their members in
+/// this order, so a new kind goes at the end.
 /// </summary>
 [JsonConverter(typeof(CamelCaseEnumConverter<AssetKind>))]
 public enum AssetKind
 {
     ObjectGroup,
     Character,
-    Shape
+    Shape,
+    Sticker
 }
 
 /// <summary>One asset in a pack: its kind (so a pack can freely mix kinds, docs/asset-packs.md §6.2) and its id's raw token.</summary>

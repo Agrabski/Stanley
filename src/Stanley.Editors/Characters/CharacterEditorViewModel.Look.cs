@@ -138,7 +138,10 @@ public sealed partial class CharacterEditorViewModel
             foreach (var item in library.Where(l => !ownedSources.Contains(Stanley.StickerLibrary.StickerLibrary.SourcePrefix + l.Key)))
                 choices.Add(new(item.Name, slot, LookEditing.Wear(character, item.Preview), null, item, false, pose, holding));
         }
-        return new(info, current, choices, WearCommand, DrawYourOwnCommand, ImportArtCommand, slot == StickerSlots.Print ? WearTextCommand : null);
+        return new(info, current, choices, WearCommand, DrawYourOwnCommand, ImportArtCommand, slot == StickerSlots.Print ? WearTextCommand : null)
+        {
+            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(a.Sticker.Name, slot, LookEditing.Wear(character, a), a, null, false, pose, holding, IsKept: true)).ToList()
+        };
     }
 
     /// <summary>
@@ -238,7 +241,10 @@ public sealed partial class CharacterEditorViewModel
         foreach (var item in Stanley.StickerLibrary.StickerLibrary.ForSlot(slot).Where(l => !ownedSources.Contains(Stanley.StickerLibrary.StickerLibrary.SourcePrefix + l.Key)))
             choices.Add(new(item.Name, slot, LookEditing.WearOnSide(character, item.Preview, side), null, item, false, pose));
         var currentName = currentId is { } id && character.Wardrobe.Find(id) is { } cur ? cur.Sticker.Name : "None";
-        return new(info, currentName, choices, side == LimbSide.Left ? WearLeftEyeCommand : WearRightEyeCommand);
+        return new(info, currentName, choices, side == LimbSide.Left ? WearLeftEyeCommand : WearRightEyeCommand)
+        {
+            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(a.Sticker.Name, slot, LookEditing.WearOnSide(character, a, side), a, null, false, pose, IsKept: true)).ToList()
+        };
     }
 
     /// <summary>A click in a split eye's gallery: wears the choice on that side only, one undo step.</summary>
@@ -768,6 +774,7 @@ public sealed partial class CharacterEditorViewModel
         MoveSelectedDownCommand.NotifyCanExecuteChanged();
         DuplicateSelectedCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanDuplicateSelected));
+        RaiseKeepStickerChanged();
         RaiseHairColorChanged();
     }
 

@@ -99,7 +99,7 @@ public sealed partial class MyAssetsPageViewModel
 
     private static string SuggestedFileName(SharedAssets assets)
     {
-        var first = assets.Groups.Select(g => g.Name).Concat(assets.Characters.Select(c => c.Name)).Concat(assets.Shapes.Select(s => s.Name)).First();
+        var first = AssetPreview.Of(assets).First().Name;
         var name = assets.Pack?.Name ?? (assets.Count == 1 ? first : $"{first} and {assets.Count - 1} more");
         // Not only what this system minds: the file is going to someone else's.
         var plain = string.Concat(name.Select(c => char.IsControl(c) || "/\\:*?\"<>|".Contains(c) ? ' ' : c)).Trim(' ', '.');
@@ -202,8 +202,8 @@ public sealed partial class MyAssetsPageViewModel
 
     public bool CanShowSharedFile => _sharedFile != null && ShowInFolder != null;
 
-    /// <summary>What came from a file can go straight on to the comic - all but shapes, which every shape gallery lists already.</summary>
-    public bool CanAddToComic => Comic != null && _added is { } added && added.Members.Any(m => m.Kind != AssetKind.Shape);
+    /// <summary>What came from a file can go straight on to the comic - characters and groups: the galleries of the other kinds list them already.</summary>
+    public bool CanAddToComic => Comic != null && _added is { } added && added.Members.Any(m => ComicPacks.GoesInAComic(m.Kind));
 
     private void Tell(string? text, string? sharedFile = null, bool keepsAdded = false)
     {

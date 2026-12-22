@@ -186,6 +186,9 @@
                   ToolTip.Tip="Stop wearing it - it stays in the wardrobe">Take off</Button>
           <Button Name="RemoveStickerButton" Classes="inspectorButton" Margin="0,0,4,4" Command="{Binding RemoveSelectedCommand}"
                   ToolTip.Tip="Out of the wardrobe altogether">Remove</Button>
+          <!-- Only for one the user drew, imported or changed: the starter library's are in every comic already. -->
+          <Button Name="KeepStickerButton" Classes="inspectorButton" Margin="0,0,4,4" Command="{Binding KeepStickerInMyAssetsCommand}" IsVisible="{Binding ShowsKeepSticker}"
+                  Content="{Binding KeepStickerText}" ToolTip.Tip="{Binding KeepStickerTip}" ToolTip.ShowOnDisabled="True" />
         </WrapPanel>
       </StackPanel>
     </StackPanel>

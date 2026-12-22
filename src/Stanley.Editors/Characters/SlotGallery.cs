@@ -9,6 +9,11 @@ namespace Stanley.Editors;
 public sealed record SlotGallery(StickerSlotInfo Info, string Current, IReadOnlyList<StickerChoice> Choices, System.Windows.Input.ICommand Wear,
 	System.Windows.Input.ICommand? Draw = null, System.Windows.Input.ICommand? Import = null, System.Windows.Input.ICommand? WearText = null)
 {
+	/// <summary>What My Assets has for this slot that the character doesn't, under the rest; empty, and not shown, while nothing is kept.</summary>
+	public IReadOnlyList<StickerChoice> MyAssets { get; init; } = [];
+
+	public bool HasMyAssets => MyAssets.Count > 0;
+
 	public string Label => Info.Label;
 
 	public string Tip => $"{Info.Label}: {Current}";

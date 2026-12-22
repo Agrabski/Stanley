@@ -28,24 +28,14 @@ public enum SharedItemChoice
     KeepBoth
 }
 
-/// <summary>Something from My Assets or a shared file, to draw small: exactly one of the three.</summary>
-public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectGroup? Group = null, ShapeAsset? Shape = null)
-{
-    public bool IsCharacter => Character != null;
-    public bool IsGroup => Group != null;
-    public bool IsShape => Shape != null;
-    public ModuleShape? Outline => Shape?.Shape;
-    public Avalonia.Media.IBrush ShapeFill { get; } = ModuleNames.Brush(CharacterDefinition.DefaultSkin);
-}
-
 /// <summary>One thing in a shared file, beside the one My Assets has if it has another version, and what's to be done with it.</summary>
 public sealed partial class SharedItem : ObservableObject
 {
     private readonly Action _changed;
 
-    internal SharedItem(AssetPackMember member, string name, AssetPreview incoming, AssetPreview? kept, SharedItemState state, string detail, Action changed)
+    internal SharedItem(AssetPreview incoming, AssetPreview? kept, SharedItemState state, string detail, Action changed)
     {
-        (Member, Name, Incoming, Kept, State, Detail, _changed) = (member, name, incoming, kept, state, detail, changed);
+        (Incoming, Kept, State, Detail, _changed) = (incoming, kept, state, detail, changed);
         // Keeping both loses nothing either way, whoever just clicks on.
         Choice = state switch
         {
@@ -55,8 +45,8 @@ public sealed partial class SharedItem : ObservableObject
         };
     }
 
-    public AssetPackMember Member { get; }
-    public string Name { get; }
+    public AssetPackMember Member => Incoming.Member;
+    public string Name => Incoming.Name;
     public AssetPreview Incoming { get; }
 
     /// <summary>My Assets' version; null if it has none, or one that can't be read.</summary>
@@ -69,12 +59,7 @@ public sealed partial class SharedItem : ObservableObject
 
     public bool HasDetail => Detail.Length > 0;
 
-    public string KindText => Member.Kind switch
-    {
-        AssetKind.Character => "Character",
-        AssetKind.Shape => "Shape",
-        _ => "Object group"
-    };
+    public string KindText => Incoming.KindText;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAdded), nameof(IsReplace), nameof(IsKeepBoth), nameof(IsSkip))]
@@ -173,40 +158,27 @@ public sealed class AssetImport : ObservableObject
 
     private void Compare()
     {
-        SharedItem Item(AssetPackMember member, string name, AssetPreview incoming, AssetPreview? kept, bool same, Func<string>? detail = null)
-        {
-            var state = kept is null && !_library.IsTaken(member) ? SharedItemState.New : same ? SharedItemState.Same : SharedItemState.Different;
-            var words = state != SharedItemState.Different ? "" : kept is null ? "The one in My Assets can't be read" : detail?.Invoke() ?? "";
-            return new SharedItem(member, name, incoming, kept, state, words, NotifyChoices);
-        }
-
-        var mine = _library.ToShare(_assets.Members); // what My Assets has of the same
-        _items =
-        [
-            .. _assets.Groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).Select(g =>
+        var mine = AssetPreview.Of(_library.ToShare(_assets.Members)).ToDictionary(m => m.Member); // what My Assets has of the same
+        _items = AssetPreview.Of(_assets).GroupBy(t => t.Member.Kind)
+            .SelectMany(kind => kind.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
+            .Select(incoming =>
             {
-                var kept = mine.Groups.FirstOrDefault(m => m.Id == g.Id);
-                return Item(new(AssetKind.ObjectGroup, g.Id.Value), g.Name, new(Group: g), kept is null ? null : new(Group: kept),
-                    kept != null && SharedForm.Fingerprint(kept) == SharedForm.Fingerprint(g), () => Renamed(kept!.Name, g.Name));
-            }),
-            .. _assets.Characters.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).Select(c =>
-            {
-                var kept = mine.Characters.FirstOrDefault(m => m.Id == c.Id);
-                return Item(new(AssetKind.Character, c.Id.Value), c.Name, new(Character: c), kept is null ? null : new(Character: kept),
-                    kept != null && SharedForm.Fingerprint(kept) == SharedForm.Fingerprint(c),
-                    () => AssetSync.Differences(SharedForm.Of(kept!), SharedForm.Of(c)) is { Count: > 0 } parts ? $"Different: {string.Join(", ", parts)}" : "");
-            }),
-            .. _assets.Shapes.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).Select(s =>
-            {
-                var kept = mine.Shapes.FirstOrDefault(m => m.Id == s.Id);
-                return Item(new(AssetKind.Shape, s.Id.Value), s.Name, new(Shape: s), kept is null ? null : new(Shape: kept),
-                    kept != null && SharedForm.Fingerprint(kept) == SharedForm.Fingerprint(s), () => Renamed(kept!.Name, s.Name));
-            })
-        ];
+                var kept = mine.GetValueOrDefault(incoming.Member);
+                var state = kept is null && !_library.IsTaken(incoming.Member) ? SharedItemState.New
+                    : kept != null && kept.Fingerprint() == incoming.Fingerprint() ? SharedItemState.Same
+                    : SharedItemState.Different;
+                var words = state != SharedItemState.Different ? "" : kept is null ? "The one in My Assets can't be read" : Difference(kept, incoming);
+                return new SharedItem(incoming, kept, state, words, NotifyChoices);
+            }).ToList();
         OnPropertyChanged(string.Empty);
     }
 
-    private static string Renamed(string mine, string theirs) => mine == theirs ? "" : $"Yours is called {mine}";
+    private static string Difference(AssetPreview mine, AssetPreview theirs)
+    {
+        if (mine.Character is { } here && theirs.Character is { } there)
+            return AssetSync.Differences(SharedForm.Of(here), SharedForm.Of(there)) is { Count: > 0 } parts ? $"Different: {string.Join(", ", parts)}" : "";
+        return mine.Name == theirs.Name ? "" : $"Yours is called {mine.Name}";
+    }
 
     private void NotifyChoices()
     {
@@ -234,41 +206,27 @@ public sealed class AssetImport : ObservableObject
             item.Choice = before.Choice;
 
         var now = new Dictionary<AssetPackMember, AssetPackMember>();
-        HashSet<string> characterNames, groupNames, shapeNames;
+        Dictionary<AssetKind, HashSet<string>> names;
         try
         {
-            characterNames = Names(_library.Characters().Select(c => c.Name), _assets.Characters.Select(c => c.Name));
-            groupNames = Names(_library.ObjectGroups().Select(g => g.Name), _assets.Groups.Select(g => g.Name));
-            shapeNames = Names(_library.Shapes().Select(s => s.Name), _assets.Shapes.Select(s => s.Name));
+            names = AssetPreview.Of(_library.Everything()).Concat(AssetPreview.Of(_assets)).GroupBy(t => t.Member.Kind)
+                .ToDictionary(kind => kind.Key, kind => kind.Select(t => t.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase));
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
             Problem = $"Couldn't read My Assets, so nothing was added: {e.Message}";
             return null;
         }
-        var (characters, groups, shapes) = (new List<CharacterDefinition>(), new List<ObjectGroup>(), new List<ShapeAsset>());
+        var adding = new List<AssetPreview>();
         foreach (var item in _items)
         {
             if (Ends(item))
                 now[item.Member] = item.Member;
             if (item.Choice == SharedItemChoice.Skip)
                 continue;
-            var both = item.Choice == SharedItemChoice.KeepBoth;
-            if (item.Incoming.Character is { } character)
-            {
-                characters.Add(both ? Another(character, Free(character.Name, characterNames)) : character);
-                now[item.Member] = new AssetPackMember(AssetKind.Character, characters[^1].Id.Value);
-            }
-            else if (item.Incoming.Group is { } group)
-            {
-                groups.Add(both ? Another(group, Free(group.Name, groupNames)) : group);
-                now[item.Member] = new AssetPackMember(AssetKind.ObjectGroup, groups[^1].Id.Value);
-            }
-            else if (item.Incoming.Shape is { } shape)
-            {
-                shapes.Add(both ? shape with { Id = ShapeAssetId.New(), Name = Free(shape.Name, shapeNames) } : shape);
-                now[item.Member] = new AssetPackMember(AssetKind.Shape, shapes[^1].Id.Value);
-            }
+            var added = item.Choice == SharedItemChoice.KeepBoth ? item.Incoming.Another(Free(item.Name, names[item.Member.Kind])) : item.Incoming;
+            adding.Add(added);
+            now[item.Member] = added.Member;
         }
 
         AssetPack? pack = null;
@@ -281,38 +239,18 @@ public sealed class AssetImport : ObservableObject
         }
         try
         {
-            _library.SaveShared(new SharedAssets(characters, groups, shapes, pack), _items.Where(i => i.Choice == SharedItemChoice.Replace).Select(i => i.Member).ToHashSet());
+            _library.SaveShared(AssetPreview.Gather(adding, pack), _items.Where(i => i.Choice == SharedItemChoice.Replace).Select(i => i.Member).ToHashSet());
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
             Problem = $"Couldn't write to My Assets, so nothing was added: {e.Message}";
             return null;
         }
-        var count = characters.Count + groups.Count + shapes.Count;
-        var name = pack?.Name ?? ExistingPack?.Name ?? (count == 1 ? characters.Select(c => c.Name).Concat(groups.Select(g => g.Name)).Concat(shapes.Select(s => s.Name)).First() : $"{count} things");
-        return new AddedAssets(name, count, _items.Where(i => now.ContainsKey(i.Member)).Select(i => now[i.Member]).ToList(), pack?.Id ?? ExistingPack?.Id);
+        var name = pack?.Name ?? ExistingPack?.Name ?? (adding.Count == 1 ? adding[0].Name : $"{adding.Count} things");
+        return new AddedAssets(name, adding.Count, _items.Where(i => now.ContainsKey(i.Member)).Select(i => now[i.Member]).ToList(), pack?.Id ?? ExistingPack?.Id);
 
         // The version the question showed: the kept one's fingerprint, not just whether there is one.
-        static (AssetPackMember, SharedItemState, string?) Shown(SharedItem item) => (item.Member, item.State,
-            item.Kept is not { } kept ? null
-            : kept.Character is { } character ? SharedForm.Fingerprint(character)
-            : kept.Group is { } group ? SharedForm.Fingerprint(group)
-            : SharedForm.Fingerprint(kept.Shape!));
-    }
-
-    private static HashSet<string> Names(IEnumerable<string> kept, IEnumerable<string> incoming) => kept.Concat(incoming).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
-
-    private static CharacterDefinition Another(CharacterDefinition character, string name)
-    {
-        var id = CharacterId.New();
-        return character with { Id = id, Name = name, Revisions = character.Revisions.ToDictionary(r => r.Key, r => r.Value with { CharacterId = id }) };
-    }
-
-    // What's in a kept group is named after it (ObjectGroupLibrary.FromElement).
-    private static ObjectGroup Another(ObjectGroup group, string name)
-    {
-        var id = ObjectGroupId.New();
-        return group with { Id = id, Name = name, Children = ObjectGroupLibrary.WithStableIds(ObjectGroupLibrary.ToElement(group), id.Value).Children };
+        static (AssetPackMember, SharedItemState, string?) Shown(SharedItem item) => (item.Member, item.State, item.Kept?.Fingerprint());
     }
 
     /// <summary>"Alice (2)", "Alice (3)"... - the first that's free, which it then isn't any more.</summary>

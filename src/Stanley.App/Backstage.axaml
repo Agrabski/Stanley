@@ -238,7 +238,7 @@
               </DockPanel>
             </Border>
             <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,16"
-                       Text="Things you keep here can go into any comic: right-click a group on a page, a character in the Characters pane or a part of a character built from shapes and choose Keep in My Assets. Each comic keeps its own copy, so nothing here is needed to open one." />
+                       Text="Things you keep here can go into any comic: right-click a group on a page, a character in the Characters pane or a part of a character built from shapes and choose Keep in My Assets, which stickers of your own have too. Each comic keeps its own copy, so nothing here is needed to open one." />
             <!-- What the open comic uses that has a newer version here (docs/asset-packs.md §6.4). -->
             <StackPanel Name="MyAssetsUpdatesPanel" IsVisible="{Binding Updates.HasItems, FallbackValue=False}" Margin="0,0,0,16" Spacing="8">
               <TextBlock Text="Updated since this comic used them" FontWeight="SemiBold" />
@@ -256,12 +256,14 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,12">
+            <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,0,0,12">
               <RadioButton Name="MyAssetsAllChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsAll}" Content="{Binding AllText}" />
               <RadioButton Name="MyAssetsObjectGroupsChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsObjectGroups}" Content="{Binding ObjectGroupsText}" />
               <RadioButton Name="MyAssetsCharactersChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsCharacters}" Content="{Binding CharactersText}" />
               <RadioButton Name="MyAssetsShapesChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsShapes}" Content="{Binding ShapesText}" />
-            </StackPanel>
+              <!-- The rest only once there's one of them. -->
+              <RadioButton Name="MyAssetsStickersChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsStickers}" Content="{Binding StickersText}" IsVisible="{Binding HasStickers}" />
+            </WrapPanel>
             <!-- Packs (docs/asset-packs.md §6.2): a chip each, once there are any. One opens to what's in it, and tiles can be dropped on it. -->
             <DockPanel Name="MyAssetsPacksRow" IsVisible="{Binding HasPacks}" Margin="0,0,0,6">
               <TextBlock DockPanel.Dock="Left" Text="Packs" FontSize="12" Opacity="0.7" Margin="0,5,10,0" />
@@ -356,13 +358,7 @@
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding KindText}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
                           </StackPanel>
-                          <Border Background="White" CornerRadius="3">
-                            <Panel>
-                              <editors:CharacterFigure Character="{Binding Character}" IsVisible="{Binding IsCharacter}" />
-                              <editors:ObjectGroupPreview Group="{Binding ObjectGroup}" IsVisible="{Binding IsObjectGroup}" />
-                              <editors:ModuleShapeIcon Shape="{Binding ShapeOutline}" Fill="{Binding ShapeFill}" IsVisible="{Binding IsShape}" Margin="14" />
-                            </Panel>
-                          </Border>
+                          <editors:AssetPreviewBox DataContext="{Binding Asset}" />
                         </DockPanel>
                         <Border Classes="assetTick" Width="20" Height="20" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
                                 Background="{DynamicResource StanleySelectionBrush}" IsVisible="{Binding IsSelected}">

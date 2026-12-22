@@ -56,11 +56,11 @@ public static class AssetSharing
 
     private static string? Culprit(SharedAssets assets, string stanley)
     {
-        bool Opens(SharedAssets one)
+        bool Opens(AssetPreview one)
         {
             try
             {
-                Open(AssetShareFile.Pack(one, stanley));
+                Open(AssetShareFile.Pack(AssetPreview.Gather([one]), stanley));
                 return true;
             }
             catch (ShareFileException)
@@ -68,9 +68,7 @@ public static class AssetSharing
                 return false;
             }
         }
-        return assets.Characters.FirstOrDefault(c => !Opens(new SharedAssets([c], [], [])))?.Name
-            ?? assets.Groups.FirstOrDefault(g => !Opens(new SharedAssets([], [g], [])))?.Name
-            ?? assets.Shapes.FirstOrDefault(s => !Opens(new SharedAssets([], [], [s])))?.Name;
+        return AssetPreview.Of(assets).FirstOrDefault(one => !Opens(one))?.Name;
     }
 
     private static SharedAssets Open(byte[] file)
@@ -79,13 +77,16 @@ public static class AssetSharing
         try
         {
             var pixels = 0L;
-            foreach (var art in assets.Characters.SelectMany(c => c.Wardrobe.Tiles.Values.Concat(c.Wardrobe.Stickers.Values.SelectMany(s => s.Files.Values)))
+            foreach (var art in assets.Characters.SelectMany(c => c.Wardrobe.Tiles.Values)
+                         .Concat(assets.Characters.SelectMany(c => c.Wardrobe.Stickers.Values).Concat(assets.Stickers).SelectMany(s => s.Files.Values))
                          .Concat(assets.Groups.SelectMany(g => g.ArtFiles.Values)))
                 CheckArt(art, ref pixels);
             using var bitmap = new SKBitmap(120, 160);
             using var canvas = new SKCanvas(bitmap);
             foreach (var character in assets.Characters)
                 TryDrawing(canvas, character);
+            foreach (var sticker in assets.Stickers)
+                TryDrawing(canvas, sticker);
             foreach (var group in assets.Groups)
                 TryDrawing(canvas, group);
         }
@@ -126,6 +127,14 @@ public static class AssetSharing
                 CharacterRenderers.Default.Draw(canvas, character, new CharacterPlacement(new Point2D(60, 150), 140 / Math.Max(extent.Height, 0.1), Mirrored: false), 1, angle, revision: look);
             }
         }
+    }
+
+    /// <summary>Worn each way it can be: another character may put on any of them.</summary>
+    private static void TryDrawing(SKCanvas canvas, StickerAsset sticker)
+    {
+        var worn = new AssetPreview(Sticker: sticker).Figure!;
+        foreach (var variant in sticker.Sticker.Variants.Distinct())
+            TryDrawing(canvas, worn with { StickerVariants = new() { [sticker.Id] = variant } });
     }
 
     private static void TryDrawing(SKCanvas canvas, ObjectGroup group)

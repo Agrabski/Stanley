@@ -52,15 +52,26 @@ public static class AssetFingerprint
             ["character.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(character with { MyAssetsVersion = null }))
         };
         foreach (var asset in character.Wardrobe.Stickers.Values)
-        {
-            files[$"stickers/{asset.Id.Value}/sticker.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(asset.Sticker));
-            foreach (var (relative, file) in asset.Files)
-                files[$"stickers/{asset.Id.Value}/{relative}"] = CanonicalBytes(file);
-        }
+            AddSticker(files, $"stickers/{asset.Id.Value}/", asset);
         foreach (var (name, tile) in character.Wardrobe.Tiles)
             files[$"patterns/{name}"] = CanonicalBytes(tile);
         foreach (var revision in character.Revisions.Values)
             files[$"revisions/{revision.Id.Value}.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(revision));
+        return Compute(files);
+    }
+
+    private static void AddSticker(Dictionary<string, byte[]> files, string dir, StickerAsset asset)
+    {
+        files[dir + "sticker.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(asset.Sticker));
+        foreach (var (relative, file) in asset.Files)
+            files[dir + relative] = CanonicalBytes(file);
+    }
+
+    /// <summary>A kept sticker: <c>sticker.json</c> and its art.</summary>
+    public static string StickerFingerprint(StickerAsset asset)
+    {
+        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        AddSticker(files, "", asset);
         return Compute(files);
     }
 

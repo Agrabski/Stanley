@@ -319,6 +319,7 @@ public sealed partial class CharacterEditorViewModel
         OnPropertyChanged(nameof(LimbUpperGallery));
         OnPropertyChanged(nameof(LimbLowerGallery));
         RaiseOwnShapesChanged();
+        RaiseKeptThingsChanged();
     }
 
     private void RaiseOwnShapesChanged()

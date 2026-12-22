@@ -122,7 +122,11 @@ public sealed partial class CharacterEditorViewModel
             var preview = HairEditing.WearHairdo(character, [(asset, null)], replace: true);
             choices.Add(new(label, null, asset, preview, worn.Count == 1 && worn[0] == asset.Id, pose));
         }
-        return new(choices, WearHairstyleCommand, DrawYourOwnCommand, ImportArtCommand);
+        return new(choices, WearHairstyleCommand, DrawYourOwnCommand, ImportArtCommand)
+        {
+            MyAssets = KeptFor(StickerSlots.Hair, character)
+                .Select(a => new HairstyleChoice(a.Sticker.Name, null, a, HairEditing.WearHairdo(character, [(a, null)], replace: true), false, pose, IsKept: true)).ToList()
+        };
     }
 
     // ---------------------------------------------------------------- putting a hairstyle on
