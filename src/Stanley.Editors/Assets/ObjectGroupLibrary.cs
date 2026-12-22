@@ -46,6 +46,7 @@ public sealed class ObjectGroupLibrary
     /// </summary>
     public static ObjectGroup FromElement(GroupElement element, ObjectGroupId id, string name, IReadOnlyDictionary<string, ArtFile> pictures)
     {
+        element = ElementRotation.HandedDown(element); // only its children are kept, so its turn goes with them
         var art = PanelElements.ArtFileNames(element)
             .Distinct()
             .Where(pictures.ContainsKey)

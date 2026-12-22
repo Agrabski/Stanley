@@ -60,6 +60,9 @@ public sealed class PageCanvasControl : Control
     private int _dragTailIndex = -1;
     private RectEdges _dragEdges;
     private Rect2D _dragStartBounds;
+
+    /// <summary>The box, turned as it is, of the character or element being resized or rotated, as the drag began.</summary>
+    private RotatedRect _dragStartFrame;
     private GutterHit? _dragGutter;
     private Vector _panStartOffset;
     private Rect2D? _rubberBand;
@@ -342,7 +345,7 @@ public sealed class PageCanvasControl : Control
             _viewModel.CharacterSnapshot,
             _viewModel.IssueLooks,
             _viewModel.SelectedCharacterIndex,
-            _viewModel.SelectedCharacter is { } selectedCharacter ? _viewModel.CharacterBounds(selectedCharacter) : null,
+            _viewModel.SelectedCharacter is { } selectedCharacter ? _viewModel.CharacterFrame(selectedCharacter) : null,
             _viewModel.SelectedCharacter is { } posed ? _viewModel.LimbHandles(posed).Select(h => h.Point).ToList() : null,
             _viewModel.SelectedCharacter is { } bent ? _viewModel.BendHandles(bent).Select(h => h.Point).ToList() : null,
             _viewModel.SelectedCharacter is { } trunk ? _viewModel.TrunkHandles(trunk).Select(h => h.Point).ToList() : null,
@@ -359,7 +362,8 @@ public sealed class PageCanvasControl : Control
             FreeformDraft(),
             _freeformPanel is { } freeformPanel && _viewModel.Working.Panels.ContainsKey(freeformPanel) ? _viewModel.PanelBounds(freeformPanel) : null,
             _drag == DragKind.None ? _freeformPointer : null,
-            _viewModel.CurrentTailIndex)));
+            _viewModel.CurrentTailIndex,
+            _viewModel.CanRotate)));
     }
 
     /// <summary>The Freeform tool's shape so far, in the current pen - closed (and filled) when the pointer is on the first point, where a click closes it.</summary>
@@ -400,6 +404,7 @@ public sealed class PageCanvasControl : Control
         TrunkHandle,
         CharacterHandle,
         ElementHandle,
+        RotateHandle,
         PanelCorner,
         Gutter,
         BubbleBody,
@@ -430,7 +435,7 @@ public sealed class PageCanvasControl : Control
     /// selected point's curve handles, its points and its outline come first (<see cref="PointAt"/>);
     /// then the selected bubble's own handles (they sit on top), then the selected character's
     /// pose handles (hand/foot, then elbow/knee, then trunk) and resize handles, the selected
-    /// element's resize handles, panel corners and gutters, then bubble bodies (so a bubble
+    /// element's resize handles, the handle that turns either, panel corners and gutters, then bubble bodies (so a bubble
     /// flush against a panel edge is still grabbable), foreground elements, characters, panel edges, background
     /// elements (scenery covering a panel mustn't stop its edges being dragged), and last
     /// panel bodies - front to back, the way they're drawn.
@@ -441,7 +446,7 @@ public sealed class PageCanvasControl : Control
         var doc = vm.Working;
         var tol = HitRadiusPx / _zoom;
 
-        if (vm.IsEditingPoints && vm.SelectedShape is { } edited && vm.SelectedPanelId is { } editedPanel && PointAt(edited, editedPanel, p, tol) is { } pointHit)
+        if (vm.IsEditingPoints && vm.PointShape is { } edited && vm.SelectedPanelId is { } editedPanel && PointAt(edited, editedPanel, p, tol) is { } pointHit)
             return pointHit;
 
         if (vm.SelectedBubble is { } selected && vm.SelectedPanelId is { } selectedPanel)
@@ -483,19 +488,23 @@ public sealed class PageCanvasControl : Control
                 if (Dist(point, p) <= tol)
                     return new Hit(HitKind.TrunkHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Trunk: part);
             }
-            var box = vm.CharacterBounds(character);
-            if (Dist(new Point2D(box.Left, box.Top), p) <= tol)
-                return new Hit(HitKind.CharacterHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Edges: RectEdges.Left | RectEdges.Top);
-            if (Dist(new Point2D(box.Right, box.Top), p) <= tol)
-                return new Hit(HitKind.CharacterHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Edges: RectEdges.Right | RectEdges.Top);
+            var frame = vm.CharacterFrame(character);
+            var edges = HitHandles(frame.Rect, frame.ToLocal(p), tol, includeMidpoints: false);
+            if (edges.HasFlag(RectEdges.Top)) // the bottom corners have no handles: it's sized about its feet
+                return new Hit(HitKind.CharacterHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex, Edges: edges);
+            if (OnRotateHandle(frame, p, tol))
+                return new Hit(HitKind.RotateHandle, characterPanel, CharacterIndex: vm.SelectedCharacterIndex);
         }
 
         // A shape whose points are being edited has its points to grab instead of a box to resize.
         if (vm.SelectedElement is { } element && vm.SelectedPanelId is { } elementPanel && element.Id != _editingText && !vm.IsEditingPoints)
         {
-            var handleEdges = HitHandles(ProjectModel.Issues.PanelElements.Bounds(element), p, tol, includeMidpoints: true);
+            var frame = ProjectModel.Issues.PanelElements.Frame(element);
+            var handleEdges = HitHandles(frame.Rect, frame.ToLocal(p), tol, includeMidpoints: true);
             if (handleEdges != RectEdges.None)
                 return new Hit(HitKind.ElementHandle, elementPanel, ElementIndex: vm.SelectedElementIndex, Edges: handleEdges);
+            if (OnRotateHandle(frame, p, tol))
+                return new Hit(HitKind.RotateHandle, elementPanel, ElementIndex: vm.SelectedElementIndex);
             // Selected speed lines keep their clear circle even where a character stands in it
             // (the usual place for one), so dragging there always moves where the lines radiate from.
             if (element is ProjectModel.Issues.SpeedLinesElement speedLines && InEllipse(speedLines.Focus, p))
@@ -556,6 +565,10 @@ public sealed class PageCanvasControl : Control
 
         return new Hit(HitKind.None);
     }
+
+    /// <summary>Whether <paramref name="p"/> is on the round handle over the selection that turns it.</summary>
+    private bool OnRotateHandle(RotatedRect frame, Point2D p, double tol) =>
+        _viewModel!.CanRotate && Dist(PageCanvasDrawOperation.RotateHandle(frame.Rect, _zoom), frame.ToLocal(p)) <= tol;
 
     /// <summary>
     /// What of the shape being edited is under <paramref name="p"/>: one of the selected point's
@@ -1020,14 +1033,14 @@ public sealed class PageCanvasControl : Control
         switch (hit.Kind)
         {
             case HitKind.ShapePoint:
-                _dragStartPoint = vm.SelectedShape!.Anchors[hit.PointIndex].Point;
+                _dragStartPoint = vm.PointShape!.Anchors[hit.PointIndex].Point;
                 _dragPointIndex = hit.PointIndex;
                 vm.SelectPoint(hit.PointIndex);
                 StartDrag(e, DragKind.PendingMovePoint);
                 break;
 
             case HitKind.ShapeHandle:
-                var anchor = vm.SelectedShape!.Anchors[hit.PointIndex];
+                var anchor = vm.PointShape!.Anchors[hit.PointIndex];
                 _dragAnchorPoint = anchor.Point;
                 _dragStartPoint = hit.Side == HandleSide.In ? anchor.InHandle : anchor.OutHandle;
                 _dragPointIndex = hit.PointIndex;
@@ -1098,9 +1111,15 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case HitKind.ElementHandle:
-                _dragStartBounds = ProjectModel.Issues.PanelElements.Bounds(vm.Working.Panels[hit.PanelId!.Value].Elements[hit.ElementIndex]);
-                vm.BeginResizeElement(hit.PanelId.Value, hit.ElementIndex);
+                _dragStartFrame = vm.SelectedFrame!.Value;
+                vm.BeginResizeElement(hit.PanelId!.Value, hit.ElementIndex);
                 StartDrag(e, DragKind.ResizeElement);
+                break;
+
+            case HitKind.RotateHandle:
+                _dragStartFrame = vm.SelectedFrame!.Value;
+                vm.BeginRotate();
+                StartDrag(e, DragKind.Rotate);
                 break;
 
             case HitKind.ElementBody:
@@ -1131,8 +1150,8 @@ public sealed class PageCanvasControl : Control
             case HitKind.CharacterHandle:
                 var placement = vm.Working.Panels[hit.PanelId!.Value].CharacterInstances[hit.CharacterIndex].Placement;
                 _dragStartUnit = placement.UnitHeightMm;
-                _dragStartGroundY = placement.Ground.Y;
-                _dragStartBounds = vm.CharacterBounds(vm.Working.Panels[hit.PanelId.Value].CharacterInstances[hit.CharacterIndex]);
+                _dragStartFrame = vm.SelectedFrame!.Value;
+                _dragStartGroundY = _dragStartFrame.ToLocal(placement.Ground).Y;
                 vm.BeginResizeCharacter(hit.PanelId.Value, hit.CharacterIndex);
                 StartDrag(e, DragKind.ResizeCharacter);
                 break;
@@ -1245,9 +1264,9 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.ResizeCharacter:
-                // Scales about the feet: the handle's height above the ground sets the size.
-                var startHeight = _dragStartGroundY - _dragStartBounds.Top;
-                var newHeight = _dragStartGroundY - (_dragStartBounds.Top + dy);
+                // Scales about the feet: the handle's height above the ground - along the character, however it's turned - sets the size.
+                var startHeight = _dragStartGroundY - _dragStartFrame.Rect.Top;
+                var newHeight = startHeight - RotatedRect.Rotate(new Point2D(dx, dy), default, -_dragStartFrame.Rotation).Y;
                 if (startHeight > 1e-6 && newHeight > 1)
                     _viewModel.UpdateResizeCharacter(_dragPanelId!.Value, _dragCharacterIndex, _dragStartUnit * newHeight / startHeight,
                         together: !e.KeyModifiers.HasFlag(KeyModifiers.Shift));
@@ -1332,7 +1351,15 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.ResizeElement:
-                _viewModel.UpdateResizeElement(_dragPanelId!.Value, _dragElementIndex, MoveEdges(_dragStartBounds, _dragEdges, dx, dy));
+                var inFrame = RotatedRect.Rotate(new Point2D(dx, dy), default, -_dragStartFrame.Rotation);
+                _viewModel.UpdateResizeElement(_dragPanelId!.Value, _dragElementIndex, MoveEdges(_dragStartFrame.Rect, _dragEdges, inFrame.X, inFrame.Y));
+                break;
+
+            case DragKind.Rotate when _dragMoved:
+                // By as much as the pointer has gone round the middle, from wherever on the handle it was grabbed.
+                var middle = _dragStartFrame.Centre;
+                var turned = (Math.Atan2(page.Y - middle.Y, page.X - middle.X) - Math.Atan2(_pressPage.Y - middle.Y, _pressPage.X - middle.X)) * 180 / Math.PI;
+                _viewModel.UpdateRotate(_dragStartFrame.Rotation + turned, step: e.KeyModifiers.HasFlag(KeyModifiers.Shift), free: alt);
                 break;
 
             case DragKind.PendingMoveGroup when beyondThreshold:
@@ -1448,6 +1475,10 @@ public sealed class PageCanvasControl : Control
                 }
                 break;
 
+            case DragKind.Rotate:
+                vm.EndRotate(commit);
+                break;
+
             case DragKind.MoveBubble or DragKind.MovePanel or DragKind.ResizePanel or DragKind.ResizeBubble
                 or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
@@ -1556,7 +1587,7 @@ public sealed class PageCanvasControl : Control
         }
         _hoverHit = hit;
         // Over the outline of a shape whose points are being edited: mark where a click adds one.
-        Point2D? ghost = hit is { Kind: HitKind.ShapeOutline } outline && vm.SelectedShape is { } shape
+        Point2D? ghost = hit is { Kind: HitKind.ShapeOutline } outline && vm.PointShape is { } shape
             ? ShapePointEditing.PointOn(shape, outline.Segment, outline.T)
             : null;
         if (!Equals(ghost, _pointGhost))
@@ -1767,7 +1798,7 @@ public sealed class PageCanvasControl : Control
             items.Add(new Separator());
             items.Add(Item("Delete bubble", () => vm.DeleteBubble(bubblePanel, index), "Del"));
         }
-        else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle && hit.PanelId is { } elementPanel)
+        else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle or HitKind.RotateHandle && hit.ElementIndex >= 0 && hit.PanelId is { } elementPanel)
         {
             var index = hit.ElementIndex;
             vm.SelectElement(elementPanel, index);
@@ -1832,6 +1863,8 @@ public sealed class PageCanvasControl : Control
                     items.Add(keep);
                 }
             }
+            if (vm.CanRotate)
+                items.Add(RotateMenu(vm));
             items.Add(new Separator());
             var inFront = element.Layer == ProjectModel.Issues.ElementLayer.Foreground;
             items.Add(Item(inFront ? "Put behind the characters" : "Put in front of the characters",
@@ -1848,7 +1881,7 @@ public sealed class PageCanvasControl : Control
                 _ => "Delete shape"
             }, () => vm.DeleteElement(elementPanel, index), "Del"));
         }
-        else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle && hit.PanelId is { } characterPanel)
+        else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle or HitKind.RotateHandle && hit.CharacterIndex >= 0 && hit.PanelId is { } characterPanel)
         {
             var index = hit.CharacterIndex;
             vm.SelectCharacter(characterPanel, index);
@@ -1863,6 +1896,8 @@ public sealed class PageCanvasControl : Control
             items.Add(Item("Smaller", () => vm.ScaleCharacter(characterPanel, index, 1 / 1.1)));
             if (vm.SelectedCharacterHasOddScale)
                 items.Add(Item("Match size to panel", () => vm.MatchCharacterSize(characterPanel, index)));
+            if (vm.CanRotate)
+                items.Add(RotateMenu(vm));
             var poses = new MenuItem { Header = "Pose" };
             poses.ItemsSource = PosePresets.All.Select(preset => Item(preset.Name, () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
             items.Add(poses);
@@ -2045,6 +2080,23 @@ public sealed class PageCanvasControl : Control
     }, "T");
 
     /// <summary>Background ▸ every choice, for this panel - offered on a locked layout too, since a background isn't layout.</summary>
+    private static MenuItem RotateMenu(PageEditorViewModel vm)
+    {
+        var straighten = Item("Straighten", () => vm.StraightenCommand.Execute(null));
+        straighten.IsEnabled = vm.StraightenCommand.CanExecute(null);
+        return new MenuItem
+        {
+            Header = "Rotate",
+            ItemsSource = new List<Control>
+            {
+                Item("Right 90°", () => vm.RotateRightCommand.Execute(null)),
+                Item("Left 90°", () => vm.RotateLeftCommand.Execute(null)),
+                Item("Upside down", () => vm.SelectedRotation += 180),
+                straighten
+            }
+        };
+    }
+
     private static MenuItem BackgroundMenu(PageEditorViewModel vm, PanelId panelId)
     {
         var items = vm.BackgroundChoices.Select(choice => (object)Item(choice.Name, () => vm.SetPanelBackground(panelId, choice.Background))).ToList();
@@ -2108,10 +2160,11 @@ public sealed class PageCanvasControl : Control
             type = hit.Kind switch
             {
                 HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TrailTarget or HitKind.TrailBase
-                    or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle => StandardCursorType.Hand,
+                    or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle => StandardCursorType.Hand,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
                 HitKind.ShapeOutline => StandardCursorType.Cross,
-                HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge or HitKind.CharacterHandle or HitKind.ElementHandle => EdgeCursor(hit.Edges),
+                HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge => EdgeCursor(hit.Edges),
+                HitKind.CharacterHandle or HitKind.ElementHandle => EdgeCursor(Turned(hit.Edges, vm.SelectedRotation)),
                 HitKind.Gutter => hit.Gutter!.Drag.Orientation == BoundaryOrientation.Vertical ? StandardCursorType.SizeWestEast : StandardCursorType.SizeNorthSouth,
                 HitKind.PanelBody when vm.Working.LayoutLocked => StandardCursorType.Arrow,
                 HitKind.BubbleBody or HitKind.PanelBody or HitKind.CharacterBody or HitKind.ElementBody => StandardCursorType.SizeAll,
@@ -2144,6 +2197,18 @@ public sealed class PageCanvasControl : Control
 
     /// <summary>The cursor showing now, for headless UI tests (which have no real cursor to look at).</summary>
     public StandardCursorType CursorType { get; private set; } = StandardCursorType.Arrow;
+
+    /// <summary>The edges a handle of something turned <paramref name="degrees"/> now points like, to the nearest eighth of a turn.</summary>
+    private static RectEdges Turned(RectEdges edges, double degrees)
+    {
+        RectEdges[] round = // clockwise from the top
+        [
+            RectEdges.Top, RectEdges.Top | RectEdges.Right, RectEdges.Right, RectEdges.Right | RectEdges.Bottom,
+            RectEdges.Bottom, RectEdges.Bottom | RectEdges.Left, RectEdges.Left, RectEdges.Left | RectEdges.Top
+        ];
+        var at = Array.IndexOf(round, edges);
+        return at < 0 ? edges : round[((at + (int)Math.Round(degrees / 45)) % 8 + 8) % 8];
+    }
 
     private static StandardCursorType EdgeCursor(RectEdges edges) => edges switch
     {
@@ -2226,6 +2291,7 @@ public sealed class PageCanvasControl : Control
         PendingMoveElement,
         MoveElement,
         ResizeElement,
+        Rotate,
         DrawShape,
         CreateText,
         PendingMoveGroup,

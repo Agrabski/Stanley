@@ -131,9 +131,9 @@ whichever dock holds them (the main row, or the side column when stacked).
 
 ## 6. The canvas layout
 
-An alternative to the ribbon for people coming from Figma-like tools. The ribbon stays
-the default: priority 1 in `CLAUDE.md` is the flat learning curve, and this is an
-option, not a replacement.
+Figma-like, instead of the ribbon - and where Stanley is heading: it's moving away from the
+Office look. New features are designed for this layout first; the ribbon is still the default
+for now, so it gets a plain way to reach the same thing, no more.
 
 ### 6.1 The setting
 

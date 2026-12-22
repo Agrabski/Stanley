@@ -112,12 +112,15 @@ public sealed partial class PageEditorViewModel
         RaisePointsChanged();
     }
 
+    /// <summary>The selected shape with its points where they're seen, however it's turned: what Edit Points shows and works on (<see cref="ElementRotation.Baked"/>).</summary>
+    public ShapeElement? PointShape => SelectedShape is { } shape ? ElementRotation.Baked(shape) : null;
+
     /// <summary>The selected point of the shape being edited, or -1.</summary>
     public int SelectedPointIndex => IsEditingPoints && _selectedPointIndex < SelectedShape!.Anchors.Count ? _selectedPointIndex : -1;
 
     public bool HasSelectedPoint => SelectedPointIndex >= 0;
 
-    public ShapeAnchor? SelectedPoint => HasSelectedPoint ? SelectedShape!.Anchors[SelectedPointIndex] : null;
+    public ShapeAnchor? SelectedPoint => HasSelectedPoint ? PointShape!.Anchors[SelectedPointIndex] : null;
 
     /// <summary>Picks a point of the shape being edited (-1 for none): it shows its curve handles, and the ribbon's point buttons act on it.</summary>
     public void SelectPoint(int index)
@@ -205,11 +208,11 @@ public sealed partial class PageEditorViewModel
     public int BeginInsertPoint(PanelId panelId, int elementIndex, int segment, double t)
     {
         if (!Committed.Panels.TryGetValue(panelId, out var panel) || elementIndex < 0 || elementIndex >= panel.Elements.Count
-            || panel.Elements[elementIndex] is not ShapeElement shape || ShapePointEditing.InsertPoint(shape, segment, t) is not { IsValid: true } inserted)
+            || panel.Elements[elementIndex] is not ShapeElement shape || ShapePointEditing.InsertPoint(ElementRotation.Baked(shape), segment, t) is not { IsValid: true } inserted)
             return -1;
         var (withPoint, index) = inserted.Value;
         var elements = panel.Elements.ToList();
-        elements[elementIndex] = withPoint;
+        elements[elementIndex] = ElementRotation.FromBaked(withPoint, shape.Rotation);
         var document = Committed with { Panels = new Dictionary<PanelId, Panel>(Committed.Panels) { [panelId] = panel with { Elements = elements } } };
 
         BeginGesture();
@@ -270,7 +273,7 @@ public sealed partial class PageEditorViewModel
 
     public void OpenEditedShapeAt(int index)
     {
-        if (!IsEditingPoints || SelectedShape is not { } shape || ShapePointEditing.OpenAt(shape, index) is not { IsValid: true } opened)
+        if (!IsEditingPoints || PointShape is not { } shape || ShapePointEditing.OpenAt(shape, index) is not { IsValid: true } opened)
             return;
         var (line, end) = opened.Value;
         ApplyToEditedShape(_ => EditResult<ShapeElement>.Success(line));
@@ -280,7 +283,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>Adds a point <paramref name="t"/> of the way along edge <paramref name="segment"/> of the shape being edited (the right-click menu's Add Point), selected.</summary>
     public void AddPoint(int segment, double t)
     {
-        if (!IsEditingPoints || SelectedShape is not { } shape || ShapePointEditing.InsertPoint(shape, segment, t) is not { IsValid: true } inserted)
+        if (!IsEditingPoints || PointShape is not { } shape || ShapePointEditing.InsertPoint(shape, segment, t) is not { IsValid: true } inserted)
             return;
         var (withPoint, index) = inserted.Value;
         ApplyToEditedShape(_ => EditResult<ShapeElement>.Success(withPoint));
@@ -289,7 +292,7 @@ public sealed partial class PageEditorViewModel
 
     private void ApplyToEditedShape(Func<ShapeElement, EditResult<ShapeElement>> edit)
     {
-        if (!IsEditingPoints || _selectedPanelId is not { } panelId || SelectedShape is not { } before)
+        if (!IsEditingPoints || _selectedPanelId is not { } panelId || PointShape is not { } before)
             return;
         // Nothing to undo when the point already was what it's being made (a corner made sharp again).
         if (edit(before) is { IsValid: true } after && after.Value.Closed == before.Closed && after.Value.Anchors.SequenceEqual(before.Anchors))
@@ -298,13 +301,14 @@ public sealed partial class PageEditorViewModel
         RaisePointsChanged();
     }
 
+    /// <summary>Edits a shape's points where they're seen: <paramref name="edit"/> gets it with its turn worked in, and the turn is taken back out of the result.</summary>
     private static EditResult<PageDocument> EditShapeInPanel(PageDocument document, PanelId panelId, int elementIndex, Func<ShapeElement, EditResult<ShapeElement>> edit) =>
         EditElementInPanel(document, panelId, elementIndex, e =>
         {
             if (e is not ShapeElement shape)
                 return EditResult<PanelElement>.Failure("That isn't a shape.");
-            var edited = edit(shape);
-            return edited.IsValid ? EditResult<PanelElement>.Success(edited.Value) : EditResult<PanelElement>.Failure(edited.Error!);
+            var edited = edit(ElementRotation.Baked(shape));
+            return edited.IsValid ? EditResult<PanelElement>.Success(ElementRotation.FromBaked(edited.Value, shape.Rotation)) : EditResult<PanelElement>.Failure(edited.Error!);
         });
 
     // ---------------------------------------------------------------- the Freeform tool

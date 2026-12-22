@@ -1,6 +1,6 @@
 <!--
-  What any selection can do - cut, copy, paste, duplicate, group, ungroup, delete - as one row
-  of icons at the top of the inspector: the Home tab's Clipboard and Arrange groups and its
+  What any selection can do - cut, copy, paste, duplicate, group, ungroup, delete, and a row to
+  turn it - as rows of icons at the top of the inspector: the Home tab's Clipboard and Arrange groups and its
   Delete. Shown whenever something is selected, a multi-selection too. Putting things in front
   or behind stays with each kind's own section, since what "front" means differs (a character
   goes in front of the other characters, a shape in front of everything but the bubbles).
@@ -16,8 +16,13 @@
     <StreamGeometry x:Key="GroupIcon">M2,2 H8 V4 H4 V8 H2 Z M16,2 H22 V8 H20 V4 H16 Z M2,16 H4 V20 H8 V22 H2 Z M20,16 H22 V22 H16 V20 H20 Z M6.5,6.5 H12.5 V12.5 H6.5 Z M11.5,11.5 H17.5 V17.5 H11.5 Z</StreamGeometry>
     <!-- The same two shapes pulled apart, each its own thing again. -->
     <StreamGeometry x:Key="UngroupIcon">M2,2 H11 V11 H2 Z M4,4 V9 H9 V4 Z M13,13 H22 V22 H13 Z M15,15 V20 H20 V15 Z</StreamGeometry>
+    <StreamGeometry x:Key="RotateRightIcon">M12,4 A8,8 0 1 0 20,12 H17.8 A5.8,5.8 0 1 1 12,6.2 V9.5 L18,5 L12,0.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="RotateLeftIcon">M12,4 A8,8 0 1 1 4,12 H6.2 A5.8,5.8 0 1 0 12,6.2 V9.5 L6,5 L12,0.5 Z</StreamGeometry>
+    <!-- A box standing upright on its line. -->
+    <StreamGeometry x:Key="StraightenIcon">M5,4 H19 V17 H5 Z M7,6 V15 H17 V6 Z M2,19 H22 V21 H2 Z</StreamGeometry>
   </UserControl.Resources>
   <Border Classes="inspectorSection" Padding="12,4,12,6">
+    <StackPanel Spacing="4">
     <DockPanel>
       <!-- Each kind's ribbon tab words its Delete for what it deletes; the code-behind keeps this one's tip in step. -->
       <Button Name="DeleteButton" Classes="iconButton" DockPanel.Dock="Right" Command="{Binding DeleteSelectionCommand}"
@@ -51,5 +56,24 @@
         </Button>
       </StackPanel>
     </DockPanel>
+    <!-- Turns a character, shape, text, picture or group; the round handle over it on the page does the same (docs/rotation.md). -->
+    <DockPanel Classes="propertyRow" IsVisible="{Binding CanRotate}">
+      <TextBlock Classes="propertyLabel" Text="Rotate" />
+      <StackPanel Classes="iconRow" DockPanel.Dock="Right" Margin="4,0,0,0">
+        <Button Name="RotateLeftButton" Classes="iconButton" Command="{Binding RotateLeftCommand}" ToolTip.Tip="A quarter turn to the left">
+          <PathIcon Data="{StaticResource RotateLeftIcon}" />
+        </Button>
+        <Button Name="RotateRightButton" Classes="iconButton" Command="{Binding RotateRightCommand}" ToolTip.Tip="A quarter turn to the right">
+          <PathIcon Data="{StaticResource RotateRightIcon}" />
+        </Button>
+        <Button Name="StraightenButton" Classes="iconButton" Command="{Binding StraightenCommand}" ToolTip.Tip="Straighten - upright again">
+          <PathIcon Data="{StaticResource StraightenIcon}" />
+        </Button>
+      </StackPanel>
+      <NumericUpDown Name="RotationInput" ShowButtonSpinner="False" Minimum="-360" Maximum="360" Increment="1" FormatString="0.#°"
+                     Value="{Binding SelectedRotation}"
+                     ToolTip.Tip="How far it's turned, clockwise from upright - or drag the round handle over it on the page" />
+    </DockPanel>
+    </StackPanel>
   </Border>
 </UserControl>

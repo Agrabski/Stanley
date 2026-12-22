@@ -87,6 +87,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             () => SelectedBubbleHasTails);
         BringToFrontCommand = new RelayCommand(() => ReorderSelection(toFront: true), () => HasSelectedBubble || HasSelectedCharacter || HasSelectedElement);
         SendToBackCommand = new RelayCommand(() => ReorderSelection(toFront: false), () => HasSelectedBubble || HasSelectedCharacter || HasSelectedElement);
+        InitializeRotationCommands();
         GroupSelectionCommand = new RelayCommand(GroupSelection, CanGroupSelection);
         UngroupSelectionCommand = new RelayCommand(UngroupSelection, CanUngroupSelection);
         InsertCharacterCommand = new RelayCommand<CharacterDefinition>(character =>
@@ -304,6 +305,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         BringToFrontCommand.NotifyCanExecuteChanged();
         SendToBackCommand.NotifyCanExecuteChanged();
         GroupSelectionCommand.NotifyCanExecuteChanged();
+        RaiseRotationChanged();
         UngroupSelectionCommand.NotifyCanExecuteChanged();
         InsertCharacterCommand.NotifyCanExecuteChanged();
         NewCharacterCommand.NotifyCanExecuteChanged();
@@ -757,7 +759,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
                         bounds.Add(CharacterBounds(panel.CharacterInstances[item.Index]));
                         break;
                     case SelectionKind.Element when item.Index < panel.Elements.Count:
-                        bounds.Add(PanelElements.Bounds(panel.Elements[item.Index]));
+                        bounds.Add(PanelElements.VisualBounds(panel.Elements[item.Index]));
                         break;
                 }
             }
@@ -1190,6 +1192,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     /// <summary>A one-line "what can I do here" for the status bar, so nothing depends on having read a manual.</summary>
     public string Hint => _notice ?? Tool switch
     {
+        _ when _isRotating => $"Turned {SelectedRotation:0.#}° - Shift keeps to every 15°, Alt turns freely past the right angles.",
         PageEditorTool.Panel => "Drag on the page to draw a panel. Edges snap to the margins and a gutter away from other panels (hold Alt to place freely).",
         PageEditorTool.Bubble => "Click inside a panel to add a bubble there, or drag to size it. The bubble stays inside that panel.",
         PageEditorTool.Pan => "Drag to move around the page. Ctrl+scroll zooms.",
@@ -1201,11 +1204,11 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         _ when SelectionIsOneGroup => $"A group of {SelectionCount} - drag to move it together, Delete removes it{HintFor("Ungroup", "takes it apart")}.",
         _ when HasMultiSelection => $"{SelectionCount} selected - drag to move them together{HintFor("Group", "groups them")}{HintFor("Copy", "copies them")}, Delete removes them, Shift+click adds or removes.",
         _ when IsEditingPoints => "Editing points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done.",
-        _ when HasSelectedShape => $"Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize · double-click or Enter to edit its points · {Where("Home or Shape tab for colours", "colours in the inspector")} · Delete removes it.",
+        _ when HasSelectedShape => $"Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · double-click or Enter to edit its points · {Where("Home or Shape tab for colours", "colours in the inspector")} · Delete removes it.",
         _ when IsPictureContext => $"Drag to move the picture · drag a handle to resize it (it keeps its shape) · {Where("Picture tab", "the inspector")}: behind or in front of the characters · Delete removes it.",
         _ when IsSpeedLinesContext => $"Drag the clear circle to move where the lines radiate from · drag a handle to resize it · {Where("Speed Lines tab", "the inspector")} for colour, count and thickness · Delete removes it.",
-        _ when HasSelectedText => $"Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box · double-click or Enter to edit · {Where("Text tab", "the inspector")} for size and style · Delete removes it.",
-        _ when HasSelectedCharacter => $"Pick a pose {Where("on the Character tab", "in the inspector")}, or drag the dots: {PoseDots()} · drag the body to move (Alt+drag for a copy).",
+        _ when HasSelectedText => $"Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box, the round one to turn it · double-click or Enter to edit · {Where("Text tab", "the inspector")} for size and style · Delete removes it.",
+        _ when HasSelectedCharacter => $"Pick a pose {Where("on the Character tab", "in the inspector")}, or drag the dots: {PoseDots()} · drag the body to move (Alt+drag for a copy), the round handle over it to turn it.",
         _ when SelectedBubble is { Tails.Count: > 1 } => "Remove tail takes off the ringed tail - click another tail's orange dot to pick it · drag a dot to aim its tail, its middle one to curve it · drag the bubble to move it (Ctrl takes the tails along) · Enter edits text · Delete removes the bubble.",
         _ when HasSelectedBubble => "Drag to move the bubble (hold Ctrl to take its tail along, Alt to drag off a copy) · drag the orange dot to aim a tail, the small one in its middle to curve it · double-click or Enter to edit text · Delete removes it.",
         _ when HasSelectedPanel && Working.LayoutLocked => $"Layout is locked - this panel can't be moved or resized. Double-click inside it to add a bubble, or double-click a character in the Characters pane to put it here. Unlock {Where("on the Layout tab", "in the menu's View › Lock layout")}.",

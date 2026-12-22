@@ -657,5 +657,6 @@ public sealed class FigureRenderer : ICharacterRenderer
 
     internal static SKMatrix ToPage(CharacterPlacement placement) =>
         SKMatrix.CreateScale((float)(placement.Mirrored ? -placement.UnitHeightMm : placement.UnitHeightMm), (float)placement.UnitHeightMm)
+            .PostConcat(SKMatrix.CreateRotationDegrees((float)placement.Rotation))
             .PostConcat(SKMatrix.CreateTranslation((float)placement.Ground.X, (float)placement.Ground.Y));
 }

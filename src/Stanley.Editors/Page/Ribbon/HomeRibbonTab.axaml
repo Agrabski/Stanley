@@ -65,6 +65,25 @@
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   Ungroup
               </Button>
+              <!-- Turns a character, shape, text, picture or group; the round handle over it on the page does the same (docs/rotation.md). -->
+              <Button Name="RotateButton" Classes="small" IsEnabled="{Binding CanRotate}"
+                      ToolTip.Tip="Turn what's selected about its middle - or drag the round handle over it on the page"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  Rotate ▾
+                  <Button.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <StackPanel Spacing="4">
+                              <NumericUpDown Name="RotationInput" Minimum="-360" Maximum="360" Increment="1" FormatString="0.#°"
+                                             Value="{Binding SelectedRotation}" ToolTip.Tip="How far it's turned, clockwise from upright" />
+                              <StackPanel Orientation="Horizontal" Spacing="1">
+                                  <Button Name="RotateLeftButton" Classes="small" Command="{Binding RotateLeftCommand}">Left 90°</Button>
+                                  <Button Name="RotateRightButton" Classes="small" Command="{Binding RotateRightCommand}">Right 90°</Button>
+                                  <Button Name="StraightenButton" Classes="small" Command="{Binding StraightenCommand}">Straighten</Button>
+                              </StackPanel>
+                          </StackPanel>
+                      </Flyout>
+                  </Button.Flyout>
+              </Button>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Arrange" />
       </DockPanel>

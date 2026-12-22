@@ -22,6 +22,21 @@ public static class ElementRenderer
     /// <param name="panelBounds">The box of the panel the element is in: how far speed lines reach, so they're at full thickness where they leave the panel. Null measures the canvas's clip instead.</param>
     public static void Draw(SKCanvas canvas, PanelElement element, bool drawText = true, IReadOnlyDictionary<string, ArtFile>? pictures = null, Rect2D? panelBounds = null)
     {
+        if (element.Rotation == 0)
+        {
+            DrawUnturned(canvas, element, drawText, pictures, panelBounds);
+            return;
+        }
+        var middle = PanelElements.Frame(element).Centre;
+        canvas.Save();
+        canvas.RotateDegrees((float)element.Rotation, (float)middle.X, (float)middle.Y);
+        // The panel as the turned element sees it: speed lines in a turned group still reach its edges.
+        DrawUnturned(canvas, element, drawText, pictures, panelBounds is { } panel ? RotatedRect.BoundsAbout(panel, middle, -element.Rotation) : null);
+        canvas.Restore();
+    }
+
+    private static void DrawUnturned(SKCanvas canvas, PanelElement element, bool drawText, IReadOnlyDictionary<string, ArtFile>? pictures, Rect2D? panelBounds)
+    {
         switch (element)
         {
             case ShapeElement shape:
@@ -310,6 +325,8 @@ public static class ElementRenderer
     /// </summary>
     public static bool Hits(PanelElement element, Point2D point, double tolerance)
     {
+        if (element.Rotation != 0)
+            point = PanelElements.Frame(element).ToLocal(point);
         switch (element)
         {
             case ShapeElement shape:

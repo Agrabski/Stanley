@@ -52,7 +52,9 @@ The project/data model (persistence layer), editing operations (validation +
 transformation), editor framework (undo/redo + gesture lifecycle), and one
 concrete page/panel/bubble editor (Word-style tabbed ribbon + File view, zoom,
 snapping, page navigator) all exist. File › Options › Layout swaps the ribbon for a
-Figma-style **canvas layout** (an app-level setting, applied at the next start): one top
+Figma-style **canvas layout** (an app-level setting, applied at the next start) - **the
+direction Stanley is heading: design new UI for it first**, and give the ribbon only a plain
+way to reach the same thing: one top
 bar of tools and a main menu, Pages and Layers stacked on the left, and an inspector of the
 selection's properties on the right - every feature in both layouts, held there by
 `LayoutParityTests` (docs/ui-shell.md). The GUI opens/saves real project folders, one
@@ -115,7 +117,10 @@ drives the ribbon. **Lock layout** protects a page's panel geometry (move, resiz
 split, delete, re-tile) but leaves panels selectable, so a double-clicked character
 still lands in the selected one. **Resizing a panel scales what's in it** as one picture
 (`PanelContentScale`: as big as fits uncropped, held to the edges that didn't move, line
-weights unchanged) so its composition never comes apart (docs/panel-layout.md). **To front / To back** on a drawn element cross the
+weights unchanged) so its composition never comes apart (docs/panel-layout.md). **Characters, shapes, texts,
+pictures and groups turn** (the round handle over the selection, or Rotate in the
+inspector and Home › Arrange; `PanelElement.Rotation`, `CharacterPlacement.Rotation`,
+docs/rotation.md); panels, bubbles and speed lines don't. **To front / To back** on a drawn element cross the
 character layer: the top of the foreground, the bottom of the background. The
 **Layers pane** (docs/layers-panel.md; showing unless View › Panes › Layers turns it off) docks
 a list on the right of the page - each panel in reading order, opening to its bubbles,

@@ -40,6 +40,14 @@ public abstract record PanelElement(ElementId Id, ElementLayer Layer)
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GroupLinkId? Link { get; init; }
+
+    /// <summary>
+    /// How far the element is turned, in degrees clockwise about the middle of its box
+    /// (<see cref="PanelElements.Bounds"/>), from -180 to 180. The rest of its geometry is as
+    /// it lies unturned. Absent from the file when it isn't turned; speed lines never are.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double Rotation { get; init; }
 }
 
 /// <summary>The pattern a line is drawn in - Word's "Dashes" - each scaled to the line's thickness.</summary>
@@ -163,8 +171,8 @@ public sealed record SpeedLinesElement(ElementId Id, ElementLayer Layer, Rect2D 
 /// Several elements welded into one selectable, draggable, resizable object (issue #86) -
 /// what today's transient Shift+click multi-selection becomes once it's made persistent.
 /// <see cref="Children"/> keep their own absolute geometry, the same as when they were loose
-/// in <see cref="Panel.Elements"/>; there's no separate position, rotation or scale on the
-/// group itself, matching every other <see cref="PanelElement"/>. All children share the
+/// in <see cref="Panel.Elements"/>; there's no separate position or scale on the group itself,
+/// only its <see cref="PanelElement.Rotation"/>, which turns them all as one. All children share the
 /// group's <see cref="PanelElement.Layer"/> - grouping across background and foreground
 /// isn't offered, since a group would otherwise have to split across both drawing passes.
 /// </summary>

@@ -328,11 +328,13 @@ public partial class PageEditorView : UserControl
 
         Rect rect;
         LetteringFont font;
+        var frame = default(ProjectModel.Geometry.RotatedRect); // how a text's box is turned; bubbles never are
         var panel = vm.Working.Panels[editing.Panel];
         if (editing.Element is not null && (_draftText ?? panel.Elements[index] as TextElement) is { } text)
         {
             rect = PageCanvas.PageToControl(ElementRenderer.TextArea(text));
             font = LetteringFont.Of(text.Style);
+            frame = PanelElements.Frame(text);
         }
         else
         {
@@ -358,7 +360,16 @@ public partial class PageEditorView : UserControl
             _ => rect.Center.X - width / 2
         };
         Avalonia.Controls.Canvas.SetLeft(InlineTextEditor, left);
-        Avalonia.Controls.Canvas.SetTop(InlineTextEditor, rect.Center.Y - height / 2);
+        var top = rect.Center.Y - height / 2;
+        Avalonia.Controls.Canvas.SetTop(InlineTextEditor, top);
+
+        // Turned text is typed turned, right where it'll be, about the same middle.
+        InlineTextEditor.RenderTransform = frame.Rotation == 0 ? null : new Avalonia.Media.RotateTransform(frame.Rotation);
+        if (frame.Rotation != 0)
+        {
+            var middle = PageCanvas.PageToControl(frame.Rect).Center;
+            InlineTextEditor.RenderTransformOrigin = new RelativePoint(middle.X - left, middle.Y - top, RelativeUnit.Absolute);
+        }
     }
 
     private void OnInlineEditorKeyDown(object? sender, KeyEventArgs e)

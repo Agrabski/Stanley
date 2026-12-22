@@ -105,6 +105,6 @@ public static class Grouping
         return result;
     }
 
-    /// <summary>Unwraps a group back into its loose children, exactly as they were - lossless, since they were never anything but themselves.</summary>
-    public static IReadOnlyList<PanelElement> Ungroup(GroupElement group) => group.Children;
+    /// <summary>Unwraps a group back into its loose children, looking exactly as they did in it - lossless, since they were never anything but themselves; a turned group's turn is handed down to them (<see cref="ElementRotation.HandedDown"/>).</summary>
+    public static IReadOnlyList<PanelElement> Ungroup(GroupElement group) => ElementRotation.HandedDown(group).Children;
 }
