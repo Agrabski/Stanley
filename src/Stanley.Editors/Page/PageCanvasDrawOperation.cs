@@ -60,7 +60,9 @@ public sealed record PageCanvasScene(
     /// <summary>The selected bubble's tail Remove tail would take off - ringed when the bubble has more than one, so it's clear which.</summary>
     int CurrentTailIndex = -1,
     /// <summary>The selected character or element can be turned: it shows the round handle over its box.</summary>
-    bool CanRotate = false);
+    bool CanRotate = false,
+    /// <summary>The lines the thing being dragged has come into line with (smart guides, docs/align-and-guides.md).</summary>
+    IReadOnlyList<GuideLine>? AlignGuides = null);
 
 /// <summary>
 /// The bubble whose text is being typed in the inline editor: drawn without its lettering
@@ -269,6 +271,17 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                     var y = ScreenY(g.Position);
                     canvas.DrawLine(page.Left - 12, y, page.Right + 12, y, guide);
                 }
+            }
+        }
+
+        if (_scene.AlignGuides is { Count: > 0 } alignGuides)
+        {
+            // Each a little past what lines up at both ends, so it reads as a line through them.
+            using var guide = Stroke(GuideColor, 1f);
+            foreach (var g in alignGuides)
+            {
+                var (alongX, alongY) = g.IsVertical ? (0f, 6f) : (6f, 0f);
+                canvas.DrawLine(ScreenX(g.From.X) - alongX, ScreenY(g.From.Y) - alongY, ScreenX(g.To.X) + alongX, ScreenY(g.To.Y) + alongY, guide);
             }
         }
 

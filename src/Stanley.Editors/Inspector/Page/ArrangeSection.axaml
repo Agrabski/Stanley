@@ -1,6 +1,6 @@
 <!--
   What any selection can do - cut, copy, paste, duplicate, group, ungroup, delete, and a row to
-  turn it - as rows of icons at the top of the inspector: the Home tab's Clipboard and Arrange groups and its
+  turn it and rows to line it up - as rows of icons at the top of the inspector: the Home tab's Clipboard and Arrange groups and its
   Delete. Shown whenever something is selected, a multi-selection too. Putting things in front
   or behind stays with each kind's own section, since what "front" means differs (a character
   goes in front of the other characters, a shape in front of everything but the bubbles).
@@ -20,6 +20,15 @@
     <StreamGeometry x:Key="RotateLeftIcon">M12,4 A8,8 0 1 1 4,12 H6.2 A5.8,5.8 0 1 0 12,6.2 V9.5 L6,5 L12,0.5 Z</StreamGeometry>
     <!-- A box standing upright on its line. -->
     <StreamGeometry x:Key="StraightenIcon">M5,4 H19 V17 H5 Z M7,6 V15 H17 V6 Z M2,19 H22 V21 H2 Z</StreamGeometry>
+    <!-- Two bars against a line: the six ways to line things up, and two bars spaced between two lines (docs/align-and-guides.md). -->
+    <StreamGeometry x:Key="AlignLeftIcon">M3,2 H5 V22 H3 Z M7,5 H19 V10 H7 Z M7,14 H14 V19 H7 Z</StreamGeometry>
+    <StreamGeometry x:Key="AlignCentreIcon">F1 M11,2 H13 V22 H11 Z M4,5 H20 V10 H4 Z M7,14 H17 V19 H7 Z</StreamGeometry>
+    <StreamGeometry x:Key="AlignRightIcon">M19,2 H21 V22 H19 Z M5,5 H17 V10 H5 Z M10,14 H17 V19 H10 Z</StreamGeometry>
+    <StreamGeometry x:Key="AlignTopIcon">M2,3 H22 V5 H2 Z M5,7 H10 V19 H5 Z M14,7 H19 V14 H14 Z</StreamGeometry>
+    <StreamGeometry x:Key="AlignMiddleIcon">F1 M2,11 H22 V13 H2 Z M5,4 H10 V20 H5 Z M14,7 H19 V17 H14 Z</StreamGeometry>
+    <StreamGeometry x:Key="AlignBottomIcon">M2,19 H22 V21 H2 Z M5,5 H10 V17 H5 Z M14,10 H19 V17 H14 Z</StreamGeometry>
+    <StreamGeometry x:Key="DistributeHorizontallyIcon">M2,2 H4 V22 H2 Z M20,2 H22 V22 H20 Z M9,6 H15 V18 H9 Z</StreamGeometry>
+    <StreamGeometry x:Key="DistributeVerticallyIcon">M2,2 H22 V4 H2 Z M2,20 H22 V22 H2 Z M6,9 H18 V15 H6 Z</StreamGeometry>
   </UserControl.Resources>
   <Border Classes="inspectorSection" Padding="12,4,12,6">
     <StackPanel Spacing="4">
@@ -73,6 +82,49 @@
       <NumericUpDown Name="RotationInput" ShowButtonSpinner="False" Minimum="-360" Maximum="360" Increment="1" FormatString="0.#°"
                      Value="{Binding SelectedRotation}"
                      ToolTip.Tip="How far it's turned, clockwise from upright - or drag the round handle over it on the page" />
+    </DockPanel>
+    <!-- Lines up what's selected - with each other, or one thing alone with its panel - and spaces three or more out evenly (docs/align-and-guides.md). -->
+    <DockPanel Name="AlignRow" Classes="propertyRow" IsVisible="{Binding CanAlign}">
+      <TextBlock Classes="propertyLabel" Text="Align" Width="44" />
+      <StackPanel Classes="iconRow" HorizontalAlignment="Right">
+        <Button Name="AlignLeftButton" Classes="iconButton" Command="{Binding AlignLeftCommand}" local:Shortcut.For="AlignLeft"
+                ToolTip.Tip="Align left - line up the left edges, or with one thing selected put it against its panel&apos;s left edge">
+          <PathIcon Data="{StaticResource AlignLeftIcon}" />
+        </Button>
+        <Button Name="AlignCentreButton" Classes="iconButton" Command="{Binding AlignCentreCommand}" local:Shortcut.For="AlignCentre"
+                ToolTip.Tip="Align centre - put the middles on one upright line, or with one thing selected centre it in its panel">
+          <PathIcon Data="{StaticResource AlignCentreIcon}" />
+        </Button>
+        <Button Name="AlignRightButton" Classes="iconButton" Command="{Binding AlignRightCommand}" local:Shortcut.For="AlignRight"
+                ToolTip.Tip="Align right - line up the right edges, or with one thing selected put it against its panel&apos;s right edge">
+          <PathIcon Data="{StaticResource AlignRightIcon}" />
+        </Button>
+        <Button Name="AlignTopButton" Classes="iconButton" Margin="6,0,0,0" Command="{Binding AlignTopCommand}" local:Shortcut.For="AlignTop"
+                ToolTip.Tip="Align top - line up the top edges, or with one thing selected put it against the top of its panel">
+          <PathIcon Data="{StaticResource AlignTopIcon}" />
+        </Button>
+        <Button Name="AlignMiddleButton" Classes="iconButton" Command="{Binding AlignMiddleCommand}" local:Shortcut.For="AlignMiddle"
+                ToolTip.Tip="Align middle - put the middles on one level line, or with one thing selected put it halfway up its panel">
+          <PathIcon Data="{StaticResource AlignMiddleIcon}" />
+        </Button>
+        <Button Name="AlignBottomButton" Classes="iconButton" Command="{Binding AlignBottomCommand}" local:Shortcut.For="AlignBottom"
+                ToolTip.Tip="Align bottom - line up the bottom edges, or with one thing selected stand it on the bottom of its panel">
+          <PathIcon Data="{StaticResource AlignBottomIcon}" />
+        </Button>
+      </StackPanel>
+    </DockPanel>
+    <DockPanel Name="DistributeRow" Classes="propertyRow" IsVisible="{Binding CanDistribute}">
+      <TextBlock Classes="propertyLabel" Text="Distribute" />
+      <StackPanel Classes="iconRow" HorizontalAlignment="Right">
+        <Button Name="DistributeHorizontallyButton" Classes="iconButton" Command="{Binding DistributeHorizontallyCommand}" local:Shortcut.For="DistributeHorizontally"
+                ToolTip.Tip="Distribute horizontally - the same gap between each and the next, left to right; the two outermost stay put (three or more things)">
+          <PathIcon Data="{StaticResource DistributeHorizontallyIcon}" />
+        </Button>
+        <Button Name="DistributeVerticallyButton" Classes="iconButton" Command="{Binding DistributeVerticallyCommand}" local:Shortcut.For="DistributeVertically"
+                ToolTip.Tip="Distribute vertically - the same gap between each and the next, top to bottom; the two outermost stay put (three or more things)">
+          <PathIcon Data="{StaticResource DistributeVerticallyIcon}" />
+        </Button>
+      </StackPanel>
     </DockPanel>
     </StackPanel>
   </Border>
