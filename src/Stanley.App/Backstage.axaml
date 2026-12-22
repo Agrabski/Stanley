@@ -220,6 +220,23 @@
             <TextBlock Classes="backstageHeading" Text="My Assets" />
             <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" Margin="0,0,0,16"
                        Text="Things you keep here can go into any comic: right-click a group on a page, a character in the Characters pane or a part of a character built from shapes and choose Keep in My Assets. Each comic keeps its own copy, so nothing here is needed to open one." />
+            <!-- What the open comic uses that has a newer version here (docs/asset-packs.md §6.4). -->
+            <StackPanel Name="MyAssetsUpdatesPanel" IsVisible="{Binding Updates.HasItems, FallbackValue=False}" Margin="0,0,0,16" Spacing="8">
+              <TextBlock Text="Updated since this comic used them" FontWeight="SemiBold" />
+              <ItemsControl Name="MyAssetsUpdatesList" ItemsSource="{Binding Updates.Items}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="editors:AssetUpdate">
+                    <Border Width="290" Margin="0,0,10,10" Padding="12" CornerRadius="4" Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
+                      <editors:AssetUpdateCard />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,12">
               <RadioButton Name="MyAssetsAllChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsAll}" Content="{Binding AllText}" />
               <RadioButton Name="MyAssetsObjectGroupsChip" Classes="chip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsObjectGroups}" Content="{Binding ObjectGroupsText}" />

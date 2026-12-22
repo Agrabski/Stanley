@@ -173,6 +173,10 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public IRelayCommand CancelRemoveCommand { get; }
     public IRelayCommand<MyAssetTile?> RenameCommand { get; }
 
+    /// <summary>What the open comic uses that has a newer version here, listed first; null with no comic open.</summary>
+    [ObservableProperty]
+    public partial MyAssetsUpdates? Updates { get; set; }
+
     /// <summary>What went wrong reading or writing My Assets, if anything did last time; null when all's well.</summary>
     [ObservableProperty]
     public partial string? Problem { get; set; }

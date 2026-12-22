@@ -12,7 +12,7 @@ namespace Stanley.Editors;
 /// The open comic's own copies of the object groups it has kept in My Assets or taken from
 /// there - its <c>objects/</c> folder (docs/asset-packs.md §7.1), shared by every page the
 /// way <see cref="PictureLibrary"/> is. Each copy carries the My Assets fingerprint it last
-/// matched, which is what later tells "changed here" from "changed in My Assets". Like
+/// matched, which is what tells "changed here" from "changed in My Assets". Like
 /// pictures, copies only ever come in: a page that stops using one (an undo, a delete) can
 /// get it back, and another issue of the comic may still use it.
 /// </summary>
@@ -55,18 +55,19 @@ public sealed class ObjectGroupLibrary
         var children = element.Children
             .Select((c, i) => WithStableIds(ElementEditing.Move(c, -origin.X, -origin.Y), $"{id.Value}_{i}"))
             .ToList();
-        return Rounded(new ObjectGroup(id, name, children)) with { ArtFiles = art };
+        return Rounded(new ObjectGroup(id, name, children) { Recipe = element.Recipe }) with { ArtFiles = art };
     }
 
-    private static PanelElement WithStableIds(PanelElement element, string id) => element switch
+    /// <summary>The group with <paramref name="id"/>, and its children with ids made from it and their place in it.</summary>
+    internal static GroupElement WithStableIds(GroupElement group, string id) => group with
     {
-        GroupElement group => group with
-        {
-            Id = ElementId.FromValue(id),
-            Children = group.Children.Select((c, i) => WithStableIds(c, $"{id}_{i}")).ToList()
-        },
-        _ => element with { Id = ElementId.FromValue(id) }
+        Id = ElementId.FromValue(id),
+        Children = group.Children.Select((c, i) => WithStableIds(c, $"{id}_{i}")).ToList()
     };
+
+    private static PanelElement WithStableIds(PanelElement element, string id) => element is GroupElement group
+        ? WithStableIds(group, id)
+        : element with { Id = ElementId.FromValue(id) };
 
     private static ObjectGroup Rounded(ObjectGroup group)
     {
@@ -95,5 +96,9 @@ public sealed class ObjectGroupLibrary
 
     /// <summary>A kept object group as a group element to put on a page, top-left at 0,0 and pointing back at <paramref name="group"/> by id - move it into place (and copy it for fresh element ids) before it goes on a page.</summary>
     public static GroupElement ToElement(ObjectGroup group) =>
-        new(ElementId.New(), group.Children.FirstOrDefault()?.Layer ?? ElementLayer.Foreground, group.Children, group.Id);
+        new(ElementId.New(), group.Children.FirstOrDefault()?.Layer ?? ElementLayer.Foreground, group.Children, group.Id)
+        {
+            Recipe = group.Recipe,
+            MyAssetsVersion = group.MyAssetsVersion
+        };
 }

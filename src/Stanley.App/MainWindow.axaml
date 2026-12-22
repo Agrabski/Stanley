@@ -98,6 +98,10 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <!-- Something this comic uses has a newer version in My Assets (docs/asset-packs.md §6.4): File › My Assets lists it. -->
+                        <Button Name="MyAssetsUpdatesButton" Classes="assetUpdated" Foreground="White" Background="#33FFFFFF" Margin="4,0,0,0" VerticalAlignment="Center" Focusable="False" IsVisible="{Binding HasMyAssetsUpdates}"
+                                Content="{Binding MyAssetsUpdatesText}" Command="{Binding OpenBackstageCommand}" CommandParameter="{x:Static app:BackstagePage.MyAssets}"
+                                ToolTip.Tip="Compare them, and update or keep the ones here" />
                         <Button Name="NewIssueButton" Classes="qat" Command="{Binding NewIssueCommand}"
                                 IsVisible="{Binding HasDocument}" Width="NaN" Padding="6,0"
                                 ToolTip.Tip="Add a new issue to this comic - its own pages, the same characters">
@@ -164,6 +168,24 @@
                         Command="{Binding ShowExportInFolderCommand}" ToolTip.Tip="See it in its folder" />
                 <Button Name="DismissExportNoticeButton" Command="{Binding DismissExportNoticeCommand}"
                         Background="Transparent" Padding="6" VerticalAlignment="Center"
+                        ToolTip.Tip="Close">
+                    <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- After something went to My Assets, which the comic's own Undo can't reach: what, and a way to take it back. -->
+        <Border Name="MyAssetsNotice" Classes="toast" IsVisible="{Binding HasMyAssetsNotice}" HorizontalAlignment="Right"
+                VerticalAlignment="Bottom" Margin="0,0,20,40">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <PathIcon Data="{StaticResource StarIcon}" Width="14" Height="14" Foreground="{DynamicResource StanleySelectionBrush}"
+                          VerticalAlignment="Center" />
+                <TextBlock Name="MyAssetsNoticeText" Text="{Binding MyAssetsNoticeText}" VerticalAlignment="Center"
+                           MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                <Button Name="UndoMyAssetsButton" Content="Undo" Command="{Binding UndoMyAssetsCommand}" IsVisible="{Binding CanUndoMyAssets}"
+                        Focusable="False" ToolTip.Tip="Put My Assets back as it was" />
+                <Button Name="DismissMyAssetsNoticeButton" Command="{Binding DismissMyAssetsNoticeCommand}"
+                        Background="Transparent" Padding="6" VerticalAlignment="Center" Focusable="False"
                         ToolTip.Tip="Close">
                     <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
                 </Button>

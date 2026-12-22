@@ -25,6 +25,7 @@
       <local:LimbSection Name="LimbProperties" />
       <local:PictureSection Name="PictureProperties" />
       <local:ScenerySection Name="SceneryProperties" />
+      <local:MyAssetsSection Name="MyAssetsProperties" />
       <local:SpeedLinesSection Name="SpeedLinesProperties" />
       <local:PenSection Name="PenProperties" />
       <local:PageSection Name="PageProperties" />

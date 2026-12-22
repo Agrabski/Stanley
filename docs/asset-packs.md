@@ -1,7 +1,7 @@
 # Asset packs — reusable, shareable content across comics
 
-**Status: in progress.** Slices 1–3 of §10 are implemented (grouping, the
-storage core, keep and add); slice 4 onwards is still the plan. This supersedes `my-characters.md`, which
+**Status: in progress.** Slices 1–4 of §10 are implemented (grouping, the
+storage core, keep and add, staying in step); slice 5 onwards is still the plan. This supersedes `my-characters.md`, which
 designed sharing for characters only. It came out of #99 ("save a group as an
 asset you can move between comics"), which needs #86 ("group several objects
 into one") first, and generalises the whole "My Characters" idea (still the
@@ -269,7 +269,8 @@ names an asset (`character.json`, a future `group.json` for a `GroupElement`
 saved to disk — see below, `sticker.json`, a pattern's own JSON, a saved
 background or pose file) gets one optional field, `myAssetsVersion`, holding
 the fingerprint it last matched. `null` is omitted, so nothing existing
-changes shape.
+changes shape. A placed group records it too (`GroupElement.MyAssetsVersion`, built with
+slice 4): each place a group is used is updated, or kept as is, on its own.
 
 A `GroupElement` living only inline inside a panel's `page.json` has nothing
 to attach a version to; keeping one in My Assets is what gives it its own
@@ -406,6 +407,7 @@ Stanley doesn't need to know about.
    Update/Keep as is, the open/focus check — generalised, tested against
    object groups and characters.
    - Tests: as `my-characters.md` §10 slice 3.
+   - *As built:* see §10.1.
 5. **Packs (My Assets albums), mixed-kind, built deliberately (§6.2).**
    Cross-chip multi-select on the gallery page, *New pack…*, *Add to pack ›*,
    *Keep all in My Assets*, rename/delete/drag-onto, and *Add all* on a pack
@@ -427,6 +429,56 @@ Stanley doesn't need to know about.
    existing design actually ask for.
 9. **CLI, optional.** `stanley assets list`, `export`, `import` (any kind or
    a pack), superseding `my-characters.md` §10 slice 7's narrower command.
+
+### 10.1 Staying in step, as built (slice 4)
+
+**What the user sees.** Nothing while the copies match. When a kept thing changes in My Assets, a
+character's row in the Characters pane gets an **Updated** pill (in the star's place) and the
+selected group's inspector shows the same card (`AssetUpdateCard`): this comic's version beside My
+Assets', what differs, **Update** / **Keep as is**, and - changed in both - **Save this one to My
+Assets**. A star with a number beside the comic's name (words in the ribbon's title bar) opens File ›
+My Assets, which lists everything outdated in the open issue first. In the character editor a note in
+the stage's corner asks once, on the first change to a matching character, **Just here** or
+**Everywhere**; ignoring it means just here. The right-click menus of rows and groups offer all of it
+in either layout. Every write to My Assets at the user's click brings up "... saved to My Assets" with
+an **Undo**, since the comic's own undo can't reach there.
+
+**Where it lives.**
+
+- `AssetSync` (Stanley.Editing): `KeptState`, the state from which copies moved, `Update` (My Assets'
+  character plus the looks, stickers and tiles this comic still shows), `Differences`.
+- `KeptAssets` (Stanley.Editors/Assets): compares a character or a placed group with the kept one,
+  and `InPlaceOf`, which updates a group where it stands (middle, turn, scale, layer, id).
+- `MyAssetsLibrary`: `Kept(id)` is a cached read, empty rather than throwing when the folder is
+  missing or unreadable. `CheckForChangesAsync` compares names, sizes and dates; the window calls it when it's
+  activated. The `Keep...` overloads give an undo, `Written` announces it.
+- `CharacterLibraryViewModel.MyAssets` works out each `CharacterItem`'s state;
+  `PageEditorViewModel.MyAssets` the selected group's and `OutdatedGroups`; `MyAssetsUpdates` gathers
+  both for the count and the File page. The app's part is `MainWindowViewModel.MyAssets`.
+
+**Rules and gotchas.**
+
+- **Never compare raw fingerprints of a character.** Saving a comic drops stickers and tiles that were
+  only tried on, which would read as a change; `KeptAssets.Essentials` leaves them out on both sides.
+- A group's position, turn, layer and **even resizing are not changes**; stretching it is. (Slice 3 counted
+  every resize.) Its name isn't compared either, so renaming in My Assets updates nothing. A character's
+  name is part of it.
+- A placed group without its own version (made before slice 4) uses the one of the comic's `objects/` copy.
+- **Different**: My Assets has the same id but the comic never recorded a match, and they differ. Nothing says which
+  is newer, so only the menu (and a group's inspector) offers anything.
+- **Everywhere** writes at once, then on every Save, Save As and AutoSave (`SaveEverywhere`), never in a recovery snapshot. It
+  looks at the folder first and never writes over a change it hasn't seen: that shows as updated in both instead.
+  It lasts until the comic is closed or another issue is opened. The versions it sent are kept beside the undo
+  history (`_sentVersions`), or undoing an edit would undo the record of the write.
+- A failed write during a save is a message after the save; it never stops the comic being saved.
+- Taking a kept group apart is how to change what's in it, so grouping more than half of the same pieces
+  again - in the same session - links it back (`AsBeforeTakenApart`).
+- A generated plant or building keeps its `Recipe` in My Assets (docs/generators.md).
+
+**Left out, on purpose or for later.** No Front/Side toggle or per-look figures on the card - a line says
+what differs. No Everywhere for groups. Removing something on File › My Assets still asks first and has no Undo
+note. A kept **shape** has no update side: it can't be edited in My Assets yet, and re-keeping makes a new one. Groups in
+other issues are offered when that issue is open (characters are shared, so they update for all, keeping what the other issues use).
 
 ## 11. Later, and open questions
 

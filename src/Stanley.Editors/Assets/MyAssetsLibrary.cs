@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
@@ -30,9 +31,130 @@ public sealed class MyAssetsLibrary
         if (string.Equals(Path.GetFullPath(rootDirectory), RootDirectory, StringComparison.Ordinal))
             return;
         _store = new MyAssets(rootDirectory);
+        RaiseChanged();
+    }
+
+    // ---------------------------------------------------------------- staying in step
+
+    // What's there now with its fingerprints, read once and kept until something changes: every
+    // edit of a comic asks how its copies compare. A folder that's missing or can't be read is
+    // simply empty here, so comics behave as if nothing were kept.
+    private (Dictionary<CharacterId, KeptCharacter> Characters, List<KeptGroup> Groups)? _kept;
+    private string? _readSignature;
+
+    private (Dictionary<CharacterId, KeptCharacter> Characters, List<KeptGroup> Groups) KeptNow
+    {
+        get
+        {
+            if (_kept is { } kept)
+                return kept;
+            _readSignature = Signature(RootDirectory); // before reading: a change while it reads is noticed next time
+            var characters = Quietly(_store.ListCharacters)
+                .DistinctBy(c => c.Id).ToDictionary(c => c.Id, c => new KeptCharacter(c, AssetFingerprint.CharacterFingerprint(c)));
+            var groups = Quietly(_store.ListObjectGroups)
+                .DistinctBy(g => g.Id).Select(g => new KeptGroup(g, AssetFingerprint.ObjectGroupFingerprint(g))).ToList();
+            _kept = (characters, groups);
+            return _kept.Value;
+        }
+    }
+
+    private static IReadOnlyList<T> Quietly<T>(Func<IReadOnlyList<T>> list)
+    {
+        try
+        {
+            return list();
+        }
+        catch (Exception e) when (IsUnreadable(e))
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The character as My Assets has it now, or null if it doesn't (or can't be read).</summary>
+    public KeptCharacter? Kept(CharacterId id) => KeptNow.Characters.GetValueOrDefault(id);
+
+    /// <summary>The object group as My Assets has it now, or null if it doesn't (or can't be read).</summary>
+    public KeptGroup? Kept(ObjectGroupId id) => KeptNow.Groups.FirstOrDefault(g => g.Group.Id == id);
+
+    /// <summary>Every kept object group, by name; none if My Assets can't be read.</summary>
+    public IReadOnlyList<ObjectGroup> KeptObjectGroups() => KeptNow.Groups.Select(g => g.Group).ToList();
+
+    /// <summary>
+    /// Looks whether anything in the folder changed since it was last read - another Stanley
+    /// window, a sync, a git pull - and raises <see cref="Changed"/> if so. Only sizes and dates
+    /// are looked at, off the UI thread, as the folder may be on a slow or sleeping drive.
+    /// </summary>
+    public async Task CheckForChangesAsync()
+    {
+        if (_readSignature is not { } read)
+            return; // nobody has read anything yet
+        var root = RootDirectory;
+        var now = await Task.Run(() => Signature(root));
+        if (now != read && read == _readSignature && root == RootDirectory)
+            RaiseChanged();
+    }
+
+    /// <summary><see cref="CheckForChangesAsync"/> here and now - before writing over something without being asked again.</summary>
+    public void CheckForChanges()
+    {
+        if (_readSignature != null && Signature(RootDirectory) != _readSignature)
+            RaiseChanged();
+    }
+
+    private static string Signature(string root)
+    {
+        try
+        {
+            if (!Directory.Exists(root))
+                return "";
+            return string.Join('\n', new DirectoryInfo(root).EnumerateFiles("*", SearchOption.AllDirectories)
+                .Where(f => !Path.GetRelativePath(root, f.FullName).StartsWith('.')) // a .git folder, say
+                .Select(f => $"{f.FullName}|{f.Length}|{f.LastWriteTimeUtc.Ticks}")
+                .Order(StringComparer.Ordinal));
+        }
+        catch (Exception e) when (IsUnreadable(e))
+        {
+            return "?";
+        }
+    }
+
+    private void RaiseChanged()
+    {
+        _kept = null;
+        _readSignature = null;
         _shapes = null;
         Changed?.Invoke();
     }
+
+    /// <summary>Raised after a comic wrote something here at the user's asking, for the window to say so and offer to take it back.</summary>
+    public event Action<MyAssetsWrite>? Written;
+
+    internal void Announce(string text, Action? undo) => Written?.Invoke(new MyAssetsWrite(text, undo));
+
+    /// <summary>
+    /// What puts back what a write is about to replace: the copy there now, or nothing if there
+    /// was none. Null if there's something there that can't be read, which then can't be put back.
+    /// </summary>
+    private Action? Restoring<T>(Func<T> load, Action<T> save, Action remove)
+    {
+        T before;
+        try
+        {
+            before = load();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return () => { remove(); RaiseChanged(); };
+        }
+        catch (Exception e) when (IsUnreadable(e))
+        {
+            return null;
+        }
+        return () => { save(before); RaiseChanged(); };
+    }
+
+    internal static bool IsUnreadable(Exception e) =>
+        e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException or ArgumentException or NotSupportedException;
 
     // ---------------------------------------------------------------- characters
 
@@ -44,11 +166,16 @@ public sealed class MyAssetsLibrary
     /// there - and returns it stamped with the fingerprint it now matches
     /// (<see cref="CharacterDefinition.MyAssetsVersion"/>), for the comic to record.
     /// </summary>
-    public CharacterDefinition KeepCharacter(CharacterDefinition character)
+    public CharacterDefinition KeepCharacter(CharacterDefinition character) => KeepCharacter(character, out _);
+
+    /// <param name="character">What to keep.</param>
+    /// <param name="undo">Puts My Assets back as it was; null if that can't be done.</param>
+    public CharacterDefinition KeepCharacter(CharacterDefinition character, out Action? undo)
     {
+        undo = Restoring(() => _store.LoadCharacter(character.Id), _store.SaveCharacter, () => _store.RemoveCharacter(character.Id));
         var kept = character with { MyAssetsVersion = AssetFingerprint.CharacterFingerprint(character) };
         _store.SaveCharacter(kept);
-        Changed?.Invoke();
+        RaiseChanged();
         return kept;
     }
 
@@ -56,7 +183,7 @@ public sealed class MyAssetsLibrary
     public void RemoveCharacter(CharacterId id)
     {
         _store.RemoveCharacter(id);
-        Changed?.Invoke();
+        RaiseChanged();
     }
 
     // ---------------------------------------------------------------- object groups
@@ -68,11 +195,16 @@ public sealed class MyAssetsLibrary
     public ObjectGroup? FindObjectGroup(ObjectGroupId id) => ObjectGroups().FirstOrDefault(g => g.Id == id);
 
     /// <summary>Keeps <paramref name="group"/> in My Assets (or saves over the copy there) and returns it stamped with the fingerprint it now matches.</summary>
-    public ObjectGroup KeepObjectGroup(ObjectGroup group)
+    public ObjectGroup KeepObjectGroup(ObjectGroup group) => KeepObjectGroup(group, out _);
+
+    /// <param name="group">What to keep.</param>
+    /// <param name="undo">Puts My Assets back as it was; null if that can't be done.</param>
+    public ObjectGroup KeepObjectGroup(ObjectGroup group, out Action? undo)
     {
+        undo = Restoring(() => _store.LoadObjectGroup(group.Id), _store.SaveObjectGroup, () => _store.RemoveObjectGroup(group.Id));
         var kept = group with { MyAssetsVersion = AssetFingerprint.ObjectGroupFingerprint(group) };
         _store.SaveObjectGroup(kept);
-        Changed?.Invoke();
+        RaiseChanged();
         return kept;
     }
 
@@ -88,7 +220,7 @@ public sealed class MyAssetsLibrary
     public void RemoveObjectGroup(ObjectGroupId id)
     {
         _store.RemoveObjectGroup(id);
-        Changed?.Invoke();
+        RaiseChanged();
     }
 
     // ---------------------------------------------------------------- shapes
@@ -126,9 +258,8 @@ public sealed class MyAssetsLibrary
     /// <summary>Takes a shape out of My Assets (and out of every pack). Characters that use it keep their own copy.</summary>
     public void RemoveShape(ShapeAssetId id)
     {
-        _shapes = null;
         _store.RemoveShape(id);
-        Changed?.Invoke();
+        RaiseChanged();
     }
 
     /// <summary><paramref name="name"/>, or "<paramref name="name"/> 2", "... 3" - the first that no kept shape has yet.</summary>
@@ -146,9 +277,8 @@ public sealed class MyAssetsLibrary
 
     private void SaveShape(ShapeAsset shape)
     {
-        _shapes = null;
         _store.SaveShape(shape);
-        Changed?.Invoke();
+        RaiseChanged();
     }
 
     /// <summary>"Group 1", "Group 2"... - the first name neither My Assets nor <paramref name="alsoTaken"/> uses yet.</summary>
@@ -163,3 +293,7 @@ public sealed class MyAssetsLibrary
         }
     }
 }
+
+/// <summary>Something just written to My Assets.</summary>
+/// <param name="Undo">Takes it back - in My Assets and in what the comic recorded about it; null if that can't be done. Throws what file writing throws.</param>
+public sealed record MyAssetsWrite(string Text, Action? Undo);

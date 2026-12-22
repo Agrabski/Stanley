@@ -161,8 +161,18 @@
                                 <PathIcon Data="{StaticResource PenIcon}" Width="13" Height="13" />
                             </Button>
                             <PathIcon DockPanel.Dock="Right" Data="{StaticResource StarIcon}" Width="12" Height="12" Margin="4,0,0,0"
-                                      VerticalAlignment="Center" IsVisible="{Binding IsKept}" Foreground="{DynamicResource StanleySelectionBrush}"
-                                      ToolTip.Tip="Kept in My Assets - you can add this character to any comic" />
+                                      VerticalAlignment="Center" IsVisible="{Binding ShowsStar}" Opacity="{Binding StarOpacity}" Foreground="{DynamicResource StanleySelectionBrush}"
+                                      ToolTip.Tip="{Binding StarTip}" />
+                            <!-- In the star's place while My Assets has a newer version (docs/asset-packs.md §6.4): both side by side, one click to choose. -->
+                            <Button DockPanel.Dock="Right" Classes="assetUpdated" Margin="4,0,0,0" VerticalAlignment="Center" Focusable="False"
+                                    IsVisible="{Binding HasUpdate}" Content="Updated"
+                                    ToolTip.Tip="Changed in My Assets since - click to compare the two">
+                                <Button.Flyout>
+                                    <Flyout Placement="RightEdgeAlignedTop" ShowMode="Transient">
+                                        <local:AssetUpdateCard Width="270" DataContext="{Binding Update}" />
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                             <StackPanel VerticalAlignment="Center" Spacing="2">
                                 <TextBlock
                                     IsVisible="{Binding IsNotEditingName}"

@@ -74,6 +74,18 @@ public static class PageEditorHost
         characters.LookUsageCounter = (id, look) =>
             navigator.AllPages.Sum(p => p.Editor.Working.Panels.Values.Count(panel => panel.CharacterInstances.Any(i => i.CharacterId == id && i.RevisionOverride == look)))
             + (navigator.IssueLooks.TryGetValue(id, out var issueLook) && issueLook == look ? 1 : 0);
+        characters.Uses = id =>
+        {
+            var elsewhere = project.UsesInOtherIssues(id);
+            var looks = elsewhere.Looks.ToHashSet();
+            if (navigator.IssueLooks.TryGetValue(id, out var look))
+                looks.Add(look);
+            return elsewhere with
+            {
+                Looks = looks,
+                Instances = [.. elsewhere.Instances, .. navigator.AllPages.SelectMany(p => p.Editor.Committed.Panels.Values.SelectMany(panel => panel.CharacterInstances))]
+            };
+        };
         void OnPageChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(PageEditorViewModel.Committed))

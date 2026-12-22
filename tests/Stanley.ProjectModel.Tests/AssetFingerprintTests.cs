@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Serialization;
 using Stanley.ProjectModel.Storage;
 
 namespace Stanley.ProjectModel.Tests;
@@ -116,6 +117,69 @@ public class AssetFingerprintTests : IDisposable
         var changed = group with { Children = [leaf with { Style = leaf.Style with { Fill = ColorValue.FromHex("#222222") } }] };
         repository.SaveObjectGroup(changed);
         Assert.NotEqual(before, AssetFingerprint.ObjectGroupFingerprint(repository.LoadObjectGroup(group.Id)));
+    }
+
+    [Fact]
+    public void A_character_built_from_shapes_is_fingerprinted_by_its_shapes_too()
+    {
+        var repository = ProjectRepository.Initialize(_root, "My Comic", new PageTrim(new PageSize(210, 297), 3));
+        var head = new ShapeModule(new ModuleShape(PanelShapes.Rectangle(new Rect2D(0, 0, 1, 1)).Anchors), 0.3, 0.25);
+        var arms = new LimbModule(LimbStyle.Taper, 0.4, 0.05, Taper: 0.6);
+        var character = MakeCharacter() with { Modules = new ModularBody(head, null, arms, null) };
+        var before = AssetFingerprint.CharacterFingerprint(character);
+
+        repository.SaveCharacter(character);
+        Assert.Equal(before, AssetFingerprint.CharacterFingerprint(repository.LoadCharacter(character.Id)));
+
+        ModularBody[] changes =
+        [
+            new(head with { Width = 0.4 }, null, arms, null),
+            new(head with { FlipX = true }, null, arms, null),
+            new(head, head, arms, null),
+            new(head, null, arms with { Style = LimbStyle.Pieces }, null),
+            new(head, null, null, null)
+        ];
+        Assert.All(changes, modules => Assert.NotEqual(before, AssetFingerprint.CharacterFingerprint(character with { Modules = modules })));
+    }
+
+    [Fact]
+    public void A_group_is_fingerprinted_by_its_solids_faces_limbs_and_recipe()
+    {
+        var repository = ProjectRepository.Initialize(_root, "My Comic", new PageTrim(new PageSize(210, 297), 3));
+        var style = new ShapeStyle(ColorValue.FromHex("#000000"), ColorValue.FromHex("#ffcc00"), 0.5);
+        var box = new Rect2D(0, 0, 20, 10);
+        var solid = new SolidElement(ElementId.New(), ElementLayer.Foreground, box, SolidKind.Box, default, style);
+        var face = new FaceElement(ElementId.New(), ElementLayer.Foreground, box, new SortedDictionary<string, string> { ["eyes"] = "round" });
+        var limb = new LimbElement(ElementId.New(), ElementLayer.Foreground, LimbPart.Arm, new Point2D(0, 0), new Point2D(5, 5), new Point2D(10, 0), new LimbForm(LimbStyle.Tube, 3), style);
+        var recipe = new PlantRecipe(PlantKind.Tree, Seed: 7);
+        var group = new ObjectGroup(ObjectGroupId.New(), "Friend", [solid, face, limb]) { Recipe = recipe };
+        var before = AssetFingerprint.ObjectGroupFingerprint(group);
+
+        repository.SaveObjectGroup(group);
+        var read = repository.LoadObjectGroup(group.Id);
+        Assert.Equal(before, AssetFingerprint.ObjectGroupFingerprint(read));
+        Assert.Equal(recipe, read.Recipe);
+
+        ObjectGroup[] changes =
+        [
+            group with { Children = [solid with { Shape = SolidKind.Cone }, face, limb] },
+            group with { Children = [solid, face with { Features = new SortedDictionary<string, string> { ["eyes"] = "sleepy" } }, limb] },
+            group with { Children = [solid, face, limb with { Joint = new Point2D(5, 8) }] },
+            group with { Recipe = recipe with { Seed = 8 } }
+        ];
+        Assert.All(changes, changed => Assert.NotEqual(before, AssetFingerprint.ObjectGroupFingerprint(changed)));
+    }
+
+    [Fact]
+    public void A_drawn_groups_file_says_nothing_about_a_recipe_nor_a_placed_one_about_a_version_it_never_matched()
+    {
+        var group = new ObjectGroup(ObjectGroupId.New(), "Rocket ship", []);
+        Assert.DoesNotContain("recipe", ProjectJson.Serialize(group), StringComparison.OrdinalIgnoreCase);
+
+        PanelElement placed = new GroupElement(ElementId.New(), ElementLayer.Foreground, []);
+        Assert.DoesNotContain("myAssetsVersion", ProjectJson.Serialize(placed), StringComparison.Ordinal);
+        PanelElement matched = new GroupElement(ElementId.New(), ElementLayer.Foreground, []) { SourceId = group.Id, MyAssetsVersion = "sha256:abc" };
+        Assert.Equal("sha256:abc", Assert.IsType<GroupElement>(ProjectJson.Deserialize<PanelElement>(ProjectJson.Serialize(matched))).MyAssetsVersion);
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
