@@ -108,6 +108,28 @@ public class HeadViewRenderingTests
         }
     }
 
+    [Theory]
+    [InlineData(ViewAngle.Front, null)]
+    [InlineData(ViewAngle.ThreeQuarter, null)]
+    [InlineData(ViewAngle.ThreeQuarter, true)]
+    public void A_hood_up_lies_on_the_shoulders_of_a_body_side_on_whichever_way_the_head_looks(ViewAngle head, bool? flipped)
+    {
+        var hood = Item("headwear/hood");
+        foreach (var preset in new[] { BodyPreset.Adult, BodyPreset.Child, BodyPreset.Strong })
+        {
+            var character = Wearing(hood) with { Body = BodyPresets.Shape(preset) };
+            var view = new HeadView(head, flipped);
+            var torso = CharacterRig.Build(character, ViewAngle.Profile, Pose(ViewAngle.Profile, view)).Regions.Torso;
+            using var path = CharacterRenderers.Default.BuildStickerOutline(character, Placement, hood.Id, ViewAngle.Profile, Pose(ViewAngle.Profile, view));
+            var hem = path.TightBounds.Bottom - 3; // where its corners are
+            var across = Enumerable.Range(-300, 600).Where(x => path.Contains(x, hem)).ToList();
+            var (back, chest) = torso.RowAt(hem / 1000);
+            Assert.True(across.Count > 0 && across[0] > back * 1000 - 12 && across[^1] < chest * 1000 + 12, $"{preset}: {across[0]}..{across[^1]} on {back * 1000:F0}..{chest * 1000:F0}");
+            // Round the face it's what it is on any body.
+            Assert.Equal(Outline(character, hood, head, flipped is null ? null : view).Top, path.TightBounds.Top, 1f);
+        }
+    }
+
     [Fact]
     public void Clicking_the_silhouette_the_extent_and_a_lifted_head_all_go_by_the_head_as_drawn()
     {

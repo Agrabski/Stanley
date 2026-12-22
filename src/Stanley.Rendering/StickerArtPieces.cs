@@ -30,6 +30,32 @@ public static class RegionMapping
     /// <param name="art">Which way round the art was drawn; only a partly turned figure asks (<see cref="ArtSource"/>).</param>
     public static Func<Point2D, Point2D> Warp(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art = default)
     {
+        var head = OnHead(figure, region, side, partSide, art);
+        return Gather(figure, region, art) is { } gather ? p => gather(head(p)) : head;
+    }
+
+    /// <summary>
+    /// For a hat that comes down over the shoulders (a hood that's up) cut for shoulders seen from the
+    /// front or partly turned, on a body side on whose head looks another way: drawn in below the
+    /// chin, so its corners lie on the shoulders there are instead of standing out past the chest
+    /// and the back. Null for everything else.
+    /// </summary>
+    private static Func<Point2D, Point2D>? Gather(BodyFigure figure, BodyRegion region, ArtSource art)
+    {
+        if (region != BodyRegion.Head || art.Slot != StickerSlots.Headwear || figure.Angle != ViewAngle.Profile || figure.AngleOf(region) == ViewAngle.Profile)
+            return null;
+        var head = figure.Regions.Head;
+        return p =>
+        {
+            var local = Rotate(new Point2D(p.X - head.Center.X, p.Y - head.Center.Y), -head.RotationDegrees);
+            var gathered = Rotate(new Point2D(local.X * FigureTurn.SideShouldersAt(local.Y / head.RadiusY), local.Y), head.RotationDegrees);
+            return new Point2D(head.Center.X + gathered.X, head.Center.Y + gathered.Y);
+        };
+    }
+
+    /// <summary><see cref="Warp"/>, whichever way the body under a head faces.</summary>
+    private static Func<Point2D, Point2D> OnHead(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art)
+    {
         var plain = Hug(figure, region, side, partSide, art);
         if (Turn(figure, region, art) is { } turn)
             return p => turn(plain(p));

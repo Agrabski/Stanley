@@ -94,6 +94,13 @@ public static class FigureTurn
     /// <summary>The same for what's behind the head: nothing at the crown, all of it from the ears down.</summary>
     public static double BehindHeadAt(double v) => BehindHead * Ease(v + 1);
 
+    /// <summary>
+    /// How wide what lies on the shoulders is at height <paramref name="v"/> of the head (1 the chin),
+    /// of its width on shoulders seen from the front, when they're seen from the side: as it is down
+    /// to the chin, half as wide where it reaches the shoulders - about what shoulders are.
+    /// </summary>
+    public static double SideShouldersAt(double v) => 1 - 0.5 * Ease(v - 0.9);
+
     private static double Ease(double t)
     {
         t = Math.Clamp(t, 0, 1);

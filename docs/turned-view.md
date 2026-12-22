@@ -113,8 +113,12 @@ over a shoulder. It's left out of the file, and null, when the head goes with th
   is relative to the body. `HeadLook` is the one control: the inspector's Head row, and behind the
   ribbon's Head button; the right-click menu has the same six under Head.
 
-Limits: front-drawn hoods are cut for shoulders seen from the front, so on a side-on body a corner
-sticks out past the chest or back; a raised near arm can lie over a face that looks at the reader.
+- **A hood that's up lies on the body's shoulders, not the head's**: its front art is cut for shoulders
+  seen from the front, so on a side-on body it's drawn in below the chin (`RegionMapping.Gather`,
+  `FigureTurn.SideShouldersAt`), to about half as wide at the hem. That goes for any art worn as a hat
+  that reaches below the chin; hair and beards hang free, so they keep their width.
+
+Limits: a raised near arm can lie over a face that looks at the reader.
 
 `HeadViewTests` and `HeadViewRenderingTests` pin that a head view the same as the body's draws exactly
 what none does.
