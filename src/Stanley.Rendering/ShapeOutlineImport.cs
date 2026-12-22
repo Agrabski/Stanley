@@ -33,7 +33,7 @@ public static class ShapeOutlineImport
         if (!file.IsSvg)
             return new Result(null, [], "a shape has to be an SVG drawing, not a picture");
         if (StickerSvg.Parse(file) is not { } art)
-            return new Result(null, [], "not an SVG file Stanley can read");
+            return new Result(null, [], StickerSvg.Problem(file));
         var elements = art.Part(ParsedArt.WholeFile);
         var result = FromPaths(elements.Select(e => e.Path));
         return result with { Report = [.. result.Report, .. art.Report] };
