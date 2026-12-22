@@ -314,6 +314,13 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             canvas.DrawCircle(tip, 6f, fill);
             canvas.DrawCircle(tip, 6f, outline);
 
+            // Its middle: smaller, so it reads as "bend here" rather than as another end.
+            if (TailBendHandle(bubble, t, _scene.Zoom) is { } middle)
+            {
+                canvas.DrawCircle(Screen(middle), 3.5f, fill);
+                canvas.DrawCircle(Screen(middle), 3.5f, outline);
+            }
+
             // With several tails, the one Remove tail takes off wears a ring, base and tip.
             if (t == _scene.CurrentTailIndex && bubble.Tails.Count > 1)
             {
@@ -322,6 +329,18 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                 canvas.DrawCircle(baseScreen, 8f, current);
             }
         }
+    }
+
+    /// <summary>The shortest a tail can be on screen, in pixels, and still have a middle dot: any shorter and it would crowd the ones at its ends.</summary>
+    private const double MinBendableTailPx = 44;
+
+    /// <summary>Where the dot that curves a bubble's tail sits (page mm): the middle of its centre line - or null for a tail too short on screen to have one.</summary>
+    public static Point2D? TailBendHandle(ProjectModel.Bubbles.Bubble bubble, int tail, double zoom)
+    {
+        var from = AnchorRing.PointAt(bubble.Shape.Anchors, bubble.Tails[tail].AttachmentT);
+        var tip = bubble.Tails[tail].Target;
+        var length = Math.Sqrt((tip.X - from.X) * (tip.X - from.X) + (tip.Y - from.Y) * (tip.Y - from.Y));
+        return length * zoom >= MinBendableTailPx ? bubble.Tails[tail].PointOn(from, 0.5) : null;
     }
 
     /// <summary>A thought cloud's trail handles, the same two dots a bubble tail's base and tip get.</summary>

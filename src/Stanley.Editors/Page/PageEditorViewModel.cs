@@ -686,6 +686,18 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             return;
         _pickedTailIndex = tailIndex;
         OnPropertyChanged(nameof(CurrentTailIndex));
+        OnPropertyChanged(nameof(IsCurrentTailCurved));
+    }
+
+    /// <summary>Whether the current tail (<see cref="CurrentTailIndex"/>) bows round to its tip rather than running straight (#172); setting it curves or straightens it, one undo step.</summary>
+    public bool IsCurrentTailCurved
+    {
+        get => CurrentTailIndex is >= 0 and var tail && SelectedBubble!.Tails[tail].Bend != 0;
+        set
+        {
+            if (CurrentTailIndex is >= 0 and var tail && value != IsCurrentTailCurved)
+                SetTailCurved(_selectedPanelId!.Value, _selectedBubbleIndex, tail, value);
+        }
     }
 
     /// <summary>The primary item - the bubble, character or element the single-selection properties point at - as a <see cref="SelectedItem"/>, or null with a panel (or nothing) selected.</summary>
@@ -1026,6 +1038,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(SelectedBubbleHasTails));
         OnPropertyChanged(nameof(CurrentTailIndex));
         OnPropertyChanged(nameof(RemoveTailTip));
+        OnPropertyChanged(nameof(IsCurrentTailCurved));
         OnPropertyChanged(nameof(CurrentBubbleStyle));
         OnPropertyChanged(nameof(IsSpeechStyle));
         OnPropertyChanged(nameof(IsShoutStyle));
@@ -1193,8 +1206,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         _ when IsSpeedLinesContext => $"Drag the clear circle to move where the lines radiate from · drag a handle to resize it · {Where("Speed Lines tab", "the inspector")} for colour, count and thickness · Delete removes it.",
         _ when HasSelectedText => $"Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box · double-click or Enter to edit · {Where("Text tab", "the inspector")} for size and style · Delete removes it.",
         _ when HasSelectedCharacter => $"Pick a pose {Where("on the Character tab", "in the inspector")}, or drag the dots: {PoseDots()} · drag the body to move (Alt+drag for a copy).",
-        _ when SelectedBubble is { Tails.Count: > 1 } => "Remove tail takes off the ringed tail - click another tail's orange dot to pick it · drag a dot to aim its tail · drag the bubble to move it (Ctrl takes the tails along) · Enter edits text · Delete removes the bubble.",
-        _ when HasSelectedBubble => "Drag to move the bubble (hold Ctrl to take its tail along, Alt to drag off a copy) · drag the orange dot to aim a tail · double-click or Enter to edit text · Delete removes it.",
+        _ when SelectedBubble is { Tails.Count: > 1 } => "Remove tail takes off the ringed tail - click another tail's orange dot to pick it · drag a dot to aim its tail, its middle one to curve it · drag the bubble to move it (Ctrl takes the tails along) · Enter edits text · Delete removes the bubble.",
+        _ when HasSelectedBubble => "Drag to move the bubble (hold Ctrl to take its tail along, Alt to drag off a copy) · drag the orange dot to aim a tail, the small one in its middle to curve it · double-click or Enter to edit text · Delete removes it.",
         _ when HasSelectedPanel && Working.LayoutLocked => $"Layout is locked - this panel can't be moved or resized. Double-click inside it to add a bubble, or double-click a character in the Characters pane to put it here. Unlock {Where("on the Layout tab", "in the menu's View › Lock layout")}.",
         _ when IsSelectedPanelCloud => "Thought cloud - drag the last dot to point at whoever's thinking · drag a corner to resize · it floats over the layout, so re-tiling leaves it be.",
         _ when HasSelectedPanel => $"Drag to move the panel (Alt+drag drags off a copy) · drag an edge, corner or gutter to resize · {Where("split it or pick a layout from the ribbon · Home › Shape Fill colours it", "split or colour it in the inspector")} · Delete removes it.",
@@ -1750,6 +1763,16 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     public void UpdateSlideBubbleTailAttachment(PanelId panelId, int bubbleIndex, int tailIndex, Point2D pointer) =>
         UpdateGesture(EditBubbleInPanel(Committed, panelId, bubbleIndex, (b, _) =>
             BubbleEditing.SlideTailAttachment(b, tailIndex, pointer)));
+
+    /// <summary>Curves a tail by the usual amount, or straightens it - one undo step.</summary>
+    public void SetTailCurved(PanelId panelId, int bubbleIndex, int tailIndex, bool curved) =>
+        Apply(EditBubbleInPanel(Working, panelId, bubbleIndex, (b, _) => BubbleEditing.SetTailCurved(b, tailIndex, curved)));
+
+    /// <summary>Starts bending a tail by its middle dot - which also picks that tail (<see cref="CurrentTailIndex"/>).</summary>
+    public void BeginBendBubbleTail(PanelId panelId, int bubbleIndex, int tailIndex) => BeginMoveBubbleTail(panelId, bubbleIndex, tailIndex);
+
+    public void UpdateBendBubbleTail(PanelId panelId, int bubbleIndex, int tailIndex, Point2D pointer) =>
+        UpdateGesture(EditBubbleInPanel(Committed, panelId, bubbleIndex, (b, _) => BubbleEditing.BendTail(b, tailIndex, pointer)));
 
     /// <summary>Sets a bubble's words (one undo step), growing it to fit them.</summary>
     public void SetBubbleText(PanelId panelId, int bubbleIndex, string text) =>

@@ -104,6 +104,58 @@ public static class BubbleEditing
         return EditResult<Bubble>.Success(bubble with { Tails = tails });
     }
 
+    /// <summary>The most a tail bows out, as a fraction of its length (<see cref="BubbleTail.Bend"/>): past a half circle or so it reads as a loop.</summary>
+    public const double MaxTailBend = 0.8;
+
+    /// <summary>How curved a tail gets from the Curved button, before its middle dot is dragged.</summary>
+    public const double DefaultTailBend = 0.22;
+
+    /// <summary>A tail bent less than this by dragging springs back straight, so it can be straightened by hand.</summary>
+    private const double StraightBend = 0.04;
+
+    /// <summary>Bends a tail so its middle comes to <paramref name="pointer"/> - as near as bowing sideways gets it; near the straight line it snaps straight.</summary>
+    public static EditResult<Bubble> BendTail(Bubble bubble, int tailIndex, Point2D pointer)
+    {
+        if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
+            return EditResult<Bubble>.Failure("No such tail.");
+
+        var tail = bubble.Tails[tailIndex];
+        var from = AnchorRing.PointAt(bubble.Shape.Anchors, tail.AttachmentT);
+        var (dx, dy) = (tail.Target.X - from.X, tail.Target.Y - from.Y);
+        var lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared < 1e-9)
+            return EditResult<Bubble>.Success(bubble);
+        var bend = ((pointer.X - (from.X + tail.Target.X) / 2) * dy - (pointer.Y - (from.Y + tail.Target.Y) / 2) * dx) / lengthSquared;
+        return SetTailBend(bubble, tailIndex, Math.Abs(bend) < StraightBend ? 0 : bend);
+    }
+
+    /// <summary>Curves a tail by the usual amount (<see cref="DefaultTailBend"/>) - leaving the bubble straight out, then sweeping round to the speaker - or straightens it.</summary>
+    public static EditResult<Bubble> SetTailCurved(Bubble bubble, int tailIndex, bool curved)
+    {
+        if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
+            return EditResult<Bubble>.Failure("No such tail.");
+        var tail = bubble.Tails[tailIndex];
+        if (!curved || tail.Bend != 0)
+            return SetTailBend(bubble, tailIndex, curved ? tail.Bend : 0);
+
+        // Bowed to whichever side lies further from the bubble's middle.
+        var box = AnchorRing.BoundingBox(bubble.Shape.Anchors);
+        var from = AnchorRing.PointAt(bubble.Shape.Anchors, tail.AttachmentT);
+        double Clearance(double bend)
+        {
+            var c = (tail with { Bend = bend }).Control(from);
+            return (c.X - box.MidX) * (c.X - box.MidX) + (c.Y - box.MidY) * (c.Y - box.MidY);
+        }
+        return SetTailBend(bubble, tailIndex, Clearance(-DefaultTailBend) > Clearance(DefaultTailBend) ? -DefaultTailBend : DefaultTailBend);
+    }
+
+    private static EditResult<Bubble> SetTailBend(Bubble bubble, int tailIndex, double bend)
+    {
+        var tails = bubble.Tails.ToList();
+        tails[tailIndex] = tails[tailIndex] with { Bend = Math.Round(Math.Clamp(bend, -MaxTailBend, MaxTailBend), 4) };
+        return EditResult<Bubble>.Success(bubble with { Tails = tails });
+    }
+
     /// <summary>
     /// Translates the shape (and with it every tail's base). Tail targets stay put, so a tail
     /// keeps pointing at whoever is speaking while the bubble moves - unless

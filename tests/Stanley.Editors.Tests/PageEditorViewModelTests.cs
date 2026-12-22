@@ -783,4 +783,28 @@ public class PageEditorViewModelTests
 
         Assert.IsType<GradientBackground>(vm.Working.Panels[panelId].Background);
     }
+
+    [Fact]
+    public void Curved_curves_the_current_tail_as_one_undo_step()
+    {
+        var (history, vm, panelId, index) = BubbleWithThreeTails();
+        vm.PickTail(1);
+        Assert.False(vm.IsCurrentTailCurved);
+
+        vm.IsCurrentTailCurved = true;
+        Assert.True(vm.IsCurrentTailCurved);
+        Assert.Equal([false, true, false], vm.SelectedBubble!.Tails.Select(t => t.Bend != 0));
+        vm.PickTail(0);
+        Assert.False(vm.IsCurrentTailCurved); // it's the picked tail's
+        vm.PickTail(1);
+
+        history.Undo();
+        Assert.All(vm.SelectedBubble!.Tails, t => Assert.Equal(0, t.Bend));
+
+        vm.BeginBendBubbleTail(panelId, index, 2);
+        vm.UpdateBendBubbleTail(panelId, index, 2, new Point2D(170, 110));
+        vm.CommitGesture();
+        Assert.Equal(2, vm.CurrentTailIndex);
+        Assert.True(vm.IsCurrentTailCurved);
+    }
 }

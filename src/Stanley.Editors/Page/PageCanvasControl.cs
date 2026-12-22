@@ -391,6 +391,7 @@ public sealed class PageCanvasControl : Control
         ShapeOutline,
         TailTarget,
         TailBase,
+        TailBend,
         TrailTarget,
         TrailBase,
         BubbleHandle,
@@ -454,6 +455,11 @@ public sealed class PageCanvasControl : Control
             {
                 if (Dist(AnchorRing.PointAt(selected.Shape.Anchors, selected.Tails[t].AttachmentT), p) <= tol)
                     return new Hit(HitKind.TailBase, selectedPanel, vm.SelectedBubbleIndex, t);
+            }
+            for (var t = selected.Tails.Count - 1; t >= 0; t--)
+            {
+                if (PageCanvasDrawOperation.TailBendHandle(selected, t, _zoom) is { } middle && Dist(middle, p) <= tol)
+                    return new Hit(HitKind.TailBend, selectedPanel, vm.SelectedBubbleIndex, t);
             }
             var handleEdges = HitHandles(AnchorRing.BoundingBox(selected.Shape.Anchors), p, tol, includeMidpoints: true);
             if (handleEdges != RectEdges.None)
@@ -1051,6 +1057,12 @@ public sealed class PageCanvasControl : Control
                 StartDrag(e, DragKind.SlideTailAttachment);
                 break;
 
+            case HitKind.TailBend:
+                // Held still until the drag is one: the middle dot is easy to brush, and a click on it only picks the tail.
+                vm.BeginBendBubbleTail(hit.PanelId!.Value, hit.BubbleIndex, hit.TailIndex);
+                StartDrag(e, DragKind.BendTail);
+                break;
+
             case HitKind.TrailTarget:
                 vm.BeginMoveTrailTarget(hit.PanelId!.Value);
                 StartDrag(e, DragKind.MoveTrailTarget);
@@ -1276,6 +1288,10 @@ public sealed class PageCanvasControl : Control
                 _viewModel.UpdateSlideBubbleTailAttachment(_dragPanelId!.Value, _dragBubbleIndex, _dragTailIndex, page);
                 break;
 
+            case DragKind.BendTail when _dragMoved:
+                _viewModel.UpdateBendBubbleTail(_dragPanelId!.Value, _dragBubbleIndex, _dragTailIndex, page);
+                break;
+
             case DragKind.MoveTrailTarget:
                 _viewModel.UpdateMoveTrailTarget(_dragPanelId!.Value, page);
                 break;
@@ -1433,7 +1449,7 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.MoveBubble or DragKind.MovePanel or DragKind.ResizePanel or DragKind.ResizeBubble
-                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
+                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
                 or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup
                 or DragKind.MovePoint or DragKind.MoveHandle or DragKind.InsertPoint:
@@ -1756,7 +1772,7 @@ public sealed class PageCanvasControl : Control
             return items;
         }
 
-        if (hit.Kind is HitKind.BubbleBody or HitKind.BubbleHandle or HitKind.TailBase or HitKind.TailTarget && hit.PanelId is { } bubblePanel)
+        if (hit.Kind is HitKind.BubbleBody or HitKind.BubbleHandle or HitKind.TailBase or HitKind.TailTarget or HitKind.TailBend && hit.PanelId is { } bubblePanel)
         {
             var index = hit.BubbleIndex;
             vm.Select(bubblePanel, index);
@@ -1769,9 +1785,11 @@ public sealed class PageCanvasControl : Control
             items.Add(styles);
             items.Add(new Separator());
             items.Add(Item("Add tail", () => vm.AddBubbleTail(bubblePanel, index)));
-            if (hit.Kind == HitKind.TailTarget || hit.Kind == HitKind.TailBase)
+            if (hit.Kind is HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend)
             {
                 var tail = hit.TailIndex;
+                var curved = vm.Working.Panels[bubblePanel].Bubbles[index].Tails[tail].Bend != 0;
+                items.Add(Item(curved ? "Straighten this tail" : "Curve this tail", () => vm.SetTailCurved(bubblePanel, index, tail, !curved)));
                 items.Add(Item("Remove this tail", () => vm.RemoveBubbleTail(bubblePanel, index, tail)));
             }
             items.Add(new Separator());
@@ -2116,7 +2134,7 @@ public sealed class PageCanvasControl : Control
         else
             type = hit.Kind switch
             {
-                HitKind.TailTarget or HitKind.TailBase or HitKind.TrailTarget or HitKind.TrailBase
+                HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TrailTarget or HitKind.TrailBase
                     or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle => StandardCursorType.Hand,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
                 HitKind.ShapeOutline => StandardCursorType.Cross,
@@ -2220,6 +2238,7 @@ public sealed class PageCanvasControl : Control
         ResizeBubble,
         MoveTailTarget,
         SlideTailAttachment,
+        BendTail,
         MoveTrailTarget,
         SlideTrailAttachment,
         DragGutter,

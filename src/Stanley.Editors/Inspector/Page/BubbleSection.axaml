@@ -71,6 +71,11 @@
             Remove tail
           </Button>
         </Grid>
+        <ToggleButton Name="CurvedTailButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
+                      IsChecked="{Binding IsCurrentTailCurved}" IsEnabled="{Binding SelectedBubbleHasTails}"
+                      ToolTip.Tip="Curve the tail round to the speaker - or drag the small orange dot in its middle">
+          Curved
+        </ToggleButton>
       </StackPanel>
     </Border>
 

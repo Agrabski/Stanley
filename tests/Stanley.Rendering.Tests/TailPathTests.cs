@@ -76,4 +76,55 @@ public class TailPathTests
 
     private static SKPoint Sub(SKPoint a, SKPoint b) => new(a.X - b.X, a.Y - b.Y);
     private static float Cross(SKPoint a, SKPoint b) => a.X * b.Y - a.Y * b.X;
+
+    [Theory]
+    [InlineData(BubbleStylePreset.Speech)]
+    [InlineData(BubbleStylePreset.Whisper)]
+    [InlineData(BubbleStylePreset.Shout)]
+    [InlineData(BubbleStylePreset.Thought)]
+    public void A_bent_tail_leaves_the_straight_line_and_still_reaches_its_tip(BubbleStylePreset style)
+    {
+        var shape = BubbleStylePresets.GenerateShape(style, new Rect2D(100, 100, 200, 120));
+        var straight = new BubbleTail(0.25, new Point2D(80, 420), BubbleStylePresets.TailKindFor(style));
+        var bent = straight with { Bend = 0.3 };
+        var from = AnchorRing.PointAt(shape.Anchors, 0.25);
+
+        using var straightPath = TailPath.Generate(straight, shape);
+        using var bentPath = TailPath.Generate(bent, shape);
+
+        // Thought dots are at thirds along; the others are solid all the way.
+        var along = style == BubbleStylePreset.Thought ? 2.0 / 3 : style == BubbleStylePreset.Shout ? 0.45 : 0.5;
+        var on = bent.PointOn(from, along);
+        var was = straight.PointOn(from, along);
+        Assert.True(bentPath.Contains((float)on.X, (float)on.Y), "the curve's own middle is inside it");
+        Assert.False(bentPath.Contains((float)was.X, (float)was.Y), "nothing is left on the straight line");
+        Assert.True(straightPath.Contains((float)was.X, (float)was.Y));
+        Assert.True(Math.Abs(bentPath.TightBounds.Bottom - straightPath.TightBounds.Bottom) < 1, "both end at the tip");
+    }
+
+    /// <summary>A tail leaving the bubble at a slant used to pinch shut there and cross itself.</summary>
+    [Theory]
+    [InlineData(0.22, 340, 320)]
+    [InlineData(-0.5, 340, 320)]
+    [InlineData(0.8, 340, 320)]
+    [InlineData(0.4, -60, 200)]
+    public void A_curved_tail_tapers_evenly_however_slantwise_it_leaves_the_bubble(double bend, double x, double y)
+    {
+        var shape = BubbleStylePresets.GenerateShape(BubbleStylePreset.Speech, new Rect2D(40, 30, 250, 120));
+        var tail = new BubbleTail(0.25, new Point2D(x, y), TailKind.SmoothTriangle) { Bend = bend };
+        var from = AnchorRing.PointAt(shape.Anchors, 0.25);
+        using var path = TailPath.Generate(tail, shape);
+
+        double WidthAt(double t)
+        {
+            var (a, b, on) = (tail.PointOn(from, t - 0.01), tail.PointOn(from, t + 0.01), tail.PointOn(from, t));
+            var length = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+            var steps = Enumerable.Range(-200, 401).Select(i => i * 0.1);
+            return 0.1 * steps.Count(d => path.Contains((float)(on.X - (b.Y - a.Y) / length * d), (float)(on.Y + (b.X - a.X) / length * d)));
+        }
+
+        var (near, middle, far) = (WidthAt(0.35), WidthAt(0.5), WidthAt(0.75));
+        Assert.True(near > middle && middle > far && far > 1, $"{near:0.0}, {middle:0.0}, {far:0.0}");
+        Assert.Equal(middle / 2, far, 0.6);
+    }
 }

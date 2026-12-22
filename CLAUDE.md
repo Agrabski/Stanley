@@ -123,7 +123,9 @@ overlapping things and move them forward or back (or all the way) with its butto
 the page follow each other. A panel arranged that way keeps its own
 `Panel.Stack` (written only then; `PanelStack.Order` is what the renderer, picking and the
 pane all walk), and its To front / To back mean the front / back of the whole stack. A bubble with several tails rings the one **Remove tail** takes off - the newest until
-you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`). A bubble's
+you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`) - and can be
+**curved** (Bubble › Curved tail, or drag the small dot in its middle; `BubbleTail.Bend`,
+docs/bubble-tails.md). A bubble's
 **font size is absolute** - a bubble too small for its text grows to fit
 (`BubbleTextRenderer.NeededScale` → `BubbleEditing.GrowToFit`) instead of the letters
 shrinking; one dragged smaller by hand lets its text spill. A free text's box can **fit its

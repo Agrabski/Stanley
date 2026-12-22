@@ -11,6 +11,8 @@ public static class TailPath
     {
         if (tail.Kind == TailKind.ThoughtDots)
             return ThoughtDotsPath(tail, shape);
+        if (tail.Bend != 0 && tail.Kind != TailKind.JaggedTriangle)
+            return CurvedPath(tail, shape, UniformSpread(shape));
 
         // The widened spread (see SpreadFor) can absorb a concave stretch of a jagged
         // outline (e.g. a Shout tooth's inner notch) that no jag orientation can route
@@ -32,6 +34,61 @@ public static class TailPath
         return builder.Detach();
     }
 
+    /// <summary>How far along a curved tail its edges have swung from the base it stands on to square across its centre line.</summary>
+    private const double BaseBlend = 0.3;
+
+    /// <summary>
+    /// A tail bowed along its centre line (<see cref="BubbleTail.PointOn"/>): a ribbon as wide at
+    /// the base as a straight tail, tapering evenly to the tip. Its width is measured square
+    /// across the curve, so it never pinches however slantwise it leaves the bubble; only right
+    /// at the bubble do the edges start from the outline itself, so there's no gap or step there.
+    /// (A Shout's tail stays a zigzag - only its kink follows the bend, in <see cref="BuildPolygon"/>.)
+    /// </summary>
+    private static SKPath CurvedPath(BubbleTail tail, BubbleShape shape, double spread)
+    {
+        const int Steps = 32;
+        var from = AnchorRing.PointAt(shape.Anchors, tail.AttachmentT);
+        var left = AnchorRing.PointAt(shape.Anchors, tail.AttachmentT - spread);
+        var right = AnchorRing.PointAt(shape.Anchors, tail.AttachmentT + spread);
+        var control = tail.Control(from);
+        var halfWidth = Length(new Point2D(right.X - left.X, right.Y - left.Y)) / 2;
+
+        Point2D Across(double t)
+        {
+            var along = new Point2D(
+                (1 - t) * (control.X - from.X) + t * (tail.Target.X - control.X),
+                (1 - t) * (control.Y - from.Y) + t * (tail.Target.Y - control.Y));
+            var length = Length(along);
+            return length < 0.0001 ? new Point2D(0, 0) : new Point2D(-along.Y / length * halfWidth, along.X / length * halfWidth);
+        }
+
+        // Which side of the curve the outline's left base point is on, once the curve is clear of the bubble.
+        var square = Across(BaseBlend);
+        var side = square.X * (left.X - from.X) + square.Y * (left.Y - from.Y) < 0 ? -1 : 1;
+        SKPoint Edge(double t, Point2D basePoint, int sign)
+        {
+            var on = tail.PointOn(from, t);
+            var across = Across(t);
+            var blend = Math.Min(t / BaseBlend, 1);
+            var x = (1 - blend) * (basePoint.X - from.X) + blend * across.X * sign;
+            var y = (1 - blend) * (basePoint.Y - from.Y) + blend * across.Y * sign;
+            return new SKPoint((float)(on.X + x * (1 - t)), (float)(on.Y + y * (1 - t)));
+        }
+
+        using var builder = new SKPathBuilder();
+        builder.MoveTo(AnchorRingPath.ToSk(left));
+        for (var i = 1; i <= Steps; i++)
+            builder.LineTo(Edge((double)i / Steps, left, side));
+        for (var i = Steps - 1; i >= 0; i--)
+            builder.LineTo(Edge((double)i / Steps, right, -side));
+        // Back through any outline points the base straddles, as BuildPolygon does.
+        var absorbed = AnchorRing.AnchorsBetween(shape.Anchors, tail.AttachmentT - spread, tail.AttachmentT + spread);
+        for (var i = absorbed.Count - 1; i >= 0; i--)
+            builder.LineTo(AnchorRingPath.ToSk(absorbed[i]));
+        builder.Close();
+        return builder.Detach();
+    }
+
     /// <summary>Radius of each thought dot as a fraction of the bubble's diagonal, biggest nearest the bubble (same look as <see cref="ThoughtTrailRenderer"/>, a little larger since a bubble is smaller than a panel).</summary>
     private static readonly double[] DotRadiusFractions = [0.06, 0.04, 0.025];
 
@@ -45,9 +102,8 @@ public static class TailPath
         for (var i = 0; i < DotRadiusFractions.Length; i++)
         {
             var t = (i + 1.0) / DotRadiusFractions.Length;
-            var x = basePoint.X + (tail.Target.X - basePoint.X) * t;
-            var y = basePoint.Y + (tail.Target.Y - basePoint.Y) * t;
-            builder.AddCircle((float)x, (float)y, (float)(scale * DotRadiusFractions[i]));
+            var at = tail.PointOn(basePoint, t);
+            builder.AddCircle((float)at.X, (float)at.Y, (float)(scale * DotRadiusFractions[i]));
         }
         return builder.Detach();
     }
@@ -84,11 +140,12 @@ public static class TailPath
         var points = new List<SKPoint>(5 + absorbed.Count) { left };
         if (tail.Kind == TailKind.JaggedTriangle)
         {
-            var mid = AnchorRingPath.ToSk(AnchorRing.PointAt(shape.Anchors, tail.AttachmentT));
+            var from = AnchorRing.PointAt(shape.Anchors, tail.AttachmentT);
+            var mid = AnchorRingPath.ToSk(from);
             var jag = PerpOffset(Sub(target, mid), baseHalfWidth * 0.6f);
             if (jagFlipped)
                 jag = new SKPoint(-jag.X, -jag.Y);
-            var kink = Lerp(mid, target, 0.45f);
+            var kink = tail.Bend == 0 ? Lerp(mid, target, 0.45f) : AnchorRingPath.ToSk(tail.PointOn(from, 0.45));
 
             points.Add(Add(kink, jag));
             points.Add(target);
