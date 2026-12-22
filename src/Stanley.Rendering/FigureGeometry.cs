@@ -37,10 +37,10 @@ internal static class FigureGeometry
             return a;
         }
         var merged = Tangled(a, b) ? null : a.Op(b, SKPathOp.Union);
-        if (merged is null || !Covers(merged, a) || !Covers(merged, b))
+        if (merged is null || !Within(merged, SKRect.Union(a.Bounds, b.Bounds)) || !Covers(merged, a) || !Covers(merged, b) || Overfills(merged, a, b))
         {
             // Skia's path ops can fail - or, on warped art whose lines run along its own fills'
-            // edges, silently drop a shape or its inside. Union the two as regions instead.
+            // edges, silently drop a shape or its inside, or fill what's outside both. Union the two as regions instead.
             merged?.Dispose();
             merged = RegionUnion(a, b);
         }
@@ -72,6 +72,81 @@ internal static class FigureGeometry
             }
         }
         return true;
+    }
+
+    /// <summary>Whether <paramref name="union"/> fills a gap neither <paramref name="a"/> nor <paramref name="b"/> does, going by a 5 x 5 grid of points.</summary>
+    private static bool Overfills(SKPath union, SKPath a, SKPath b)
+    {
+        var box = union.TightBounds;
+        var near = 1e-3f * Math.Max(box.Width, box.Height);
+        for (var i = 1; i <= 5; i++)
+        {
+            for (var j = 1; j <= 5; j++)
+            {
+                var (x, y) = (box.Left + box.Width * i / 6, box.Top + box.Height * j / 6);
+                if (union.Contains(x, y) && !a.Contains(x, y) && !b.Contains(x, y) && !OnEdge(a, x, y, near) && !OnEdge(b, x, y, near))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether <paramref name="path"/>'s outline passes within <paramref name="near"/> of a point: right on an edge, rounding alone can put it on either side.</summary>
+    private static bool OnEdge(SKPath path, float x, float y, float near)
+    {
+        var inside = path.Contains(x, y);
+        return path.Contains(x - near, y) != inside || path.Contains(x + near, y) != inside || path.Contains(x, y - near) != inside || path.Contains(x, y + near) != inside;
+    }
+
+    /// <summary>Whether <paramref name="result"/> fills nothing beyond <paramref name="limit"/>: not inside out, and no outline of its own reaching past it.</summary>
+    private static bool Within(SKPath result, SKRect limit)
+    {
+        if (result.FillType is SKPathFillType.InverseWinding or SKPathFillType.InverseEvenOdd)
+            return false;
+        if (result.IsEmpty)
+            return true;
+        var box = result.TightBounds;
+        var slack = 1e-3f * Math.Max(limit.Width, limit.Height);
+        return box.Left >= limit.Left - slack && box.Top >= limit.Top - slack && box.Right <= limit.Right + slack && box.Bottom <= limit.Bottom + slack;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="result"/> can be <paramref name="a"/> with <paramref name="b"/> intersected or
+    /// taken out: it stays within what it's cut from, and at points across that - a 5 x 5 grid, and midway
+    /// between opposite points of the outline, which are inside even a stick of a leg - it covers what it should.
+    /// </summary>
+    private static bool Cuts(SKPath result, SKPath a, SKPath b, bool intersect)
+    {
+        var box = a.TightBounds;
+        if (intersect && !box.IntersectsWithInclusive(b.TightBounds))
+            return result.IsEmpty;
+        var limit = intersect ? SKRect.Intersect(box, b.TightBounds) : box;
+        if (!Within(result, limit))
+            return false;
+        for (var i = 1; i <= 5; i++)
+        {
+            for (var j = 1; j <= 5; j++)
+            {
+                if (!Right(limit.Left + limit.Width * i / 6, limit.Top + limit.Height * j / 6))
+                    return false;
+            }
+        }
+        var points = a.Points;
+        var half = points.Length / 2;
+        for (var i = 0; i < half; i += Math.Max(1, half / 12))
+        {
+            if (!Right((points[i].X + points[i + half].X) / 2, (points[i].Y + points[i + half].Y) / 2))
+                return false;
+        }
+        return true;
+
+        bool Right(float x, float y)
+        {
+            if (result.Contains(x, y) == (a.Contains(x, y) && b.Contains(x, y) == intersect))
+                return true;
+            var near = 1e-3f * Math.Max(limit.Width, limit.Height);
+            return OnEdge(a, x, y, near) || OnEdge(b, x, y, near);
+        }
     }
 
     /// <summary>
@@ -152,8 +227,14 @@ internal static class FigureGeometry
             one.SetPath(cells, clip);
             region.Op(one, SKRegionOperation.Union);
         }
-        using var boundary = region.GetBoundaryPath();
-        return Transformed(boundary, toCells.Invert());
+        return Outline(region, toCells);
+    }
+
+    /// <summary>The outline of <paramref name="region"/>'s cells back in figure space; an empty region (shapes that barely touch) has none.</summary>
+    private static SKPath Outline(SKRegion region, SKMatrix toCells)
+    {
+        using var boundary = region.IsEmpty ? null : region.GetBoundaryPath();
+        return boundary is null ? Empty() : Transformed(boundary, toCells.Invert());
     }
 
     /// <summary>Cells across the larger side of a <see cref="RegionOp"/> - fine enough that its steps never show.</summary>
@@ -182,24 +263,30 @@ internal static class FigureGeometry
         using var other = new SKRegion();
         other.SetPath(cellsB, clip);
         region.Op(other, op);
-        using var boundary = region.GetBoundaryPath();
-        return Transformed(boundary, toCells.Invert());
+        return Outline(region, toCells);
     }
 
-    /// <summary>A new path: <paramref name="a"/> combined with <paramref name="b"/> by <paramref name="op"/> (neither is disposed).</summary>
+    /// <summary>
+    /// A new path: <paramref name="a"/> combined with <paramref name="b"/> by <paramref name="op"/> (neither is disposed).
+    /// Skia's own path ops go wrong now and then, on thin shapes most of all: they give up, drop what's left, or hand back
+    /// the cutting shape itself - which, being a band reaching far past the figure, floods the page.
+    /// So a result that can't be right (<see cref="Cuts"/>) is worked out again as regions.
+    /// </summary>
     /// <param name="effort">What combining this drawing's outlines may still take, if there may be very many.</param>
     public static SKPath Combine(SKPath a, SKPath b, SKPathOp op, Effort? effort = null)
     {
-        if (op is SKPathOp.Union or SKPathOp.Intersect or SKPathOp.Difference && (effort?.Spent(a, b) == true || Tangled(a, b)))
+        if (op is not (SKPathOp.Union or SKPathOp.Intersect or SKPathOp.Difference))
+            throw new ArgumentOutOfRangeException(nameof(op), op, "Only unions, intersections and differences are checked.");
+        if (op == SKPathOp.Union)
+            return effort?.Spent(a, b) == true ? RegionUnion(a, b) : Union(Copy(a), Copy(b));
+        if (effort?.Spent(a, b) != true && !Tangled(a, b))
         {
-            return op switch
-            {
-                SKPathOp.Union => RegionUnion(a, b),
-                SKPathOp.Intersect => RegionIntersect(a, b),
-                _ => RegionOp(a, b, SKRegionOperation.Difference, a.Bounds)
-            };
+            var cut = a.Op(b, op);
+            if (cut is not null && Cuts(cut, a, b, op == SKPathOp.Intersect))
+                return cut;
+            cut?.Dispose();
         }
-        return a.Op(b, op) ?? (op == SKPathOp.Difference || op == SKPathOp.Union ? Copy(a) : Empty());
+        return op == SKPathOp.Intersect ? RegionIntersect(a, b) : RegionOp(a, b, SKRegionOperation.Difference, a.Bounds);
     }
 
     public static SKPath Transformed(SKPath path, SKMatrix matrix)

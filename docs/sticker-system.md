@@ -1197,6 +1197,11 @@ any harder: one Hair button, a gallery of hairstyles, one Hair colour.
   drawn that way). `FigureGeometry.Union` checks its result against points inside both
   shapes and falls back to a union of rasterised regions (512 cells across) when one is
   missing - otherwise a streak's `clip: hair` found no hair to show on.
+  Intersections and differences go wrong too, on thin shapes most of all: cutting a stick
+  leg's trousers at the knee handed back the *cutting band*, 20 figure heights long, and
+  filled the page with denim. `FigureGeometry.Combine` checks that a result stays within
+  what it was cut from and covers the right points, and works it out as regions if not. So
+  never call `SKPath.Op` directly on figure or sticker outlines; go through `Combine` or `Union`.
 - **Later**: a length slider per piece (a vertical stretch of Back and Sides from the crown),
   hair that reacts to a pose (wind, a tilt's gravity), and keeping a
   whole hairdo - pieces, styles and colours - in My Assets as one item (`asset-packs.md`).

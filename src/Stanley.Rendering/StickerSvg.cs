@@ -486,7 +486,7 @@ public static class StickerSvg
                 _clip = path;
                 return;
             }
-            var both = effort.Spent(_clip, path) || FigureGeometry.Tangled(_clip, path) ? FigureGeometry.RegionIntersect(_clip, path) : _clip.Op(path, SKPathOp.Intersect) ?? path;
+            var both = FigureGeometry.Combine(_clip, path, SKPathOp.Intersect, effort);
             _clip = both;
         }
 
