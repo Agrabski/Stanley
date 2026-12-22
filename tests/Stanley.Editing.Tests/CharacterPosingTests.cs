@@ -455,6 +455,17 @@ public class TrunkPosingAndPresetTests
     }
 
     [Fact]
+    public void Hips_are_dragged_no_higher_than_tiptoe_but_somebody_in_the_air_isnt_pulled_down()
+    {
+        var up = CharacterPosing.MoveHips(Alice, Placed(), new Point2D(0, -80));
+        Assert.Equal(BodyRig.HipsDragRise, up.Pose.HipsShift!.Value.Y, 6);
+
+        var leaping = Placed() with { Pose = new PoseData(ViewAngle.Front, [], [], new Point2D(0, -0.3)) };
+        Assert.Equal(-0.3, CharacterPosing.MoveHips(Alice, leaping, new Point2D(5, -20)).Pose.HipsShift!.Value.Y, 6);
+        Assert.Equal(-0.2, CharacterPosing.MoveHips(Alice, leaping, new Point2D(0, 10 * CharacterRig.Height(Alice))).Pose.HipsShift!.Value.Y, 6);
+    }
+
+    [Fact]
     public void Turning_a_mirrored_preset_turns_it_mirrored_and_keeps_the_expression()
     {
         var wave = PosePresets.Get(PosePreset.Wave);

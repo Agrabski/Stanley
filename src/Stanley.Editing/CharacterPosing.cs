@@ -148,7 +148,8 @@ public static class CharacterPosing
     /// <paramref name="start"/> (the drag's starting pose) while both feet stay exactly
     /// where they were: the legs bend (crouch, sit) or straighten to keep them planted;
     /// the upper body, arms included, rides along. The hips can't rise past the point the
-    /// legs are straight.
+    /// legs are straight - nor, dragged, further than onto tiptoe (<see cref="BodyRig.HipsDragRise"/>)
+    /// or, of somebody in the air already, than they are.
     /// </summary>
     public static CharacterInstance MoveHips(CharacterDefinition character, CharacterInstance start, Point2D pageDelta)
     {
@@ -160,7 +161,7 @@ public static class CharacterPosing
         var from = start.Pose.HipsShift ?? default;
         var range = BodyRig.HipsShiftRange;
         var shift = new Point2D(Math.Clamp(from.X + delta.X, range.Left, range.Right),
-            Math.Clamp(from.Y + delta.Y, range.Top, Math.Min(range.Bottom, MaxHipsDrop(character, start))));
+            Math.Clamp(from.Y + delta.Y, Math.Min(BodyRig.HipsDragRise, from.Y), Math.Min(range.Bottom, MaxHipsDrop(character, start))));
 
         var pins = new[] { Limb.LeftLeg, Limb.RightLeg }
             .Select(leg => (Leg: leg, Foot: EndPoint(character, start, leg), Bend: BendSign(character, start, leg)))

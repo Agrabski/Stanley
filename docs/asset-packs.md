@@ -628,8 +628,9 @@ a kind, follow `Pose` (or `AssetKind.Pose`) through the code.
 - **Pose:** the whole `PoseData` as it is, view and `HeadView` included, copied with `with`, so a field added to it later is kept, shared and
   applied without a change here (**but give it a check in `AssetShareFile`**). The face comes along when it isn't neutral, else the character's stays.
   Angles fit any body; how far the hips came down doesn't, so `Pose.Lift` (absent = on the floor) says how far the lowest foot or knee was
-  off the floor and `KeptPoses.Apply` moves the hips until it is again. Hips go up only by `BodyRig.HipsShiftRange`, so a leap comes out up to
-  a twentieth of the height lower on some bodies. A pose isn't mirrored by which way the character faces: it faces the way it did.
+  off the floor and `KeptPoses.Apply` moves the hips until it is again: in a leap, far up
+  on somebody short-legged, whose legs draw up less (0.45 of the height at most, on the blob; `BodyRig.HipsShiftRange` lets a pose go to 0.6).
+  Dragging the hips stops at tiptoe (`BodyRig.HipsDragRise`). A Stanley from before draws hips no higher than that, so such a leap is lower in it. A pose isn't mirrored by which way the character faces: it faces the way it did.
 
 **Sharing.** `Format` stays 1. Every version that opens `.stpack` files has these four folders on its list and says "made with a newer
 version" before reading any of them; no version misreads one, and files without the new kinds still open in older ones. A next kind has no

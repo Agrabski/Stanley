@@ -264,8 +264,16 @@ public static class BodyRig
         (HumanoidBone.Head, MaxHeadTilt),
     ];
 
-    /// <summary>How far the hips may move, as a fraction of the character's height (y: up / down).</summary>
-    public static Rect2D HipsShiftRange { get; } = Rect2D.FromEdges(-0.3, -0.05, 0.3, 0.45);
+    /// <summary>
+    /// How far a pose may move the hips, as a fraction of the character's height (y: up / down): anything
+    /// past it is drawn at its edge. Up is as far as a leap needs that somebody with long legs made and
+    /// somebody with none to speak of takes over (<c>KeptPoses</c>), whose hips go as much higher as their
+    /// legs draw up less; dragging the hips stops at <see cref="HipsDragRise"/>.
+    /// </summary>
+    public static Rect2D HipsShiftRange { get; } = Rect2D.FromEdges(-0.3, -0.6, 0.3, 0.45);
+
+    /// <summary>How far above standing the hips can be dragged (a fraction of the height, up being negative): onto tiptoe, no further.</summary>
+    public const double HipsDragRise = -0.05;
 
     /// <summary>
     /// The trunk part of a pose: the hips shifted, the spine bent joint by joint (each
