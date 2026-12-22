@@ -50,7 +50,13 @@ public partial class PageEditorView : UserControl
 
         InlineTextEditor.AddHandler(KeyDownEvent, OnInlineEditorKeyDown, RoutingStrategies.Tunnel);
         InlineTextEditor.LostFocus += (_, _) => EndTextEdit(commit: true);
-        InlineTextEditor.TextChanged += (_, _) => RefreshDraft();
+        InlineTextEditor.TextChanged += (_, _) => OnInlineTextChanged();
+        InlineTextEditor.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty)
+                ReportInlineSelection();
+        };
+        InlineTextEditor.TemplateApplied += (_, _) => ShowEmphasis();
         // The box grows with the text (see PositionTextEditor); keep it centred on the bubble.
         InlineTextEditor.SizeChanged += (_, _) => PositionTextEditor();
     }
@@ -76,6 +82,8 @@ public partial class PageEditorView : UserControl
             _subscribed.ViewportRequested -= OnViewportRequested;
             _subscribed.PictureImportRequested -= OnPictureImportRequested;
             _subscribed.FieldInsertRequested -= OnFieldInsertRequested;
+            _subscribed.InlineEmphasisRequested -= OnInlineEmphasisRequested;
+            _subscribed.InlineSelection = null;
         }
         _subscribed = ViewModel;
         if (_subscribed != null)
@@ -86,6 +94,7 @@ public partial class PageEditorView : UserControl
             _subscribed.ViewportRequested += OnViewportRequested;
             _subscribed.PictureImportRequested += OnPictureImportRequested;
             _subscribed.FieldInsertRequested += OnFieldInsertRequested;
+            _subscribed.InlineEmphasisRequested += OnInlineEmphasisRequested;
             // Asked for the keyboard while no view showed the page (a character was just put on
             // it from the Characters pane): take it once this view is in place.
             if (_subscribed.TakeFocusRequest())
@@ -129,6 +138,7 @@ public partial class PageEditorView : UserControl
         {
             StyleTextEditor();
             RefreshDraft();
+            ReportInlineSelection();
         }
     }
 
@@ -220,7 +230,7 @@ public partial class PageEditorView : UserControl
         var bubble = panel.Bubbles[bubbleIndex];
         _editing = (panelId, bubble.Id, null);
         PageCanvas.EditingBubble = new EditingBubble(panelId, bubble.Id);
-        OpenTextEditor(bubble.Text, DialogueHint);
+        OpenTextEditor(bubble.Text, bubble.Emphasis, DialogueHint);
     }
 
     /// <summary>The same see-through editor over a text element's text area, lettered in its size, weight, slant, colour and alignment; the canvas leaves off that element's lettering (its box stays).</summary>
@@ -234,17 +244,23 @@ public partial class PageEditorView : UserControl
         vm.SelectElement(panelId, index);
         _editing = (panelId, null, text.Id);
         PageCanvas.EditingText = text.Id;
-        OpenTextEditor(text.Text, TextHint);
+        OpenTextEditor(text.Text, text.Emphasis, TextHint);
     }
 
-    private void OpenTextEditor(string text, string hint)
+    private void OpenTextEditor(string text, IReadOnlyList<EmphasisSpan>? emphasis, string hint)
     {
+        // The words first, then their emphasis: filling the box counts as an edit of whatever
+        // was in it before, which mustn't be worked into these spans.
+        _emphasis = null;
         InlineTextEditor.Text = text;
+        _emphasisText = text;
+        _emphasis = EmphasisSpans.Normalize(emphasis, text.Length);
+        ShowEmphasis();
         StyleTextEditor();
         RefreshDraft();
         InlineTextEditor.IsVisible = true;
         HintText.IsVisible = false;
-        TextEditHintText.Text = hint;
+        TextEditHintText.Text = hint + StressHint();
         TextEditHintText.IsVisible = true;
         InlineTextEditor.Focus();
         InlineTextEditor.SelectAll();
@@ -302,12 +318,17 @@ public partial class PageEditorView : UserControl
         var panel = vm.Working.Panels[editing.Panel];
         if (editing.Bubble is { } bubbleId)
         {
-            _draftBubble = words == panel.Bubbles[index].Text ? null : vm.PreviewBubbleText(editing.Panel, index, words);
+            var stored = panel.Bubbles[index];
+            _draftBubble = words == stored.Text && EmphasisSpans.Same(_emphasis, stored.Emphasis, words.Length)
+                ? null
+                : vm.PreviewBubbleText(editing.Panel, index, words, _emphasis);
             PageCanvas.EditingBubble = new EditingBubble(editing.Panel, bubbleId, _draftBubble);
         }
         else
         {
-            _draftText = panel.Elements[index] is TextElement { } stored && words == stored.Text ? null : vm.PreviewElementText(editing.Panel, index, words);
+            _draftText = panel.Elements[index] is TextElement { } stored && words == stored.Text && EmphasisSpans.Same(_emphasis, stored.Emphasis, words.Length)
+                ? null
+                : vm.PreviewElementText(editing.Panel, index, words, _emphasis);
             PageCanvas.EditingTextDraft = _draftText;
         }
         PositionTextEditor();
@@ -384,7 +405,109 @@ public partial class PageEditorView : UserControl
                 EndTextEdit(commit: false);
                 e.Handled = true;
                 break;
+            default:
+                // Bold and Italic, by whatever keys they have (Ctrl+B, Ctrl+I): the selected
+                // words, or with none selected the whole bubble or text, as their buttons do.
+                // Never a plain letter, whatever the keys were changed to: that's a letter being typed.
+                if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta | KeyModifiers.Alt)) != 0
+                    && ViewModel is { } vm && KeyboardShortcuts.Current.OnPage(e.Key, e.KeyModifiers, hasCharacter: false) is { Id: "Bold" or "Italic" } shortcut)
+                {
+                    vm.ToggleEmphasis(shortcut.Id == "Bold" ? EmphasisKind.Bold : EmphasisKind.Italic);
+                    e.Handled = true;
+                }
+                break;
         }
+    }
+
+    // ---------------------------------------------------------------- emphasis (a stressed word)
+
+    /// <summary>Which of the typed words are stressed, kept in step with every keystroke (docs/inline-text-editing.md §6); <see cref="_emphasisText"/> is the text they're about.</summary>
+    private IReadOnlyList<EmphasisSpan>? _emphasis;
+    private string _emphasisText = "";
+
+    /// <summary>Exposed for headless UI tests: the stressed stretches of what's typed so far.</summary>
+    public IReadOnlyList<EmphasisSpan>? TypedEmphasis => _emphasis;
+
+    private void OnInlineTextChanged()
+    {
+        FollowTypedText();
+        RefreshDraft();
+        ReportInlineSelection();
+    }
+
+    /// <summary>Moves the spans along with whatever was typed since they were last looked at. Called before anything reads or changes them, not only on TextChanged - which can come after the keystroke that needs them.</summary>
+    private void FollowTypedText()
+    {
+        var text = InlineTextEditor.Text ?? "";
+        if (text == _emphasisText)
+            return;
+        if (_emphasis is not null)
+        {
+            _emphasis = EmphasisEditing.AfterEdit(_emphasis, _emphasisText, text);
+            ShowEmphasis();
+        }
+        _emphasisText = text;
+    }
+
+    /// <summary>The end of the typing hint: how to stress a word, by whatever keys Bold and Italic have now (nothing if they have none).</summary>
+    private static string StressHint()
+    {
+        var keys = new[] { KeyboardShortcuts.Current["Bold"].Text, KeyboardShortcuts.Current["Italic"].Text }.Where(k => k.Length > 0).ToList();
+        return keys.Count == 0 ? "" : $" · select words and press {string.Join(" / ", keys)} to stress them";
+    }
+
+    /// <summary>Hands the spans to the editor's presenter, which letters them.</summary>
+    private void ShowEmphasis()
+    {
+        if (Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(InlineTextEditor).OfType<EmphasisTextPresenter>().FirstOrDefault() is { } presenter)
+            presenter.Emphasis = _emphasis;
+    }
+
+    /// <summary>The selected stretch of the editor's text; nothing selected is a zero length.</summary>
+    private (int Start, int Length) InlineSelectionRange()
+    {
+        var length = (InlineTextEditor.Text ?? "").Length;
+        var start = Math.Clamp(Math.Min(InlineTextEditor.SelectionStart, InlineTextEditor.SelectionEnd), 0, length);
+        var end = Math.Clamp(Math.Max(InlineTextEditor.SelectionStart, InlineTextEditor.SelectionEnd), start, length);
+        return (start, end - start);
+    }
+
+    /// <summary>What the whole edited bubble or text is set to, which the spans only depart from.</summary>
+    private (bool Bold, bool Italic) WholeStyle() =>
+        EditedText() is { } text ? (text.Style.Bold, text.Style.Italic)
+        : EditedBubble() is { } bubble ? (bubble.Bold, bubble.Italic)
+        : (false, false);
+
+    /// <summary>Tells the view model what's selected, so Bold and Italic show the selection's state and act on it - or that nothing is, and they're the whole bubble's again.</summary>
+    private void ReportInlineSelection()
+    {
+        if (ViewModel is not { } vm)
+            return;
+        var (start, length) = InlineSelectionRange();
+        if (_editing is null || length == 0)
+        {
+            vm.InlineSelection = null;
+            return;
+        }
+        FollowTypedText();
+        var total = (InlineTextEditor.Text ?? "").Length;
+        var (bold, italic) = WholeStyle();
+        vm.InlineSelection = new InlineTextSelection(
+            EmphasisEditing.IsAll(_emphasis, total, start, length, EmphasisKind.Bold, bold),
+            EmphasisEditing.IsAll(_emphasis, total, start, length, EmphasisKind.Italic, italic));
+    }
+
+    private void OnInlineEmphasisRequested(EmphasisKind kind, bool value)
+    {
+        var (start, length) = InlineSelectionRange();
+        if (_editing is null || length == 0)
+            return;
+        FollowTypedText();
+        var (bold, italic) = WholeStyle();
+        _emphasis = EmphasisEditing.Set(_emphasis, (InlineTextEditor.Text ?? "").Length, start, length, kind, value, kind == EmphasisKind.Bold ? bold : italic);
+        ShowEmphasis();
+        RefreshDraft();
+        ReportInlineSelection();
     }
 
     /// <remarks>
@@ -397,8 +520,14 @@ public partial class PageEditorView : UserControl
         if (_editing is not { } editing)
             return;
 
+        FollowTypedText();
         _editing = null;
         var text = InlineTextEditor.Text ?? "";
+        var emphasis = _emphasis;
+        _emphasis = null;
+        ShowEmphasis();
+        if (ViewModel is { } editor)
+            editor.InlineSelection = null;
         InlineTextEditor.IsVisible = false;
         TextEditHintText.IsVisible = false;
         HintText.IsVisible = true;
@@ -412,16 +541,17 @@ public partial class PageEditorView : UserControl
         {
             if (editing.Bubble is not null)
             {
-                if (commit && vm.Working.Panels[editing.Panel].Bubbles[index].Text != text)
-                    vm.SetBubbleText(editing.Panel, index, text);
+                var stored = vm.Working.Panels[editing.Panel].Bubbles[index];
+                if (commit && (stored.Text != text || !EmphasisSpans.Same(emphasis, stored.Emphasis, text.Length)))
+                    vm.SetBubbleText(editing.Panel, index, text, emphasis);
             }
             else if (vm.Working.Panels[editing.Panel].Elements[index] is TextElement element)
             {
                 var result = commit ? text : element.Text;
                 if (string.IsNullOrWhiteSpace(result) && element.Style is { BoxFill: null, BoxStroke: null })
                     vm.DeleteElement(editing.Panel, index);
-                else if (result != element.Text)
-                    vm.SetElementText(editing.Panel, index, result);
+                else if (commit && (result != element.Text || !EmphasisSpans.Same(emphasis, element.Emphasis, result.Length)))
+                    vm.SetElementText(editing.Panel, index, result, emphasis);
             }
         }
 

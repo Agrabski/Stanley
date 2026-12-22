@@ -114,6 +114,8 @@ public sealed class KeyboardShortcuts
         new("Duplicate", "Duplicate", "Edit", ShortcutScope.Page, "Ctrl+D"),
         new("Group", "Group", "Edit", ShortcutScope.Page, "Ctrl+G"),
         new("Ungroup", "Ungroup", "Edit", ShortcutScope.Page, "Ctrl+Shift+G"),
+        new("Bold", "Bold", "Lettering", ShortcutScope.Page, "Ctrl+B"),
+        new("Italic", "Italic", "Lettering", ShortcutScope.Page, "Ctrl+I"),
         new("Select", "Select", "Tools", ShortcutScope.Page, "V"),
         new("Pan", "Pan", "Tools", ShortcutScope.Page, "H"),
         new("Panel", "Panel", "Tools", ShortcutScope.Page, "P"),

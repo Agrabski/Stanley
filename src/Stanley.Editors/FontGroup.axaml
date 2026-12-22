@@ -20,8 +20,8 @@
         <Button Name="SmallerButton" Classes="small" Command="{Binding SmallerTextCommand}" ToolTip.Tip="Smaller letters">A−</Button>
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="1">
-        <ToggleButton Name="BoldButton" Classes="small" IsChecked="{Binding IsTextBold}" ToolTip.Tip="Bold" FontWeight="Bold" Focusable="False">B</ToggleButton>
-        <ToggleButton Name="ItalicButton" Classes="small" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="Italic" FontStyle="Italic" Focusable="False">I</ToggleButton>
+        <ToggleButton Name="BoldButton" Classes="small" IsChecked="{Binding IsTextBold}" ToolTip.Tip="Bold - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Bold" FontWeight="Bold" Focusable="False">B</ToggleButton>
+        <ToggleButton Name="ItalicButton" Classes="small" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="Italic - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Italic" FontStyle="Italic" Focusable="False">I</ToggleButton>
         <RadioButton Name="AlignLeftButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignLeft}" ToolTip.Tip="Line up on the left"><PathIcon Data="{StaticResource AlignLeftIcon}" /></RadioButton>
         <RadioButton Name="AlignCenterButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignCenter}" ToolTip.Tip="Centre each line"><PathIcon Data="{StaticResource AlignCenterIcon}" /></RadioButton>
         <RadioButton Name="AlignRightButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignRight}" ToolTip.Tip="Line up on the right"><PathIcon Data="{StaticResource AlignRightIcon}" /></RadioButton>

@@ -1767,6 +1767,8 @@ public sealed class PageCanvasControl : Control
             case "Duplicate": vm.Duplicate(); break;
             case "Group": if (vm.GroupSelectionCommand.CanExecute(null)) vm.GroupSelectionCommand.Execute(null); break;
             case "Ungroup": if (vm.UngroupSelectionCommand.CanExecute(null)) vm.UngroupSelectionCommand.Execute(null); break;
+            case "Bold": vm.ToggleEmphasis(EmphasisKind.Bold); break;
+            case "Italic": vm.ToggleEmphasis(EmphasisKind.Italic); break;
             case "FitPage": FitPage(); break;
             case "ActualSize": ActualSize(); break;
             case "ZoomIn": ZoomIn(); break;

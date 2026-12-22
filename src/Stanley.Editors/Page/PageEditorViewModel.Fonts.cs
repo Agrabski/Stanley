@@ -94,14 +94,22 @@ public sealed partial class PageEditorViewModel
 
     public bool IsTextBold
     {
-        get => CurrentLettering.Bold;
-        set => SetLettering(f => f with { Bold = value });
+        get => InlineSelection?.Bold ?? CurrentLettering.Bold;
+        set
+        {
+            if (!StressInlineSelection(EmphasisKind.Bold, value))
+                SetLettering(f => f with { Bold = value });
+        }
     }
 
     public bool IsTextItalic
     {
-        get => CurrentLettering.Italic;
-        set => SetLettering(f => f with { Italic = value });
+        get => InlineSelection?.Italic ?? CurrentLettering.Italic;
+        set
+        {
+            if (!StressInlineSelection(EmphasisKind.Italic, value))
+                SetLettering(f => f with { Italic = value });
+        }
     }
 
     public bool IsTextAlignLeft { get => CurrentLettering.Align == TextAlign.Left; set => SetAlign(TextAlign.Left, value); }
