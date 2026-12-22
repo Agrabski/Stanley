@@ -933,7 +933,12 @@ open:
   unused, like library stickers.
 - **Ink at seams**: skin leaves its ink out where a layer's seam lies over anything
   painted before it; a garment only where it lies over its *own* earlier pieces, so
-  a shirt's hem over the trousers keeps its line.
+  a shirt's hem over the trousers keeps its line. So a sleeve tighter than its shoulder's
+  seam flows into the shirt, and a looser one (a jacket) has a whole round line there.
+  Which it is depends on the body's arms; a sleeve that comes out right on the seam's edge
+  would show a thin broken sliver of the line, so `SeamRims` moves the edge clear of it when
+  drawing (only then is the line's width known). `FigureRenderer.SeamMask` also checks that
+  Skia's intersection stays inside the seam: on a bent arm it can hand back the whole shirt.
 - **The SVG adapter** also normalises what VectSharp reads differently from the
   spec: ellipses become paths (VectSharp strokes them in a scaled space), clip paths
   become one path (it only takes a single path or rectangle there), Inkscape's

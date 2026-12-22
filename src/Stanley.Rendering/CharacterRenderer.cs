@@ -198,9 +198,10 @@ internal abstract class FigureItem
 /// <summary>
 /// A filled shape (a layer's skin, a sticker cover) with an ink outline. Inside
 /// <see cref="InkMask"/> - the layer's seams where they lie over what's painted before it -
-/// the outline is left out, so joints read as one body.
+/// the outline is left out, so joints read as one body. A sleeve's round top can run right
+/// along a seam's edge: <paramref name="rims"/> then moves the edge clear of its line.
 /// </summary>
-internal sealed class ShapeItem(SKPath path, SKColor fill, SKPath? inkMask, StickerId? owner = null, FabricFill? fabric = null) : FigureItem
+internal sealed class ShapeItem(SKPath path, SKColor fill, SKPath? inkMask, StickerId? owner = null, FabricFill? fabric = null, SeamRims? rims = null) : FigureItem
 {
     public SKPath Path { get; } = path;
 
@@ -226,7 +227,7 @@ internal sealed class ShapeItem(SKPath path, SKColor fill, SKPath? inkMask, Stic
             fabric.Draw(canvas, fill);
             canvas.Restore();
         }
-        if (InkMask is { IsEmpty: false } mask)
+        if ((rims is null ? InkMask : rims.Mask(InkMask, ink.StrokeWidth)) is { IsEmpty: false } mask)
         {
             canvas.Save();
             canvas.ClipPath(mask, SKClipOperation.Difference, antialias: true);
@@ -259,6 +260,45 @@ internal sealed class ShapeItem(SKPath path, SKColor fill, SKPath? inkMask, Stic
         canvas.Restore();
         canvas.Restore();
         canvas.Restore();
+    }
+}
+
+/// <summary>
+/// The round tops of a garment's sleeves and legs (<paramref name="rims"/>: the joint and how far
+/// out the cloth is there) against the seams of the layer they're in. Cloth tighter than the seam
+/// has no line at the shoulder, looser cloth has a whole one, like a set-in sleeve. In between, the
+/// seam's edge would run along the inside of the line itself and leave a thin, broken sliver of
+/// it; so for a line that wide the edge steps aside, whichever way the line's middle lies.
+/// </summary>
+/// <param name="below">What the seams are over: the garment's own pieces so far (kept, not disposed).</param>
+internal sealed class SeamRims(FigureLayer layer, IReadOnlyList<BodyEllipse> rims, SKPath below)
+{
+    // How far the edge keeps from the middle of the line, in line widths: half of one is the line, the rest leaves room for soft edges.
+    private const double Clear = 1.2;
+
+    private sealed record Fitted(float StrokeWidth, SKPath? Mask);
+
+    // The last one made; a page draws a character with one line width. Swapped whole, so any thread can use it.
+    private Fitted? _fitted;
+
+    /// <summary>The mask for lines <paramref name="strokeWidth"/> wide: <paramref name="plain"/>, unless a line runs along its edge.</summary>
+    public SKPath? Mask(SKPath? plain, float strokeWidth)
+    {
+        if (_fitted is { } last && last.StrokeWidth == strokeWidth)
+            return last.Mask ?? plain;
+        var clear = Clear * strokeWidth;
+        var seams = layer.Seams.Select(seam =>
+        {
+            // Of several pieces round one joint, only the outermost has its line showing there.
+            var radius = rims.Where(rim => rim.Center == seam.Center).Select(rim => rim.RadiusX).DefaultIfEmpty(0).Max();
+            if (Math.Abs(radius - seam.RadiusX) >= clear)
+                return seam;
+            var edge = radius <= seam.RadiusX ? radius + clear : Math.Max(radius - clear, 0);
+            return seam with { RadiusX = edge, RadiusY = edge };
+        }).ToList();
+        var fitted = new Fitted(strokeWidth, seams.SequenceEqual(layer.Seams) ? null : FigureRenderer.SeamMask(layer with { Seams = seams }, below) ?? FigureGeometry.Empty());
+        _fitted = fitted;
+        return fitted.Mask ?? plain;
     }
 }
 
@@ -462,10 +502,11 @@ public sealed class FigureRenderer : ICharacterRenderer
 
         // Where a layer's ink is left out: over what's below it - everything for skin, its own pieces for a sticker.
         // In a figure taken apart two joints need more care (docs/limb-layers.md).
+        bool LegInFront(FigureLayer layer) => figure.PartOf(layer.Kind) is { } part && part.IsLeg() && items.Count > 0 && figure.IsInFront(part);
         SKPath? Mask(FigureLayer layer, StickerId? owner, SKPath own)
         {
             // A leg in front of the body lies over whatever's worn there: it joins only what still shows, not trousers under a shirt.
-            if (figure.PartOf(layer.Kind) is { } part && part.IsLeg() && items.Count > 0 && figure.IsInFront(part))
+            if (LegInFront(layer))
             {
                 using var showing = Showing(items.Take(parts!.Count), owner);
                 return SeamMask(layer, showing);
@@ -514,10 +555,14 @@ public sealed class FigureRenderer : ICharacterRenderer
             for (var i = 0; i < stickers.Count; i++)
             {
                 var mask = Mask(layer, look.Stickers[i].Asset.Id, belowOwn[i]);
+                var tops = stickers[i].Tops.Where(t => t.Layer == layer.Kind).Select(t => t.Top).ToList();
+                var rims = tops.Count > 0 && mask is not null && layer.Joints is not { Count: > 0 } && !LegInFront(layer)
+                    ? new SeamRims(layer, tops, FigureGeometry.Copy(belowOwn[i]))
+                    : null;
                 using var clothes = ClothesCoverage(stickers, i, layer.Kind);
                 using var hair = HairCoverage(look.Stickers, stickers, i, layer.Kind);
                 var own = FigureGeometry.Empty();
-                foreach (var item in StickerItems(look.Stickers[i], stickers[i], layer.Kind, look, bodySkin, clothes, hair, mask, height, tiles))
+                foreach (var item in StickerItems(look.Stickers[i], stickers[i], layer.Kind, look, bodySkin, clothes, hair, mask, rims, height, tiles))
                 {
                     items.Add(item);
                     own = FigureGeometry.Union(own, FigureGeometry.Copy(item.Area));
@@ -630,9 +675,11 @@ public sealed class FigureRenderer : ICharacterRenderer
     /// <summary>
     /// A worn sticker on the figure: its cover pieces, its drawn parts and its typed text
     /// parts, each mapped into figure space - and <see cref="Eases"/>, how loose its own
-    /// covers went on per region (not cut or clipped ones), for the layers over it in its slot.
+    /// covers went on per region (not cut or clipped ones), for the layers over it in its slot;
+    /// and <see cref="Tops"/>, the round end of each sleeve or leg that starts at its joint (<see cref="SeamRims"/>).
     /// </summary>
-    private sealed record StickerGeometry(List<(StickerPart Part, PartPiece Piece)> Covers, List<ArtPiece> Art, List<TextPiece> Text, IReadOnlyDictionary<BodyRegion, double> Eases)
+    private sealed record StickerGeometry(List<(StickerPart Part, PartPiece Piece)> Covers, List<ArtPiece> Art, List<TextPiece> Text, IReadOnlyDictionary<BodyRegion, double> Eases,
+        List<(FigureLayerKind Layer, BodyEllipse Top)> Tops)
     {
         /// <param name="under">The loosest cover per region among the layers under this one in its slot, or null for the bottom layer.</param>
         public static StickerGeometry Of(BodyFigure figure, WornSticker worn, CharacterLook look, PoseData? pose, double height, Func<string, ArtFile?> tiles,
@@ -646,12 +693,22 @@ public sealed class FigureRenderer : ICharacterRenderer
             var parts = sticker.Parts.Where(p => p.AppliesTo(variant)).ToList();
             var covers = new List<(StickerPart, PartPiece)>();
             var eases = new Dictionary<BodyRegion, double>();
+            var tops = new List<(FigureLayerKind, BodyEllipse)>();
             foreach (var part in parts)
             {
                 if (part.Cover is not { } cover)
                     continue;
                 var fitted = StickerCovers.FittedOver(cover, part.Region, under);
                 covers.AddRange(StickerCovers.Pieces(figure, part, fitted, height).Select(p => (part, p)));
+                if (part.Blend != PartBlend.Cut && part.Region is (BodyRegion.Arm or BodyRegion.Leg) && Math.Min(cover.From, cover.To) <= 0)
+                {
+                    foreach (var side in StickerArtPieces.Sides(figure, part))
+                    {
+                        var upper = (part.Region == BodyRegion.Arm ? figure.Regions.Arm(side) : figure.Regions.Leg(side)).Upper;
+                        var radius = upper.FromRadius + fitted.EaseOrDefault * height;
+                        tops.Add((StickerCovers.LayerOf(figure, part, side), new BodyEllipse(upper.From, radius, radius)));
+                    }
+                }
                 if (part.Blend != PartBlend.Cut && part.Clip is null)
                     eases[part.Region] = Math.Max(eases.GetValueOrDefault(part.Region), fitted.EaseOrDefault);
             }
@@ -676,7 +733,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                         art.Add(new ArtPiece(part, StickerCovers.LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));
                 }
             }
-            return new StickerGeometry(covers, art, text, eases);
+            return new StickerGeometry(covers, art, text, eases, tops);
         }
     }
 
@@ -725,7 +782,7 @@ public sealed class FigureRenderer : ICharacterRenderer
 
     /// <summary>What one worn sticker paints in one layer: its covers merged per colour slot, then its drawn and typed parts - minus its cuts, clipped as asked.</summary>
     private static IEnumerable<FigureItem> StickerItems(WornSticker worn, StickerGeometry geometry, FigureLayerKind layer,
-        CharacterLook look, SKPath bodySkin, SKPath clothes, SKPath hair, SKPath? mask, double height, Func<string, ArtFile?> tiles)
+        CharacterLook look, SKPath bodySkin, SKPath clothes, SKPath hair, SKPath? mask, SeamRims? rims, double height, Func<string, ArtFile?> tiles)
     {
         var here = geometry.Covers.Where(p => p.Piece.Layer == layer).ToList();
         var art = geometry.Art.Where(a => a.Layer == layer).ToList();
@@ -775,7 +832,7 @@ public sealed class FigureRenderer : ICharacterRenderer
             var fabric = look.FabricOf(group.Key) is { } f
                 ? new FabricFill(group.Select(g => g.Piece).ToList(), ground, f, height, tiles, seed: DyeLayout.Seed(worn.Asset.Id.Value, group.Key))
                 : null;
-            yield return new ShapeItem(path, ground, mask, worn.Asset.Id, fabric);
+            yield return new ShapeItem(path, ground, mask, worn.Asset.Id, fabric, rims);
         }
 
         foreach (var piece in art.Where(a => a.Part.Blend != PartBlend.Cut))
@@ -830,10 +887,22 @@ public sealed class FigureRenderer : ICharacterRenderer
             return null;
         using var discs = FigureGeometry.Discs(layer.Seams);
         var mask = FigureGeometry.Combine(discs, below, SKPathOp.Intersect);
-        if (layer.Seams.All(s => Agrees(mask, below, s)))
+        if (Within(mask.TightBounds, discs.TightBounds) && layer.Seams.All(s => Agrees(mask, below, s)))
             return mask;
         mask.Dispose();
         return FigureGeometry.RegionIntersect(discs, below);
+    }
+
+    /// <summary>
+    /// Whether an intersection stays inside what was intersected. Skia can also hand back everything
+    /// below, seam or no seam: then the whole of a sleeve lying on its shirt would lose its line.
+    /// </summary>
+    private static bool Within(SKRect mask, SKRect discs)
+    {
+        if (mask.IsEmpty)
+            return true;
+        var slack = 0.02f * Math.Max(discs.Width, discs.Height);
+        return mask.Left >= discs.Left - slack && mask.Top >= discs.Top - slack && mask.Right <= discs.Right + slack && mask.Bottom <= discs.Bottom + slack;
     }
 
     /// <summary>
