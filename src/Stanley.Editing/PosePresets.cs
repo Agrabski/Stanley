@@ -116,12 +116,14 @@ public static class PosePresets
             new PoseGoals(2, 0, new Point2D(0, 0.012),
                 [new(Limb.RightLeg, -0.36, 0.95, Tucked: true), new(Limb.LeftLeg, -0.4, 0.94), new(Limb.RightArm, 0.2, 0.94), new(Limb.LeftArm, 0.3, 0.92)])),
         new(PosePreset.Run, "Run", ViewAngle.Profile,
-            // A knee up, one arm pumping (elbow down, hand up), the other swung back and out.
-            new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.2, 0.62), new(Limb.RightArm, 0.28, 0.2, Tucked: true), new(Limb.LeftArm, 0.42, 0.75)]),
-            new PoseGoals(14, -5, new Point2D(0, 0.03),
-                [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),
-            new PoseGoals(9, -4, new Point2D(0, 0.03),
-                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])),
+            // Coming at the reader: off the floor, one knee up with its shin folded back under, the arms pumping the other way round.
+            new PoseGoals(3, -3, new Point2D(0, 0.02), [new(Limb.RightLeg, -0.05, 0.62), new(Limb.LeftLeg, 0.25, 0.93), new(Limb.RightArm, 0.35, 0.5), new(Limb.LeftArm, 0.45, 0.1, Tucked: true)]),
+            // The longest stride there is, both feet off the floor: the near leg reaching out in front, the far one
+            // stretched out behind, and each arm bent and swung opposite to its leg - so all four stand clear of the body.
+            new PoseGoals(18, -10, new Point2D(0, 0.02),
+                [new(Limb.RightLeg, 0.7, 0.42), new(Limb.LeftLeg, -0.72, 0.62), new(Limb.RightArm, -0.55, 0.35), new(Limb.LeftArm, 0.7, 0.1)]),
+            new PoseGoals(12, -6, new Point2D(0, 0.02),
+                [new(Limb.RightLeg, -0.62, 0.42, Tucked: true), new(Limb.LeftLeg, -0.68, 0.64), new(Limb.RightArm, 0.55, 0.35), new(Limb.LeftArm, 0.7, 0.1, Tucked: true)])),
         new(PosePreset.Sit, "Sit", ViewAngle.Profile,
             // Seated with the knees apart, the shins straight down to the floor, the hands on the knees.
             new PoseGoals(0, 0, new Point2D(0, 0.12), [new(Limb.RightLeg, 0.36, 0.9), new(Limb.LeftLeg, 0.36, 0.9), new(Limb.RightArm, 0.22, 0.82), new(Limb.LeftArm, 0.22, 0.82)]),
@@ -130,6 +132,22 @@ public static class PosePresets
             // Sitting the way the body faces, the thighs short of the side view's length.
             new PoseGoals(-2, 0, new Point2D(-0.02, 0.23),
                 [new(Limb.RightLeg, -0.48, 0.52, Tucked: true), new(Limb.LeftLeg, 0.44, 0.52), new(Limb.RightArm, -0.4, 0.6), new(Limb.LeftArm, 0.4, 0.66, Tucked: true)])),
+    ];
+
+    /// <summary>
+    /// Presets as they once were. A comic stores the bones a preset gave, not its name, so a pose from
+    /// one of these stays as it was drawn - and is still recognised (<see cref="Recognize"/>), so
+    /// turning the character still gives that preset's other views.
+    /// Changed a preset? Put what it was here.
+    /// </summary>
+    public static IReadOnlyList<PosePresetDefinition> Former { get; } =
+    [
+        new(PosePreset.Run, "Run", ViewAngle.Profile,
+            new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.2, 0.62), new(Limb.RightArm, 0.28, 0.2, Tucked: true), new(Limb.LeftArm, 0.42, 0.75)]),
+            new PoseGoals(14, -5, new Point2D(0, 0.03),
+                [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),
+            new PoseGoals(9, -4, new Point2D(0, 0.03),
+                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])),
     ];
 
     public static PosePresetDefinition Get(PosePreset preset) => All.First(p => p.Preset == preset);
@@ -190,7 +208,7 @@ public static class PosePresets
     public static (PosePresetDefinition Preset, bool Mirrored)? Recognize(CharacterDefinition character, CharacterInstance instance)
     {
         var view = instance.Pose.ViewAngle;
-        foreach (var preset in All)
+        foreach (var preset in All.Concat(Former))
         {
             var posed = Apply(character, instance, preset, view).Pose;
             if (SamePose(posed, instance.Pose))
@@ -220,9 +238,9 @@ public static class PosePresets
             return 1;
         if (instance.Pose.ViewAngle == ViewAngle.ThreeQuarter)
             return limb is Limb.LeftArm or Limb.LeftLeg ? 1 : -1; // whichever way a leaning trunk carries the shoulder over the narrow hips
-        var (root, _) = CharacterPosing.LimbFrame(character, instance, limb);
-        var hips = CharacterPosing.Joint(CharacterPosing.Figure(character, instance).BaseLayout, ProjectModel.Geometry.HumanoidBone.Hips).X;
-        var sign = Math.Sign(root.X - hips);
+        // Standing: a lean carries both shoulders of a narrow figure over to one side of the hips.
+        var rest = CharacterPosing.Figure(character, instance).RestLayout;
+        var sign = Math.Sign(CharacterPosing.Joint(rest, CharacterPosing.Chain(limb).Root).X - CharacterPosing.Joint(rest, ProjectModel.Geometry.HumanoidBone.Hips).X);
         return sign == 0 ? 1 : sign;
     }
 
@@ -237,14 +255,13 @@ public static class PosePresets
             return CharacterPosing.IsLeg(limb) ? 1 : -1;
 
         var hips = CharacterPosing.Joint(CharacterPosing.Figure(character, instance).BaseLayout, ProjectModel.Geometry.HumanoidBone.Hips).X;
-        var outward = instance.Pose.ViewAngle == ViewAngle.ThreeQuarter ? Outward(character, instance, limb) : (int?)null;
+        var outward = Outward(character, instance, limb);
         var (middleBone, best, bestOut) = (CharacterPosing.Chain(limb).Middle, 1, double.MinValue);
         foreach (var sign in new[] { 1, -1 })
         {
             var tried = CharacterPosing.Reach(character, instance, limb, target, sign);
             var middle = CharacterPosing.Joint(CharacterPosing.Figure(character, tried).Layout, middleBone);
-            var root = CharacterPosing.Joint(CharacterPosing.Figure(character, tried).BaseLayout, CharacterPosing.Chain(limb).Root);
-            var outness = (middle.X - hips) * (outward ?? Math.Sign(root.X - hips)) * (tucked ? -1 : 1);
+            var outness = (middle.X - hips) * outward * (tucked ? -1 : 1);
             if (outness > bestOut)
                 (best, bestOut) = (sign, outness);
         }

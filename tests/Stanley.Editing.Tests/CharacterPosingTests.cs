@@ -426,6 +426,34 @@ public class TrunkPosingAndPresetTests
         }
     }
 
+    [Theory]
+    [InlineData(ViewAngle.ThreeQuarter)]
+    [InlineData(ViewAngle.Profile)]
+    public void A_run_is_an_open_stride_with_each_arm_swung_opposite_to_its_leg(ViewAngle view)
+    {
+        var posed = PosePresets.Apply(Alice, Placed(view), PosePresets.Get(PosePreset.Run), view);
+        double X(Limb limb) => CharacterPosing.EndPoint(Alice, posed, limb).X;
+        var hips = CharacterPosing.TrunkPoint(Alice, posed, TrunkPart.Hips).X;
+        Assert.True(X(Limb.RightLeg) - X(Limb.LeftLeg) > 50, $"{X(Limb.RightLeg) - X(Limb.LeftLeg)}"); // half her height
+        Assert.True(X(Limb.LeftArm) > hips + 20);
+        Assert.True(X(Limb.RightArm) < hips);
+    }
+
+    /// <summary>A comic has the bones the gallery gave when it was drawn: they stay, and still turn into that preset as the other views drew it then.</summary>
+    [Fact]
+    public void A_run_from_before_the_preset_changed_is_still_a_run()
+    {
+        var former = PosePresets.Former.Single(p => p.Preset == PosePreset.Run);
+        // As saved by a version from before, side on.
+        var saved = Placed(ViewAngle.Profile) with { Pose = new PoseData(ViewAngle.Profile, [new(HumanoidBone.Spine, 14), new(HumanoidBone.Head, -5), new(HumanoidBone.LeftUpperArm, 70.78), new(HumanoidBone.LeftLowerArm, -84.22), new(HumanoidBone.RightUpperArm, -31.1), new(HumanoidBone.RightLowerArm, -117.52), new(HumanoidBone.LeftUpperLeg, 16.12), new(HumanoidBone.LeftLowerLeg, 45.99), new(HumanoidBone.RightUpperLeg, -78.94), new(HumanoidBone.RightLowerLeg, 79.99)], [], new Point2D(0, 0.03)) };
+        AssertSamePose(Alice, saved, PosePresets.Apply(Alice, Placed(ViewAngle.Profile), former, ViewAngle.Profile));
+
+        Assert.Equal((former, false), PosePresets.Recognize(Alice, saved));
+        var front = CharacterPosing.Turn(Alice, saved, ViewAngle.Front);
+        AssertSamePose(Alice, PosePresets.Apply(Alice, Placed(), former, ViewAngle.Front), front);
+        AssertSamePose(Alice, saved, CharacterPosing.Turn(Alice, front, ViewAngle.Profile));
+    }
+
     [Fact]
     public void Turning_a_mirrored_preset_turns_it_mirrored_and_keeps_the_expression()
     {

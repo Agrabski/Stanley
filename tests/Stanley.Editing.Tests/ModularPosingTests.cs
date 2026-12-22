@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Poses;
+using Stanley.StickerLibrary;
 
 namespace Stanley.Editing.Tests;
 
@@ -92,6 +93,17 @@ public class ModularPosingTests
                 var turned = CharacterPosing.Turn(character, posed, posed.Pose.ViewAngle == ViewAngle.Profile ? ViewAngle.Front : ViewAngle.Profile);
                 Assert.All(turned.Pose.BoneRotations, r => Assert.True(double.IsFinite(r.Degrees)));
             }
+    }
+
+    [Fact]
+    public void Running_from_the_front_a_narrow_figures_arms_stay_on_their_own_sides()
+    {
+        // A lean carries both shoulders of a stick figure to one side of its hips.
+        var stick = CharacterDefinition.Create("Stick") with { Modules = CreaturePresets.Get("Stick figure")!.Body };
+        var posed = PosePresets.Apply(stick, Placed(stick), PosePresets.Get(PosePreset.Run), ViewAngle.Front);
+        var chest = CharacterPosing.TrunkPoint(stick, posed, TrunkPart.Chest);
+        Assert.True(CharacterPosing.EndPoint(stick, posed, Limb.RightArm).X < chest.X - 3);
+        Assert.True(CharacterPosing.EndPoint(stick, posed, Limb.LeftArm).X > chest.X + 3);
     }
 
     [Fact]
