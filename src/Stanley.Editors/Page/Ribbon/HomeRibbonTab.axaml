@@ -196,7 +196,7 @@
                                      CurrentDash="{Binding CurrentShapeStyle.Dash}"
                                      ToolTip.Tip="Shape Outline - the colour, weight and dashes of what's selected: a shape's line, a text's border, a panel's border. With nothing selected, of what you draw next" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Shape Styles" />
+          <TextBlock Name="HomeShapeStylesLabel" Classes="groupLabel" Text="{Binding ShapeStylesLabel}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 

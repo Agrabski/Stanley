@@ -323,6 +323,8 @@ public class CanvasCharacterAndShapeSectionsTests
         Assert.Equal("New shape", Inspector(window).Title);
         Assert.True(Shows<ColorMenuButton>(window, "PenFillButton"));
         Assert.False(Shows<ColorMenuButton>(window, "ShapeFillButton"));
+        Assert.Equal("Next shape", Find<TextBlock>(window, "PenHeader").Text);
+        LookTabTests.Snapshot(window, "next-shape-section");
 
         PickColour(Find<ColorMenuButton>(window, "PenFillButton"), "Green");
         PickColour(Find<ColorMenuButton>(window, "PenOutlineButton"), "Purple");

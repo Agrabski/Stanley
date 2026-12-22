@@ -210,7 +210,7 @@ canvas layout.
 `DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `ShapeSection`,
 `PictureSection`, `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
-next shape gets) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
+next shape gets - the only place its colours show, never with merely nothing selected, #48) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
 layout presets, spacing, page numbers, title page, guides). **Delete is the Arrange row's
 alone**, for whatever is selected (its tooltip follows the kind, in the ribbon tab's words);
 each kind's own section keeps only its "Order" (To front / To back), whose meaning differs by

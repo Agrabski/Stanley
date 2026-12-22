@@ -103,7 +103,8 @@ multi-selection goes as one `SelectionClipping`, keeping its layout — docs/cli
 **Alt+dragged** to pull a copy away (`Clippings` in Stanley.Editing). Home › Shape
 Fill / Shape Outline act on the **selection** — a shape, a text's box, or a panel's
 background colour and border (`Panel.BorderStyle`: colour, weight, dashes) — and set
-the pen only with nothing selected or a drawing tool on. **Holding Ctrl** shows every
+the pen only with nothing selected or a drawing tool on, and are then labelled "Next shape"
+(in the canvas layout they show only with the tool in hand, #48). **Holding Ctrl** shows every
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
 (`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
 all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;
