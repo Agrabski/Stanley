@@ -14,8 +14,12 @@ namespace Stanley.ProjectModel.Serialization;
 /// NativeAOT. Property ordering/casing here is a starting point only; the actual
 /// git-friendliness conventions (alphabetical keys, indent, trailing newline) are
 /// applied on top by <see cref="ProjectJsonOptions"/>.
+/// Metadata only: the generator's other half, ready-made writers for each type, writes keys in
+/// declaration order whatever <see cref="ProjectJsonOptions"/> says, and the serializer picks them
+/// up for a list once some value in it was the first thing written.
 /// </summary>
 [JsonSourceGenerationOptions(
+    GenerationMode = JsonSourceGenerationMode.Metadata,
     WriteIndented = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
