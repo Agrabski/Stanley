@@ -636,7 +636,7 @@ public sealed partial class PageEditorViewModel
     {
         if (!text.FitToText)
             return TextEditing.GrowToFit(text, ElementRenderer.NeededHeight(text));
-        var (width, height) = ElementRenderer.NeededSize(text with { Text = Fields?.Fill(text.Text) ?? text.Text }, panel.Width);
+        var (width, height) = ElementRenderer.NeededSize(Fields?.Fill(text) ?? text, panel.Width);
         return TextEditing.FitToText(text, width, height, panel);
     }
 

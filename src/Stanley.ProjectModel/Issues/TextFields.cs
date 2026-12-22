@@ -41,6 +41,43 @@ public sealed record TextFields(string Title, string Issue)
         return filled.ToString();
     }
 
+    /// <summary>
+    /// Where <paramref name="emphasis"/> - spans over <paramref name="text"/> as it's stored -
+    /// lands once <see cref="Fill(string)"/> has put the values in: a value is lettered as its
+    /// field's opening brace was, and everything after it moves along.
+    /// </summary>
+    public IReadOnlyList<EmphasisSpan>? Fill(string text, IReadOnlyList<EmphasisSpan>? emphasis)
+    {
+        if (emphasis is null || emphasis.Count == 0)
+            return null;
+        if (!text.Contains('{', StringComparison.Ordinal))
+            return emphasis;
+
+        var (bold, italic) = EmphasisSpans.Expand(emphasis, text.Length);
+        var filledBold = new List<bool?>(text.Length);
+        var filledItalic = new List<bool?>(text.Length);
+        for (var i = 0; i < text.Length;)
+        {
+            var (value, field) = At(text, i, TitleField) ? (Title, TitleField) : At(text, i, IssueField) ? (Issue, IssueField) : (null, null);
+            var count = value?.Length ?? 1;
+            for (var n = 0; n < count; n++)
+            {
+                filledBold.Add(bold[i]);
+                filledItalic.Add(italic[i]);
+            }
+            i += field?.Length ?? 1;
+        }
+        return EmphasisSpans.Collapse(filledBold, filledItalic);
+    }
+
+    /// <summary><paramref name="bubble"/> as it's drawn: fields filled in, its emphasis still on the same words.</summary>
+    public Bubbles.Bubble Fill(Bubbles.Bubble bubble) =>
+        bubble with { Text = Fill(bubble.Text), Emphasis = Fill(bubble.Text, bubble.Emphasis) };
+
+    /// <summary><paramref name="text"/> as it's drawn: fields filled in, its emphasis still on the same words.</summary>
+    public TextElement Fill(TextElement text) =>
+        text with { Text = Fill(text.Text), Emphasis = Fill(text.Text, text.Emphasis) };
+
     private static bool At(string text, int index, string field) =>
         index + field.Length <= text.Length && string.Compare(text, index, field, 0, field.Length, StringComparison.OrdinalIgnoreCase) == 0;
 }

@@ -20,9 +20,9 @@
                          Command="{Binding SetTextSizeCommand}"
                          ToolTip.Tip="Font Size - in points, as in Word: pick one, or type any size and press Enter" />
       <StackPanel Classes="iconRow" DockPanel.Dock="Right">
-        <ToggleButton Name="BoldButton" Classes="iconButton" IsChecked="{Binding IsTextBold}" ToolTip.Tip="Bold"
+        <ToggleButton Name="BoldButton" Classes="iconButton" IsChecked="{Binding IsTextBold}" ToolTip.Tip="Bold - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Bold"
                       FontSize="14" FontWeight="Bold" Content="B" />
-        <ToggleButton Name="ItalicButton" Classes="iconButton" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="Italic"
+        <ToggleButton Name="ItalicButton" Classes="iconButton" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="Italic - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Italic"
                       FontSize="14" FontWeight="SemiBold" FontStyle="Italic" Content="I" />
       </StackPanel>
       <StackPanel Classes="iconRow" Margin="4,0,0,0">
