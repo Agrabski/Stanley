@@ -108,6 +108,7 @@
                         <Flyout Placement="TopEdgeAlignedLeft" Opening="OnGalleryOpening">
                             <ScrollViewer MaxHeight="460" Width="360" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Name="CharacterGalleryPanel" Spacing="6">
+                                    <local:PackPicker Name="CharacterPacks" DataContext="{Binding Packs}" />
                                     <TextBlock Text="My Assets" FontWeight="SemiBold" IsVisible="{Binding HasGalleryMyAssets}" />
                                     <ItemsControl Name="MyAssetsCharacters" ItemsSource="{Binding GalleryMyAssets}" IsVisible="{Binding HasGalleryMyAssets}">
                                         <ItemsControl.ItemsPanel>

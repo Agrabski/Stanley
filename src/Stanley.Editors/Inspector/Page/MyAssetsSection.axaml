@@ -7,7 +7,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.MyAssetsSection"
-             x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsGroupKeepable}">
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding HasMyAssetsProperties}">
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
       <TextBlock Classes="sectionHeader" Text="My Assets" />
@@ -31,6 +31,13 @@
         <Button Name="KeepGroupAsNewButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Keep as a new one"
                 Command="{Binding KeepGroupAsNewCommand}" ToolTip.Tip="Keep this one in My Assets too, beside the other" />
       </StackPanel>
+      <!-- Several characters and groups selected: all of them at once, as a pack (docs/asset-packs.md §6.1). -->
+      <DropDownButton Name="KeepAllButton" Classes="inspectorButton" IsVisible="{Binding CanKeepAll}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="KeepAllClick"
+                      ToolTip.Tip="Keep them together as a pack, which any comic can add in one go">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="{Binding KeepAllText}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DropDownButton>
       <local:AssetUpdateCard Name="GroupUpdateCard" DataContext="{Binding SelectedGroupUpdate}"
                              IsVisible="{Binding $parent[local:MyAssetsSection].((local:PageEditorViewModel)DataContext).HasSelectedGroupUpdate}" />
     </StackPanel>

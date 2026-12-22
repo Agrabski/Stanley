@@ -53,6 +53,9 @@ public sealed partial class CharacterLibraryViewModel
 
     public bool HasMyAssets => MyAssets != null;
 
+    /// <summary>My Assets' packs as this comic sees them (docs/asset-packs.md §6.2); null without a My Assets.</summary>
+    public ComicPacks? Packs { get; set; }
+
     /// <summary>The comics on the recent list, most recent first - where "From your other comics" looks. Set by the app.</summary>
     public Func<IReadOnlyList<string>>? RecentComics { get; set; }
 
@@ -168,19 +171,32 @@ public sealed partial class CharacterLibraryViewModel
     {
         if (!Items.Contains(item) || WriteToMyAssets(item) is not { } written)
             return null;
-        var before = VersionOf(item.Editor.Committed);
-        _sentVersions.Remove(item.Id);
-        SetVersion(item, written.Kept.MyAssetsVersion, $"Keep \"{item.Name}\" in My Assets");
+        var forget = RecordKept(item, written.Kept);
         MyAssets!.Announce($"{item.Name} saved to My Assets", written.Undo is null ? null : () =>
         {
             written.Undo();
-            if (item.Editor.Committed.MyAssetsVersion == written.Kept.MyAssetsVersion)
-                SetVersion(item, before, $"Take \"{item.Name}\" back from My Assets");
+            forget();
         });
         return written.Kept;
     }
 
-    private (CharacterDefinition Kept, Action? Undo)? WriteToMyAssets(CharacterItem item)
+    /// <summary>Records in the comic that <paramref name="item"/> matches what was just <paramref name="kept"/>, one undo step. Returns what forgets that again, unless it has moved on since.</summary>
+    internal Action RecordKept(CharacterItem item, CharacterDefinition kept)
+    {
+        var before = VersionOf(item.Editor.Committed);
+        _sentVersions.Remove(item.Id);
+        SetVersion(item, kept.MyAssetsVersion, $"Keep \"{item.Name}\" in My Assets");
+        return () =>
+        {
+            if (item.Editor.Committed.MyAssetsVersion == kept.MyAssetsVersion)
+                SetVersion(item, before, $"Take \"{item.Name}\" back from My Assets");
+        };
+    }
+
+    /// <summary>Tells the user something couldn't be done in My Assets.</summary>
+    internal void ReportKeepFailed(string message) => KeepFailed?.Invoke(message);
+
+    internal (CharacterDefinition Kept, Action? Undo)? WriteToMyAssets(CharacterItem item)
     {
         if (MyAssets is not { } myAssets)
             return null;
@@ -302,6 +318,7 @@ public sealed partial class CharacterLibraryViewModel
     /// </summary>
     public void RefreshGallery()
     {
+        Packs?.Refresh();
         var inComic = Items.Select(i => i.Id).ToHashSet();
         IReadOnlyList<CharacterDefinition> kept;
         try

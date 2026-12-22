@@ -1839,6 +1839,8 @@ public sealed class PageCanvasControl : Control
             items.Add(group);
             if (vm.UngroupSelectionCommand.CanExecute(null))
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
+            if (vm is { CanKeepAll: true, Packs: { } packs })
+                items.Add(new MenuItem { Header = $"{vm.KeepAllText} in My Assets", ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepSelection(vm, into)) });
             return items;
         }
 
@@ -1951,13 +1953,18 @@ public sealed class PageCanvasControl : Control
                     vm.SetStrokeWeightCommand, style.StrokeWidthMm, vm.SetStrokeDashCommand, style.Dash)));
                 items.Add(Item("Flip", () => vm.FlipElementCommand.Execute(null)));
             }
-            else if (element is ProjectModel.Issues.GroupElement)
+            else if (element is ProjectModel.Issues.GroupElement group)
             {
                 if (vm.IsGeneratedContext)
                     items.Add(Item("Shuffle", () => vm.ShuffleGeneratedCommand.Execute(null)));
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
+                {
                     items.AddRange(MyAssetsItems(vm));
+                    if (group.SourceId is { } source)
+                        items.AddRange(PackMenus.AddToPack(vm.Packs, new ProjectModel.Objects.AssetPackMember(ProjectModel.Objects.AssetKind.ObjectGroup, source.Value),
+                            vm.MyAssets?.Kept(source)?.Group.Name ?? "The group"));
+                }
             }
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
