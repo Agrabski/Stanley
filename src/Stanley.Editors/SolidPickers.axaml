@@ -1,0 +1,68 @@
+<!--
+  Which 3D shape, and seen from where: a row of kinds over a grid of small pictures laid out the
+  way you'd move round it - from above on top, from the left on the left. For the selected 3D
+  shape, or the next one with its tool in hand. The inspector's 3D shape section and the
+  ribbon's Shape tab both show it (docs/solid-shapes.md).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.SolidPickers"
+             x:DataType="local:PageEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="RadioButton.solidChoice">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="RadioButton.solidChoice local|SolidPicture">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="6">
+    <DockPanel Classes="propertyRow">
+      <TextBlock Classes="propertyLabel" Text="Kind" VerticalAlignment="Center" />
+      <ItemsControl Name="KindButtons" ItemsSource="{Binding SolidKindChoices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:SolidKindChoice">
+            <RadioButton Classes="solidChoice" Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                         IsChecked="{Binding IsCurrent, Mode=OneWay}"
+                         Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).SetSolidKindCommand}"
+                         CommandParameter="{Binding Kind}" ToolTip.Tip="{Binding Name}">
+              <local:SolidPicture Kind="{Binding Kind}" />
+            </RadioButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+    <DockPanel Classes="propertyRow">
+      <TextBlock Classes="propertyLabel" Text="Seen from" VerticalAlignment="Center" />
+      <ItemsControl Name="ViewButtons" ItemsSource="{Binding SolidViewChoices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:SolidViewChoice">
+            <RadioButton Classes="solidChoice" Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                         IsChecked="{Binding IsCurrent, Mode=OneWay}"
+                         Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).SetSolidViewCommand}"
+                         CommandParameter="{Binding View}" ToolTip.Tip="{Binding Name}">
+              <local:SolidPicture Kind="{Binding Kind}" View="{Binding View}" />
+            </RadioButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+  </StackPanel>
+</UserControl>

@@ -16,6 +16,7 @@
              xmlns:characters="using:Stanley.ProjectModel.Characters"
              xmlns:objects="using:Stanley.ProjectModel.Objects"
              xmlns:editing="using:Stanley.Editing"
+             xmlns:geometry="using:Stanley.ProjectModel.Geometry"
              x:Class="Stanley.Editors.PageToolbar"
              x:DataType="local:PageEditorViewModel">
   <UserControl.Styles>
@@ -179,7 +180,7 @@
     </Button>
 
     <!-- Shapes: one button, showing the shape tool in hand (or used last) - the code-behind shows
-         just that one of these three; the chevron offers them all. Drawing is a button of its own (#171):
+         just that one of these four; the chevron offers them all, 3D shapes by kind. Drawing is a button of its own (#171):
          nobody looks for a circle under a pen. -->
     <Panel Name="ShapeToolButtons">
       <RadioButton Name="RectangleToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
@@ -212,8 +213,18 @@
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource LineIcon}" />
       </RadioButton>
+      <RadioButton Name="SolidToolButton" Classes="barTool" GroupName="CanvasTool" Theme="{StaticResource {x:Type ToggleButton}}"
+                   IsChecked="{Binding IsSolidTool}" IsVisible="False">
+        <ToolTip.Tip>
+          <StackPanel Classes="toolTip">
+            <TextBlock Classes="tipTitle" Text="3D shape" />
+            <TextBlock Text="Drag to draw a shape that looks solid - Shift for equal sides, a click for a standard size" />
+          </StackPanel>
+        </ToolTip.Tip>
+        <local:SolidPicture Kind="{Binding NewSolidKind}" Width="18" Height="18" />
+      </RadioButton>
     </Panel>
-    <Button Name="ShapeMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Shapes - rectangle, ellipse, line">
+    <Button Name="ShapeMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Shapes - rectangle, ellipse, line, and 3D ones: box, cylinder, cone...">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
@@ -229,6 +240,31 @@
                     IsChecked="{Binding IsLineTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Line}"
                     ToolTip.Tip="Drag to draw a straight line - Shift keeps it level or at 45°" />
+          <Separator />
+          <MenuItem Name="BoxToolItem" Header="Box" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Box}" ToolTip.Tip="Drag to draw a box - Shift for a cube. Pick the angle it's seen from in the inspector">
+            <MenuItem.Icon><local:SolidPicture Kind="Box" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="CylinderToolItem" Header="Cylinder" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Cylinder}" ToolTip.Tip="Drag to draw a cylinder - a can, a column, a coin">
+            <MenuItem.Icon><local:SolidPicture Kind="Cylinder" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="ConeToolItem" Header="Cone" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Cone}" ToolTip.Tip="Drag to draw a cone">
+            <MenuItem.Icon><local:SolidPicture Kind="Cone" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="SphereToolItem" Header="Sphere" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Sphere}" ToolTip.Tip="Drag to draw a ball - Shift keeps it round">
+            <MenuItem.Icon><local:SolidPicture Kind="Sphere" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="PyramidToolItem" Header="Pyramid" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Pyramid}" ToolTip.Tip="Drag to draw a pyramid">
+            <MenuItem.Icon><local:SolidPicture Kind="Pyramid" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="PrismToolItem" Header="Prism" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Prism}" ToolTip.Tip="Drag to draw a prism - a roof, a tent, a wedge">
+            <MenuItem.Icon><local:SolidPicture Kind="Prism" /></MenuItem.Icon>
+          </MenuItem>
         </MenuFlyout>
       </Button.Flyout>
     </Button>

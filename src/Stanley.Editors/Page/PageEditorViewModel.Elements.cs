@@ -236,6 +236,7 @@ public sealed partial class PageEditorViewModel
         InitializeSpeedLinesCommands();
         InitializePanelStyleCommands();
         InitializePointCommands();
+        InitializeSolidCommands();
         SetBackgroundCommand = new RelayCommand<BackgroundChoice>(choice =>
         {
             if (choice != null && _selectedPanelId is { } panelId)
@@ -250,6 +251,7 @@ public sealed partial class PageEditorViewModel
         NotifyPictureCommands();
         NotifySpeedLinesCommands();
         NotifyPointCommands();
+        ConvertSolidCommand.NotifyCanExecuteChanged();
     }
 
     // ---------------------------------------------------------------- ribbon
@@ -310,7 +312,7 @@ public sealed partial class PageEditorViewModel
     public bool IsTextTool { get => Tool == PageEditorTool.Text; set => SetToolFlag(PageEditorTool.Text, value); }
 
     /// <summary>Any of the tools that draw a shape.</summary>
-    public bool IsShapeTool => Tool is PageEditorTool.Draw or PageEditorTool.Line or PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Freeform;
+    public bool IsShapeTool => Tool is PageEditorTool.Draw or PageEditorTool.Line or PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Solid or PageEditorTool.Freeform;
 
     private void RaiseToolFlagsChanged()
     {
@@ -319,6 +321,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(IsRectangleTool));
         OnPropertyChanged(nameof(IsEllipseTool));
         OnPropertyChanged(nameof(IsFreeformTool));
+        OnPropertyChanged(nameof(IsSolidTool));
         OnPropertyChanged(nameof(IsTextTool));
         OnPropertyChanged(nameof(IsShapeTool));
         RaiseElementDerivedChanged();
@@ -340,8 +343,8 @@ public sealed partial class PageEditorViewModel
     public bool HasSelectedShape => SelectedShape is not null;
     public bool HasSelectedText => SelectedText is not null;
 
-    /// <summary>A drawn shape is selected: the ribbon shows its "Shape" contextual tab.</summary>
-    public bool IsShapeContext => HasSelectedShape;
+    /// <summary>A drawn shape, flat or 3D, is selected: the ribbon shows its "Shape" contextual tab.</summary>
+    public bool IsShapeContext => HasSelectedShape || HasSelectedSolid;
 
     /// <summary>A text element is selected: the ribbon shows its "Text" contextual tab.</summary>
     public bool IsTextContext => HasSelectedText;
@@ -353,6 +356,8 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(SelectedElementIndex));
         OnPropertyChanged(nameof(HasSelectedElement));
         OnPropertyChanged(nameof(HasSelectedShape));
+        OnPropertyChanged(nameof(HasSelectedSolid));
+        OnPropertyChanged(nameof(IsSolidContext));
         OnPropertyChanged(nameof(HasSelectedText));
         OnPropertyChanged(nameof(IsShapeContext));
         OnPropertyChanged(nameof(IsTextContext));
@@ -372,7 +377,8 @@ public sealed partial class PageEditorViewModel
     {
         RaiseFontChanged();
         var key = (_selectedPanelId, SelectedShape?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
-            _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted);
+            _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted,
+            (SelectedSolid?.Style, SelectedSolid?.Shape, SelectedSolid?.View, _newSolidKind, _newSolidView));
         if (Equals(key, _elementDerivedKey))
             return;
         _elementDerivedKey = key;
@@ -401,6 +407,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(SpeedLinesCount));
         OnPropertyChanged(nameof(SpeedLinesThickness));
         OnPropertyChanged(nameof(SelectedPanelHasBorder));
+        RaiseSolidChanged();
     }
 
     // ---------------------------------------------------------------- drawing shapes
@@ -420,7 +427,7 @@ public sealed partial class PageEditorViewModel
     public void UpdateDrawFreehand(IReadOnlyList<Point2D> trail, double toleranceMm, double closeDistanceMm) =>
         UpdateDrawing(ShapeEditing.Freehand(trail, _newShapeStyle, _newShapeLayer, toleranceMm, closeDistanceMm));
 
-    /// <summary>The line, rectangle and ellipse tools, dragged from <paramref name="from"/> to <paramref name="to"/>; <paramref name="constrain"/> (Shift) keeps a line level, upright or at 45° and makes a rectangle square, an ellipse round.</summary>
+    /// <summary>The line, rectangle, ellipse and 3D shape tools, dragged from <paramref name="from"/> to <paramref name="to"/>; <paramref name="constrain"/> (Shift) keeps a line level, upright or at 45° and makes a rectangle square, an ellipse round, a box a cube.</summary>
     public void UpdateDrawShape(Point2D from, Point2D to, bool constrain = false)
     {
         if (Tool == PageEditorTool.Line)
@@ -441,12 +448,17 @@ public sealed partial class PageEditorViewModel
             to = new Point2D(from.X + Math.CopySign(side, to.X - from.X), from.Y + Math.CopySign(side, to.Y - from.Y));
         }
         var box = Rect2D.FromEdges(Math.Min(from.X, to.X), Math.Min(from.Y, to.Y), Math.Max(from.X, to.X), Math.Max(from.Y, to.Y));
+        if (Tool == PageEditorTool.Solid)
+        {
+            UpdateDrawing(SolidEditing.Create(box, _newSolidKind, _newSolidView, _newShapeStyle, _newShapeLayer));
+            return;
+        }
         UpdateDrawing(Tool == PageEditorTool.Ellipse
             ? ShapeEditing.Ellipse(box, _newShapeStyle, _newShapeLayer)
             : ShapeEditing.Rectangle(box, _newShapeStyle, _newShapeLayer));
     }
 
-    private void UpdateDrawing(EditResult<ShapeElement> result)
+    private void UpdateDrawing<T>(EditResult<T> result) where T : PanelElement
     {
         if (_drawingPanel is not { } panelId || !IsGestureActive)
             return;
@@ -463,8 +475,8 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>
     /// Keeps the shape being drawn (one undo step) and returns its index in its panel, or -1
-    /// if it never became a shape. The pen stays on for the next stroke; the line, rectangle
-    /// and ellipse tools hand back to Select with the new shape selected, ready to adjust.
+    /// if it never became a shape. The pen stays on for the next stroke; the line, rectangle,
+    /// ellipse and 3D shape tools hand back to Select with the new shape selected, ready to adjust.
     /// </summary>
     public int CommitDrawShape()
     {
@@ -696,9 +708,12 @@ public sealed partial class PageEditorViewModel
     }
 
     public void SetShapeStyle(PanelId panelId, int index, ShapeStyle style) =>
-        Apply(EditElementInPanel(Working, panelId, index, e => e is ShapeElement shape
-            ? ShapeEditing.SetStyle(shape, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure("Line too thick.")
-            : EditResult<PanelElement>.Failure("That isn't a shape.")));
+        Apply(EditElementInPanel(Working, panelId, index, e => e switch
+        {
+            ShapeElement shape => ShapeEditing.SetStyle(shape, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure("Line too thick."),
+            SolidElement solid => SolidEditing.SetStyle(solid, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure("Line too thick."),
+            _ => EditResult<PanelElement>.Failure("That isn't a shape.")
+        }));
 
     /// <summary>Restyles a text element; its box grows if the new style needs more room.</summary>
     public void SetTextStyle(PanelId panelId, int index, TextStyle style) =>
@@ -730,7 +745,7 @@ public sealed partial class PageEditorViewModel
     // Picking a drawing tool lets go of a selected element, so with one on only a panel can
     // still be selected - and then the tool's next shape is what the colours are for.
     private ShapeStyleTarget StyleTarget =>
-        HasSelectedShape ? ShapeStyleTarget.Shape
+        IsShapeContext ? ShapeStyleTarget.Shape
         : HasSelectedText ? ShapeStyleTarget.TextBox
         : Tool != PageEditorTool.Select ? ShapeStyleTarget.Pen
         : IsPanelContext ? ShapeStyleTarget.Panel
@@ -748,7 +763,7 @@ public sealed partial class PageEditorViewModel
     /// </summary>
     public ShapeStyle CurrentShapeStyle => StyleTarget switch
     {
-        ShapeStyleTarget.Shape => SelectedShape!.Style,
+        ShapeStyleTarget.Shape => SelectedSolid?.Style ?? SelectedShape!.Style,
         ShapeStyleTarget.TextBox when SelectedText is { Style: var text } => new ShapeStyle(text.BoxStroke, text.BoxFill, text.BoxStrokeWidthMm, text.BoxDash),
         ShapeStyleTarget.Panel when SelectedPanel is { } panel => PanelStyle(panel),
         _ => _newShapeStyle
@@ -766,7 +781,7 @@ public sealed partial class PageEditorViewModel
                 return;
             case ShapeStyleTarget.Shape:
                 _newShapeStyle = style;
-                if (SelectedShape!.Style != style)
+                if (CurrentShapeStyle != style)
                     SetShapeStyle(_selectedPanelId!.Value, _selectedElementIndex, style);
                 break;
             case ShapeStyleTarget.Pen:

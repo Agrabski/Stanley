@@ -12,6 +12,7 @@ public static class PanelElements
         TextElement text => text.Bounds,
         PictureElement picture => picture.Bounds,
         SpeedLinesElement speedLines => speedLines.Focus,
+        SolidElement solid => solid.Bounds,
         GroupElement group => Rect2D.Union(group.Children.Select(VisualBounds)),
         _ => default
     };

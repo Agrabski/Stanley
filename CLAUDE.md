@@ -91,7 +91,10 @@ behind or in front of the characters, over a colour, gradient or picture
 shape's **points can be edited** like Figma's (double-click it or Shape › Edit Points:
 drag a point, press the outline to add one, bend the curve by a point's handles, make a
 point smooth or a corner, delete it, open or close the shape), and Insert › **Freeform**
-builds one point by point (`ShapePointEditing`, docs/shape-editing.md, #84). A comic
+builds one point by point (`ShapePointEditing`, docs/shape-editing.md, #84). The Shapes menu also has **3D shapes** (#137,
+docs/solid-shapes.md): a box, cylinder, cone, sphere, pyramid or prism (`SolidElement`) seen from any
+of nine angles picked in the inspector, its faces shaded from the one fill; Convert to shapes takes
+it down to ordinary ones. A comic
 can start with a **title page** (Insert › Title page) and be a **comic strip or
 webcomic** rather than a comic book page (File › New templates) — see "Title pages
 and comic formats (implemented)" below. Anything selected on a page (bubble,

@@ -866,7 +866,7 @@ public sealed class PageCanvasControl : Control
                 }
                 return;
 
-            case PageEditorTool.Draw or PageEditorTool.Line or PageEditorTool.Rectangle or PageEditorTool.Ellipse:
+            case PageEditorTool.Draw or PageEditorTool.Line or PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Solid:
                 if (PanelAt(page) is { } drawPanel)
                 {
                     _viewModel.ClearSelection();
@@ -1501,11 +1501,11 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.DrawShape when commit:
-                // A click with the rectangle or ellipse tool places a standard-size one there.
+                // A click with the rectangle, ellipse or 3D shape tool places a standard-size one there.
                 if (!_dragMoved && vm.Tool is PageEditorTool.Rectangle or PageEditorTool.Ellipse)
-                    vm.UpdateDrawShape(
-                        new Point2D(_pressPage.X - PageEditorViewModel.DefaultShapeWidthMm / 2, _pressPage.Y - PageEditorViewModel.DefaultShapeHeightMm / 2),
-                        new Point2D(_pressPage.X + PageEditorViewModel.DefaultShapeWidthMm / 2, _pressPage.Y + PageEditorViewModel.DefaultShapeHeightMm / 2));
+                    DrawStandardSize(vm, PageEditorViewModel.DefaultShapeWidthMm, PageEditorViewModel.DefaultShapeHeightMm);
+                else if (!_dragMoved && vm.Tool == PageEditorTool.Solid)
+                    DrawStandardSize(vm, PageEditorViewModel.DefaultSolidSizeMm, PageEditorViewModel.DefaultSolidSizeMm);
                 vm.CommitDrawShape();
                 break;
 
@@ -1570,6 +1570,10 @@ public sealed class PageCanvasControl : Control
             InvalidateVisual();
         }
     }
+
+    /// <summary>The shape being drawn, this big around where it was pressed.</summary>
+    private void DrawStandardSize(PageEditorViewModel vm, double width, double height) => vm.UpdateDrawShape(
+        new Point2D(_pressPage.X - width / 2, _pressPage.Y - height / 2), new Point2D(_pressPage.X + width / 2, _pressPage.Y + height / 2));
 
     private void UpdateHover(Point2D page)
     {
@@ -1822,13 +1826,30 @@ public sealed class PageCanvasControl : Control
                 items.Add(ColorMenu("Shape Outline", new ColorMenuOptions(vm.SetBoxOutlineCommand, "No Outline", "More Outline Colors…", style.BoxStroke,
                     vm.SetBoxWeightCommand, style.BoxStrokeWidthMm, vm.SetBoxDashCommand, style.BoxDash)));
             }
-            else if (element is ProjectModel.Issues.ShapeElement)
+            else if (element is ProjectModel.Issues.ShapeElement or ProjectModel.Issues.SolidElement)
             {
-                var editPoints = vm.IsEditingPoints
-                    ? Item("Done editing points", () => vm.IsEditingPoints = false, "Esc")
-                    : Item("Edit points", () => vm.IsEditingPoints = true, "Enter");
-                editPoints.IsEnabled = vm.CanEditPoints;
-                items.Add(editPoints);
+                if (element is ProjectModel.Issues.SolidElement)
+                {
+                    items.Add(new MenuItem
+                    {
+                        Header = "Seen from",
+                        ItemsSource = vm.SolidViewChoices.Select(choice => PictureItem(choice.Name, choice.Kind, choice.View, () => vm.SetSolidViewCommand.Execute(choice.View))).ToList()
+                    });
+                    items.Add(new MenuItem
+                    {
+                        Header = "Kind",
+                        ItemsSource = vm.SolidKindChoices.Select(choice => PictureItem(choice.Name, choice.Kind, SolidView.AboveRight, () => vm.SetSolidKindCommand.Execute(choice.Kind))).ToList()
+                    });
+                    items.Add(Item("Convert to shapes", () => vm.ConvertSolidCommand.Execute(null)));
+                }
+                else
+                {
+                    var editPoints = vm.IsEditingPoints
+                        ? Item("Done editing points", () => vm.IsEditingPoints = false, "Esc")
+                        : Item("Edit points", () => vm.IsEditingPoints = true, "Enter");
+                    editPoints.IsEnabled = vm.CanEditPoints;
+                    items.Add(editPoints);
+                }
                 var style = vm.CurrentShapeStyle;
                 items.Add(ColorMenu("Fill", new ColorMenuOptions(vm.SetFillColorCommand, "No Fill", "More Fill Colors…", style.Fill)));
                 items.Add(ColorMenu("Outline", new ColorMenuOptions(vm.SetStrokeColorCommand, "No Outline", "More Outline Colors…", style.Stroke,
@@ -1878,6 +1899,7 @@ public sealed class PageCanvasControl : Control
                 ProjectModel.Issues.PictureElement => "Delete picture",
                 ProjectModel.Issues.SpeedLinesElement => "Delete speed lines",
                 ProjectModel.Issues.GroupElement => "Delete group",
+                ProjectModel.Issues.SolidElement solid => $"Delete {SolidChoices.Name(solid.Shape).ToLowerInvariant()}",
                 _ => "Delete shape"
             }, () => vm.DeleteElement(elementPanel, index), "Del"));
         }
@@ -2132,6 +2154,13 @@ public sealed class PageCanvasControl : Control
         if (gesture != null)
             item.InputGesture = KeyGesture.Parse(gesture switch { "Del" => "Delete", "Esc" => "Escape", _ => gesture });
         item.Click += (_, _) => action();
+        return item;
+    }
+
+    private static MenuItem PictureItem(string header, SolidKind kind, SolidView view, Action action)
+    {
+        var item = Item(header, action);
+        item.Icon = new SolidPicture { Kind = kind, View = view };
         return item;
     }
 

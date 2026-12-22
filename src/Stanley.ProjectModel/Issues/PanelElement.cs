@@ -29,6 +29,7 @@ public enum ElementLayer
 [JsonDerivedType(typeof(TextElement), "text")]
 [JsonDerivedType(typeof(PictureElement), "picture")]
 [JsonDerivedType(typeof(SpeedLinesElement), "speedLines")]
+[JsonDerivedType(typeof(SolidElement), "solid")]
 [JsonDerivedType(typeof(GroupElement), "group")]
 public abstract record PanelElement(ElementId Id, ElementLayer Layer)
 {
@@ -76,6 +77,16 @@ public sealed record ShapeStyle(ColorValue? Stroke, ColorValue? Fill, double Str
 /// hatch for any shape at all.
 /// </summary>
 public sealed record ShapeElement(ElementId Id, ElementLayer Layer, IReadOnlyList<ShapeAnchor> Anchors, bool Closed, ShapeStyle Style)
+    : PanelElement(Id, Layer);
+
+/// <summary>
+/// A shape that gives an impression of three dimensions - a box, a cylinder, a ball (issue #137,
+/// docs/solid-shapes.md) - looked at from <paramref name="View"/> and drawn to fill
+/// <paramref name="Bounds"/> (page millimetres). Only that is stored: its faces are worked out by
+/// <see cref="SolidShapes"/>, their lighter and darker colours from the style's fill.
+/// </summary>
+/// <param name="View">As picked; one that means nothing for a round solid is drawn as the nearest that does (<see cref="SolidShapes.Shown"/>).</param>
+public sealed record SolidElement(ElementId Id, ElementLayer Layer, Rect2D Bounds, SolidKind Shape, SolidView View, ShapeStyle Style)
     : PanelElement(Id, Layer);
 
 [JsonConverter(typeof(CamelCaseEnumConverter<TextAlign>))]

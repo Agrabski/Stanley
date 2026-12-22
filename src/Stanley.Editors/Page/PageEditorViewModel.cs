@@ -26,6 +26,9 @@ public enum PageEditorTool
     Rectangle,
     Ellipse,
 
+    /// <summary>A shape that looks solid - a box, a cylinder... (<see cref="PageEditorViewModel.NewSolidKind"/>), dragged out like a rectangle.</summary>
+    Solid,
+
     /// <summary>Click point after point to build a shape (drag as you place one to curve it); click the first point again to close it, double-click or Enter to finish a line.</summary>
     Freeform,
 
@@ -1199,12 +1202,14 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         PageEditorTool.Draw => $"Drag inside a panel to draw; end where you started to close the shape (it fills). {Where("Pick colours on the Home tab", "Pick its colours in the inspector")} · Esc when done.",
         PageEditorTool.Line => "Drag inside a panel to draw a straight line (Shift keeps it level, upright or at 45°).",
         PageEditorTool.Rectangle or PageEditorTool.Ellipse => "Drag inside a panel to draw the shape (Shift for a square or circle), or click for a standard size.",
+        PageEditorTool.Solid => $"Drag inside a panel to draw the {SolidKindName.ToLowerInvariant()} (Shift for equal sides), or click for a standard size.",
         PageEditorTool.Freeform => "Click inside a panel to place points one by one - drag as you place one to curve it (Shift keeps it level or at 45°). Click the first point to close the shape, double-click or Enter to finish a line · Backspace takes the last point back.",
         PageEditorTool.Text => "Click inside a panel to type there, or drag to size the text box first.",
         _ when SelectionIsOneGroup => $"A group of {SelectionCount} - drag to move it together, Delete removes it{HintFor("Ungroup", "takes it apart")}.",
         _ when HasMultiSelection => $"{SelectionCount} selected - drag to move them together{HintFor("Group", "groups them")}{HintFor("Copy", "copies them")}, Delete removes them, Shift+click adds or removes.",
         _ when IsEditingPoints => "Editing points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done.",
         _ when HasSelectedShape => $"Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · double-click or Enter to edit its points · {Where("Home or Shape tab for colours", "colours in the inspector")} · Delete removes it.",
+        _ when HasSelectedSolid => $"Drag to move the {SolidKindName.ToLowerInvariant()} (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · {Where("Shape tab", "the inspector")} for the angle it's seen from and its colours · Delete removes it.",
         _ when IsPictureContext => $"Drag to move the picture · drag a handle to resize it (it keeps its shape) · {Where("Picture tab", "the inspector")}: behind or in front of the characters · Delete removes it.",
         _ when IsSpeedLinesContext => $"Drag the clear circle to move where the lines radiate from · drag a handle to resize it · {Where("Speed Lines tab", "the inspector")} for colour, count and thickness · Delete removes it.",
         _ when HasSelectedText => $"Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box, the round one to turn it · double-click or Enter to edit · {Where("Text tab", "the inspector")} for size and style · Delete removes it.",

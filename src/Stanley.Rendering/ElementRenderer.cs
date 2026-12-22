@@ -51,6 +51,10 @@ public static class ElementRenderer
             case SpeedLinesElement speedLines:
                 DrawSpeedLines(canvas, speedLines, panelBounds);
                 break;
+            case SolidElement solid:
+                foreach (var part in SolidElements.Shapes(solid))
+                    DrawShape(canvas, part);
+                break;
             case GroupElement group:
                 foreach (var child in group.Children)
                     Draw(canvas, child, drawText, pictures, panelBounds);
@@ -341,6 +345,8 @@ public static class ElementRenderer
                     using var band = paint.GetFillPath(path);
                     return band.Contains((float)point.X, (float)point.Y);
                 }
+            case SolidElement solid:
+                return SolidElements.Shapes(solid).Any(part => Hits(part, point, tolerance));
             case TextElement or PictureElement:
                 var b = PanelElements.Bounds(element);
                 return point.X >= b.Left - tolerance && point.X <= b.Right + tolerance && point.Y >= b.Top - tolerance && point.Y <= b.Bottom + tolerance;

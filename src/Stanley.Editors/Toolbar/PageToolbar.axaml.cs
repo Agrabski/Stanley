@@ -97,13 +97,14 @@ public partial class PageToolbar : UserControl
             case PageEditorTool.Draw or PageEditorTool.Freeform:
                 _drawTool = _subscribed.Tool;
                 break;
-            case PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Line:
+            case PageEditorTool.Rectangle or PageEditorTool.Ellipse or PageEditorTool.Line or PageEditorTool.Solid:
                 _shapeTool = _subscribed.Tool;
                 break;
         }
         RectangleToolButton.IsVisible = _shapeTool == PageEditorTool.Rectangle;
         EllipseToolButton.IsVisible = _shapeTool == PageEditorTool.Ellipse;
         LineToolButton.IsVisible = _shapeTool == PageEditorTool.Line;
+        SolidToolButton.IsVisible = _shapeTool == PageEditorTool.Solid;
         DrawToolButton.IsVisible = _drawTool == PageEditorTool.Draw;
         FreeformToolButton.IsVisible = _drawTool == PageEditorTool.Freeform;
     }

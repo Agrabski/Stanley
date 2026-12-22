@@ -22,6 +22,7 @@ public static class ElementEditing
         TextElement text => TextEditing.Move(text, dx, dy),
         PictureElement picture => PictureEditing.Move(picture, dx, dy),
         SpeedLinesElement speedLines => SpeedLinesEditing.Move(speedLines, dx, dy),
+        SolidElement solid => SolidEditing.Move(solid, dx, dy),
         GroupElement group => group with { Children = group.Children.Select(c => Move(c, dx, dy)).ToList() },
         _ => element
     };
@@ -42,6 +43,7 @@ public static class ElementEditing
         TextElement text => Widen(TextEditing.Resize(text, bounds)),
         PictureElement picture => Widen(PictureEditing.Resize(picture, bounds)),
         SpeedLinesElement speedLines => Widen(SpeedLinesEditing.Resize(speedLines, bounds)),
+        SolidElement solid => Widen(SolidEditing.Resize(solid, bounds)),
         GroupElement group => ResizeGroup(group, bounds),
         _ => EditResult<PanelElement>.Failure("This can't be resized.")
     };
@@ -112,6 +114,7 @@ public static class ElementEditing
         TextElement text => TextEditing.Scale(text, scale),
         PictureElement picture => picture with { Bounds = scale.Map(picture.Bounds) },
         SpeedLinesElement speedLines => speedLines with { Focus = scale.Map(speedLines.Focus) },
+        SolidElement solid => solid with { Bounds = scale.Map(solid.Bounds) },
         GroupElement group => group with { Children = group.Children.Select(c => Scale(c, scale)).ToList() },
         _ => element
     };

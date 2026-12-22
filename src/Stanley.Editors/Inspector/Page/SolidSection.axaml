@@ -1,0 +1,25 @@
+<!--
+  What makes a 3D shape one: its kind and the angle it's seen from, for the selected one or - with
+  the tool in hand - the next. Its fill, outline, layer and order are the Shape section's, or the
+  Pen section's, right below.
+  Part of the canvas layout's inspector (docs/ui-shell.md §6).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.SolidSection"
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsSolidContext}">
+  <Border Classes="inspectorSection">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="sectionHeader" Text="3D shape" />
+      <local:SolidPickers />
+      <Button Name="ConvertSolidButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+              IsVisible="{Binding HasSelectedSolid}" Command="{Binding ConvertSolidCommand}"
+              ToolTip.Tip="Turn it into a group of ordinary shapes that looks the same - ungroup it to edit their points and colours one by one. It can't be seen from another angle after that.">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="Convert to shapes" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

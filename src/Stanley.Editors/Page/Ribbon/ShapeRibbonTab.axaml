@@ -30,7 +30,30 @@
           <TextBlock Classes="groupLabel" Text="Shape Styles" />
       </DockPanel>
       <Rectangle Classes="divider" />
-      <DockPanel Classes="group">
+      <DockPanel Classes="group" IsVisible="{Binding HasSelectedSolid}">
+          <StackPanel Orientation="Horizontal">
+              <DropDownButton Name="SolidChoicesButton" Classes="slotGallery" Width="96"
+                              ToolTip.Tip="Which 3D shape it is, and the angle it's seen from">
+                  <StackPanel Spacing="2">
+                      <PathIcon Data="{StaticResource SolidIcon}" Width="20" Height="20" />
+                      <TextBlock Text="Angle" FontSize="11" HorizontalAlignment="Center" />
+                  </StackPanel>
+                  <DropDownButton.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <local:SolidPickers Width="260" />
+                      </Flyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
+              <Button Name="ConvertSolidButton" Classes="tool" Command="{Binding ConvertSolidCommand}"
+                      ToolTip.Tip="Turn it into a group of ordinary shapes that looks the same - ungroup it to edit their points and colours one by one">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="To shapes" />
+                  </StackPanel>
+              </Button>
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="3D shape" />
+      </DockPanel>
+      <DockPanel Classes="group" IsVisible="{Binding HasSelectedShape}">
           <StackPanel Orientation="Horizontal">
               <ToggleButton Name="EditPointsButton" Classes="tool" IsChecked="{Binding IsEditingPoints}"
                             IsEnabled="{Binding CanEditPoints}"
