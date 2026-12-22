@@ -38,6 +38,9 @@ snippets rather than the official page.
 - `dotnet publish -r linux-x64` (and `linux-arm64`, which runs on the `ubuntu-24.04-arm` runners) with `--self-contained`.
 - Keep `SkiaSharp.NativeAssets.Linux`. HarfBuzzSharp's native assets come in through Avalonia.
 - Package dependencies: `libfontconfig1 libx11-6 libice6 libsm6 libxrandr2 libxi6 libxcursor1 libgl1`, plus `libicu` unless `InvariantGlobalization=true`.
+- For double-clicked `.stpack` files a package needs the `MimeType=` and `Exec=… %f` lines of the `.desktop` entry and the
+  shared-mime-info file (as `/usr/share/mime/packages/stanley.xml`) that `install.sh` writes; copy them from there. In a
+  Flatpak both files have to be named after the app id. See docs/asset-packs.md §10.4.
 - Flathub, COPR and similar must build from tagged source. AGPL is fine on all of them.
 
 ## Recommendation

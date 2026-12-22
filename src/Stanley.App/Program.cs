@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Stanley.App.Commands;
 using Stanley.App.Diagnostics;
+using Stanley.App.FileTypes;
 using Stanley.Editors;
 using Velopack;
 
@@ -10,7 +11,8 @@ namespace Stanley.App;
 
 internal static class Program
 {
-    // No args -> launch the GUI, exactly as before. Any args -> dispatch through
+    // No args -> launch the GUI, exactly as before. One .stpack file -> the GUI too, showing
+    // what's in it (that's what a double-click on one runs). Any other args -> dispatch through
     // System.CommandLine instead (e.g. `stanley init ...`), without ever touching
     // Avalonia/the windowing system, so CLI use works headlessly (CI, no display server).
     [STAThread]
@@ -19,10 +21,15 @@ internal static class Program
         // Must run first: Velopack intercepts its own install/update/uninstall lifecycle
         // through specific recognised args and returns immediately for anything else, so it
         // needs first refusal on `args` before the no-args-vs-CLI dispatch below ever sees them.
-        VelopackApp.Build().Run();
+        var velopack = VelopackApp.Build();
+        if (OperatingSystem.IsWindows()) // the only system Velopack has these hooks on
+            WindowsFileTypes.AddHooks(velopack);
+        velopack.Run();
 
         if (args.Length == 0)
             return RunGui(args);
+        if (LaunchArguments.SharedFile(args) is { } file)
+            return RunGui([file]);
 
         var root = new RootCommand("Stanley - a comic editor.");
         root.Add(InitCommand.Build());
