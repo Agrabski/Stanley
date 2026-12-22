@@ -52,6 +52,18 @@ public sealed partial class MyAssetTile : ObservableObject
     /// <summary>The asset's id token, unique within its kind.</summary>
     public string Id { get; }
 
+    /// <summary>What a pack holding it lists.</summary>
+    public AssetPackMember Member => new(Kind, Id);
+
+    /// <summary>Picked, to put in a pack with the other picked ones - whichever chip shows them.</summary>
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    /// <summary>Told when <see cref="IsSelected"/> changes; set by the page once the tile is as it should be.</summary>
+    internal Action<MyAssetTile>? SelectionChanged { get; set; }
+
+    partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this);
+
     public CharacterDefinition? Character { get; }
     public ObjectGroup? ObjectGroup { get; }
     public ShapeAsset? Shape { get; }
@@ -98,12 +110,39 @@ public sealed partial class MyAssetTile : ObservableObject
     public partial bool IsEditingName { get; set; }
 }
 
+/// <summary>A pack's chip on File › My Assets: a click shows just what's in it, and tiles can be dropped on it.</summary>
+public sealed class MyAssetPack(MyAssetsPageViewModel page, AssetPack pack, int count) : ObservableObject
+{
+    public AssetPack Pack { get; } = pack;
+    public AssetPackId Id => Pack.Id;
+    public string Name => Pack.Name;
+
+    /// <summary>How many of the things it lists are in My Assets.</summary>
+    public int Count { get; } = count;
+
+    public string Text => $"{Name} ({Count})";
+
+    public bool IsOpen
+    {
+        get => page.OpenPack == this;
+        set
+        {
+            if (value)
+                page.Show(this);
+        }
+    }
+
+    internal void NotifyIsOpen() => OnPropertyChanged(nameof(IsOpen));
+}
+
 /// <summary>
 /// File › My Assets (docs/asset-packs.md §6.2, §9): everything kept, in one grid, with kind
-/// chips above it - the page packs will later be built on. For now it shows, renames (object
-/// groups) and removes; keeping happens where the thing is (a group's or a character's
-/// right-click menu), and adding from the pickers. Removing asks first, in a bar rather than
-/// a dialog, and never touches a comic: each keeps its own copy.
+/// chips above it, and where packs are made and sorted: click things to pick them (a pick
+/// stays while other chips are looked at), then New pack… or Add to pack, or drag them onto a
+/// pack's chip. Object groups and shapes are renamed here too; keeping happens where the
+/// thing is (a group's or a character's right-click menu), and adding from the pickers.
+/// Removing asks first, in a bar rather than a dialog, and never touches a comic: each keeps
+/// its own copy. Deleting a pack asks the same way, and never touches what's in it.
 /// </summary>
 public sealed partial class MyAssetsPageViewModel : ObservableObject
 {
@@ -115,13 +154,29 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         _library = library;
         _library.Changed += Refresh;
         RemoveCommand = new RelayCommand<MyAssetTile?>(tile => PendingRemoval = tile, tile => tile != null);
-        ConfirmRemoveCommand = new RelayCommand(ConfirmRemove, () => PendingRemoval != null);
-        CancelRemoveCommand = new RelayCommand(() => PendingRemoval = null);
+        ConfirmRemoveCommand = new RelayCommand(ConfirmRemove, () => HasPendingRemoval);
+        CancelRemoveCommand = new RelayCommand(() => (PendingRemoval, PendingPackDeletion) = (null, null));
         RenameCommand = new RelayCommand<MyAssetTile?>(tile =>
         {
             if (tile is { CanRename: true })
                 tile.IsEditingName = true;
         }, tile => tile is { CanRename: true });
+        ClearSelectionCommand = new RelayCommand(ClearSelection);
+        NewPackCommand = new RelayCommand(StartNewPack, () => HasSelection);
+        MakePackCommand = new RelayCommand(MakePack, () => !string.IsNullOrWhiteSpace(NewPackName));
+        CancelNewPackCommand = new RelayCommand(() => IsNamingPack = false);
+        TakeOutOfPackCommand = new RelayCommand(() =>
+        {
+            if (OpenPack is { } open)
+                TakeOut(open.Pack, SelectedMembers);
+        }, () => OpenPack is { } open && SelectedMembers.Any(open.Pack.Members.Contains));
+        RenamePackCommand = new RelayCommand<MyAssetPack?>(pack =>
+        {
+            if (pack != null)
+                Show(pack);
+            IsEditingPackName = OpenPack != null;
+        });
+        DeletePackCommand = new RelayCommand<MyAssetPack?>(pack => PendingPackDeletion = pack ?? OpenPack);
         Refresh();
     }
 
@@ -129,16 +184,27 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public string FolderText => _library.RootDirectory;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Tiles), nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsFilteredEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes))]
     public partial MyAssetsFilter Filter { get; set; }
 
-    public bool IsAll { get => Filter == MyAssetsFilter.All; set { if (value) Filter = MyAssetsFilter.All; } }
-    public bool IsObjectGroups { get => Filter == MyAssetsFilter.ObjectGroups; set { if (value) Filter = MyAssetsFilter.ObjectGroups; } }
-    public bool IsCharacters { get => Filter == MyAssetsFilter.Characters; set { if (value) Filter = MyAssetsFilter.Characters; } }
-    public bool IsShapes { get => Filter == MyAssetsFilter.Shapes; set { if (value) Filter = MyAssetsFilter.Shapes; } }
+    public bool IsAll { get => IsShowing(MyAssetsFilter.All); set { if (value) Show(MyAssetsFilter.All); } }
+    public bool IsObjectGroups { get => IsShowing(MyAssetsFilter.ObjectGroups); set { if (value) Show(MyAssetsFilter.ObjectGroups); } }
+    public bool IsCharacters { get => IsShowing(MyAssetsFilter.Characters); set { if (value) Show(MyAssetsFilter.Characters); } }
+    public bool IsShapes { get => IsShowing(MyAssetsFilter.Shapes); set { if (value) Show(MyAssetsFilter.Shapes); } }
 
-    /// <summary>What the grid shows under the current chip, object groups first, then characters, then shapes, each by name.</summary>
-    public IReadOnlyList<MyAssetTile> Tiles => Filter switch
+    private bool IsShowing(MyAssetsFilter filter) => OpenPack is null && Filter == filter;
+
+    private void Show(MyAssetsFilter filter)
+    {
+        OpenPack = null;
+        Filter = filter;
+        OnPropertyChanged(nameof(Tiles));
+        OnPropertyChanged(nameof(IsFilteredEmpty));
+        OnPropertyChanged(nameof(ShowsPickHint));
+    }
+
+    /// <summary>What the grid shows: what's in the open pack, or what's under the current kind chip - object groups first, then characters, then shapes, each by name.</summary>
+    public IReadOnlyList<MyAssetTile> Tiles => OpenPack is { } open ? _all.Where(t => open.Pack.Members.Contains(t.Member)).ToList() : Filter switch
     {
         MyAssetsFilter.ObjectGroups => _all.Where(t => t.IsObjectGroup).ToList(),
         MyAssetsFilter.Characters => _all.Where(t => t.IsCharacter).ToList(),
@@ -154,17 +220,26 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     /// <summary>Nothing kept yet at all: the page explains how things get here instead of showing a grid.</summary>
     public bool IsEmpty => _all.Count == 0;
 
-    /// <summary>Things are kept, just none of the chosen kind.</summary>
+    /// <summary>Things are kept, just none of the chosen kind (or in the open pack).</summary>
     public bool IsFilteredEmpty => !IsEmpty && Tiles.Count == 0;
 
     /// <summary>The tile whose removal is waiting on the bar's Remove / Cancel; null for none.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPendingRemoval), nameof(RemovalQuestion))]
+    [NotifyPropertyChangedFor(nameof(HasPendingRemoval), nameof(RemovalQuestion), nameof(ConfirmRemoveText))]
     public partial MyAssetTile? PendingRemoval { get; set; }
 
-    public bool HasPendingRemoval => PendingRemoval != null;
+    /// <summary>The pack whose deletion is waiting on the same bar; null for none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPendingRemoval), nameof(RemovalQuestion), nameof(ConfirmRemoveText))]
+    public partial MyAssetPack? PendingPackDeletion { get; set; }
 
-    public string RemovalQuestion => PendingRemoval is { } tile
+    public bool HasPendingRemoval => PendingRemoval != null || PendingPackDeletion != null;
+
+    public string ConfirmRemoveText => PendingPackDeletion != null ? "Delete pack" : "Remove";
+
+    public string RemovalQuestion => PendingPackDeletion is { } pack
+        ? $"Delete the pack {pack.Name}? {(pack.Count == 0 ? "Nothing else is deleted." : $"What's in it stays in My Assets - only the pack goes.")}"
+        : PendingRemoval is { } tile
         ? $"Remove {tile.Name} from My Assets? {(tile.IsShape ? "Characters" : "Comics")} that use {(tile.IsCharacter ? "them" : "it")} keep their own copy."
         : "";
 
@@ -190,15 +265,30 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
                 .Concat(_library.Characters().Select(c => new MyAssetTile(c)))
                 .Concat(_library.Shapes().Select(s => new MyAssetTile(s, Rename)))
                 .ToList();
+            _packs = _library.Packs().Select(p => new MyAssetPack(this, p, _all.Count(t => p.Members.Contains(t.Member)))).ToList();
             Problem = null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             _all = [];
+            _packs = [];
             Problem = $"Couldn't read My Assets: {e.Message}";
         }
         if (PendingRemoval is { } pending && !_all.Any(t => t.Kind == pending.Kind && t.Id == pending.Id))
             PendingRemoval = null;
+        if (PendingPackDeletion is { } deleting)
+            PendingPackDeletion = _packs.FirstOrDefault(p => p.Id == deleting.Id);
+        // The same pack and the same picks as before, as far as they're still there.
+        _selected.IntersectWith(_all.Select(t => t.Member));
+        foreach (var tile in _all)
+        {
+            tile.IsSelected = _selected.Contains(tile.Member);
+            tile.SelectionChanged = OnTileSelectionChanged;
+        }
+        OpenPack = OpenPack is { } open ? _packs.FirstOrDefault(p => p.Id == open.Id) : null;
+        OnPropertyChanged(nameof(Packs));
+        OnPropertyChanged(nameof(HasPacks));
+        NotifySelection();
         OnPropertyChanged(nameof(Tiles));
         OnPropertyChanged(nameof(AllText));
         OnPropertyChanged(nameof(ObjectGroupsText));
@@ -209,8 +299,195 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(FolderText));
     }
 
+    // ---------------------------------------------------------------- picking things
+
+    private readonly HashSet<AssetPackMember> _selected = [];
+
+    /// <summary>What's picked, whether the current chip shows it or not.</summary>
+    public IReadOnlyList<AssetPackMember> SelectedMembers => _all.Select(t => t.Member).Where(_selected.Contains).ToList();
+
+    public bool HasSelection => _selected.Count > 0;
+
+    public string SelectionText => $"{_selected.Count} selected";
+
+    /// <summary>With nothing picked, a line says what picking is for, in the place the selection's buttons then take - so the grid doesn't jump.</summary>
+    public bool ShowsPickHint => !HasSelection && !IsEmpty && !IsFilteredEmpty;
+
+    public string PickHint => HasOpenPack
+        ? "Click things to take them out of this pack, or to put them in another one too."
+        : "Click things that belong together to make a pack of them - any comic can then add them all in one go.";
+
+    private void OnTileSelectionChanged(MyAssetTile tile)
+    {
+        if (tile.IsSelected ? _selected.Add(tile.Member) : _selected.Remove(tile.Member))
+            NotifySelection();
+    }
+
+    private void ClearSelection()
+    {
+        foreach (var tile in _all)
+            tile.IsSelected = false;
+    }
+
+    private void NotifySelection()
+    {
+        if (!HasSelection)
+            IsNamingPack = false;
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(ShowsPickHint));
+        NewPackCommand.NotifyCanExecuteChanged();
+        TakeOutOfPackCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>What a right-click or a drag on <paramref name="tile"/> is about: everything picked if it's one of them, else just it.</summary>
+    public IReadOnlyList<AssetPackMember> MembersAt(MyAssetTile tile) => tile.IsSelected ? SelectedMembers : [tile.Member];
+
+    // ---------------------------------------------------------------- packs
+
+    private IReadOnlyList<MyAssetPack> _packs = [];
+
+    /// <summary>Every pack, by name - a row of chips that isn't there until there's a pack.</summary>
+    public IReadOnlyList<MyAssetPack> Packs => _packs;
+
+    public bool HasPacks => _packs.Count > 0;
+
+    /// <summary>The pack whose things the grid shows; null under a kind chip.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOpenPack), nameof(PickHint), nameof(OpenPackName), nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes))]
+    public partial MyAssetPack? OpenPack { get; set; }
+
+    public bool HasOpenPack => OpenPack != null;
+
+    /// <summary>The open pack's name; setting it (from its name box) renames it.</summary>
+    public string OpenPackName
+    {
+        get => OpenPack?.Name ?? "";
+        set
+        {
+            IsEditingPackName = false;
+            if (OpenPack is { } open && !string.IsNullOrWhiteSpace(value) && value.Trim() != open.Name)
+                Write(() => _library.RenamePack(open.Id, value));
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotEditingPackName))]
+    public partial bool IsEditingPackName { get; set; }
+
+    public bool IsNotEditingPackName => !IsEditingPackName;
+
+    partial void OnOpenPackChanged(MyAssetPack? oldValue, MyAssetPack? newValue)
+    {
+        if (oldValue?.Id != newValue?.Id)
+            IsEditingPackName = false;
+        oldValue?.NotifyIsOpen();
+        newValue?.NotifyIsOpen();
+        TakeOutOfPackCommand.NotifyCanExecuteChanged();
+    }
+
+    internal void Show(MyAssetPack pack)
+    {
+        OpenPack = pack;
+        OnPropertyChanged(nameof(Tiles));
+        OnPropertyChanged(nameof(IsFilteredEmpty));
+        OnPropertyChanged(nameof(ShowsPickHint));
+    }
+
+    /// <summary>The new pack is being named, in the selection's row; Esc or Cancel leaves everything as it was.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotNamingPack))]
+    public partial bool IsNamingPack { get; set; }
+
+    public bool IsNotNamingPack => !IsNamingPack;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(MakePackCommand))]
+    public partial string NewPackName { get; set; } = "";
+
+    public IRelayCommand ClearSelectionCommand { get; }
+
+    /// <summary>New pack…: asks for its name; <see cref="MakePackCommand"/> makes it.</summary>
+    public IRelayCommand NewPackCommand { get; }
+    public IRelayCommand MakePackCommand { get; }
+    public IRelayCommand CancelNewPackCommand { get; }
+
+    /// <summary>Takes what's picked out of the open pack; it stays in My Assets.</summary>
+    public IRelayCommand TakeOutOfPackCommand { get; }
+
+    /// <summary>Puts the name of a pack (the open one, given none) in a box to edit.</summary>
+    public IRelayCommand<MyAssetPack?> RenamePackCommand { get; }
+
+    /// <summary>Asks whether to delete a pack (the open one, given none), in the bar removing asks in.</summary>
+    public IRelayCommand<MyAssetPack?> DeletePackCommand { get; }
+
+    private void StartNewPack()
+    {
+        NewPackName = _library.NextPackName("New pack");
+        IsNamingPack = true;
+    }
+
+    /// <summary>New pack… from <paramref name="tile"/>'s right-click menu: picks it, unless it's picked along with others, and asks for the name.</summary>
+    public void StartNewPack(MyAssetTile tile)
+    {
+        if (!tile.IsSelected)
+        {
+            ClearSelection();
+            tile.IsSelected = true;
+        }
+        StartNewPack();
+    }
+
+    /// <summary>What's picked becomes a pack, which opens to show it.</summary>
+    private void MakePack()
+    {
+        var members = SelectedMembers;
+        if (members.Count == 0 || string.IsNullOrWhiteSpace(NewPackName))
+            return;
+        Write(() =>
+        {
+            var made = _library.NewPack(NewPackName, members, out _);
+            ClearSelection();
+            if (_packs.FirstOrDefault(p => p.Id == made.Id) is { } pack)
+                Show(pack);
+        });
+    }
+
+    /// <summary>Whether everything in <paramref name="members"/> is in <paramref name="pack"/> - ticked in Add to pack.</summary>
+    public static bool AreIn(AssetPack pack, IReadOnlyList<AssetPackMember> members) => members.All(pack.Members.Contains);
+
+    /// <summary>Add to pack: puts <paramref name="members"/> in <paramref name="pack"/>, or takes them out if all of them are in it.</summary>
+    public void Toggle(AssetPack pack, IReadOnlyList<AssetPackMember> members)
+    {
+        if (AreIn(pack, members))
+            TakeOut(pack, members);
+        else
+            PutIn(pack.Id, members);
+    }
+
+    /// <summary>Puts <paramref name="members"/> in a pack - dropped on its chip, say. Whatever was picked is done with then.</summary>
+    public void PutIn(AssetPackId pack, IReadOnlyList<AssetPackMember> members) => Write(() =>
+    {
+        _library.AddToPack(pack, members);
+        ClearSelection();
+    });
+
+    private void TakeOut(AssetPack pack, IReadOnlyList<AssetPackMember> members) => Write(() =>
+    {
+        _library.TakeOutOfPack(pack.Id, members);
+        ClearSelection();
+    });
+
+    // ---------------------------------------------------------------- removing and renaming
+
     private void ConfirmRemove()
     {
+        if (PendingPackDeletion is { } pack)
+        {
+            PendingPackDeletion = null;
+            Write(() => _library.RemovePack(pack.Id));
+            return;
+        }
         if (PendingRemoval is not { } tile)
             return;
         PendingRemoval = null;
@@ -240,11 +517,24 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         {
             write();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
             Problem = $"Couldn't change My Assets: {e.Message}";
         }
     }
 
-    partial void OnPendingRemovalChanged(MyAssetTile? value) => ConfirmRemoveCommand.NotifyCanExecuteChanged();
+    // One question at a time, in the one bar.
+    partial void OnPendingRemovalChanged(MyAssetTile? value)
+    {
+        if (value != null)
+            PendingPackDeletion = null;
+        ConfirmRemoveCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnPendingPackDeletionChanged(MyAssetPack? value)
+    {
+        if (value != null)
+            PendingRemoval = null;
+        ConfirmRemoveCommand.NotifyCanExecuteChanged();
+    }
 }

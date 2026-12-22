@@ -1,7 +1,7 @@
 # Asset packs — reusable, shareable content across comics
 
-**Status: in progress.** Slices 1–4 of §10 are implemented (grouping, the
-storage core, keep and add, staying in step); slice 5 onwards is still the plan. This supersedes `my-characters.md`, which
+**Status: in progress.** Slices 1–5 of §10 are implemented (grouping, the
+storage core, keep and add, staying in step, packs); slice 6 onwards is still the plan. This supersedes `my-characters.md`, which
 designed sharing for characters only. It came out of #99 ("save a group as an
 asset you can move between comics"), which needs #86 ("group several objects
 into one") first, and generalises the whole "My Characters" idea (still the
@@ -175,7 +175,7 @@ just presses **Group** (Ctrl+G) and the editor picks the mechanism:
 | *New pack…*, *Add to pack ›* | Create/append a `packs/*.json` entry from whatever's multi-selected in the gallery, or from one kept item's menu |
 | *Share…*, a `.stpack` file | A zip of the referenced assets, plus the pack definition when a named pack is shared |
 
-Words the user never sees: pack, package, path, tag, commit, version, sync,
+Words the user never sees: package, path, tag, commit, version, sync,
 fingerprint, manifest.
 
 ## 5. Kinds of asset and what "kept" means for each
@@ -221,6 +221,7 @@ My Assets page (the File-view page from §9) is where one is built on purpose:
 - The page shows every kept asset in one grid, with kind filter chips (*All*,
   *Object groups*, *Characters*, *Stickers*, *Patterns*, *Backgrounds*,
   *Poses*) above it — chips narrow what's shown, they don't limit selection.
+  (Built for object groups, characters and shapes; §10.2 says where the rest of this section differs.)
 - **Multi-select works across chips.** Switching from *Characters* to
   *Backgrounds* keeps whatever was already ticked, so picking two characters,
   an object group and a background for one pack means: tick two, switch
@@ -417,6 +418,7 @@ Stanley doesn't need to know about.
      kind chips and choosing *New pack…* saves both kinds into one pack file;
      *Add all* from a mixed-kind pack adds every member as one undo step and
      skips ones the comic already has.
+   - *As built:* see §10.2.
 6. **Sharing files (`.stpack`).** Share…/Add from file…/drop-onto-window/
    import view — generalised validation over the two kinds.
    - Tests: as `my-characters.md` §10 slice 5.
@@ -479,6 +481,47 @@ an **Undo**, since the comic's own undo can't reach there.
 what differs. No Everywhere for groups. Removing something on File › My Assets still asks first and has no Undo
 note. A kept **shape** has no update side: it can't be edited in My Assets yet, and re-keeping makes a new one. Groups in
 other issues are offered when that issue is open (characters are shared, so they update for all, keeping what the other issues use).
+
+### 10.2 Packs, as built (slice 5)
+
+**What the user sees.** On File › My Assets a click on a tile picks it (framed and ticked), and picks stay
+while other chips are looked at. The row above the grid then has **New pack…** (asks for a name in place, then
+opens the pack), **Add to pack** and **Clear**; with nothing picked, that row holds one line saying what picking is
+for, so the grid never moves. Packs are chips in a row of their own, which isn't there until there's a pack: a
+click shows what's in one, with **Rename** and **Delete pack**, and **Take out of this pack** for what's picked. Tiles can be
+dragged onto a pack's chip (all the picked ones, if the dragged one is picked), and a tile's right-click menu has *Add to pack ›*.
+Deleting asks in the same red-buttoned bar as removing, and says what's in the pack stays.
+
+In a comic, each pack is a row with **Add all** at the top of Insert › My Assets (both layouts) and of
+the Characters pane's Reuse a character - one control, `PackPicker`. *Add to pack ›* is in the right-click menu of a kept
+character or group once there's a pack. *Keep all N characters in My Assets ›* is on every row of the Characters pane when there are
+two or more, and with several characters and groups selected on the page *Keep 2 characters, 1 group ›*
+is in the inspector's My Assets section and the right-click menu; both ask only which pack: a new one named after the comic, or one there is.
+
+**Rules and gotchas.**
+
+- **Packs hold shapes too.** They're tiles on the same page, so a tile that couldn't be picked would be the surprise, and sharing
+  (slice 6) will want them. Add all has nothing to do for one - every shape gallery already lists
+  the kept shapes - so shapes aren't counted in the pickers, and a pack of only shapes isn't offered there.
+- **Add all is the same from every picker:** characters join the Characters pane, groups go side by side in the selected
+  panel, one undo step. "Already in this comic" means, for a group, *on a page of the open issue*
+  (`GroupElement.SourceId`), not in `objects/`: copies there outlive the groups on the page, so a deleted one could never be added back.
+- **Keep all only writes what isn't in My Assets yet.** One kept before goes in the pack as it is there, even if changed here
+  since: overwriting it is §10.1's question. Loose shapes and bubbles in the selection can't be kept by themselves, which is why
+  the menu says what it keeps. If a write fails there's one message and no pack; what was kept before that stays kept.
+- *Add to pack* lists packs ticked when the thing is in them, and a click on a ticked one takes it out.
+- `MyAssetsLibrary.AddToPack` / `TakeOutOfPack` read the pack's file again first, so another window's additions survive, and leave
+  listed things that aren't there (yet) alone; only what exists is counted. A new pack never gets a name another has; a rename may.
+- Keeping several things goes through `MyAssetsLibrary.Batch`: each `Changed` re-reads the folder and has every comic compare again.
+- A comic's part is `ComicPacks`, on the page and Characters view models as `Packs`. It doesn't listen to anything: pickers call
+  `Refresh` as they open. The File page's part is `MyAssetsPageViewModel`; its writes give no Undo note, as the File view
+  covers it and each can be reversed there by hand (all but deleting, which asks).
+- A `MenuFlyout` keeps the items it first opened with, and a `ContextMenu` has no `DataContext` yet at `Opening`:
+  use `PackMenus.Open` (a new flyout each time) and `Opened`.
+
+**Differs from the plan, or left out.** Opening a pack shows its things rather than picking them (§6.2), so there's no
+overwriting a pack by accident; "save as new pack" is picking them and New pack…. No Add all for another
+comic's characters. No New pack without anything picked. A pack's order is by kind and name, never by hand.
 
 ## 11. Later, and open questions
 

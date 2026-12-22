@@ -504,6 +504,33 @@
     <Setter Property="Padding" Value="12,4" />
     <Setter Property="FontSize" Value="12" />
   </Style>
+  <Style Selector="RadioButton.packChip.dropTarget /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StanleySelectedHoverTintBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StanleySelectionBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+  <!-- A tile on File › My Assets: a click picks it, framed and ticked, for a pack. -->
+  <Style Selector="ToggleButton.assetTile">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.assetTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StanleySelectionBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.assetTile:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StanleySelectedTintBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StanleySelectionBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
   <Style Selector="TextBlock.backstageSubheading">
     <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -611,7 +638,7 @@
   <!-- A smaller close-up, for a row of eyes, brows or mouths in the expression gallery's "mix your own". -->
   <!-- A flyout with more to show in a row than Fluent's 456 px cap allows (the Face gallery). -->
   <Style Selector="FlyoutPresenter.wide">
-    <Setter Property="MaxWidth" Value="560" />
+    <Setter Property="MaxWidth" Value="620" />
   </Style>
   <Style Selector=":is(Button).small.choice.sticker.closeup.mini">
     <Setter Property="Width" Value="46" />

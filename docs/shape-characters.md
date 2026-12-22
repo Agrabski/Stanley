@@ -507,6 +507,12 @@ shapes*, then grow the editor in 5.
   neck line). A skin shape meant to sit in front of a coloured one in the same layer would
   be hidden, so the rig puts such shapes in a later layer. In Separate mode, pieces sharing a
   layer and a colour (a limb and its hand) still union.
+- The seam mask is a Skia path intersection, and those can silently go wrong *both* ways: drop
+  part of what's below (a line across a joint) or hand back the whole seam disc (a gap in the
+  outline where the arm runs along the torso's edge - the Hero's left shoulder, only one of two
+  mirrored ones; the same broke a chibi's crop-top sleeve). `FigureRenderer.Agrees` compares it with what's below at points across each
+  seam and falls back to `FigureGeometry.RegionIntersect`. A fault on one side of a symmetric
+  figure means a path op, not the rig's numbers: draw the mask before touching the seam sizes.
 - A colour slot the character never set falls back to the resolved skin colour (after any
   per-panel skin override).
 - `StickerArtPieces.Sides(figure, part)` is the one place sticker parts learn which sides

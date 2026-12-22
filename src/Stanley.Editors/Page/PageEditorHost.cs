@@ -45,6 +45,8 @@ public static class PageEditorHost
             // Stacked side panes are the canvas layout's, whose page properties are in the inspector, not on ribbon tabs.
             UsesInspector = arrangement == SidePaneArrangement.Stacked
         };
+        if (myAssets != null)
+            navigator.Packs = characters.Packs = new ComicPacks(myAssets, history, navigator, characters);
         var layers = new LayersViewModel();
         var workspace = new EditorWorkspace(history, [navigator.CurrentPage.Editor], [navigator, characters], [layers], layersPane.LayersPaneVisible, arrangement);
         layersPane.LayersPaneVisibleChanged += () => workspace.SetRightToolsVisible(layersPane.LayersPaneVisible);

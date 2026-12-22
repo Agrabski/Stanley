@@ -396,4 +396,68 @@ public class ShapeBodyRenderingTests
             Assert.True(skin.Contains((float)middle.X, (float)middle.Y), $"the leg bone through {middle} is drawn");
         });
     }
+
+    /// <summary>
+    /// Skia's intersection of the Hero's left shoulder seam with the body under it came back as
+    /// the whole seam, so the arm's outline was left out beside the body too and broke there -
+    /// at that shoulder only. The figure is symmetric, so its two edges have to be as well.
+    /// </summary>
+    [Fact]
+    public void The_outline_runs_on_over_both_shoulders()
+    {
+        var character = CharacterDefinition.Create("Hero") with { Modules = CreaturePresets.Get("Hero")!.Body };
+        var figure = CharacterRig.Build(character);
+
+        using var bitmap = Render(FigureRenderer.Build(character, figure));
+
+        var shoulder = Pixel(figure.Regions.LeftArm.Upper.From).Y;
+        for (var y = shoulder - 12; y <= shoulder + 25; y++)
+        {
+            var fromLeft = Enumerable.Range(0, 200).First(x => bitmap.GetPixel(x, y) != SKColors.White);
+            var fromRight = Enumerable.Range(0, 200).First(x => bitmap.GetPixel(399 - x, y) != SKColors.White);
+            Assert.InRange(fromRight - fromLeft, -1, 1);
+            Assert.True(Enumerable.Range(fromLeft, 4).Any(x => IsInk(bitmap.GetPixel(x, y))), $"ink on the picture's left at row {y}");
+            Assert.True(Enumerable.Range(fromRight, 4).Any(x => IsInk(bitmap.GetPixel(399 - x, y))), $"ink on the picture's right at row {y}");
+        }
+    }
+
+    [Theory]
+    [InlineData(ViewAngle.Front)]
+    [InlineData(ViewAngle.Profile)]
+    public void A_seam_leaves_no_ink_out_beside_the_body_under_it(ViewAngle angle)
+    {
+        var lean = new PoseData(angle, [new(HumanoidBone.Spine, 15), new(HumanoidBone.LeftUpperArm, -40), new(HumanoidBone.LeftLowerArm, -70)], []);
+        foreach (var preset in CreaturePresets.All)
+        {
+            foreach (var size in new[] { 0.6, 1, 1.4 })
+            {
+                var arms = preset.Body.Arms is { } a ? a with { Thickness = a.Thickness * size } : null;
+                var character = CharacterDefinition.Create("A") with { Modules = preset.Body with { Arms = arms, Separate = false } };
+                foreach (var pose in new[] { null, lean })
+                {
+                    var below = FigureGeometry.Empty();
+                    foreach (var layer in CharacterRig.Build(character, angle, pose).Layers)
+                    {
+                        using (var mask = FigureRenderer.SeamMask(layer, below))
+                        {
+                            if (mask is not null)
+                                Assert.False(Beyond(mask, below), $"{preset.Name}, arms x{size}, {(pose is null ? "standing" : "leaning")}: {layer.Kind}");
+                        }
+                        below = FigureGeometry.Union(below, FigureGeometry.LayerSkin(layer));
+                    }
+                    below.Dispose();
+                }
+            }
+        }
+
+        // Whether any of a grid of points in the mask is further than a hair outside what's below.
+        static bool Beyond(SKPath mask, SKPath below)
+        {
+            const float hair = 0.004f;
+            var box = mask.Bounds;
+            return Enumerable.Range(0, 41 * 41).Select(i => (X: box.Left + box.Width * (i % 41) / 40, Y: box.Top + box.Height * (i / 41) / 40))
+                .Any(p => mask.Contains(p.X, p.Y) && !below.Contains(p.X, p.Y) && !below.Contains(p.X - hair, p.Y) && !below.Contains(p.X + hair, p.Y)
+                    && !below.Contains(p.X, p.Y - hair) && !below.Contains(p.X, p.Y + hair));
+        }
+    }
 }

@@ -33,6 +33,7 @@ public partial class PageToolbar : UserControl
         NewCharacterButton.Click += (_, _) => CloseInsert();
         FacesAndLimbs.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
         MyAssetsGroupGallery.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
+        InsertPacks.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
         InsertSceneryGallery.AddHandler(Button.ClickEvent, (_, _) => CloseInsert());
         InsertBackgroundPicker.AddHandler(Button.ClickEvent, (_, e) =>
         {
@@ -41,7 +42,11 @@ public partial class PageToolbar : UserControl
         });
 
         // A page whose chip is hidden (no Characters pane, say) can't stay the one showing.
-        ((PopupFlyoutBase)InsertButton.Flyout!).Opening += (_, _) => ShowAnInsertPage();
+        ((PopupFlyoutBase)InsertButton.Flyout!).Opening += (_, _) =>
+        {
+            ShowAnInsertPage();
+            _subscribed?.Packs?.Refresh();
+        };
     }
 
     /// <summary>Insert ▾'s flyout, for headless UI tests.</summary>
