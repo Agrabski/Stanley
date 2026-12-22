@@ -148,6 +148,8 @@ public sealed class MyAssetsStayingInStepUiTests : IDisposable
         var editor = window.Editor;
         MakeGroup(editor);
 
+        Assert.Equal("Group", CanvasLayoutHarness.PageInspector(window).Title);
+        Assert.StartsWith("Drag to move the group", editor.Hint, StringComparison.Ordinal);
         Click(CanvasLayoutHarness.Find<Button>(window, "KeepGroupButton")!);
         var kept = Assert.Single(_library.ObjectGroups());
         Assert.Equal($"Kept as {kept.Name}", CanvasLayoutHarness.Find<TextBlock>(window, "KeptGroupText")!.Text);

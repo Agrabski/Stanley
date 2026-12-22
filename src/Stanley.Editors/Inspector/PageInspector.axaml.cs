@@ -58,7 +58,7 @@ public partial class PageInspector : UserControl
         : vm.IsSpeedLinesContext ? "Speed lines"
         : vm.HasSelectedSolid ? vm.SolidKindName
         : vm.IsShapeContext ? "Shape"
-        : vm.IsFaceContext || vm.IsLimbContext ? LayerLabels.ElementName(vm.SelectedElement!)
+        : vm.IsFaceContext || vm.IsLimbContext || vm.SelectedElement is ProjectModel.Issues.GroupElement ? LayerLabels.ElementName(vm.SelectedElement!)
         : vm.IsPanelContext ? (vm.IsSelectedPanelCloud ? "Thought cloud" : "Panel")
         : vm.IsShapeTool ? "New shape"
         : "Page";
