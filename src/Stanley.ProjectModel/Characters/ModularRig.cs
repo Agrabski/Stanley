@@ -377,15 +377,7 @@ public static class ModularRig
             var mirror = !profile && side.Of == LimbSide.Right;
             var slot = limb.ColorSlot;
             var part = arm ? ModulePart.Arms : ModulePart.Legs;
-            var boneCapsules = new List<BodyCapsule>();
-            var boneShapes = new List<FigureShape>();
-            foreach (var (bone, piece) in new[] { (frame.Upper, limb.Upper), (frame.Lower, limb.Lower) })
-            {
-                if (limb.Style == LimbStyle.Pieces && piece is not null)
-                    boneShapes.Add(new FigureShape(PieceAlong(piece, bone, limb.Thickness, mirror), slot, part));
-                else
-                    boneCapsules.Add(bone);
-            }
+            var bones = Bones(limb, frame, mirror, slot, part);
 
             var direction = Normalize(Sub(w, e), Normalize(Sub(w, s), new Point2D(0, 1)));
             var turn = arm
@@ -396,14 +388,7 @@ public static class ModularRig
             Items end;
             if (limb.End is { } endShape)
             {
-                // Its unit box EndSize square, hung from the wrist or ankle by its top centre
-                // (0.5, 0); the shape keeps its own proportions inside it (a shoe fills only the
-                // top of the box), and the ground goes under what's actually drawn.
-                var shape = ModuleSockets.Flipped(endShape, mirror, false);
-                var bounds = AnchorRing.CurveBounds(shape.Anchors);
-                var endFrame = new ModuleFrame(default, endSize, endSize, turn).Pinned(new Point2D(0.5, 0), w);
-                endRegion = endFrame.Place((new Point2D(bounds.MidX, bounds.MidY), bounds.Width / 2, bounds.Height / 2));
-                end = new Items([], [], [new FigureShape(endFrame.Place(shape.Anchors), slot, part)]);
+                (end, endRegion) = EndAt(endShape, endSize, turn, mirror, w, slot, part);
             }
             else
             {
@@ -414,7 +399,6 @@ public static class ModularRig
                         : new BodyEllipse(Add(w, Rotate(new Point2D((side.Of == LimbSide.Left ? 0.3 : -0.3) * r1, r1 - endSize * 0.3), turn)), endSize * 0.5, endSize * 0.3, turn);
                 end = new Items([], [endRegion], []);
             }
-            var bones = new Items(boneCapsules, [], boneShapes);
             // Capsules and ellipses are filled with the skin colour; a limb of its own colour draws them as outlines instead.
             if (slot != CharacterDefinition.SkinSlot)
                 (bones, end) = (AsShapes(bones, slot, part), AsShapes(end, slot, part));
@@ -497,6 +481,59 @@ public static class ModularRig
             torsoOutline, limbs, blobs, nearLimbs, nearBlobs,
             extent ?? new Rect2D(At(HumanoidBone.Hips).X, At(HumanoidBone.Hips).Y, 0, 0), layers, regions, absent);
         return (figure, extent is not null);
+    }
+
+    /// <summary>A limb's two bones, drawn in its style: a capsule each, or its own piece.</summary>
+    private static Items Bones(LimbModule limb, LimbFrame frame, bool mirror, string slot, ModulePart part)
+    {
+        var capsules = new List<BodyCapsule>();
+        var shapes = new List<FigureShape>();
+        foreach (var (bone, piece) in new[] { (frame.Upper, limb.Upper), (frame.Lower, limb.Lower) })
+        {
+            if (limb.Style == LimbStyle.Pieces && piece is not null)
+                shapes.Add(new FigureShape(PieceAlong(piece, bone, limb.Thickness, mirror), slot, part));
+            else
+                capsules.Add(bone);
+        }
+        return new Items(capsules, [], shapes);
+    }
+
+    /// <summary>
+    /// A hand or foot at the end of a limb: its unit box <paramref name="size"/> square, hung from
+    /// the wrist or ankle by its top centre (0.5, 0); the shape keeps its own proportions inside it
+    /// (a shoe fills only the top of the box), and the ground goes under what's actually drawn.
+    /// </summary>
+    private static (Items End, BodyEllipse Region) EndAt(ModuleShape endShape, double size, double turn, bool mirror, Point2D at, string slot, ModulePart part)
+    {
+        var shape = ModuleSockets.Flipped(endShape, mirror, false);
+        var bounds = AnchorRing.CurveBounds(shape.Anchors);
+        var frame = new ModuleFrame(default, size, size, turn).Pinned(new Point2D(0.5, 0), at);
+        return (new Items([], [], [new FigureShape(frame.Place(shape.Anchors), slot, part)]),
+            frame.Place((new Point2D(bounds.MidX, bounds.MidY), bounds.Width / 2, bounds.Height / 2)));
+    }
+
+    /// <summary>
+    /// One limb on its own, attached to nothing (docs/faces-and-limbs.md): the arm or leg a body
+    /// built from shapes would have with its joints at <paramref name="root"/>,
+    /// <paramref name="middle"/> and <paramref name="end"/>, in whatever unit those and
+    /// <paramref name="limb"/>'s sizes are in. Its hand or foot turns with the lower bone - with no
+    /// body there's no floor for a foot to stay flat on - and with no end shape the limb just ends.
+    /// Also the box around it all.
+    /// </summary>
+    /// <param name="mirror">Its pieces and hand or foot drawn mirrored, as the character's right one's are.</param>
+    public static (FigureLayer Layer, Rect2D Extent) FreeLimb(LimbModule limb, Point2D root, Point2D middle, Point2D end, bool arm, bool mirror)
+    {
+        var (r0, rm, r1) = Radii(limb);
+        var part = arm ? ModulePart.Arms : ModulePart.Legs;
+        var items = Bones(limb, new LimbFrame(new BodyCapsule(root, middle, r0, rm), new BodyCapsule(middle, end, rm, r1)), mirror, CharacterDefinition.SkinSlot, part);
+        if (limb.End is { } endShape)
+        {
+            var direction = Normalize(Sub(end, middle), Normalize(Sub(end, root), new Point2D(0, 1)));
+            var turn = Math.Atan2(direction.Y, direction.X) * 180 / Math.PI - 90;
+            items = Items.Join(items, EndAt(endShape, limb.EndSize ?? 2 * limb.Thickness, turn, mirror, end, CharacterDefinition.SkinSlot, part).End);
+        }
+        var layer = new FigureLayer(arm ? FigureLayerKind.LeftArm : FigureLayerKind.LeftLeg, null, items.Capsules, items.Ellipses, [], items.Shapes);
+        return (layer, ExtentOf([layer]) ?? new Rect2D(root.X, root.Y, 0, 0));
     }
 
     /// <summary>A <see cref="LimbStyle.Pieces"/> piece's outline along a bone: its unit box's top centre on the bone's start, its bottom centre on its end, as wide as the limb is thick.</summary>

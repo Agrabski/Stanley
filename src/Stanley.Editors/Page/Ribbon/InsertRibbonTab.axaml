@@ -300,6 +300,23 @@
       <Rectangle Classes="divider" IsVisible="{Binding HasMyAssets}" />
 
       <DockPanel Classes="group">
+          <DropDownButton Name="InsertFacesAndLimbsButton" Classes="slotGallery" Width="100"
+                          ToolTip.Tip="A face, eyes, a mouth, an arm or a leg of no character - to put on anything">
+              <StackPanel Spacing="2">
+                  <PathIcon Data="{StaticResource FaceIcon}" Width="20" Height="20" />
+                  <TextBlock Text="Faces, limbs" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+              <DropDownButton.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
+                      <local:FacesAndLimbsPicker Name="FacesAndLimbs" />
+                  </Flyout>
+              </DropDownButton.Flyout>
+          </DropDownButton>
+          <TextBlock Classes="groupLabel" Text="Parts" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+
+      <DockPanel Classes="group">
           <Button Name="InsertSpeedLinesButton" Classes="tool" Command="{Binding InsertSpeedLinesCommand}"
                   ToolTip.Tip="A burst of lines radiating out from a point, in the selected panel - drag the clear circle to where they should converge">
               <StackPanel>

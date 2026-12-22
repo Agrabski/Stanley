@@ -115,6 +115,23 @@ public sealed class ShapeStylesOnTheSelectionTests
         Assert.NotNull(style.BoxStroke);
     }
 
+    /// <summary>#48: with nothing selected the colours change nothing on the page, so they say what they're for.</summary>
+    [Fact]
+    public void They_are_labelled_as_the_next_shapes_unless_something_is_selected()
+    {
+        var (editor, _, panel) = NewEditor();
+        Assert.Equal("Next shape", editor.ShapeStylesLabel);
+
+        var raised = new List<string?>();
+        editor.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        editor.Select(panel);
+        Assert.Equal("Shape Styles", editor.ShapeStylesLabel);
+        Assert.Contains(nameof(editor.ShapeStylesLabel), raised);
+
+        editor.Tool = PageEditorTool.Rectangle;
+        Assert.Equal("Next shape", editor.ShapeStylesLabel);
+    }
+
     [Fact]
     public void They_dont_apply_to_a_bubble_and_with_a_drawing_tool_on_they_set_the_pen()
     {

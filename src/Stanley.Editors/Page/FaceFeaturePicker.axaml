@@ -1,0 +1,17 @@
+<!-- Which eyes, brows, nose and mouth a face on its own has: a row of designs each, None first. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.FaceFeaturePicker"
+             x:DataType="local:PageEditorViewModel">
+  <ItemsControl Name="FeatureRows" ItemsSource="{Binding FaceFeatureRows}">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="local:ElementChoiceRow">
+        <DockPanel Margin="0,1">
+          <TextBlock Classes="propertyLabel" DockPanel.Dock="Left" Text="{Binding Label}" MinWidth="56" VerticalAlignment="Center" />
+          <local:ElementGallery Classes="compact" Choices="{Binding Choices}" />
+        </DockPanel>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

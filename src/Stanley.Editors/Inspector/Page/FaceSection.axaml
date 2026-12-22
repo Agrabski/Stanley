@@ -1,0 +1,92 @@
+<!--
+  The selected face on its own, or a single feature of one (docs/faces-and-limbs.md): its
+  expression, which eyes, brows, nose and mouth it has, how the eyes are set, colours, and layer.
+  The ribbon's Face tab. Part of the canvas layout's inspector (docs/ui-shell.md §6).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.FaceSection"
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsFaceContext}">
+  <UserControl.Styles>
+    <Style Selector="SplitButton.colorMenu">
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="inspectorSection">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="sectionHeader" Text="Face" />
+      <DockPanel Classes="propertyRow" IsVisible="{Binding HasFaceExpressions}">
+        <TextBlock Classes="propertyLabel" Text="Expression" />
+        <DropDownButton Name="FaceExpressionButton" Classes="inspectorButton" ToolTip.Tip="Happy, sad, surprised... or mix your own">
+          <TextBlock Text="{Binding FaceExpressionName}" />
+          <DropDownButton.Flyout>
+            <Flyout Placement="LeftEdgeAlignedTop" FlyoutPresenterClasses="wide">
+              <local:FaceExpressionPicker Name="ExpressionPicker" />
+            </Flyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+      </DockPanel>
+      <local:FaceFeaturePicker Name="FeaturePicker" />
+      <DockPanel Classes="propertyRow" IsVisible="{Binding CanSpaceFaceEyes}">
+        <TextBlock Classes="propertyLabel" Text="Eyes apart" />
+        <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
+                   For="{Binding #FaceEyeSpacingSlider}" Display="{Binding FaceEyeSpacing, StringFormat='{}{0:0}%'}" />
+        <Slider Name="FaceEyeSpacingSlider" Minimum="50" Maximum="500" Value="{Binding FaceEyeSpacing}"
+                local:DragGesture.Target="{Binding}"
+                ToolTip.Tip="How far apart the eyes are - wide for a cupboard, a bus, a whale" />
+      </DockPanel>
+      <CheckBox Name="OneEyeBox" Content="Just one eye" IsChecked="{Binding IsOneEyed}" IsVisible="{Binding HasFaceEyes}"
+                ToolTip.Tip="A single eye, for a cyclops - or put in three for something stranger" />
+      <ItemsControl Name="FaceColors" ItemsSource="{Binding FaceColorChoices}" IsVisible="{Binding HasFaceColors}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:FaceColorChoice">
+            <local:ColorMenuButton Label="{Binding Label}" Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding Default}"
+                                   Command="{Binding Set}" NoneLabel="As drawn" MoreLabel="More Colors…"
+                                   CurrentColor="{Binding Current}" ToolTip.Tip="{Binding Tip}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Layer" />
+        <UniformGrid Columns="2" ColumnSpacing="4">
+          <RadioButton Name="FaceBehindButton" Classes="inspectorButton" GroupName="InspectorFaceLayer"
+                       Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                       IsChecked="{Binding IsElementBehind}"
+                       ToolTip.Tip="Background - scenery, drawn behind the panel's characters">
+            Behind
+          </RadioButton>
+          <RadioButton Name="FaceInFrontButton" Classes="inspectorButton" GroupName="InspectorFaceLayer"
+                       Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                       IsChecked="{Binding IsElementInFront}"
+                       ToolTip.Tip="Foreground - drawn in front of the panel's characters (bubbles stay on top)">
+            In front
+          </RadioButton>
+        </UniformGrid>
+      </DockPanel>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Order" />
+        <UniformGrid Columns="2" ColumnSpacing="4">
+          <Button Name="FaceToFrontButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding BringToFrontCommand}"
+                  ToolTip.Tip="In front of everything in the panel except bubbles">
+            To front
+          </Button>
+          <Button Name="FaceToBackButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding SendToBackCommand}"
+                  ToolTip.Tip="Behind everything in the panel">
+            To back
+          </Button>
+        </UniformGrid>
+      </DockPanel>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Mirror" />
+        <Button Name="FlipFaceButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding FlipElementCommand}"
+                ToolTip.Tip="Mirror it: the wink in the other eye, the smirk to the other side">
+          Flip
+        </Button>
+      </DockPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

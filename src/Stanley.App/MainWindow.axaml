@@ -27,6 +27,12 @@
         </DataTemplate>
     </Window.DataTemplates>
 
+    <Window.Styles>
+        <Style Selector="dock|DocumentTabStripItem">
+            <Setter Property="ToolTip.Tip" Value="Double-click to rename" />
+        </Style>
+    </Window.Styles>
+
     <Grid>
         <!-- The ribbon layout's chrome. With the canvas layout (File › Options › Layout) the window
              swaps the title bar and ribbon for a CanvasTopBar and adds an InspectorColumn on the right
@@ -139,6 +145,9 @@
 
             <dock:DockControl x:Name="EditorDock" />
         </DockPanel>
+
+        <!-- Where a double-clicked tab's name box goes (TabRenamer). -->
+        <Panel Name="TabNameLayer" />
 
         <!-- After File › Export: what was written, and the two things you usually want next - open it, or find it in its folder. -->
         <Border Name="ExportNotice" Classes="toast" IsVisible="{Binding HasExportNotice}" HorizontalAlignment="Right"

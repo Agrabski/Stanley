@@ -371,7 +371,7 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
     {
         var frame = PanelElements.Frame(element);
         var rect = Screen(frame.Rect);
-        using var turned = new SKAutoCanvasRestore(canvas);
+        var upright = canvas.Save();
         Turn(canvas, frame);
         using (var box = Stroke(Accent, 1f))
         {
@@ -392,6 +392,9 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
         foreach (var mid in new[] { new SKPoint(rect.MidX, rect.Top), new SKPoint(rect.Right, rect.MidY), new SKPoint(rect.MidX, rect.Bottom), new SKPoint(rect.Left, rect.MidY) })
             DrawSquareHandle(canvas, mid, Accent, 3.5f);
         DrawRotateHandle(canvas, frame.Rect);
+        canvas.RestoreToCount(upright);
+        if (element is LimbElement)
+            DrawLimbHandles(canvas); // where they are on the page, the turn already worked in
     }
 
     /// <summary>How far over the box the handle that turns it floats, in screen px.</summary>
@@ -590,21 +593,7 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
             DrawRotateHandle(canvas, frame.Rect);
         }
 
-        // Hands and feet: drag one to pose that limb.
-        using (var limbFill = new SKPaint { Color = PoseHandle, IsAntialias = true })
-        using (var limbRing = Stroke(SKColors.White, 1.5f))
-        {
-            foreach (var handle in _scene.LimbHandles ?? [])
-            {
-                var p = Screen(handle);
-                canvas.DrawCircle(p, 5.5f, limbFill);
-                canvas.DrawCircle(p, 5.5f, limbRing);
-            }
-        }
-
-        // Elbows and knees: smaller squares in the same green, so they read apart from the hand/foot dots but stay in the same family.
-        foreach (var handle in _scene.BendHandles ?? [])
-            DrawSquareHandle(canvas, Screen(handle), PoseHandle, 3.5f);
+        DrawLimbHandles(canvas);
 
         // Hips, chest, head: hollow rings, so they read apart from the hand/foot dots.
         using (var trunkFill = new SKPaint { Color = SKColors.White, IsAntialias = true })
@@ -630,6 +619,26 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
         using var path = diamond.Detach();
         canvas.DrawPath(path, fill);
         canvas.DrawPath(path, outline);
+    }
+
+    /// <summary>The dots that pose limbs - the selected character's, or a selected arm or leg of its own.</summary>
+    private void DrawLimbHandles(SKCanvas canvas)
+    {
+        // Hands and feet: drag one to pose that limb.
+        using (var limbFill = new SKPaint { Color = PoseHandle, IsAntialias = true })
+        using (var limbRing = Stroke(SKColors.White, 1.5f))
+        {
+            foreach (var handle in _scene.LimbHandles ?? [])
+            {
+                var p = Screen(handle);
+                canvas.DrawCircle(p, 5.5f, limbFill);
+                canvas.DrawCircle(p, 5.5f, limbRing);
+            }
+        }
+
+        // Elbows and knees: smaller squares in the same green, so they read apart from the hand/foot dots but stay in the same family.
+        foreach (var handle in _scene.BendHandles ?? [])
+            DrawSquareHandle(canvas, Screen(handle), PoseHandle, 3.5f);
     }
 
     private void DrawGutter(SKCanvas canvas, GutterHit gutter)

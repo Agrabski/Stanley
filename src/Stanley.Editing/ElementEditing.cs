@@ -24,6 +24,8 @@ public static class ElementEditing
         SpeedLinesElement speedLines => SpeedLinesEditing.Move(speedLines, dx, dy),
         SolidElement solid => SolidEditing.Move(solid, dx, dy),
         GroupElement group => group with { Children = group.Children.Select(c => Move(c, dx, dy)).ToList() },
+        FaceElement face => face with { Bounds = face.Bounds with { X = face.Bounds.X + dx, Y = face.Bounds.Y + dy } },
+        LimbElement limb => LimbEditing.Move(limb, dx, dy),
         _ => element
     };
 
@@ -45,6 +47,8 @@ public static class ElementEditing
         SpeedLinesElement speedLines => Widen(SpeedLinesEditing.Resize(speedLines, bounds)),
         SolidElement solid => Widen(SolidEditing.Resize(solid, bounds)),
         GroupElement group => ResizeGroup(group, bounds),
+        FaceElement face => Widen(FaceEditing.Resize(face, bounds)),
+        LimbElement limb => Widen(LimbEditing.Resize(limb, bounds)),
         _ => EditResult<PanelElement>.Failure("This can't be resized.")
     };
 
@@ -116,6 +120,8 @@ public static class ElementEditing
         SpeedLinesElement speedLines => speedLines with { Focus = scale.Map(speedLines.Focus) },
         SolidElement solid => solid with { Bounds = scale.Map(solid.Bounds) },
         GroupElement group => group with { Children = group.Children.Select(c => Scale(c, scale)).ToList() },
+        FaceElement face => face with { Bounds = scale.Map(face.Bounds) },
+        LimbElement limb => LimbEditing.Scale(limb, scale),
         _ => element
     };
 

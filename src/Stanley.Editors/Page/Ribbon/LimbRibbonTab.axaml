@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.LimbRibbonTab"
+             x:DataType="local:PageEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.skinSwatch">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="1" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Classes="tabContent">
+    <DockPanel Classes="group">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <DropDownButton Name="LimbEndButton" Classes="slotGallery" Width="92" ToolTip.Tip="The hand or foot at its end">
+          <StackPanel Spacing="2">
+            <PathIcon Data="{StaticResource LimbIcon}" Width="20" Height="20" />
+            <TextBlock Text="{Binding LimbEndLabel}" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+          <DropDownButton.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
+              <local:ElementGallery Choices="{Binding LimbEndChoices}" MaxWidth="400" />
+            </Flyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+        <DropDownButton Name="LimbStyleButton" Classes="slotGallery" Width="92" ToolTip.Tip="How it's drawn: even, tapering, in two pieces or a thin line">
+          <StackPanel Spacing="2">
+            <PathIcon Data="{StaticResource PenIcon}" Width="20" Height="20" />
+            <TextBlock Text="Style" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+          <DropDownButton.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
+              <local:ElementGallery Choices="{Binding LimbStyleChoices}" />
+            </Flyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+      </StackPanel>
+      <TextBlock Classes="groupLabel" Text="Limb" />
+    </DockPanel>
+    <Rectangle Classes="divider" />
+    <DockPanel Classes="group">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <ItemsControl Name="LimbSkinSwatches" ItemsSource="{Binding LimbSkins}" Width="90">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:SkinSwatch">
+              <Button Classes="skinSwatch"
+                      Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).SetLimbSkinCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="2" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Spacing="2">
+        <local:ColorMenuButton Name="LimbFillButton" Label="Fill" Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
+                               Command="{Binding SetFillColorCommand}" NoneLabel="No Fill" MoreLabel="More Fill Colors…"
+                               CurrentColor="{Binding CurrentShapeStyle.Fill}" ToolTip.Tip="The colour of its skin" />
+        <local:ColorMenuButton Name="LimbOutlineButton" Label="Outline" Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
+                               Command="{Binding SetStrokeColorCommand}" NoneLabel="No Outline" MoreLabel="More Outline Colors…"
+                               CurrentColor="{Binding CurrentShapeStyle.Stroke}"
+                               WeightCommand="{Binding SetStrokeWeightCommand}" CurrentWeight="{Binding CurrentShapeStyle.StrokeWidthMm}"
+                               DashCommand="{Binding SetStrokeDashCommand}" CurrentDash="{Binding CurrentShapeStyle.Dash}"
+                               ToolTip.Tip="Its outline's colour, weight and dashes" />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Classes="groupLabel" Text="Colours" />
+    </DockPanel>
+    <Rectangle Classes="divider" />
+    <DockPanel Classes="group">
+      <Grid ColumnDefinitions="Auto,Auto,58" RowDefinitions="22,22,22" ColumnSpacing="6">
+        <TextBlock Grid.Row="0" Text="Length" FontSize="12" VerticalAlignment="Center" />
+        <Slider Name="LimbLengthSlider" Grid.Row="0" Grid.Column="1" Classes="body" Width="120" Minimum="2" Maximum="{x:Static local:PageEditorViewModel.MaxLimbLength}"
+                Value="{Binding LimbLength}" local:DragGesture.Target="{Binding}" />
+        <local:SliderValueBox Grid.Row="0" Grid.Column="2" For="{Binding #LimbLengthSlider}" Display="{Binding LimbLength, StringFormat='{}{0:0.#}mm'}" />
+        <TextBlock Grid.Row="1" Text="Thickness" FontSize="12" VerticalAlignment="Center" />
+        <Slider Name="LimbThicknessSlider" Grid.Row="1" Grid.Column="1" Classes="body" Width="120" Minimum="0.5" Maximum="{x:Static local:PageEditorViewModel.MaxLimbThickness}"
+                Value="{Binding LimbThickness}" local:DragGesture.Target="{Binding}" />
+        <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #LimbThicknessSlider}" Display="{Binding LimbThickness, StringFormat='{}{0:0.#}mm'}" />
+        <TextBlock Grid.Row="2" Text="End size" FontSize="12" VerticalAlignment="Center" />
+        <Slider Name="LimbEndSizeSlider" Grid.Row="2" Grid.Column="1" Classes="body" Width="120" Minimum="0.5" Maximum="{x:Static local:PageEditorViewModel.MaxLimbEndSize}"
+                Value="{Binding LimbEndSize}" local:DragGesture.Target="{Binding}" IsEnabled="{Binding HasLimbEnd}" />
+        <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #LimbEndSizeSlider}" Display="{Binding LimbEndSize, StringFormat='{}{0:0.#}mm'}" />
+      </Grid>
+      <TextBlock Classes="groupLabel" Text="Size" />
+    </DockPanel>
+    <Rectangle Classes="divider" />
+    <DockPanel Classes="group">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton Name="LimbBehindButton" Classes="tool" GroupName="LimbLayer" Theme="{StaticResource {x:Type ToggleButton}}"
+                     IsChecked="{Binding IsElementBehind}" ToolTip.Tip="Scenery: drawn behind the panel's characters">
+          <StackPanel>
+            <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Name="LimbInFrontButton" Classes="tool" GroupName="LimbLayer" Theme="{StaticResource {x:Type ToggleButton}}"
+                     IsChecked="{Binding IsElementInFront}" ToolTip.Tip="Foreground: drawn in front of the panel's characters (bubbles stay on top)">
+          <StackPanel>
+            <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+          </StackPanel>
+        </RadioButton>
+      </StackPanel>
+      <TextBlock Classes="groupLabel" Text="Layer" />
+    </DockPanel>
+    <Rectangle Classes="divider" />
+    <DockPanel Classes="group">
+      <StackPanel Orientation="Horizontal">
+        <StackPanel VerticalAlignment="Center" Spacing="1">
+          <Button Classes="small" Command="{Binding BringToFrontCommand}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="In front of everything in the panel except bubbles">
+            To front
+          </Button>
+          <Button Classes="small" Command="{Binding SendToBackCommand}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="Behind everything in the panel">
+            To back
+          </Button>
+          <Button Name="FlipLimbButton" Classes="small" Command="{Binding FlipElementCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Mirror it">
+            Flip
+          </Button>
+        </StackPanel>
+        <Button Name="DeleteLimbButton" Classes="tool" Command="{Binding DeleteSelectionCommand}" ToolTip.Tip="Delete it" local:Shortcut.Keys="Del">
+          <StackPanel>
+            <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Classes="groupLabel" Text="Arrange" />
+    </DockPanel>
+  </StackPanel>
+</UserControl>

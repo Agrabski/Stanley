@@ -1,0 +1,47 @@
+<!--
+  Tiles to pick from, each a drawing of what a click gives (ElementChoice): the faces and limbs
+  to insert, a face's expressions and features, a limb's hands (docs/faces-and-limbs.md). The one
+  the selection has is marked, as in every gallery. Used by both layouts; Compact is for rows
+  in a narrow place, whose tiles have their names in their tooltips.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.ElementGallery" x:Name="Gallery">
+  <UserControl.Styles>
+    <Style Selector="Button.small.choice.elementTile">
+      <Setter Property="Width" Value="62" />
+      <Setter Property="Height" Value="66" />
+      <Setter Property="Margin" Value="1" />
+      <Setter Property="Padding" Value="2" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="local|ElementGallery.compact Button.small.choice.elementTile">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="Padding" Value="1" />
+    </Style>
+    <Style Selector="local|ElementGallery.compact TextBlock.tileName">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+  <ItemsControl Name="Tiles" ItemsSource="{Binding #Gallery.Choices}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="local:ElementChoice">
+        <Button Classes="small choice elementTile" Classes.worn="{Binding IsCurrent}" Command="{Binding Apply}" ToolTip.Tip="{Binding Tip}">
+          <DockPanel>
+            <TextBlock Classes="tileName" DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Border Background="White" CornerRadius="2">
+              <local:ElementPreview Element="{Binding Element}" Within="{Binding Within}" />
+            </Border>
+          </DockPanel>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>
