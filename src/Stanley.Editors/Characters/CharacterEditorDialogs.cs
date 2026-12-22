@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Stanley.ProjectModel.Characters;
+using Stanley.EditorFramework;
 
 namespace Stanley.Editors;
 
@@ -38,28 +39,36 @@ internal sealed class CharacterEditorDialogs(Control host)
     }
 
     /// <summary>"Custom..." in a pattern or texture gallery: pick an SVG or PNG and hand it to the editor.</summary>
-    private async void OnTileImportRequested(object? sender, TileImportRequest request)
+    private void OnTileImportRequested(object? sender, TileImportRequest request) => Guarded.Run(() => ImportTileAsync(sender, request), "import the tile", Tell(sender));
+
+    private async Task ImportTileAsync(object? sender, TileImportRequest request)
     {
         if (sender is CharacterEditorViewModel editor && await PickArt(editor, request.Texture ? "Choose a texture tile (a greyscale image)" : "Choose a pattern tile (one repeat)") is { } picked)
             editor.ImportTile(request.Slot, picked.Name, picked.File, request.Texture);
     }
 
     /// <summary>"Import..." in a gallery: pick an SVG or PNG and make it a sticker for that slot.</summary>
-    private async void OnArtImportRequested(object? sender, ArtImportRequest request)
+    private void OnArtImportRequested(object? sender, ArtImportRequest request) => Guarded.Run(() => ImportArtAsync(sender, request), "import the picture", Tell(sender));
+
+    private async Task ImportArtAsync(object? sender, ArtImportRequest request)
     {
         if (sender is CharacterEditorViewModel editor && await PickArt(editor, "Import a picture to wear (SVG or PNG)") is { } picked)
             editor.ImportArt(request.Slot, picked.Name, picked.File);
     }
 
     /// <summary>"Import shape..." on the Module tab: pick an SVG and make its outline the part's shape.</summary>
-    private async void OnShapeImportRequested(object? sender, ShapeImportRequest request)
+    private void OnShapeImportRequested(object? sender, ShapeImportRequest request) => Guarded.Run(() => ImportShapeAsync(sender, request), "import the shape", Tell(sender));
+
+    private async Task ImportShapeAsync(object? sender, ShapeImportRequest request)
     {
         if (sender is CharacterEditorViewModel editor && await PickArt(editor, "Import a shape (an SVG drawing - its first closed path)", svgOnly: true) is { } picked)
             editor.ImportShape(request.Part, request.Piece, picked.Name, picked.File);
     }
 
     /// <summary>No SVG editor is set up yet: ask, and pick up drawing again if one was chosen.</summary>
-    private async void OnSvgEditorConfigurationRequested(object? sender, SvgEditorConfigurationRequest request)
+    private void OnSvgEditorConfigurationRequested(object? sender, SvgEditorConfigurationRequest request) => Guarded.Run(() => ConfigureSvgEditorAsync(sender, request), "set up the SVG editor", Tell(sender));
+
+    private async Task ConfigureSvgEditorAsync(object? sender, SvgEditorConfigurationRequest request)
     {
         if (sender is not CharacterEditorViewModel editor || TopLevel.GetTopLevel(host) is not Window owner)
             return;
@@ -69,6 +78,9 @@ internal sealed class CharacterEditorDialogs(Control host)
             editor.DrawYourOwn(request.Slot);
         }
     }
+
+    /// <summary>Where a handler that failed (<see cref="Guarded"/>) says so: the editor's status bar.</summary>
+    private static Action<string>? Tell(object? sender) => sender is CharacterEditorViewModel editor ? editor.ShowMessage : null;
 
     private async Task<(string Name, ArtFile File)?> PickArt(CharacterEditorViewModel editor, string title, bool svgOnly = false)
     {

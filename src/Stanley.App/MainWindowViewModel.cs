@@ -870,6 +870,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void ShowProblem(string message) => SetMessage(message, isProblem: true);
 
+    /// <summary>For the window's own event handlers, when one fails (<see cref="Guarded"/>): the message line, in red, here and in the title bar.</summary>
+    public void ReportProblem(string message) => ShowProblem(message);
+
     private void ClearMessage() => SetMessage(null, isProblem: false);
 
     private void SetMessage(string? message, bool isProblem)

@@ -190,6 +190,9 @@ A comic says which **project format version** it needs (`formatVersion` in `stan
 `ProjectFormat`, docs/project-format.md): add a line to `ProjectFormat.Changes` with any change to what's saved
 that an older Stanley would lose on saving, and a comic from a newer Stanley opens to look at but is never
 written to (`ProjectRepository.EnsureWritable`, `ComicProject.NeedsNewerStanley`; the CLI refuses).
+**No `async void`**: an event handler that awaits is an `async Task` method run through `Guarded.Run`
+(Stanley.EditorFramework; docs/ui-shell.md §7), which logs what it throws and says so in the view's own problem
+line instead of crashing the app.
 `Stanley.App` is the single `stanley` executable: no args opens the Avalonia
 GUI (as does one existing `.stpack` file), any other args dispatch through a CLI (System.CommandLine; `init`, and `issue
 list`/`issue add`/`issue remove`, and `assets list`/`assets export`/`assets import` for My Assets and

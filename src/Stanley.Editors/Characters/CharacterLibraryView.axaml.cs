@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Stanley.Editing;
 using Stanley.ProjectModel.Objects;
+using Stanley.EditorFramework;
 
 namespace Stanley.Editors;
 
@@ -110,7 +111,10 @@ public partial class CharacterLibraryView : UserControl
 		_dragging = false;
 	}
 
-	private async void OnListPointerMoved(object? sender, PointerEventArgs e)
+	private void OnListPointerMoved(object? sender, PointerEventArgs e) =>
+		Guarded.Run(() => OnListPointerMovedAsync(e), "drag the character", message => ViewModel?.ReportKeepFailed(message));
+
+	private async Task OnListPointerMovedAsync(PointerEventArgs e)
 	{
 		if (_pressedItem is not { } item || _pressArgs is not { } press || _dragging)
 			return;
