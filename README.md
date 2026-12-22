@@ -34,6 +34,8 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   geometry fixed while panels stay selectable.
 - **Speech bubbles.** Word-wrapped bubble text that grows the bubble to fit
   instead of shrinking the letters, with tails and standard bubble styles.
+  Select a word while typing and press Ctrl+B / Ctrl+I to stress just that
+  word, in bubbles and free text alike.
 - **Characters.** Posable mannequin characters (front or side view) built from
   sliders, posed by dragging hands/feet/hips/chest/head or from a preset pose
   gallery, with independently shaped, coloured and expressive eyes.

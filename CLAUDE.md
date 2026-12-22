@@ -153,7 +153,11 @@ docs/bubble-tails.md). A bubble's
 (`BubbleTextRenderer.NeededScale` → `BubbleEditing.GrowToFit`) instead of the letters
 shrinking; one dragged smaller by hand lets its text spill. A free text's box can **fit its
 text** (Text › Fit to text: `TextElement.FitToText`), growing and shrinking as you type
-(docs/inline-text-editing.md §4). An issue can be deleted
+(docs/inline-text-editing.md §4). **One word can be stressed** - bold, italic or both among plain
+ones: select it while typing and press Ctrl+B / Ctrl+I or the Bold / Italic buttons, which with nothing
+selected are still the whole bubble or text (`Bubble.Emphasis`, `TextElement.Emphasis`: sparse
+`"7,2 bold italic"` spans beside a plain `Text`, absent when nothing is stressed; `EmphasisEditing`,
+`StyledLettering`, `EmphasisTextPresenter`; its §6). An issue can be deleted
 down to just its title page; only the navigator's last page can't go. **My Assets**
 (docs/asset-packs.md, all nine slices of §10) is one per-user folder
 (`Documents/Stanley/My Assets`, movable in File › Options; `MyAssetsLibrary`) that
