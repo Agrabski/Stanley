@@ -138,7 +138,10 @@ public sealed partial class CharacterEditorViewModel
             foreach (var item in library.Where(l => !ownedSources.Contains(Stanley.StickerLibrary.StickerLibrary.SourcePrefix + l.Key)))
                 choices.Add(new(item.Name, slot, LookEditing.Wear(character, item.Preview), null, item, false, pose, holding));
         }
-        return new(info, current, choices, WearCommand, DrawYourOwnCommand, ImportArtCommand, slot == StickerSlots.Print ? WearTextCommand : null);
+        return new(info, current, choices, WearCommand, DrawYourOwnCommand, ImportArtCommand, slot == StickerSlots.Print ? WearTextCommand : null)
+        {
+            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(a.Sticker.Name, slot, LookEditing.Wear(character, a), a, null, false, pose, holding, IsKept: true)).ToList()
+        };
     }
 
     /// <summary>
@@ -238,7 +241,10 @@ public sealed partial class CharacterEditorViewModel
         foreach (var item in Stanley.StickerLibrary.StickerLibrary.ForSlot(slot).Where(l => !ownedSources.Contains(Stanley.StickerLibrary.StickerLibrary.SourcePrefix + l.Key)))
             choices.Add(new(item.Name, slot, LookEditing.WearOnSide(character, item.Preview, side), null, item, false, pose));
         var currentName = currentId is { } id && character.Wardrobe.Find(id) is { } cur ? cur.Sticker.Name : "None";
-        return new(info, currentName, choices, side == LimbSide.Left ? WearLeftEyeCommand : WearRightEyeCommand);
+        return new(info, currentName, choices, side == LimbSide.Left ? WearLeftEyeCommand : WearRightEyeCommand)
+        {
+            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(a.Sticker.Name, slot, LookEditing.WearOnSide(character, a, side), a, null, false, pose, IsKept: true)).ToList()
+        };
     }
 
     /// <summary>A click in a split eye's gallery: wears the choice on that side only, one undo step.</summary>
@@ -499,22 +505,29 @@ public sealed partial class CharacterEditorViewModel
     /// </summary>
     public bool ImportTile(string slot, string fileName, ArtFile file, bool texture)
     {
-        var extension = file.IsSvg ? ".svg" : ".png";
         if (file.IsSvg ? Stanley.Rendering.StickerSvg.Parse(file) is null : !Stanley.Rendering.ArtFiles.IsImage(file))
         {
             ShowMessage(file.IsSvg ? $"Couldn't import {fileName}: {Stanley.Rendering.StickerSvg.Problem(file)}." : $"Couldn't read {fileName} as a PNG tile.");
             return false;
         }
-        var stem = new string(Path.GetFileNameWithoutExtension(fileName).ToLowerInvariant()
-            .Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
-        var baseName = (texture ? TextureTilePrefix : "") + (stem.Length == 0 ? "tile" : stem);
-        var name = baseName + extension;
-        for (var n = 2; Committed.Wardrobe.Tiles.TryGetValue(name, out var taken) && !taken.SameContent(file); n++)
-            name = $"{baseName}-{n}{extension}";
-        SetTile(slot, name, file, texture);
+        SetTile(slot, NewTileName(Path.GetFileNameWithoutExtension(fileName), file, texture), file, texture);
         if (file.IsSvg && Stanley.Rendering.StickerSvg.Parse(file) is { Report.Count: > 0 } art)
             ShowMessage($"{fileName}: {string.Join("; ", art.Report)}.");
         return true;
+    }
+
+    /// <summary>What <paramref name="file"/> is called among the character's tiles: after <paramref name="name"/>, and not like another tile.</summary>
+    internal string NewTileName(string name, ArtFile file, bool texture)
+    {
+        var extension = file.IsSvg ? ".svg" : ".png";
+        var stem = new string(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+        var baseName = (texture ? TextureTilePrefix : "") + (stem.Length == 0 ? "tile" : stem);
+        var tile = baseName + extension;
+        for (var n = 2; IsAnother(Committed.Wardrobe.Tiles) || IsAnother(Stanley.StickerLibrary.StickerLibrary.PatternTiles); n++)
+            tile = $"{baseName}-{n}{extension}";
+        return tile;
+
+        bool IsAnother(IReadOnlyDictionary<string, ArtFile> tiles) => tiles.TryGetValue(tile, out var taken) && !taken.SameContent(file);
     }
 
     public static string ColorSlotLabel(string slot) => slot switch
@@ -768,6 +781,7 @@ public sealed partial class CharacterEditorViewModel
         MoveSelectedDownCommand.NotifyCanExecuteChanged();
         DuplicateSelectedCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanDuplicateSelected));
+        RaiseKeepStickerChanged();
         RaiseHairColorChanged();
     }
 

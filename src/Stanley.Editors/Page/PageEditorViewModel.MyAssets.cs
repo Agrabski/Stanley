@@ -11,7 +11,7 @@ namespace Stanley.Editors;
 
 /// <summary>
 /// Object groups and My Assets (docs/asset-packs.md §6.1, §6.3): keeping a group from the
-/// page, and putting a kept one on it.
+/// page, and putting a kept one on it. Panel backgrounds too (§10.5), as plain copies.
 /// </summary>
 public sealed partial class PageEditorViewModel
 {
@@ -106,10 +106,18 @@ public sealed partial class PageEditorViewModel
             {
                 RefreshSelectedGroup();
                 NotifyKeepAll();
+                RefreshCanKeepPose();
             }
         };
         SelectionChanged += RefreshSelectedGroup;
         SelectionChanged += NotifyKeepAll;
+        KeepBackgroundCommand = new RelayCommand(() => KeepBackgroundInMyAssets(_selectedPanelId!.Value), () => CanKeepBackground);
+        UseKeptBackgroundCommand = new RelayCommand<BackgroundAsset?>(asset =>
+        {
+            if (asset != null && _selectedPanelId is { } panelId)
+                UseKeptBackground(panelId, asset);
+        }, _ => HasSelectedPanel);
+        InitializeKeptPoseCommands();
         InsertObjectGroupCommand = new RelayCommand<ObjectGroup?>(group =>
         {
             if (group != null)
@@ -122,6 +130,8 @@ public sealed partial class PageEditorViewModel
         KeepGroupInMyAssetsCommand?.NotifyCanExecuteChanged();
         KeepGroupAsNewCommand?.NotifyCanExecuteChanged();
         InsertObjectGroupCommand?.NotifyCanExecuteChanged();
+        UseKeptBackgroundCommand?.NotifyCanExecuteChanged();
+        NotifyCanKeepBackground();
     }
 
     private void OnMyAssetsChanged()
@@ -130,8 +140,59 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(MyAssetsObjectGroups));
         OnPropertyChanged(nameof(HasMyAssetsObjectGroups));
         OnPropertyChanged(nameof(HasNothingToInsertFromMyAssets));
+        OnPropertyChanged(nameof(KeptBackgrounds));
+        RefreshCanKeepPose();
+        RaiseKeptPosesChanged();
         NotifyMyAssetsCommands();
         RefreshSelectedGroup();
+    }
+
+    // ---------------------------------------------------------------- backgrounds
+
+    /// <summary>The backgrounds kept in My Assets, which every Background picker shows after its own.</summary>
+    public IReadOnlyList<BackgroundAsset> KeptBackgrounds => MyAssets?.Backgrounds.Quietly() ?? [];
+
+    /// <summary>Whether keeping the selected panel's background would add anything (<see cref="CanKeepBackgroundOf"/>).</summary>
+    public bool CanKeepBackground => _selectedPanelId is { } panelId && CanKeepBackgroundOf(panelId);
+
+    public IRelayCommand KeepBackgroundCommand { get; private set; } = null!;
+    public IRelayCommand<BackgroundAsset?> UseKeptBackgroundCommand { get; private set; } = null!;
+
+    private void NotifyCanKeepBackground()
+    {
+        OnPropertyChanged(nameof(CanKeepBackground));
+        KeepBackgroundCommand?.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>The panel is filled with something of the user's own - a picture, or a colour or gradient the picker doesn't have - that isn't kept yet.</summary>
+    public bool CanKeepBackgroundOf(PanelId panelId) =>
+        MyAssets != null && Working.Panels.TryGetValue(panelId, out var panel)
+        && BackgroundAsset.From(BackgroundId.New(), "", panel.Background, PictureSnapshot) is { } own
+        && !BackgroundChoices.Any(b => Equals(b.Background, own.Background)) && !KeptBackgrounds.Any(b => Equals(b.Background, own.Background));
+
+    /// <summary>Keeps the panel's background in My Assets, with its picture. The page isn't changed. False, with the reason, if it can't.</summary>
+    public bool KeepBackgroundInMyAssets(PanelId panelId)
+    {
+        if (!CanKeepBackgroundOf(panelId) || BackgroundAsset.From(BackgroundId.New(), MyAssets!.Backgrounds.NextName("Background"), Working.Panels[panelId].Background, PictureSnapshot) is not { } own)
+            return false;
+        try
+        {
+            MyAssets.Backgrounds.Keep(own, out var undo);
+            MyAssets.Announce($"{own.Name} saved to My Assets", undo);
+            return true;
+        }
+        catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
+        {
+            Apply(EditResult<PageDocument>.Failure($"Couldn't keep it in My Assets: {e.Message}"));
+            return false;
+        }
+    }
+
+    /// <summary>Fills a panel with a kept background - a plain copy, its picture taken into the comic - in one undo step.</summary>
+    public void UseKeptBackground(PanelId panelId, BackgroundAsset asset)
+    {
+        var renames = TakeInPictures(asset.ArtFiles);
+        SetPanelBackground(panelId, asset.Background is InlineBackground picture && renames.TryGetValue(picture.ArtFileName, out var name) ? new InlineBackground(name) : asset.Background);
     }
 
     // ---------------------------------------------------------------- the selected group, for the inspector

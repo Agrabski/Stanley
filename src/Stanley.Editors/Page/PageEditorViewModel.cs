@@ -1989,6 +1989,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(HasCharacterChoices));
         OnPropertyChanged(nameof(SelectedCharacterName));
         OnPropertyChanged(nameof(PoseChoices));
+        RefreshCanKeepPose();
+        RaiseKeptPosesChanged();
         RaiseFaceChoicesChanged();
         RaiseLookChoicesChanged();
         RefreshLimbRows();
@@ -2434,7 +2436,9 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         {
             _poseChoicesKey = key;
             OnPropertyChanged(nameof(PoseChoices));
+            RaiseKeptPosesChanged();
         }
+        RefreshCanKeepPose();
         var expressionKey = SelectedCharacter is { } face
             ? $"{face.CharacterId}:{face.Pose.ViewAngle}:{face.Pose.HeadView}:{face.Placement.Mirrored}:{string.Join(";", (face.Pose.Expression ?? []).Select(e => e.Key + "=" + e.Value))}"
             : "";

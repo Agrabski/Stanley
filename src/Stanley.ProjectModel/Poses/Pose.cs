@@ -7,4 +7,5 @@ namespace Stanley.ProjectModel.Poses;
 /// with one click, then adjust"). Shares its data shape with the pose a panel's
 /// character instance embeds inline for an unsaved, ad hoc pose.
 /// </summary>
-public sealed record Pose(PoseId Id, string Name, PoseData Data);
+/// <param name="Lift">In My Assets (docs/asset-packs.md §10.5): how far the lowest foot is off the floor, as a fraction of the height of whoever was posed - so the pose lands, or jumps, right on another body. Null (absent from the file) = on the floor.</param>
+public sealed record Pose(PoseId Id, string Name, PoseData Data, double? Lift = null);

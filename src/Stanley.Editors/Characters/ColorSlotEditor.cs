@@ -76,6 +76,8 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 			else if (c != null)
 				owner.EditFabric(Slot, f => f with { Texture = c.Texture is { } kind ? new TextureFill(kind, f.Texture?.Strength, f.Texture?.Size) : null });
 		});
+		KeepPattern = new RelayCommand(() => owner.KeepTileInMyAssets(OwnPatternTile!, texture: false), () => CanKeepPattern);
+		KeepTexture = new RelayCommand(() => owner.KeepTileInMyAssets(OwnTextureTile!, texture: true), () => CanKeepTexture);
 		PickCustomColor = new RelayCommand<Control>(control =>
 		{
 			if (control != null)
@@ -328,6 +330,50 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 		}
 	}
 
+	// ---------------------------------------------------------------- My Assets (docs/asset-packs.md §10.5)
+
+	/// <summary>The patterns kept in My Assets that this character doesn't have yet; empty when nothing is kept, and then there's no such part.</summary>
+	public IReadOnlyList<FabricChoice> KeptPatternChoices => _owner.KeptTiles(texture: false).Select(kept =>
+	{
+		var tile = _owner.NewTileName(kept.Name, kept.Tile, texture: false);
+		return new FabricChoice(kept.Name, _color, new(new(PatternKind.Tile, _fabric?.Pattern?.Colors ?? [], Angle: _fabric?.Pattern?.Angle, Tile: tile)), PatternKind.Tile, null, false, tile, kept.Tile);
+	}).ToList();
+
+	public IReadOnlyList<FabricChoice> KeptTextureChoices => _owner.KeptTiles(texture: true).Select(kept =>
+	{
+		var tile = _owner.NewTileName(kept.Name, kept.Tile, texture: true);
+		return new FabricChoice(kept.Name, _color, new(Texture: new(TextureKind.Tile, 0.9, Tile: tile)), null, TextureKind.Tile, false, tile, kept.Tile);
+	}).ToList();
+
+	public bool HasKeptPatterns => KeptPatternChoices.Count > 0;
+	/// <summary>Under the patterns themselves; for hair they're with the others, behind "More patterns".</summary>
+	public bool ShowsKeptPatterns => !IsHairKey && HasKeptPatterns;
+
+	public bool HasKeptTextures => KeptTextureChoices.Count > 0;
+
+	private string? OwnPatternTile => _fabric?.Pattern is { Kind: PatternKind.Tile } pattern ? pattern.Tile : null;
+	private string? OwnTextureTile => _fabric?.Texture is { Kind: TextureKind.Tile } texture ? texture.Tile : null;
+
+	/// <summary>Whether the pattern worn is a tile the user imported that My Assets doesn't have.</summary>
+	public bool CanKeepPattern => _owner.CanKeepTile(OwnPatternTile, texture: false);
+	public bool CanKeepTexture => _owner.CanKeepTile(OwnTextureTile, texture: true);
+
+	public IRelayCommand KeepPattern { get; }
+	public IRelayCommand KeepTexture { get; }
+
+	internal void RaiseKeptTilesChanged()
+	{
+		OnPropertyChanged(nameof(KeptPatternChoices));
+		OnPropertyChanged(nameof(KeptTextureChoices));
+		OnPropertyChanged(nameof(HasKeptPatterns));
+		OnPropertyChanged(nameof(ShowsKeptPatterns));
+		OnPropertyChanged(nameof(HasKeptTextures));
+		OnPropertyChanged(nameof(CanKeepPattern));
+		OnPropertyChanged(nameof(CanKeepTexture));
+		KeepPattern.NotifyCanExecuteChanged();
+		KeepTexture.NotifyCanExecuteChanged();
+	}
+
 	/// <summary>Pattern size: one repeat as a percentage of the character's height.</summary>
 	public double PatternSize
 	{
@@ -389,6 +435,7 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 			OnPropertyChanged(nameof(PatternSize));
 			OnPropertyChanged(nameof(PatternAngle));
 			OnPropertyChanged(nameof(TextureStrength));
+			RaiseKeptTilesChanged();
 		}
 	}
 }

@@ -2,10 +2,12 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using SkiaSharp;
+using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
 using Stanley.Rendering;
 
@@ -56,11 +58,11 @@ public static class AssetSharing
 
     private static string? Culprit(SharedAssets assets, string stanley)
     {
-        bool Opens(SharedAssets one)
+        bool Opens(AssetPreview one)
         {
             try
             {
-                Open(AssetShareFile.Pack(one, stanley));
+                Open(AssetShareFile.Pack(AssetPreview.Gather([one]), stanley));
                 return true;
             }
             catch (ShareFileException)
@@ -68,9 +70,7 @@ public static class AssetSharing
                 return false;
             }
         }
-        return assets.Characters.FirstOrDefault(c => !Opens(new SharedAssets([c], [], [])))?.Name
-            ?? assets.Groups.FirstOrDefault(g => !Opens(new SharedAssets([], [g], [])))?.Name
-            ?? assets.Shapes.FirstOrDefault(s => !Opens(new SharedAssets([], [], [s])))?.Name;
+        return AssetPreview.Of(assets).FirstOrDefault(one => !Opens(one))?.Name;
     }
 
     private static SharedAssets Open(byte[] file)
@@ -79,13 +79,23 @@ public static class AssetSharing
         try
         {
             var pixels = 0L;
-            foreach (var art in assets.Characters.SelectMany(c => c.Wardrobe.Tiles.Values.Concat(c.Wardrobe.Stickers.Values.SelectMany(s => s.Files.Values)))
-                         .Concat(assets.Groups.SelectMany(g => g.ArtFiles.Values)))
+            foreach (var art in assets.Characters.SelectMany(c => c.Wardrobe.Tiles.Values)
+                         .Concat(assets.Characters.SelectMany(c => c.Wardrobe.Stickers.Values).Concat(assets.Stickers).SelectMany(s => s.Files.Values))
+                         .Concat(assets.Patterns.Select(p => p.Tile))
+                         .Concat(assets.Groups.SelectMany(g => g.ArtFiles.Values)).Concat(assets.Backgrounds.SelectMany(b => b.ArtFiles.Values)))
                 CheckArt(art, ref pixels);
             using var bitmap = new SKBitmap(120, 160);
             using var canvas = new SKCanvas(bitmap);
             foreach (var character in assets.Characters)
                 TryDrawing(canvas, character);
+            foreach (var sticker in assets.Stickers)
+                TryDrawing(canvas, sticker);
+            foreach (var pattern in assets.Patterns)
+                TryDrawing(canvas, pattern);
+            foreach (var background in assets.Backgrounds)
+                PageRenderer.DrawBackground(canvas, background.Background, new Rect2D(0, 0, 120, 160)); // without its picture, which was looked at already
+            foreach (var pose in assets.Poses)
+                TryDrawing(canvas, pose);
             foreach (var group in assets.Groups)
                 TryDrawing(canvas, group);
         }
@@ -126,6 +136,31 @@ public static class AssetSharing
                 CharacterRenderers.Default.Draw(canvas, character, new CharacterPlacement(new Point2D(60, 150), 140 / Math.Max(extent.Height, 0.1), Mirrored: false), 1, angle, revision: look);
             }
         }
+    }
+
+    /// <summary>Worn each way it can be: another character may put on any of them.</summary>
+    private static void TryDrawing(SKCanvas canvas, StickerAsset sticker)
+    {
+        var worn = new AssetPreview(Sticker: sticker).Figure!;
+        foreach (var variant in sticker.Sticker.Variants.Distinct())
+            TryDrawing(canvas, worn with { StickerVariants = new() { [sticker.Id] = variant } });
+    }
+
+    private static void TryDrawing(SKCanvas canvas, Pose kept)
+    {
+        var preview = new AssetPreview(Pose: kept);
+        var (character, pose) = (preview.Figure!, preview.FigurePose!);
+        var extent = CharacterRenderers.Default.Extent(character, pose.ViewAngle, pose);
+        CheckBox(extent);
+        CharacterRenderers.Default.Draw(canvas, character, new CharacterPlacement(new Point2D(60, 150), 140 / Math.Max(extent.Height, 0.1), Mirrored: false), 1, pose.ViewAngle, pose);
+    }
+
+    private static void TryDrawing(SKCanvas canvas, PatternAsset pattern)
+    {
+        using var outline = new SKPathBuilder();
+        outline.AddRect(new SKRect(0, 0, 120, 160));
+        using var path = outline.Detach();
+        FabricShaders.Fill(canvas, path, SKColors.Gray, KeptPatterns.AsFabric(pattern), SKMatrix.Identity, 400, name => name == pattern.TileFileName ? pattern.Tile : null);
     }
 
     private static void TryDrawing(SKCanvas canvas, ObjectGroup group)

@@ -35,13 +35,16 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
     private const int PreviewCount = 4;
 
     /// <summary>
-    /// The packs with something in them a comic can take, by name. Shapes don't count: every
-    /// shape gallery lists the kept ones already, so there's nothing to add. Worked out when
+    /// The packs with something in them a comic can take, by name. Only what a comic has a list
+    /// or a page of counts (<see cref="GoesInAComic"/>). Worked out when
     /// asked, so the pickers call <see cref="Refresh"/> as they open.
     /// </summary>
     public IReadOnlyList<PackChoice> Choices => library.Packs().Select(ChoiceOf).OfType<PackChoice>().ToList();
 
-    public bool HasChoices => library.Packs().Any(pack => pack.Members.Any(m => m.Kind != AssetKind.Shape && library.Has(m)));
+    public bool HasChoices => library.Packs().Any(pack => pack.Members.Any(m => GoesInAComic(m.Kind) && library.Has(m)));
+
+    /// <summary>Whether adding something of this kind to a comic does anything. The rest are picked on a character or panel, from galleries that list every kept one already.</summary>
+    internal static bool GoesInAComic(AssetKind kind) => kind is AssetKind.Character or AssetKind.ObjectGroup;
 
     public void Refresh()
     {

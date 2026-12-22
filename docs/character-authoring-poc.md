@@ -404,7 +404,8 @@ character: each is a set of hand/foot goals relative to that limb's own root and
 length (plus lean, head tilt, hips drop, and the view it needs - Walk, Run and Sit
 turn the character side on), solved with the same IK - so one preset fits a
 toddler, a chibi and a heavy adult alike, and the result is ordinary pose data to
-keep adjusting. Not yet: a saved/user pose library, hand/foot rotation handles.
+keep adjusting. A pose of the user's own is kept in My Assets and offered beside them
+(`KeptPoses`, docs/asset-packs.md §10.5). Not yet: hand/foot rotation handles.
 
 **Turning a posed character (fix for #91-#98).** Stored rotations mean something
 else in the other view - a side-on wave's arm, kept for the front, swings across the

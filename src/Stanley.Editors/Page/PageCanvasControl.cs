@@ -2026,7 +2026,13 @@ public sealed class PageCanvasControl : Control
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
             var poses = new MenuItem { Header = "Pose" };
-            poses.ItemsSource = PosePresets.All.Select(preset => Item(preset.Name, () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
+            var poseItems = PosePresets.All.Select(preset => (Control)Item(preset.Name, () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
+            if (vm.ShowsKeptPoses)
+                poseItems.Add(new Separator());
+            poseItems.AddRange(vm.KeptPoseChoices.Select(kept => Item(kept.Name, () => vm.ApplyKeptPose(characterPanel, index, kept.Kept))));
+            if (vm.CanKeepPose)
+                poseItems.Add(Item("Keep in My Assets", () => vm.KeepPoseInMyAssets(characterPanel, index)));
+            poses.ItemsSource = poseItems;
             items.Add(poses);
             var expressions = new MenuItem { Header = "Expression" };
             // The presets, the character's saved faces, then a mix of your own: Eyes ▸, Brows ▸, Mouth ▸ one at a time.
@@ -2257,6 +2263,12 @@ public sealed class PageCanvasControl : Control
             items.Add(new Separator());
             items.Add(Item("Picture…", () => vm.RequestPictureImport(panelId, asBackground: true)));
         }
+        var canKeep = vm.CanKeepBackgroundOf(panelId);
+        if (canKeep || vm.KeptBackgrounds.Count > 0)
+            items.Add(new Separator());
+        items.AddRange(vm.KeptBackgrounds.Select(kept => Item(kept.Name, () => vm.UseKeptBackground(panelId, kept))));
+        if (canKeep)
+            items.Add(Item("Keep in My Assets", () => vm.KeepBackgroundInMyAssets(panelId)));
         return new MenuItem { Header = "Background", ItemsSource = items };
     }
 

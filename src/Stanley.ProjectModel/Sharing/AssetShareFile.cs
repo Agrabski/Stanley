@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Serialization;
 using Stanley.ProjectModel.Storage;
 
@@ -26,7 +27,12 @@ public static class AssetShareFile
     public const string Extension = "stpack";
     public const string ManifestFileName = "stanley-assets.json";
 
-    /// <summary>The version of the layout, raised when an older Stanley couldn't read a file any more.</summary>
+    /// <summary>
+    /// The version of the layout, raised when an older Stanley couldn't read a file any more. Stickers,
+    /// patterns, backgrounds and poses came later without raising it: every version that opens these
+    /// files has known their folders from the start, and calls a file with one newer. The next kind
+    /// has no such place kept for it, so it raises this.
+    /// </summary>
     public const int Format = 1;
 
     public const long MaxFileBytes = 200_000_000;
@@ -36,8 +42,8 @@ public static class AssetShareFile
     private const int MaxNameLength = 200;
     private const int MaxTextLength = 20_000;
 
-    /// <summary>Kinds the plan has a folder for (§7.2) but this version doesn't share yet.</summary>
-    private static readonly string[] LaterFolders = [ProjectPaths.StickersDirName, ProjectPaths.PatternsDirName, ProjectPaths.BackgroundsDirName, ProjectPaths.PosesDirName];
+    /// <summary>More parts, or ways to wear it, than anyone draws: each is drawn to try it out.</summary>
+    private const int MaxStickerParts = 100;
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -56,17 +62,20 @@ public static class AssetShareFile
         var entries = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         void Json<T>(string path, T value) => entries[path] = Utf8.GetBytes(ProjectJson.Serialize(value) + "\n");
 
+        void StickerIn(string parent, StickerAsset asset)
+        {
+            var stickerDir = $"{parent}{ProjectPaths.StickersDirName}/{ShareFileNames.Folder(asset.Id.Value, asset.Sticker.Name)}";
+            Json($"{stickerDir}/{ProjectPaths.StickerFileName}", asset.Sticker);
+            foreach (var (path, file) in asset.Files)
+                entries[$"{stickerDir}/{path}"] = file.ToBytes();
+        }
+
         foreach (var character in assets.Characters.Select(SharedForm.Of))
         {
             var dir = $"{ProjectPaths.CharactersDirName}/{ShareFileNames.Folder(character.Id.Value, character.Name)}";
             Json($"{dir}/{ProjectPaths.CharacterFileName}", character);
             foreach (var asset in character.Wardrobe.Stickers.Values)
-            {
-                var stickerDir = $"{dir}/{ProjectPaths.StickersDirName}/{ShareFileNames.Folder(asset.Id.Value, asset.Sticker.Name)}";
-                Json($"{stickerDir}/{ProjectPaths.StickerFileName}", asset.Sticker);
-                foreach (var (path, file) in asset.Files)
-                    entries[$"{stickerDir}/{path}"] = file.ToBytes();
-            }
+                StickerIn($"{dir}/", asset);
             foreach (var (name, tile) in character.Wardrobe.Tiles)
                 entries[$"{dir}/{ProjectPaths.PatternsDirName}/{name}"] = tile.ToBytes();
             foreach (var look in character.Revisions.Values)
@@ -81,6 +90,23 @@ public static class AssetShareFile
         }
         foreach (var shape in assets.Shapes.Select(SharedForm.Of))
             Json($"{ProjectPaths.ShapesDirName}/{ShareFileNames.Folder(shape.Id.Value, shape.Name)}.json", shape);
+        foreach (var sticker in assets.Stickers.Select(SharedForm.Of))
+            StickerIn("", sticker);
+        foreach (var pattern in assets.Patterns.Select(SharedForm.Of))
+        {
+            var dir = $"{ProjectPaths.PatternsDirName}/{ShareFileNames.Folder(pattern.Id.Value, pattern.Name)}";
+            Json($"{dir}/{ProjectPaths.PatternFileName}", pattern);
+            entries[$"{dir}/{pattern.TileFileName}"] = pattern.Tile.ToBytes();
+        }
+        foreach (var background in assets.Backgrounds.Select(SharedForm.Of))
+        {
+            var dir = $"{ProjectPaths.BackgroundsDirName}/{ShareFileNames.Folder(background.Id.Value, background.Name)}";
+            Json($"{dir}/{ProjectPaths.BackgroundFileName}", background);
+            foreach (var (name, art) in background.ArtFiles)
+                entries[$"{dir}/{ProjectPaths.ArtDirName}/{name}"] = art.ToBytes();
+        }
+        foreach (var pose in assets.Poses)
+            Json($"{ProjectPaths.PosesDirName}/{ShareFileNames.Folder(pose.Id.Value, pose.Name)}.json", pose);
         if (assets.Pack is { } pack)
         {
             // Only what's in the file: a pack can list things that aren't in My Assets any more.
@@ -198,7 +224,6 @@ public static class AssetShareFile
     {
         // Two names that differ only in case are one file on Windows and a Mac.
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var later = false;
         foreach (var entry in zip.Entries)
         {
             var path = entry.FullName;
@@ -211,14 +236,11 @@ public static class AssetShareFile
             var type = (entry.ExternalAttributes >> 16) & 0xF000;
             if (type is not (0 or 0x8000) || (entry.ExternalAttributes & 0x410) != 0)
                 throw ShareFileException.Damaged("entry that isn't a file");
-            if (parts.Length > 1 && LaterFolders.Contains(parts[0]))
-                later = true;
-            else if (path != ManifestFileName && !(parts.Length > 1
-                         && parts[0] is ProjectPaths.CharactersDirName or ProjectPaths.ObjectsDirName or ProjectPaths.ShapesDirName or ProjectPaths.PacksDirName))
+            if (path != ManifestFileName && !(parts.Length > 1
+                         && parts[0] is ProjectPaths.CharactersDirName or ProjectPaths.ObjectsDirName or ProjectPaths.ShapesDirName or ProjectPaths.PacksDirName or ProjectPaths.StickersDirName
+                             or ProjectPaths.PatternsDirName or ProjectPaths.BackgroundsDirName or ProjectPaths.PosesDirName))
                 throw ShareFileException.Damaged("unknown folder");
         }
-        if (later)
-            throw ShareFileException.Newer("a kind of asset this version doesn't share");
 
         var left = MaxUnpackedBytes;
         var entries = new Dictionary<string, byte[]>(StringComparer.Ordinal);
@@ -257,10 +279,14 @@ public static class AssetShareFile
             var characters = Folders(ProjectPaths.CharactersDirName).Select(f => Character(f.Id, f.Path)).ToList();
             var groups = Folders(ProjectPaths.ObjectsDirName).Select(f => Group(f.Id, f.Path)).ToList();
             var shapes = Files(ProjectPaths.ShapesDirName).Select(f => Shape(f.Id, f.Path)).ToList();
+            var stickers = Folders(ProjectPaths.StickersDirName).Select(f => OwnSticker(f.Id, f.Path)).ToList();
+            var patterns = Folders(ProjectPaths.PatternsDirName).Select(f => Pattern(f.Id, f.Path)).ToList();
+            var backgrounds = Folders(ProjectPaths.BackgroundsDirName).Select(f => Background(f.Id, f.Path)).ToList();
+            var poses = Files(ProjectPaths.PosesDirName).Select(f => Pose(f.Id, f.Path)).ToList();
             var packs = Files(ProjectPaths.PacksDirName).Select(f => Pack(f.Id, f.Path)).ToList();
             if (_unused.Count > 0)
                 throw ShareFileException.Damaged("something that belongs to nothing");
-            var assets = new SharedAssets(characters, groups, shapes, packs.FirstOrDefault());
+            var assets = new SharedAssets(characters, groups, shapes, packs.FirstOrDefault()) { Stickers = stickers, Patterns = patterns, Backgrounds = backgrounds, Poses = poses };
             if (assets.Count == 0)
                 throw ShareFileException.Damaged("nothing in it");
             if (packs.Count > 1)
@@ -302,13 +328,8 @@ public static class AssetShareFile
             var stickers = new Dictionary<StickerId, StickerAsset>();
             foreach (var (stickerId, stickerDir) in Folders($"{dir}/{ProjectPaths.StickersDirName}"))
             {
-                var sticker = Json<Sticker>($"{stickerDir}/{ProjectPaths.StickerFileName}");
-                Same(stickerId, sticker.Id.Value);
-                Name(sticker.Name);
-                var files = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
-                foreach (var path in Under(stickerDir))
-                    files[ShareFileNames.IsStickerArt(path) ? path : throw ShareFileException.Damaged("sticker file that isn't art")] = Art($"{stickerDir}/{path}");
-                stickers[sticker.Id] = new StickerAsset(sticker.Normalized(), files);
+                var sticker = Sticker(stickerId, stickerDir);
+                stickers[sticker.Id] = sticker;
             }
             var tiles = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
             foreach (var name in Under($"{dir}/{ProjectPaths.PatternsDirName}"))
@@ -324,6 +345,36 @@ public static class AssetShareFile
             return character with { MyAssetsVersion = null, Wardrobe = new Wardrobe(stickers, tiles), Revisions = looks };
         }
 
+        private StickerAsset Sticker(string id, string dir)
+        {
+            var sticker = Json<Sticker>($"{dir}/{ProjectPaths.StickerFileName}");
+            Same(id, sticker.Id.Value);
+            Name(sticker.Name);
+            var files = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
+            foreach (var path in Under(dir))
+                files[ShareFileNames.IsStickerArt(path) ? path : throw ShareFileException.Damaged("sticker file that isn't art")] = Art($"{dir}/{path}");
+            return new StickerAsset(sticker.Normalized(), files);
+        }
+
+        /// <summary>A sticker that isn't in a character's wardrobe, so what it says about one means nothing (<see cref="SharedForm.OnItsOwn"/>).</summary>
+        private StickerAsset OwnSticker(string id, string dir)
+        {
+            var asset = Sticker(id, dir);
+            if (asset.Sticker.Parts.Count == 0 || asset.Sticker.Parts.Count > MaxStickerParts || asset.Sticker.Variants.Count > MaxStickerParts)
+                throw ShareFileException.Damaged("sticker with nothing in it, or without end");
+            return asset with { Sticker = SharedForm.OnItsOwn(asset.Sticker) };
+        }
+
+        private PatternAsset Pattern(string id, string dir)
+        {
+            var pattern = Json<PatternAsset>($"{dir}/{ProjectPaths.PatternFileName}");
+            Same(id, pattern.Id.Value);
+            Name(pattern.Name);
+            if (Under(dir) is not [PatternAsset.TileFileStem + ".svg" or PatternAsset.TileFileStem + ".png"] tile)
+                throw ShareFileException.Damaged("pattern that isn't one tile");
+            return pattern with { Tile = Art($"{dir}/{tile[0]}") };
+        }
+
         private ObjectGroup Group(string id, string dir)
         {
             var group = Json<ObjectGroup>($"{dir}/{ProjectPaths.GroupFileName}");
@@ -333,8 +384,12 @@ public static class AssetShareFile
                 throw ShareFileException.Damaged("empty group");
             foreach (var child in group.Children)
                 CheckElement(child);
-            // Named after their content, all of them: a comic knows its pictures by name, and one of somebody else's mustn't pass for one of its own.
-            var wanted = group.Children.SelectMany(PanelElements.ArtFileNames).ToHashSet(StringComparer.Ordinal);
+            return group with { MyAssetsVersion = null, ArtFiles = Pictures(dir, group.Children.SelectMany(PanelElements.ArtFileNames).ToHashSet(StringComparer.Ordinal)) };
+        }
+
+        /// <summary>Named after their content, all of them: a comic knows its pictures by name, and one of somebody else's mustn't pass for one of its own.</summary>
+        private Dictionary<string, ArtFile> Pictures(string dir, HashSet<string> wanted)
+        {
             if (!wanted.All(IssueArt.IsValidName))
                 throw ShareFileException.Damaged("picture with a bad name");
             var art = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
@@ -347,7 +402,22 @@ public static class AssetShareFile
                     throw ShareFileException.Damaged("picture that isn't the one its name says");
                 art[name] = file;
             }
-            return group with { MyAssetsVersion = null, ArtFiles = art };
+            return art;
+        }
+
+        private BackgroundAsset Background(string id, string dir)
+        {
+            var asset = Json<BackgroundAsset>($"{dir}/{ProjectPaths.BackgroundFileName}");
+            Same(id, asset.Id.Value);
+            Name(asset.Name);
+            HashSet<string> wanted = asset.Background switch
+            {
+                ColorBackground or GradientBackground => [],
+                InlineBackground picture => new(StringComparer.Ordinal) { picture.ArtFileName },
+                _ => throw ShareFileException.Damaged("background from a comic that isn't here")
+            };
+            var art = Pictures(dir, wanted);
+            return art.Count == wanted.Count ? asset with { ArtFiles = art } : throw ShareFileException.Damaged("background without its picture");
         }
 
         private static void CheckElement(PanelElement element)
@@ -369,6 +439,29 @@ public static class AssetShareFile
             Same(id, shape.Id.Value);
             Name(shape.Name);
             return shape.Shape.Anchors.Count is >= 3 and <= 5000 ? SharedForm.Of(shape) : throw ShareFileException.Damaged("shape without an outline");
+        }
+
+        private Pose Pose(string id, string path)
+        {
+            var pose = Json<Pose>(path);
+            Same(id, pose.Id.Value);
+            Name(pose.Name);
+            var data = pose.Data;
+            // An enum in JSON can be any number, and a bone nobody has can be asked for twice.
+            if (!Enum.IsDefined(data.ViewAngle) || data.HeadView is { } head && !Enum.IsDefined(head.Angle)
+                || !data.BoneRotations.All(r => Enum.IsDefined(r.Bone) && Math.Abs(r.Degrees) <= 3600)
+                || data.BoneRotations.Select(r => r.Bone).Distinct().Count() != data.BoneRotations.Count)
+                throw ShareFileException.Damaged("pose of no body");
+            if (data.HipsShift is { } shift && (Math.Abs(shift.X) > 10 || Math.Abs(shift.Y) > 10) || Math.Abs(pose.Lift ?? 0) > 10)
+                throw ShareFileException.Damaged("pose far off the page");
+            if (data.Expression.Count > 100)
+                throw ShareFileException.Damaged("face without end");
+            foreach (var (slot, variant) in data.Expression)
+            {
+                Name(slot);
+                Name(variant);
+            }
+            return pose;
         }
 
         private AssetPack Pack(string id, string path)

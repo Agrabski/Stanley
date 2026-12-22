@@ -1,17 +1,18 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Serialization;
+using Stanley.ProjectModel.Sharing;
 
 namespace Stanley.ProjectModel.Storage;
 
 /// <summary>
 /// One user's My Assets folder (docs/asset-packs.md §7.2): characters, object groups, the
-/// outlines of shape characters' parts (<c>shapes/</c>, one file each) and packs, read and written the same way a comic's own folder is - just a different root, so
-/// a comic and My Assets share the exact same <see cref="CharacterStore"/> and
-/// <see cref="ObjectGroupStore"/> (docs/asset-packs.md §9, "share one implementation").
-/// Only the two kinds #99 and the original "My Characters" ask need are usable yet; the
-/// other four (docs/asset-packs.md §5) are added in a later slice reusing this same class.
+/// simpler kinds (<see cref="AssetStore{TId,T}"/>) and packs, read and written the same way a
+/// comic's own folder is - just a different root, so
+/// a comic and My Assets share the exact same <see cref="CharacterStore"/>,
+/// <see cref="ObjectGroupStore"/> and <see cref="StickerFolder"/> (docs/asset-packs.md §9, "share one implementation").
 /// Takes a root directory rather than resolving one itself - the real default path
 /// (<c>Documents/Stanley/My Assets/</c>, a <c>STANLEY_DATA_DIR</c> test override) and the
 /// settings entry are <c>Stanley.App</c>'s job (<c>AppPaths.MyAssetsDirectory</c>).
@@ -28,6 +29,11 @@ public sealed class MyAssets
         RootDirectory = Path.GetFullPath(rootDirectory);
         _characters = new CharacterStore(Path.Combine(RootDirectory, ProjectPaths.CharactersDirName));
         _objectGroups = new ObjectGroupStore(Path.Combine(RootDirectory, ProjectPaths.ObjectsDirName));
+        Shapes = Files<ShapeAssetId, ShapeAsset>(AssetKind.Shape, ProjectPaths.ShapesDirName, s => s.Id, s => s.Name);
+        Stickers = Folders(AssetKind.Sticker, ProjectPaths.StickersDirName, ProjectPaths.StickerFileName, StickerFolder.Read, StickerFolder.Write, s => s.Id, s => s.Sticker.Name);
+        Patterns = Folders(AssetKind.Pattern, ProjectPaths.PatternsDirName, ProjectPaths.PatternFileName, PatternFolder.Read, PatternFolder.Write, p => p.Id, p => p.Name);
+        Backgrounds = Folders(AssetKind.Background, ProjectPaths.BackgroundsDirName, ProjectPaths.BackgroundFileName, BackgroundFolder.Read, BackgroundFolder.Write, b => b.Id, b => b.Name);
+        Poses = Files<PoseId, Pose>(AssetKind.Pose, ProjectPaths.PosesDirName, p => p.Id, p => p.Name);
     }
 
     private string PacksDir => Path.Combine(RootDirectory, ProjectPaths.PacksDirName);
@@ -60,42 +66,29 @@ public sealed class MyAssets
         RemoveMember(AssetKind.ObjectGroup, id.Value);
     }
 
-    private string ShapesDir => Path.Combine(RootDirectory, ProjectPaths.ShapesDirName);
+    /// <summary>Kept shapes (docs/shape-characters.md §9.3): <c>shapes/</c>, one file each, like a pack.</summary>
+    public AssetStore<ShapeAssetId, ShapeAsset> Shapes { get; }
 
-    /// <summary>Every kept shape (docs/shape-characters.md §9.3) in <c>shapes/</c>, sorted by name - one file each, like a pack. A file that can't be read is left out.</summary>
-    public IReadOnlyList<ShapeAsset> ListShapes()
-    {
-        if (!Directory.Exists(ShapesDir))
-            return [];
+    /// <summary>Kept stickers: <c>stickers/</c>, each a folder like the ones in a character's wardrobe.</summary>
+    public AssetStore<StickerId, StickerAsset> Stickers { get; }
 
-        return Directory.EnumerateFiles(ShapesDir, "*." + ProjectPaths.JsonExtension)
-            .Select(path => StoreReads.Read(path, ProjectJson.Read<ShapeAsset>, skipUnreadable: true))
-            .OfType<ShapeAsset>()
-            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(s => s.Id.Value, StringComparer.Ordinal)
-            .ToList();
-    }
+    /// <summary>Kept patterns and textures for clothes: <c>patterns/</c>, each a folder with its tile.</summary>
+    public AssetStore<PatternAssetId, PatternAsset> Patterns { get; }
 
-    public ShapeAsset LoadShape(ShapeAssetId id)
-    {
-        var path = ProjectPaths.FindEntityFile(ShapesDir, id, ProjectPaths.JsonExtension)
-            ?? throw new FileNotFoundException($"No shape with id '{id.Value}' was found.");
-        return ProjectJson.Read<ShapeAsset>(path);
-    }
+    /// <summary>Kept panel backgrounds: <c>backgrounds/</c>, each a folder with its picture if it has one.</summary>
+    public AssetStore<BackgroundId, BackgroundAsset> Backgrounds { get; }
 
-    public void SaveShape(ShapeAsset shape)
-    {
-        var path = ProjectPaths.ResolveOrCreateEntityFilePath(ShapesDir, shape.Id, shape.Name, ProjectPaths.JsonExtension);
-        ProjectJson.Write(path, shape);
-    }
+    /// <summary>Kept poses: <c>poses/</c>, one file each.</summary>
+    public AssetStore<PoseId, Pose> Poses { get; }
 
-    /// <summary>Removes a kept shape (characters that use it keep their own copy) and drops it from every pack that referenced it. A no-op if it was never saved.</summary>
-    public void RemoveShape(ShapeAssetId id)
-    {
-        if (ProjectPaths.FindEntityFile(ShapesDir, id, ProjectPaths.JsonExtension) is { } path)
-            File.Delete(path);
-        RemoveMember(AssetKind.Shape, id.Value);
-    }
+    /// <summary>A kind whose assets are a folder each, holding <paramref name="json"/> and art.</summary>
+    private AssetStore<TId, T> Folders<TId, T>(AssetKind kind, string dir, string json, Func<string, T> read, Action<string, T> write, Func<T, TId> id, Func<T, string> name)
+        where TId : struct, IStrongId<TId> where T : class =>
+        new(Path.Combine(RootDirectory, dir), json, read, write, id, name, gone => RemoveMember(kind, gone));
+
+    /// <summary>A kind whose assets are a JSON file each.</summary>
+    private AssetStore<TId, T> Files<TId, T>(AssetKind kind, string dir, Func<T, TId> id, Func<T, string> name) where TId : struct, IStrongId<TId> where T : class =>
+        new(Path.Combine(RootDirectory, dir), null, ProjectJson.Read<T>, ProjectJson.Write, id, name, gone => RemoveMember(kind, gone));
 
     /// <summary>Every pack in <c>packs/</c>, sorted by name - there's no index file, matching every other kind. A pack file that can't be read is left out.</summary>
     public IReadOnlyList<AssetPack> ListPacks()
@@ -139,7 +132,12 @@ public sealed class MyAssets
     {
         AssetKind.Character => ProjectPaths.FindEntityDir(Path.Combine(RootDirectory, ProjectPaths.CharactersDirName), CharacterId.FromValue(member.Id)),
         AssetKind.ObjectGroup => ProjectPaths.FindEntityDir(Path.Combine(RootDirectory, ProjectPaths.ObjectsDirName), ObjectGroupId.FromValue(member.Id)),
-        _ => ProjectPaths.FindEntityFile(ShapesDir, ShapeAssetId.FromValue(member.Id), ProjectPaths.JsonExtension)
+        AssetKind.Shape => Shapes.Find(ShapeAssetId.FromValue(member.Id)),
+        AssetKind.Sticker => Stickers.Find(StickerId.FromValue(member.Id)),
+        AssetKind.Pattern => Patterns.Find(PatternAssetId.FromValue(member.Id)),
+        AssetKind.Background => Backgrounds.Find(BackgroundId.FromValue(member.Id)),
+        AssetKind.Pose => Poses.Find(PoseId.FromValue(member.Id)),
+        _ => null
     };
 
     /// <summary>
@@ -149,8 +147,7 @@ public sealed class MyAssets
     /// </summary>
     /// <param name="replacing">What may take the place of the one with its id. Anything else that turns out to be there already is a failure.</param>
     /// <exception cref="IOException">Nothing was saved. (In the unlikely case that something replaced couldn't be put back, the message says where it is.)</exception>
-    public void SaveTogether(IReadOnlyList<CharacterDefinition> characters, IReadOnlyList<ObjectGroup> groups, IReadOnlyList<ShapeAsset> shapes, AssetPack? pack,
-        IReadOnlySet<AssetPackMember> replacing)
+    public void SaveTogether(SharedAssets assets, IReadOnlySet<AssetPackMember> replacing)
     {
         // The dot keeps it out of what the library watches for changes.
         var work = Path.Combine(RootDirectory, ".adding-" + EntityIdValue.NewToken());
@@ -160,12 +157,7 @@ public sealed class MyAssets
         {
             var staged = new MyAssets(Path.Combine(work, "new"));
             Directory.CreateDirectory(before);
-            foreach (var character in characters)
-                staged.SaveCharacter(character);
-            foreach (var group in groups)
-                staged.SaveObjectGroup(group);
-            foreach (var shape in shapes)
-                staged.SaveShape(shape);
+            staged.SaveAll(assets);
 
             void Place(string from, string? existing, bool mayReplace)
             {
@@ -188,15 +180,9 @@ public sealed class MyAssets
                 undo.Push(() => Directory.Move(to, from));
             }
 
-            IEnumerable<AssetPackMember> members =
-            [
-                .. characters.Select(c => new AssetPackMember(AssetKind.Character, c.Id.Value)),
-                .. groups.Select(g => new AssetPackMember(AssetKind.ObjectGroup, g.Id.Value)),
-                .. shapes.Select(s => new AssetPackMember(AssetKind.Shape, s.Id.Value))
-            ];
-            foreach (var member in members)
+            foreach (var member in assets.Members)
                 Place(staged.Existing(member)!, Existing(member), replacing.Contains(member));
-            if (pack != null)
+            if (assets.Pack is { } pack)
             {
                 staged.SavePack(pack);
                 Place(ProjectPaths.FindEntityFile(staged.PacksDir, pack.Id, ProjectPaths.JsonExtension)!,
@@ -218,6 +204,24 @@ public sealed class MyAssets
             throw;
         }
         Discard(work);
+    }
+
+    private void SaveAll(SharedAssets assets)
+    {
+        foreach (var character in assets.Characters)
+            SaveCharacter(character);
+        foreach (var group in assets.Groups)
+            SaveObjectGroup(group);
+        foreach (var shape in assets.Shapes)
+            Shapes.Save(shape);
+        foreach (var sticker in assets.Stickers)
+            Stickers.Save(sticker);
+        foreach (var pattern in assets.Patterns)
+            Patterns.Save(pattern);
+        foreach (var background in assets.Backgrounds)
+            Backgrounds.Save(background);
+        foreach (var pose in assets.Poses)
+            Poses.Save(pose);
     }
 
     private static void Discard(string folder)

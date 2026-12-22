@@ -56,6 +56,7 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 		InitializeLooks();
 		InitializeModules();
 		InitializeOwnShapes();
+		InitializeMyAssets();
 		InitializePoints();
 		PropertyChanged += (_, e) =>
 		{

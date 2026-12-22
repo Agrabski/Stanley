@@ -45,6 +45,7 @@ internal static class ProjectPaths
     public const string IssueFileName = "issue.json";
     public const string PageFileName = "page.json";
     public const string GroupFileName = "group.json";
+    public const string PatternFileName = "pattern.json";
 
     public const string JsonExtension = "json";
 

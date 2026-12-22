@@ -13,47 +13,32 @@ public enum MyAssetsFilter
     All,
     ObjectGroups,
     Characters,
-    Shapes
+    Shapes,
+    Stickers,
+    Patterns,
+    Backgrounds,
+    Poses
 }
 
-/// <summary>One tile on File › My Assets: a kept character, object group or shape.</summary>
+/// <summary>One tile on File › My Assets: something kept, of any kind.</summary>
 public sealed partial class MyAssetTile : ObservableObject
 {
     private readonly Action<MyAssetTile, string>? _rename;
 
-    public MyAssetTile(CharacterDefinition character)
-    {
-        Kind = AssetKind.Character;
-        Id = character.Id.Value;
-        Character = character;
-        _name = character.Name;
-    }
+    /// <param name="asset">What's kept.</param>
+    /// <param name="rename">Null if it can't be renamed here.</param>
+    public MyAssetTile(AssetPreview asset, Action<MyAssetTile, string>? rename) => (Asset, _rename) = (asset, rename);
 
-    public MyAssetTile(ObjectGroup group, Action<MyAssetTile, string> rename)
-    {
-        Kind = AssetKind.ObjectGroup;
-        Id = group.Id.Value;
-        ObjectGroup = group;
-        _name = group.Name;
-        _rename = rename;
-    }
+    /// <summary>What's kept, as its picture shows it.</summary>
+    public AssetPreview Asset { get; }
 
-    public MyAssetTile(ShapeAsset shape, Action<MyAssetTile, string> rename)
-    {
-        Kind = AssetKind.Shape;
-        Id = shape.Id.Value;
-        Shape = shape;
-        _name = shape.Name;
-        _rename = rename;
-    }
-
-    public AssetKind Kind { get; }
+    public AssetKind Kind => Member.Kind;
 
     /// <summary>The asset's id token, unique within its kind.</summary>
-    public string Id { get; }
+    public string Id => Member.Id;
 
     /// <summary>What a pack holding it lists.</summary>
-    public AssetPackMember Member => new(Kind, Id);
+    public AssetPackMember Member => Asset.Member;
 
     /// <summary>Picked, to put in a pack with the other picked ones - whichever chip shows them.</summary>
     [ObservableProperty]
@@ -64,44 +49,34 @@ public sealed partial class MyAssetTile : ObservableObject
 
     partial void OnIsSelectedChanged(bool value) => SelectionChanged?.Invoke(this);
 
-    public CharacterDefinition? Character { get; }
-    public ObjectGroup? ObjectGroup { get; }
-    public ShapeAsset? Shape { get; }
+    public CharacterDefinition? Character => Asset.Character;
+    public ObjectGroup? ObjectGroup => Asset.Group;
+    public ShapeAsset? Shape => Asset.Shape;
 
-    public bool IsCharacter => Character != null;
-    public bool IsObjectGroup => ObjectGroup != null;
-    public bool IsShape => Shape != null;
+    public bool IsCharacter => Asset.IsCharacter;
+    public bool IsObjectGroup => Asset.IsGroup;
+    public bool IsShape => Asset.IsShape;
 
-    /// <summary>A kept shape's outline, for its preview (drawn in its own proportions).</summary>
-    public ModuleShape? ShapeOutline => Shape?.Shape;
+    /// <summary>A kept shape's outline, in its own proportions.</summary>
+    public ModuleShape? ShapeOutline => Asset.Outline;
 
-    /// <summary>What a kept shape's preview is filled with: the default skin, like a new character's.</summary>
-    public Avalonia.Media.IBrush ShapeFill { get; } = ModuleNames.Brush(CharacterDefinition.DefaultSkin);
+    public string KindText => Asset.KindText;
 
-    public string KindText => Kind switch
-    {
-        AssetKind.Character => "Character",
-        AssetKind.Shape => "Shape",
-        _ => "Object group"
-    };
-
-    /// <summary>An object group or a shape is renamed here - a character's name is changed in a comic, then saved to My Assets.</summary>
+    /// <summary>Everything but a character is renamed here - a character's name is changed in a comic, then saved to My Assets.</summary>
     public bool CanRename => _rename != null;
 
     /// <summary>The name shown; setting it (from the rename box) renames the asset in My Assets.</summary>
     public string Name
     {
-        get => _name;
+        get => Asset.Name;
         set
         {
             IsEditingName = false;
-            if (string.IsNullOrWhiteSpace(value) || value.Trim() == _name)
+            if (string.IsNullOrWhiteSpace(value) || value.Trim() == Name)
                 return;
             _rename?.Invoke(this, value.Trim());
         }
     }
-
-    private readonly string _name;
 
     public bool IsNotEditingName => !IsEditingName;
 
@@ -139,8 +114,8 @@ public sealed class MyAssetPack(MyAssetsPageViewModel page, AssetPack pack, int 
 /// File › My Assets (docs/asset-packs.md §6.2, §9): everything kept, in one grid, with kind
 /// chips above it, and where packs are made and sorted: click things to pick them (a pick
 /// stays while other chips are looked at), then New pack… or Add to pack, or drag them onto a
-/// pack's chip. Object groups and shapes are renamed here too; keeping happens where the
-/// thing is (a group's or a character's right-click menu), and adding from the pickers.
+/// pack's chip. Everything but a character is renamed here too; keeping happens where the
+/// thing is (a group's or a character's right-click menu, a sticker's own settings), and adding from the pickers.
 /// Removing asks first, in a bar rather than a dialog, and never touches a comic: each keeps
 /// its own copy. Deleting a pack asks the same way, and never touches what's in it.
 /// </summary>
@@ -185,13 +160,18 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public string FolderText => _library.RootDirectory;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes))]
+    [NotifyPropertyChangedFor(nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsStickers), nameof(IsPatterns), nameof(IsBackgrounds), nameof(IsPoses))]
     public partial MyAssetsFilter Filter { get; set; }
 
     public bool IsAll { get => IsShowing(MyAssetsFilter.All); set { if (value) Show(MyAssetsFilter.All); } }
     public bool IsObjectGroups { get => IsShowing(MyAssetsFilter.ObjectGroups); set { if (value) Show(MyAssetsFilter.ObjectGroups); } }
     public bool IsCharacters { get => IsShowing(MyAssetsFilter.Characters); set { if (value) Show(MyAssetsFilter.Characters); } }
     public bool IsShapes { get => IsShowing(MyAssetsFilter.Shapes); set { if (value) Show(MyAssetsFilter.Shapes); } }
+
+    public bool IsPatterns { get => IsShowing(MyAssetsFilter.Patterns); set { if (value) Show(MyAssetsFilter.Patterns); } }
+    public bool IsBackgrounds { get => IsShowing(MyAssetsFilter.Backgrounds); set { if (value) Show(MyAssetsFilter.Backgrounds); } }
+    public bool IsPoses { get => IsShowing(MyAssetsFilter.Poses); set { if (value) Show(MyAssetsFilter.Poses); } }
+    public bool IsStickers { get => IsShowing(MyAssetsFilter.Stickers); set { if (value) Show(MyAssetsFilter.Stickers); } }
 
     private bool IsShowing(MyAssetsFilter filter) => OpenPack is null && Filter == filter;
 
@@ -204,12 +184,16 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowsPickHint));
     }
 
-    /// <summary>What the grid shows: what's in the open pack, or what's under the current kind chip - object groups first, then characters, then shapes, each by name.</summary>
+    /// <summary>What the grid shows: what's in the open pack, or what's under the current kind chip - object groups first, then characters, then the simpler kinds, each by name.</summary>
     public IReadOnlyList<MyAssetTile> Tiles => OpenPack is { } open ? _all.Where(t => open.Pack.Members.Contains(t.Member)).ToList() : Filter switch
     {
         MyAssetsFilter.ObjectGroups => _all.Where(t => t.IsObjectGroup).ToList(),
         MyAssetsFilter.Characters => _all.Where(t => t.IsCharacter).ToList(),
-        MyAssetsFilter.Shapes => _all.Where(t => t.IsShape).ToList(),
+        MyAssetsFilter.Shapes => Of(AssetKind.Shape),
+        MyAssetsFilter.Stickers => Of(AssetKind.Sticker),
+        MyAssetsFilter.Patterns => Of(AssetKind.Pattern),
+        MyAssetsFilter.Backgrounds => Of(AssetKind.Background),
+        MyAssetsFilter.Poses => Of(AssetKind.Pose),
         _ => _all
     };
 
@@ -217,6 +201,18 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public string ObjectGroupsText => $"Object groups ({_all.Count(t => t.IsObjectGroup)})";
     public string CharactersText => $"Characters ({_all.Count(t => t.IsCharacter)})";
     public string ShapesText => $"Shapes ({_all.Count(t => t.IsShape)})";
+
+    private List<MyAssetTile> Of(AssetKind kind) => _all.Where(t => t.Kind == kind).ToList();
+
+    // These have a chip only once there's one of them: most people never keep any.
+    public bool HasStickers => Of(AssetKind.Sticker).Count > 0;
+    public string StickersText => $"Stickers ({Of(AssetKind.Sticker).Count})";
+    public bool HasPatterns => Of(AssetKind.Pattern).Count > 0;
+    public string PatternsText => $"Patterns ({Of(AssetKind.Pattern).Count})";
+    public bool HasBackgrounds => Of(AssetKind.Background).Count > 0;
+    public string BackgroundsText => $"Backgrounds ({Of(AssetKind.Background).Count})";
+    public bool HasPoses => Of(AssetKind.Pose).Count > 0;
+    public string PosesText => $"Poses ({Of(AssetKind.Pose).Count})";
 
     /// <summary>Nothing kept yet at all: the page explains how things get here instead of showing a grid.</summary>
     public bool IsEmpty => _all.Count == 0;
@@ -241,7 +237,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public string RemovalQuestion => PendingPackDeletion is { } pack
         ? $"Delete the pack {pack.Name}? {(pack.Count == 0 ? "Nothing else is deleted." : $"What's in it stays in My Assets - only the pack goes.")}"
         : PendingRemoval is { } tile
-        ? $"Remove {tile.Name} from My Assets? {(tile.IsShape ? "Characters" : "Comics")} that use {(tile.IsCharacter ? "them" : "it")} keep their own copy."
+        ? $"Remove {tile.Name} from My Assets? {(tile.Kind is AssetKind.Shape or AssetKind.Sticker or AssetKind.Pattern ? "Characters" : "Comics")} that use {(tile.IsCharacter ? "them" : "it")} keep their own copy."
         : "";
 
     public IRelayCommand<MyAssetTile?> RemoveCommand { get; }
@@ -262,10 +258,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     {
         try
         {
-            _all = _library.ObjectGroups().Select(g => new MyAssetTile(g, Rename))
-                .Concat(_library.Characters().Select(c => new MyAssetTile(c)))
-                .Concat(_library.Shapes().Select(s => new MyAssetTile(s, Rename)))
-                .ToList();
+            _all = AssetPreview.Of(_library.Everything()).Select(a => new MyAssetTile(a, a.IsCharacter ? null : Rename)).ToList();
             _packs = _library.Packs().Select(p => new MyAssetPack(this, p, _all.Count(t => p.Members.Contains(t.Member)))).ToList();
             Problem = null;
         }
@@ -279,6 +272,8 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
             PendingRemoval = null;
         if (PendingPackDeletion is { } deleting)
             PendingPackDeletion = _packs.FirstOrDefault(p => p.Id == deleting.Id);
+        if (Filter == MyAssetsFilter.Stickers && !HasStickers || Filter == MyAssetsFilter.Patterns && !HasPatterns || Filter == MyAssetsFilter.Backgrounds && !HasBackgrounds || Filter == MyAssetsFilter.Poses && !HasPoses)
+            Filter = MyAssetsFilter.All; // its chip is gone with the last one
         // The same pack and the same picks as before, as far as they're still there.
         _selected.IntersectWith(_all.Select(t => t.Member));
         foreach (var tile in _all)
@@ -295,6 +290,8 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ObjectGroupsText));
         OnPropertyChanged(nameof(CharactersText));
         OnPropertyChanged(nameof(ShapesText));
+        foreach (var kind in new[] { nameof(HasStickers), nameof(StickersText), nameof(HasPatterns), nameof(PatternsText), nameof(HasBackgrounds), nameof(BackgroundsText), nameof(HasPoses), nameof(PosesText) })
+            OnPropertyChanged(kind);
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsFilteredEmpty));
         OnPropertyChanged(nameof(FolderText));
@@ -356,7 +353,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
 
     /// <summary>The pack whose things the grid shows; null under a kind chip.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOpenPack), nameof(PickHint), nameof(OpenPackName), nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes))]
+    [NotifyPropertyChangedFor(nameof(HasOpenPack), nameof(PickHint), nameof(OpenPackName), nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsStickers), nameof(IsPatterns), nameof(IsBackgrounds), nameof(IsPoses))]
     public partial MyAssetPack? OpenPack { get; set; }
 
     public bool HasOpenPack => OpenPack != null;
@@ -494,25 +491,10 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         if (PendingRemoval is not { } tile)
             return;
         PendingRemoval = null;
-        Write(() =>
-        {
-            if (tile.IsCharacter)
-                _library.RemoveCharacter(CharacterId.FromValue(tile.Id));
-            else if (tile.IsShape)
-                _library.RemoveShape(ShapeAssetId.FromValue(tile.Id));
-            else
-                _library.RemoveObjectGroup(ObjectGroupId.FromValue(tile.Id));
-        });
+        Write(() => _library.Remove(tile.Member));
     }
 
-    private void Rename(MyAssetTile tile, string name) =>
-        Write(() =>
-        {
-            if (tile.IsShape)
-                _library.RenameShape(ShapeAssetId.FromValue(tile.Id), name);
-            else
-                _library.RenameObjectGroup(ObjectGroupId.FromValue(tile.Id), name);
-        });
+    private void Rename(MyAssetTile tile, string name) => Write(() => _library.Rename(tile.Member, name));
 
     private void Write(Action write)
     {
