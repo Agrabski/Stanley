@@ -127,7 +127,7 @@ public static class PageRenderer
                         break;
                     case StackKind.Bubble:
                         var bubble = panel.Bubbles[item.Index];
-                        BubbleRenderer.Draw(onto, fields is null ? bubble : bubble with { Text = fields.Fill(bubble.Text) },
+                        BubbleRenderer.Draw(onto, fields is null ? bubble : fields.Fill(bubble),
                             SKColors.White, SKColors.Black, BubbleStrokeMm, FontSizeMm, TailBaseHalfWidthMm);
                         break;
                 }
@@ -181,7 +181,7 @@ public static class PageRenderer
 
     private static void DrawElement(SKCanvas canvas, PanelElement element, Rect2D panelBounds, ElementId? hideText, IReadOnlyDictionary<string, ArtFile>? pictures, TextFields? fields)
     {
-        var shown = element is TextElement text && fields is not null ? text with { Text = fields.Fill(text.Text) } : element;
+        var shown = element is TextElement text && fields is not null ? fields.Fill(text) : element;
         ElementRenderer.Draw(canvas, shown, drawText: element.Id != hideText, pictures, panelBounds);
     }
 

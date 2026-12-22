@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using Stanley.ProjectModel.Issues;
 
 namespace Stanley.Editing;
 
@@ -291,12 +292,17 @@ public static class BubbleEditing
         return bubble with { Shape = new BubbleShape(rescaled) };
     }
 
-    public static EditResult<Bubble> SetText(Bubble bubble, string text)
+    /// <summary>Changes the words. What was stressed stays on the words it was on (<see cref="EmphasisEditing.AfterEdit"/>).</summary>
+    public static EditResult<Bubble> SetText(Bubble bubble, string text) =>
+        SetText(bubble, text, EmphasisEditing.AfterEdit(bubble.Emphasis, bubble.Text, text));
+
+    /// <summary>Changes the words and which of them are stressed (<see cref="Bubble.Emphasis"/>), tidied to fit the new words.</summary>
+    public static EditResult<Bubble> SetText(Bubble bubble, string text, IReadOnlyList<EmphasisSpan>? emphasis)
     {
         if (text.Length > MaxTextLength)
             return EditResult<Bubble>.Failure($"Bubble text can't exceed {MaxTextLength} characters.");
 
-        return EditResult<Bubble>.Success(bubble with { Text = text });
+        return EditResult<Bubble>.Success(bubble with { Text = text, Emphasis = EmphasisSpans.Normalize(emphasis, text.Length) });
     }
 
     /// <summary>Letters the bubble in <paramref name="family"/> (null or blank: the default lettering font).</summary>

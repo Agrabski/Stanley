@@ -135,6 +135,9 @@ public static class ElementRenderer
         var area = TextArea(text);
         using var font = Lettering.Font((float)text.Style.FontSizeMm, text.Style.Bold, text.Style.Italic, text.Style.FontFamily);
         using var paint = new SKPaint { IsAntialias = true };
+        using var styled = Styled(text, (float)text.Style.FontSizeMm);
+        if (styled is not null)
+            return Math.Max(1, styled.Wrap(paint, (float)Math.Max(area.Width, 0.1)).Count) * styled.Spacing + 2 * Padding(text);
         var lines = Lettering.Wrap(text.Text, font, paint, (float)Math.Max(area.Width, 0.1));
         return Math.Max(1, lines.Count) * font.Spacing + 2 * Padding(text);
     }
@@ -153,10 +156,20 @@ public static class ElementRenderer
         using var font = Lettering.Font((float)text.Style.FontSizeMm, text.Style.Bold, text.Style.Italic, text.Style.FontFamily);
         using var paint = new SKPaint { IsAntialias = true };
         using var measurer = new Lettering.Measurer(font);
+        using var styled = Styled(text, (float)text.Style.FontSizeMm);
+        if (styled is not null)
+        {
+            var styledLines = styled.Wrap(paint, (float)Math.Max((maxWidth - padding - slack) / 1.005, 0.1));
+            return (styledLines.Max(line => line.Width) * 1.005 + padding + slack, Math.Max(1, styledLines.Count) * styled.Spacing + padding);
+        }
         var lines = Lettering.Wrap(text.Text, font, paint, (float)Math.Max((maxWidth - padding - slack) / 1.005, 0.1));
         var widest = lines.Count == 0 ? 0 : lines.Max(line => measurer.Width(line, paint));
         return (widest * 1.005 + padding + slack, Math.Max(1, lines.Count) * font.Spacing + padding);
     }
+
+    /// <summary>The text's lettering when a word in it is stressed (<see cref="TextElement.Emphasis"/>); null when it's all one face.</summary>
+    private static StyledLettering? Styled(TextElement text, float fontSize) =>
+        StyledLettering.For(text.Text, text.Emphasis, fontSize, text.Style.Bold, text.Style.Italic, text.Style.FontFamily);
 
     public static void DrawText(SKCanvas canvas, TextElement text, bool drawText = true)
     {
@@ -185,6 +198,11 @@ public static class ElementRenderer
         // Hollow letters (no fill) still need a paint to measure with; they just aren't filled.
         using var paint = new SKPaint { Color = text.Style.Color is { } letters ? FigureGeometry.ToSk(letters) : SKColors.Transparent, IsAntialias = true };
         var maxWidth = (float)area.Width;
+        if (Styled(text, fontSize) is { } styled)
+        {
+            DrawStyledText(canvas, text, styled, area, paint);
+            return;
+        }
         var lines = Lettering.Wrap(text.Text, font, paint, maxWidth);
 
         // Shrink to fit rather than spill out of the box: typing normally grows the box first
@@ -224,6 +242,57 @@ public static class ElementRenderer
                 canvas.DrawText(lines[i], x, y, align, font, outline);
             if (text.Style.Color is not null)
                 canvas.DrawText(lines[i], x, y, align, font, paint);
+        }
+    }
+
+    /// <summary><see cref="DrawText"/>'s lettering for a text with a stressed word in it: the same shrink-to-fit, line-up and outline, each line a row of runs in their own faces.</summary>
+    private static void DrawStyledText(SKCanvas canvas, TextElement text, StyledLettering styled, Rect2D area, SKPaint paint)
+    {
+        var fontSize = styled.Size;
+        var maxWidth = (float)area.Width;
+        try
+        {
+            var lines = styled.Wrap(paint, maxWidth);
+            var totalHeight = styled.Spacing * lines.Count;
+            if (totalHeight > area.Height && lines.Count > 0)
+            {
+                var shrunk = styled.Resized(Math.Max(fontSize * (float)area.Height / totalHeight, fontSize / 3));
+                styled.Dispose();
+                styled = shrunk;
+                lines = styled.Wrap(paint, maxWidth);
+                totalHeight = styled.Spacing * lines.Count;
+            }
+
+            var (x, align) = text.Style.Align switch
+            {
+                TextAlign.Left => ((float)area.Left, SKTextAlign.Left),
+                TextAlign.Right => ((float)area.Right, SKTextAlign.Right),
+                _ => ((float)area.MidX, SKTextAlign.Center)
+            };
+            var startY = (float)area.MidY - totalHeight / 2 - styled.Ascent;
+
+            using var outline = text.Style.Outline is { } outlineColor
+                ? new SKPaint
+                {
+                    Color = FigureGeometry.ToSk(outlineColor),
+                    Style = SKPaintStyle.Stroke,
+                    StrokeWidth = (float)(text.Style.OutlineWidthMm ?? fontSize * OutlineFraction) * styled.Size / fontSize,
+                    StrokeJoin = SKStrokeJoin.Round,
+                    IsAntialias = true
+                }
+                : null;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var y = startY + styled.Spacing * i;
+                if (outline != null)
+                    styled.Draw(canvas, lines[i], x, y, align, outline);
+                if (text.Style.Color is not null)
+                    styled.Draw(canvas, lines[i], x, y, align, paint);
+            }
+        }
+        finally
+        {
+            styled.Dispose();
         }
     }
 

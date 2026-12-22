@@ -82,10 +82,15 @@ public static class TextEditing
         return EditResult<TextElement>.Success(new TextElement(ElementId.New(), layer, bounds, text, style));
     }
 
+    /// <summary>Changes the words. What was stressed stays on the words it was on (<see cref="EmphasisEditing.AfterEdit"/>).</summary>
     public static EditResult<TextElement> SetText(TextElement text, string value) =>
+        SetText(text, value, EmphasisEditing.AfterEdit(text.Emphasis, text.Text, value));
+
+    /// <summary>Changes the words and which of them are stressed (<see cref="TextElement.Emphasis"/>), tidied to fit the new words.</summary>
+    public static EditResult<TextElement> SetText(TextElement text, string value, IReadOnlyList<EmphasisSpan>? emphasis) =>
         value.Length > MaxTextLength
             ? EditResult<TextElement>.Failure($"Text can't exceed {MaxTextLength} characters.")
-            : EditResult<TextElement>.Success(text with { Text = value });
+            : EditResult<TextElement>.Success(text with { Text = value, Emphasis = EmphasisSpans.Normalize(emphasis, value.Length) });
 
     public static EditResult<TextElement> SetStyle(TextElement text, TextStyle style)
     {

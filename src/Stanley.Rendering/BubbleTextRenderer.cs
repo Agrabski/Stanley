@@ -47,19 +47,30 @@ public static class BubbleTextRenderer
         if (maxWidth <= 0 || maxHeight <= 0)
             return;
 
-        using var font = Lettering.Font(fontSize, bubble.Bold, bubble.Italic, bubble.FontFamily);
         using var paint = new SKPaint { Color = color ?? SKColors.Black, IsAntialias = true };
-
-        var lines = WrapLines(bubble.Text, font, paint, maxWidth);
-        var lineHeight = font.Spacing;
-        var totalHeight = lineHeight * lines.Count;
-
         var (x, align) = bubble.Align switch
         {
             TextAlign.Left => (skBounds.MidX - maxWidth / 2, SKTextAlign.Left),
             TextAlign.Right => (skBounds.MidX + maxWidth / 2, SKTextAlign.Right),
             _ => (skBounds.MidX, SKTextAlign.Center)
         };
+
+        // A stressed word in it: the same layout, each line a row of runs in their own faces.
+        using var styled = StyledLettering.For(bubble.Text, bubble.Emphasis, fontSize, bubble.Bold, bubble.Italic, bubble.FontFamily);
+        if (styled is not null)
+        {
+            var styledLines = styled.Wrap(paint, maxWidth);
+            var top = skBounds.MidY - styled.Spacing * styledLines.Count / 2 - styled.Ascent;
+            for (var i = 0; i < styledLines.Count; i++)
+                styled.Draw(canvas, styledLines[i], x, top + styled.Spacing * i, align, paint);
+            return;
+        }
+
+        using var font = Lettering.Font(fontSize, bubble.Bold, bubble.Italic, bubble.FontFamily);
+        var lines = WrapLines(bubble.Text, font, paint, maxWidth);
+        var lineHeight = font.Spacing;
+        var totalHeight = lineHeight * lines.Count;
+
         var startY = skBounds.MidY - totalHeight / 2 + font.Metrics.Ascent * -1;
         for (var i = 0; i < lines.Count; i++)
         {
@@ -95,8 +106,14 @@ public static class BubbleTextRenderer
 
         // Fits when the wrapped lines are no taller than the area - and none wider, since a
         // word longer than the line never breaks.
+        using var styled = StyledLettering.For(bubble.Text, bubble.Emphasis, fontSize, bubble.Bold, bubble.Italic, bubble.FontFamily);
         bool FitsAt(float scale)
         {
+            if (styled is not null)
+            {
+                var styledLines = styled.Wrap(paint, width0 * scale);
+                return styled.Spacing * styledLines.Count <= height0 * scale && styledLines.All(l => l.Width <= width0 * scale);
+            }
             var lines = WrapLines(bubble.Text, font, paint, width0 * scale);
             return font.Spacing * lines.Count <= height0 * scale && lines.All(l => measurer.Width(l, paint) <= width0 * scale);
         }
