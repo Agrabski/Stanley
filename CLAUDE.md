@@ -118,8 +118,12 @@ the pen only with nothing selected or a drawing tool on, and are then labelled "
 on-screen button's shortcut in a keycap right by it, like Office's KeyTips
 (`local:Shortcut.For`, drawn in the adorner layer so nothing moves); menus show theirs
 all the time. **The shortcuts can be changed** in File › Options › Keyboard shortcuts;
-`KeyboardShortcuts` is the one list keys, keycaps and menus all come from (docs/keyboard-shortcuts.md). After File › Export a note offers **Open** and
-**Show in folder** (`IFileLauncher`). File-view messages go through `ShowNotice`
+`KeyboardShortcuts` is the one list keys, keycaps and menus all come from (docs/keyboard-shortcuts.md). **File › Export** (docs/export.md) makes a PDF, a numbered picture per page (PNG, JPEG or WebP), a CBZ for comic
+readers or one long strip, of all the pages, this one or a range ("1-3,7"), at a named quality (dpi) - its
+defaults are the whole comic as a PDF, so the button alone is enough; `ComicExport.Run` is the one way out,
+shared with `stanley export`, and more than one page is drawn off the UI thread (`IsExporting`, with Cancel).
+Afterwards a note offers **Open** and
+**Show in folder** (`IFileLauncher`), for a folder of pictures too. File-view messages go through `ShowNotice`
 (green: "Saved to …") or `ShowProblem` (red), never a bare `Message =` (#85); a button
 that confirms something that can't be undone (Delete an issue, Remove from My Assets,
 Discard recovered work) carries `Classes="danger"` (red, RibbonStyles.axaml, #145). **Shift+click** adds a bubble, character or
@@ -188,7 +192,7 @@ group of shapes, with Shuffle and its settings in the inspector redrawing it in 
 (`Generators`, `PlantSketcher`, `BuildingSketcher`); ungrouped it's plain shapes.
 `Stanley.App` is the single `stanley` executable: no args opens the Avalonia
 GUI (as does one existing `.stpack` file), any other args dispatch through a CLI (System.CommandLine; `init`, and `issue
-list`/`issue add`/`issue remove`, and `assets list`/`assets export`/`assets import` for My Assets and
+list`/`issue add`/`issue remove`, `export` for what File › Export makes (docs/export.md §4), and `assets list`/`assets export`/`assets import` for My Assets and
 `.stpack` files, docs/asset-packs.md §10.6) instead, without starting Avalonia at all — one binary,
 not a separate GUI exe plus a separate CLI exe (see "Command-line interface" below
 for why).
@@ -224,6 +228,9 @@ dotnet run --project src/Stanley.App
 dotnet run --project src/Stanley.App -- init ./MyComic --title "My Comic"
 dotnet run --project src/Stanley.App -- issue add ./MyComic --title "The Long Way Home"
 dotnet run --project src/Stanley.App -- issue remove ./MyComic <issue-id>
+dotnet run --project src/Stanley.App -- export ./MyComic -o MyComic.pdf
+dotnet run --project src/Stanley.App -- export ./MyComic --format cbz --pages 1-3,7 --dpi 150
+dotnet run --project src/Stanley.App -- export ./MyComic --format png -o pages/
 dotnet run --project src/Stanley.App -- assets list
 dotnet run --project src/Stanley.App -- assets export "Alice" -o alice.stpack
 dotnet run --project src/Stanley.App -- assets import alice.stpack --show
