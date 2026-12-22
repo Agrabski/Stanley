@@ -137,7 +137,7 @@ public static class PosePresets
     /// <summary>
     /// <paramref name="instance"/> posed as <paramref name="preset"/>: turned to the view the
     /// preset needs (if any), otherwise kept; standing where it stands, facing the way it
-    /// faces. Replaces the whole pose.
+    /// faces - and, with a head view of its own, still looking where it looked. Replaces the whole pose.
     /// </summary>
     public static CharacterInstance Apply(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset) =>
         Apply(character, instance, preset, preset.ViewFor(instance.Pose.ViewAngle));

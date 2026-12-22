@@ -342,7 +342,8 @@ public static class CharacterPosing
     /// the right hand becomes a wave with the left) and leans and tilts reverse; in a side
     /// view the near and far limbs swap. Partly turned it's as from the front, except that two
     /// legs (or arms) both reaching the same way - sitting, say - go on reaching that way, as
-    /// from the side. The character stays where it is, facing the same way.
+    /// from the side. The character stays where it is, facing the same way; from the front, a
+    /// head looking to one side (<see cref="PoseData.HeadView"/>) looks to the other.
     /// </summary>
     public static CharacterInstance MirrorPose(CharacterInstance instance)
     {
@@ -365,7 +366,8 @@ public static class CharacterPosing
                 : new BoneRotation(r.Bone, r.Degrees * sign))
             .ToList();
         var shift = instance.Pose.HipsShift is { } s ? new Point2D(s.X * sign, s.Y) : (Point2D?)null;
-        return instance with { Pose = instance.Pose with { BoneRotations = rotations, HipsShift = shift } };
+        var head = instance.Pose.HeadView is { } h && view == ViewAngle.Front && h.Angle != ViewAngle.Front ? h with { Flipped = h.IsMirrored() ? null : true } : instance.Pose.HeadView;
+        return instance with { Pose = instance.Pose with { BoneRotations = rotations, HipsShift = shift, HeadView = head } };
     }
 
     private static bool IsArmBone(HumanoidBone bone) => BodyRig.LimbChains.Take(2).Any(c => bone == c.Root || bone == c.Middle || bone == c.End);
@@ -377,7 +379,8 @@ public static class CharacterPosing
     /// A preset - as the gallery gave it, or mirrored - becomes the same preset as the new
     /// view draws it. Any other pose is translated limb by limb (<see cref="Translate"/>, or
     /// <see cref="TurnPartly"/> to and from the partly turned view, which is close to both).
-    /// Standing at rest, only the view changes.
+    /// Standing at rest, only the view changes. A head with a view of its own keeps it: it goes on
+    /// looking where it looked.
     /// </summary>
     public static CharacterInstance Turn(CharacterDefinition character, CharacterInstance instance, ViewAngle angle)
     {
@@ -505,7 +508,7 @@ public static class CharacterPosing
         return posed;
     }
 
-    /// <summary>Back to standing at rest (the view is kept).</summary>
+    /// <summary>Back to standing at rest (the view is kept, the head's own too).</summary>
     public static CharacterInstance ResetPose(CharacterInstance instance) =>
         instance.Pose.BoneRotations.Count == 0 && instance.Pose.HipsShift is null
             ? instance

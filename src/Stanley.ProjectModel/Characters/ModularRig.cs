@@ -47,12 +47,14 @@ public static class ModularRig
 
     public static BodyFigure Build(ModularBody body, ViewAngle angle = ViewAngle.Front, PoseData? pose = null)
     {
-        var provisional = Assemble(body.Normalized(), angle);
+        // Only a head on a body can be seen from another side than it (CharacterRig.CanTurnHead).
+        var headView = body is { Head: not null, Torso: not null } ? pose?.HeadView : null;
+        var provisional = Assemble(body.Normalized(), angle, headView is { Angle: ViewAngle.Profile, Flipped: true });
         // Standing at rest first, to find where the ground goes and how tall it all is.
         var (standing, drawn) = Draw(provisional, 1, null);
         var hips = provisional.At(HumanoidBone.Hips);
         var shift = new Point2D(-hips.X, -(drawn ? standing.Extent.Bottom : hips.Y));
-        return Draw(provisional.Moved(shift), drawn ? standing.Extent.Height : 0, pose).Figure;
+        return Draw(provisional.Moved(shift), drawn ? standing.Extent.Height : 0, pose).Figure with { HeadView = headView };
     }
 
     /// <summary>How tall the assembly stands: its top above the ground point.</summary>
@@ -104,7 +106,8 @@ public static class ModularRig
         };
     }
 
-    private static Assembly Assemble(ModularBody body, ViewAngle angle)
+    /// <param name="headLooksBack">The head is side on, facing the other way than the body: its outline is mirrored about the neck.</param>
+    private static Assembly Assemble(ModularBody body, ViewAngle angle, bool headLooksBack = false)
     {
         var (profile, turned) = (angle == ViewAngle.Profile, angle == ViewAngle.ThreeQuarter);
         // Partly turned, a torso is a little narrower and the arms hang closer in; a head, about as deep as it's wide, isn't.
@@ -182,6 +185,8 @@ public static class ModularRig
             headJoint = neck;
             if (body.Head is { } h)
             {
+                if (headLooksBack)
+                    h = h with { FlipX = h.FlipX != true, Rotation = -(h.Rotation ?? 0) };
                 var shape = ModuleSockets.Flipped(h.Shape, h.FlipX == true, h.FlipY == true);
                 var frame = ModuleFrame.Of(h, ModuleSockets.Chin(shape), new Point2D(neck.X, neck.Y + HeadSink * h.Height));
                 head = new Placed(shape, frame.Moved(h.Offset ?? default), h.ColorSlot);
