@@ -184,6 +184,9 @@ public sealed class AssetPacksUiTests : IDisposable
         Named<RadioButton>(content, "InsertMyAssetsPage").IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         LookTabTests.Snapshot(TopLevel.GetTopLevel(content)!, "packs-insert-canvas" + (dark ? "-dark" : ""));
+        // Every page's chip fits in the flyout, the last one too.
+        var scroller = content.FindAncestorOfType<ScrollViewer>()!;
+        Assert.True(scroller.Extent.Width <= scroller.Viewport.Width + 0.5, $"{scroller.Extent.Width} in {scroller.Viewport.Width}");
 
         Click(content.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("addPack")));
 
