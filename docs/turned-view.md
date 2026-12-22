@@ -17,8 +17,8 @@ files say `ViewAngle.ThreeQuarter` / `"viewAngle": "threeQuarter"`, which the fo
 
 ## 2. It's the front, turned - not a third drawing
 
-`FigureTurn` (ProjectModel) has all the numbers and curves. Nothing is stored and nothing needs
-art: everything is derived from the front view's figure and the front's art.
+`FigureTurn` (ProjectModel) has all the numbers and curves. Nothing is stored and hardly anything needs
+art of its own (§3): everything is derived from the front view's figure and the front's art.
 
 - **The body** (`BodyRig.BuildFront(turned: true)`): same heights as the front. Each row of the
   torso is a slab as wide as the front's and as deep as the side view's, turned 40°
@@ -60,6 +60,12 @@ what's on the near side stretched. How big a push depends on what it is:
   for something that doesn't turn well. Import a file tagged `data-stanley-view="three-quarter"`,
   or put one in the sticker's folder. *Draw your own* with the stage turned opens the front, which
   the turned view follows, unless there's turned art to open (`StickerAsset.ViewToDraw`).
+- **The library's Cap has turned art**, one per style: sliding a brim about can't make it stick out ahead
+  or behind. Its seams and strap are the front's, slid as they would be; only the brims are drawn
+  (a flat peak turned 35 degrees). A brimmed hat of one's own needs the same.
+- **Views added to a library sticker reach the comics that wear it already**: an unmodified copy whose
+  front is still the library's borrows a view it lacks (`StickerArtPieces.ShippedSince`). The comic's
+  files don't change.
 
 ## 4. Poses
 
@@ -73,7 +79,7 @@ what's on the near side stretched. How big a push depends on what it is:
 
 ## 5. Known limits
 
-- A cap's brim points at the reader still, only shifted; it needs turned art to stick out ahead.
+- The brim of a hat of one's own points at the reader still, only shifted, unless it has turned art (§3).
 - Hair on the far side is a copy of the near side's, squeezed.
 - Shapes with nothing but a front outline (a horn on one side) only get narrower.
 - The nose is the front's: the head has no profile bump.
@@ -99,6 +105,10 @@ over a shoulder. It's left out of the file, and null, when the head goes with th
 - **The joints don't move.** The neck, the tilt handle and every bone are the body's
   (`BodyRig.HeadAt` builds only the head's outline, with a nose bump side on), so poses, handles and
   limb layers need to know nothing about it.
+- **A style with a side swaps its art when that's mirrored**: a cap's brim to the character's right wears
+  the "left" art on a head looking back, where the left side is the near one
+  (`StickerArtPieces.LookingBack`; variants named `left`/`right`, or ending so). A side-swept fringe
+  likewise stays over the eye it's over.
 - **Looking back mirrors only what's drawn side on** (`ArtSource.LookBack`). Front art on a partly
   turned head is turned the other way instead, so a parting or an eye patch stays on its own side.
   Text stays readable. Hair behind the head trails on the side it looks away from; with a side-on body

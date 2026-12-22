@@ -338,7 +338,7 @@ Files are named `variants/<variant>/<view>.svg` (`front`, `three-quarter`,
 `profile`). A missing view falls back to the nearest drawn view: three-quarter
 falls back to front, then profile; profile falls back to three-quarter, then front.
 Front art standing in for three-quarter is turned to fit (`docs/turned-view.md` §3), so a
-sticker needs none of its own.
+sticker needs none of its own - unless it sticks out ahead, as a cap's brim does.
 It always draws something, and the Look tab marks the sticker "no side view" so the
 gap is visible instead of silent. The starter library ships front and profile art
 for every drawn sticker.
@@ -964,7 +964,8 @@ open:
   two noses; two drawn hats, their styles as variants - a Hood, up or down (in the
   `top` colour, so it matches the top it's worn with, fabric included; worn after a
   cap it goes over it, the brim showing in its opening) and a Cap with its brim
-  forward, backward, right or left (the character's own sides); five SVG pattern
+  forward, backward, right or left (the character's own sides; the one library sticker with
+  turned art too); five SVG pattern
   tiles (floral, stars, hearts, camo, leopard); all front and profile. New
   characters start wearing the default face (dot eyes, thin brows, simple mouth).
 - **Trunk posing is inverse kinematics** (asked for alongside slice 4): dragging

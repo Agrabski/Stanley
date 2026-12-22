@@ -550,11 +550,35 @@ internal static class StickerArtPieces
         {
             foreach (var angle in ViewFallback(view))
             {
-                if (asset.ArtFor(v, angle) is { } file && StickerSvg.ParseAny(file) is { } parsed)
+                if ((asset.ArtFor(v, angle) ?? ShippedSince(asset, v, angle)) is { } file && StickerSvg.ParseAny(file) is { } parsed)
                     return (parsed, angle);
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// A view the library's own copy of this sticker has been given since the character put it on
+    /// (a cap's brim, partly turned): a comic keeps the files it was made with, and shouldn't have to
+    /// put the same cap on again. Only for an unmodified copy whose front is still the library's.
+    /// </summary>
+    private static ArtFile? ShippedSince(StickerAsset asset, string variant, ViewAngle view) =>
+        Stanley.StickerLibrary.StickerLibrary.SourceOf(asset.Sticker)?.Asset is { } shipped && shipped.ArtFor(variant, view) is { } art
+        && asset.ArtFor(variant, ViewAngle.Front)?.Text is { } mine && shipped.ArtFor(variant, ViewAngle.Front)?.Text is { } its
+        && mine.ReplaceLineEndings("\n") == its.ReplaceLineEndings("\n") ? art : null;
+
+    /// <summary>
+    /// The variant to draw on a head looking back (<see cref="BodyFigure.IsMirrored"/>). Art drawn from
+    /// the side or partly turned shows the character's right as the near side and is mirrored there,
+    /// where the near side is the left one - so a cap with its brim to the right wears its "left" art.
+    /// The variant itself for one without a side, or whose front art stands in (it isn't mirrored).
+    /// </summary>
+    public static string LookingBack(StickerAsset asset, string variant, ViewAngle view)
+    {
+        const string left = "left", right = "right";
+        var other = variant.EndsWith(left, StringComparison.Ordinal) ? variant[..^left.Length] + right
+            : variant.EndsWith(right, StringComparison.Ordinal) ? variant[..^right.Length] + left : null;
+        return other is not null && asset.Sticker.Variants.Contains(other) && ArtFor(asset, other, view) is { View: not ViewAngle.Front } ? other : variant;
     }
 
     /// <summary>

@@ -721,13 +721,13 @@ public sealed class FigureRenderer : ICharacterRenderer
             }
 
             var art = new List<ArtPiece>();
-            var drawn = parts.Where(p => p is { Art: not null, Cover: null, Text: null }).ToList();
             // What's on the head is drawn for the head's view, which may be its own; the rest for the body's.
-            foreach (var seen in drawn.GroupBy(p => figure.AngleOf(p.Region)))
+            foreach (var seen in sticker.Parts.Where(p => p is { Art: not null, Cover: null, Text: null }).GroupBy(p => (Angle: figure.AngleOf(p.Region), Back: figure.IsMirrored(p.Region))))
             {
-                if (StickerArtPieces.ArtFor(worn.Asset, variant, seen.Key) is not var (parsed, drawnFor))
+                var shown = seen.Key.Back ? StickerArtPieces.LookingBack(worn.Asset, variant, seen.Key.Angle) : variant;
+                if (StickerArtPieces.ArtFor(worn.Asset, shown, seen.Key.Angle) is not var (parsed, drawnFor))
                     continue;
-                foreach (var part in seen)
+                foreach (var part in seen.Where(p => p.AppliesTo(shown)))
                 {
                     foreach (var (side, elements, anchor) in StickerArtPieces.Map(figure, worn, part, part.Art!, parsed, drawnFor, look, height, tiles))
                         art.Add(new ArtPiece(part, StickerCovers.LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));

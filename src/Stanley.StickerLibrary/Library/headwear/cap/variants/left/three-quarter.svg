@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanley starter library art, CC0 1.0 (see LICENSE at the library root). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="320" height="340" viewBox="-160 -1060 320 340" data-stanley-view="three-quarter" data-stanley-slot="headwear">
+  <g id="seams" inkscape:groupmode="layer" inkscape:label="seams">
+    <path class="slot-hat" d="M12.6,-1011.4 C16,-1009.9 19.1,-1009 22.6,-1006.7 C26,-1004.4 29.7,-1001.2 33.2,-997.5 C36.7,-993.7 40.3,-989.2 43.6,-984.2 C46.6,-979.3 49.3,-973.3 51.8,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M4.2,-1011.4 C2,-1009.9 -0.7,-1009 -2.6,-1006.7 C-4.4,-1004.4 -6.1,-1001.2 -7.2,-997.5 C-8.3,-993.7 -9.1,-989.2 -9.6,-984.2 C-10.2,-979.3 -10.1,-973.3 -10.8,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M1.6,-1011 C-0.1,-1016 13.9,-1016 15.6,-1011 Z" fill="#2f8a57" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="brim" inkscape:groupmode="layer" inkscape:label="brim"/>
+  <g id="brim-back" inkscape:groupmode="layer" inkscape:label="brim-back">
+    <path class="slot-hat" d="M44,-973 C58,-974 74,-974.4 86,-973.6 C99,-972.7 113,-970.2 117,-967 C120,-964.4 117,-960.8 110,-960 C98,-958.8 84,-960.4 72,-960.2 C62,-960 52,-959.4 44,-959 L44,-973 Z" fill="#2f8a57" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="strap" inkscape:groupmode="layer" inkscape:label="strap"/>
+  <g id="gap" inkscape:groupmode="layer" inkscape:label="gap"/>
+</svg>
