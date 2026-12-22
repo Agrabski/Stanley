@@ -139,7 +139,9 @@ each part of the body, as pure data (figure space, like the rest of the figure):
   as snugly as an adult's.
 - `skirt` is the one compound region. For each row it takes the outer edges of both
   leg covers and adds `flare` toward the hem. Walking and running spread it; Sit
-  flattens it over the thighs.
+  flattens it over the thighs. With the legs apart (from 12 degrees between them, fully at 30) the hem is also
+  at least as wide as the hips (`StickerCovers.HangFromHips`): striding legs seen partly from the front cross under
+  a short skirt, and their hull alone came to a point there. Legs together, it narrows with them as ever.
 - Limb parts apply to both limbs unless the part says `side: left|right`. Sides are
   the character's own, as in VRM, so a mirrored placement doesn't swap them.
 
