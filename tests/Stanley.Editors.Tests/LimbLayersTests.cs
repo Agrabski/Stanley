@@ -335,4 +335,20 @@ public class LimbLayersTests
             scene.Editor.PutLimb(scene.Panel, character, part, inFront);
         return scene;
     }
+
+    [Fact]
+    public void An_arm_goes_in_front_of_or_behind_a_3D_box_as_well()
+    {
+        var anna = Named("Anna");
+        var box = new SolidElement(ElementId.New(), ElementLayer.Foreground, new Rect2D(46, 42, 20, 18), SolidKind.Box, SolidView.AboveRight,
+            new ShapeStyle(ColorValue.FromHex("#000000"), ColorValue.FromHex("#c89058"), 0.5));
+        var scene = NewScene([anna], [Standing(anna, 40, 82, ViewAngle.Profile, left: new Point2D(56, 50), right: new Point2D(58, 52))], [box]);
+        scene.Editor.SelectCharacter(scene.Panel, 0);
+
+        scene.Row("Near arm").PutInFront.Execute(null);
+
+        Assert.Equal([Anna, Box, AnnasNearArm], scene.Order);
+        scene.Row("Far arm").PutBehind.Execute(null);
+        Assert.True(scene.Row("Near arm").IsInFront);
+    }
 }

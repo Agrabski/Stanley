@@ -34,6 +34,13 @@ art of its own (§3): everything is derived from the front view's figure and the
   `BodyFigure.UsualOrder` / `IsFarArmBehind` say which it is. Behind, it joins nothing: the back's
   outline runs between it and the body, as side on. Its area must stay out of the masks later
   layers' outlines are cut by (`FigureRenderer`), or the torso loses its line where the sleeve passes.
+- **Its shoulder stays behind all the same** when only the forearm and hand are over the body and the
+  elbow is out to the side - a hand on a hip (`FigureTurn.FarShoulderBehind`,
+  `BodyFigure.IsFarShoulderBehind`). The arm is still one layer, in front: `CharacterRenderer.HiddenUpperArm`
+  takes out of it, skin and clothes alike, what of the upper arm lies over the torso *as painted* (a
+  jacket hides more than a bare chest) but none of the forearm, so clicks there find the body. That arm
+  has no seam: the torso's edge runs across it, as when it hangs behind. With the elbow over the body
+  too (arms folded) the whole arm has come round, and its shoulder with it.
 - The character's right is the near side, so limbs are called near and far (`BodyParts.Label`).
 
 ## 3. What's worn

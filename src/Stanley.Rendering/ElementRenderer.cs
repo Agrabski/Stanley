@@ -345,6 +345,8 @@ public static class ElementRenderer
                     if (shape.Closed && shape.Style.Fill is not null && path.Contains((float)point.X, (float)point.Y))
                         return true;
                     var width = (shape.Style.Stroke is null ? 0 : shape.Style.StrokeWidthMm) + 2 * tolerance;
+                    if (width <= 0)
+                        return false; // no outline to hit, and Skia makes no path of a line with no width
                     using var paint = StrokePaint(shape, (float)width);
                     paint.StrokeCap = SKStrokeCap.Round;
                     paint.StrokeJoin = SKStrokeJoin.Round;
