@@ -286,7 +286,8 @@ public class TrunkPosingAndPresetTests
 
         Assert.Equal(start.Placement, posed.Placement);
         Assert.Equal(angle, posed.Pose.ViewAngle);
-        Assert.Equal(definition.View ?? angle, PosePresets.Apply(character, start, definition).Pose.ViewAngle); // the gallery turns to the view a preset needs
+        // The gallery turns to the view a preset needs, but someone partly turned stays so: every preset has a version for that.
+        Assert.Equal(angle == ViewAngle.ThreeQuarter ? angle : definition.View ?? angle, PosePresets.Apply(character, start, definition).Pose.ViewAngle);
         Assert.Equal(preset != PosePreset.Stand, CharacterPosing.IsPosed(posed.Pose));
         foreach (var leg in new[] { Limb.LeftLeg, Limb.RightLeg }.Where(l => definition.In(angle).Goals.All(g => g.Limb != l)))
             Assert.True(Distance(CharacterPosing.EndPoint(character, start, leg), CharacterPosing.EndPoint(character, posed, leg)) < 0.05,
