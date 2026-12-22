@@ -144,7 +144,10 @@ so reordering or renaming doesn't cause cascading diffs.
 MyComic/
   stanley.json                    # series manifest: title, default page trim,
                                    # ordered issue ID list
-  .gitattributes                  # LFS rules for raster assets
+  .gitattributes                  # LFS rules for raster assets; fonts binary, not LFS
+  fonts/
+    <family name>/                # fonts the comic is lettered in, copied from the
+      <family>-Regular.ttf        # computer on save (docs/lettering-fonts.md §3)
   characters/
     <id>-alice/
       character.json              # skeleton (per-angle rest layout), colour
@@ -308,10 +311,9 @@ MyComic/
   character to editable layers.
 
 ### Open questions (ask the user before deciding)
-- Lettering fonts beyond what's built: bubble and free text can use any installed font
-  or the bundled default (Inter); a comic-style lettering font to bundle (OFL, none is
-  on NuGet), and carrying fonts with a project so it looks the same on a computer that
-  lacks them, are still open.
+- Lettering fonts: comic fonts are bundled and a project carries the others it uses in
+  `fonts/` (docs/lettering-fonts.md). Still open: whether new bubbles should start in a
+  comic font rather than Inter.
 - Export/print output pipeline.
 - Whether an "extract inline background to a reusable library entry" action
   is worth building, or manual promotion (copy the file, add
