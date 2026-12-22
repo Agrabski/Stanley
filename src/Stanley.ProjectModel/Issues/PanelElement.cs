@@ -207,4 +207,13 @@ public sealed record GroupElement(ElementId Id, ElementLayer Layer, IReadOnlyLis
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GeneratorRecipe? Recipe { get; init; }
+
+    /// <summary>
+    /// With <see cref="SourceId"/>: the My Assets fingerprint this very copy last matched (or was
+    /// told to stay different from), so each place a kept group is used knows for itself whether
+    /// My Assets has moved on (docs/asset-packs.md §7.3). Absent for any other group - and for one
+    /// placed before this was recorded, which goes by the comic's copy in <c>objects/</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MyAssetsVersion { get; init; }
 }

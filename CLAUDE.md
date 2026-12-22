@@ -141,7 +141,11 @@ overlapping things and move them forward or back (or all the way) with its butto
 **dragging a row** up or down, past each other whatever they are; selecting there and on
 the page follow each other. A panel arranged that way keeps its own
 `Panel.Stack` (written only then; `PanelStack.Order` is what the renderer, picking and the
-pane all walk), and its To front / To back mean the front / back of the whole stack. A bubble with several tails rings the one **Remove tail** takes off - the newest until
+pane all walk), and its To front / To back mean the front / back of the whole stack. **One arm
+(leg, head) can go in front of or behind things on its own** (#22, docs/limb-layers.md: a box
+between two hands, a hug): Behind / With body / In front per arm in the inspector's Character
+section, right-click on the limb, or its own row in the Layers pane; a lifted limb is just a
+`c:<id>/rightArm` token in `Panel.Stack`. A bubble with several tails rings the one **Remove tail** takes off - the newest until
 you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`) - and can be
 **curved** (Bubble › Curved tail, or drag the small dot in its middle; `BubbleTail.Bend`,
 docs/bubble-tails.md). A bubble's
@@ -151,7 +155,7 @@ shrinking; one dragged smaller by hand lets its text spill. A free text's box ca
 text** (Text › Fit to text: `TextElement.FitToText`), growing and shrinking as you type
 (docs/inline-text-editing.md §4). An issue can be deleted
 down to just its title page; only the navigator's last page can't go. **My Assets**
-(docs/asset-packs.md, slices 1–3 of §10 so far) is one per-user folder
+(docs/asset-packs.md, slices 1–4 of §10 so far) is one per-user folder
 (`Documents/Stanley/My Assets`, movable in File › Options; `MyAssetsLibrary`) that
 every comic can take from: right-click a page group or a character › *Keep in My
 Assets* (a star on the character's row), then Insert › My Assets or the Characters
@@ -159,7 +163,10 @@ pane's *Reuse a character* in any comic, which also lists the characters in your
 other recent comics; File › My Assets shows, renames and removes what's kept. A comic
 keeps its own copy of everything it uses (`objects/` for groups,
 `GroupElement.SourceId` links a page's group to it) with the fingerprint it last
-matched; the "changed in My Assets" side (slice 4) isn't built yet. **Insert ›
+matched. When the two differ the user chooses, nothing changes by itself (§10.1): an **Updated** mark on
+the character's row, a My Assets section in a group's inspector and a count by the comic's name offer
+**Update** or **Keep as is**, and changing a kept character asks **Just here** or **Everywhere**
+(`AssetSync`, `KeptAssets`, `MyAssetsUpdates`). **Insert ›
 Thought cloud** adds a scalloped panel for what a character imagines (`Panel.Kind =
 cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats over the
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on

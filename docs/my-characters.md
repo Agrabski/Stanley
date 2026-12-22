@@ -7,7 +7,8 @@ now the working plan; this file is kept for the character-specific detail
 `asset-packs.md` points back to, but treat `asset-packs.md` as authoritative
 where the two differ.
 
-**Status: proposed, not implemented.** This came out of a design discussion about
+**Status: keeping, reusing and staying in step (§4.1-§4.4) are built, as described in
+`asset-packs.md` §10.1; the rest is a proposal.** This came out of a design discussion about
 sharing a set of characters between projects. It went through "a cast is any
 project", then dedicated cast packages referenced by relative path or git tag, before
 landing here after looking at it from a non-technical user's point of view. §11 says

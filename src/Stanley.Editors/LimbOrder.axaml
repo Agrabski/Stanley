@@ -1,0 +1,38 @@
+<!--
+  Which of the selected character's limbs go in front of or behind what they touch
+  (docs/limb-layers.md): a row per arm, with the legs and head a click away. Shared by the
+  inspector's Character section and the Character tab's Arms button.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.LimbOrder"
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding HasLimbRows}">
+  <StackPanel Spacing="4">
+    <ItemsControl Name="LimbRowList" ItemsSource="{Binding LimbRows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:LimbRow">
+          <StackPanel Margin="0,0,0,4" Spacing="2">
+            <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.8" />
+            <UniformGrid Columns="3" ColumnSpacing="4">
+              <RadioButton Classes="inspectorButton limbChoice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Theme="{StaticResource {x:Type ToggleButton}}"
+                           IsChecked="{Binding IsBehind, Mode=OneWay}" Command="{Binding PutBehind}" ToolTip.Tip="{Binding BehindTip}">
+                Behind
+              </RadioButton>
+              <RadioButton Classes="inspectorButton limbChoice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Theme="{StaticResource {x:Type ToggleButton}}"
+                           IsChecked="{Binding IsWithBody, Mode=OneWay}" Command="{Binding PutBack}" ToolTip.Tip="{Binding BackTip}">
+                With body
+              </RadioButton>
+              <RadioButton Classes="inspectorButton limbChoice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Theme="{StaticResource {x:Type ToggleButton}}"
+                           IsChecked="{Binding IsInFront, Mode=OneWay}" Command="{Binding PutInFront}" ToolTip.Tip="{Binding InFrontTip}">
+                In front
+              </RadioButton>
+            </UniformGrid>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <CheckBox Name="ShowAllLimbsCheck" Content="Legs and head too" IsChecked="{Binding ShowAllLimbs}" IsVisible="{Binding HasMoreLimbs}"
+              ToolTip.Tip="Put a leg or the head in front of or behind things as well - a head on someone's shoulder" />
+  </StackPanel>
+</UserControl>

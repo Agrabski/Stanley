@@ -29,6 +29,7 @@ public sealed record BodyEllipse(Point2D Center, double RadiusX, double RadiusY,
 /// small frame in <paramref name="Regions"/> at its socket so nothing downstream breaks, but
 /// sticker parts on it aren't drawn and posing offers no handle for it. Null = none absent.
 /// </param>
+/// <param name="Parts">Which limbs can be given a place of their own among a panel's layers, and where they join (<see cref="Divided"/>).</param>
 public sealed record BodyFigure(
     ViewAngle Angle,
     ViewAngleRestLayout RestLayout,
@@ -42,8 +43,15 @@ public sealed record BodyFigure(
     Rect2D Extent,
     IReadOnlyList<FigureLayer> Layers,
     FigureRegions Regions,
-    IReadOnlySet<FigurePart>? Absent = null)
+    IReadOnlySet<FigurePart>? Absent = null,
+    FigureParts? Parts = null)
 {
+    /// <summary>The parts taken out of the body, back to front, null standing for the rest of the body (<see cref="Divided"/>); null for a figure in one piece.</summary>
+    public IReadOnlyList<BodyPart?>? Order { get; private init; }
+
+    /// <summary>Whether <paramref name="part"/> has been taken out of the body.</summary>
+    public bool IsApart(BodyPart part) => Order is { } order && order.Contains(part);
+
     /// <summary>Whether the figure has <paramref name="region"/> (on the character's <paramref name="side"/>, for a limb region) at all.</summary>
     public bool Has(BodyRegion region, LimbSide side = LimbSide.Left) =>
         Absent is null || (!Absent.Contains(new FigurePart(region)) && !Absent.Contains(new FigurePart(region, side)));
@@ -53,10 +61,13 @@ public sealed record BodyFigure(
     /// neck, and skirt), then the head, then the arms and hands in front, each limb in a
     /// layer of its own, the character's right over its left; side view - the
     /// far arm behind everything, then the body (torso, neck, legs, far foot), the head,
-    /// the near foot and the near arm. The character's right side is the near one.
+    /// the near foot and the near arm. The character's right side is the near one. A leg taken
+    /// out of a side view's body (<see cref="Divided"/>) is a layer of its own there too.
     /// </summary>
     public FigureLayerKind LayerOf(BodyRegion region, LimbSide side = LimbSide.Left) =>
-        Angle == ViewAngle.Profile
+        Angle == ViewAngle.Profile && region is BodyRegion.Leg or BodyRegion.Foot && BodyParts.Of(region, side) is { } leg && IsApart(leg)
+            ? KindOf(leg)
+            : Angle == ViewAngle.Profile
             ? region switch
             {
                 BodyRegion.Head => FigureLayerKind.Head,
@@ -71,6 +82,89 @@ public sealed record BodyFigure(
                 BodyRegion.Leg or BodyRegion.Foot => side == LimbSide.Right ? FigureLayerKind.RightLeg : FigureLayerKind.LeftLeg,
                 _ => FigureLayerKind.Torso
             };
+
+    /// <summary>The part of the body <paramref name="layer"/> is, in a figure taken apart; null for one that stays with the body.</summary>
+    public BodyPart? PartOf(FigureLayerKind layer) => Order?.FirstOrDefault(part => part is { } p && KindOf(p) == layer);
+
+    /// <summary>Whether <paramref name="part"/> has been taken out and put in front of the rest of the body.</summary>
+    public bool IsInFront(BodyPart part) => Order is { } order && order.SkipWhile(p => p is not null).Contains(part);
+
+    /// <summary>The layer that is <paramref name="part"/> and nothing else.</summary>
+    private FigureLayerKind KindOf(BodyPart part) => part switch
+    {
+        BodyPart.Head => FigureLayerKind.Head,
+        BodyPart.LeftLeg => FigureLayerKind.LeftLeg,
+        BodyPart.RightLeg => FigureLayerKind.RightLeg,
+        BodyPart.LeftArm => Angle == ViewAngle.Profile ? FigureLayerKind.FarArm : FigureLayerKind.LeftArm,
+        _ => Angle == ViewAngle.Profile ? FigureLayerKind.NearArm : FigureLayerKind.RightArm
+    };
+
+    /// <summary>
+    /// The same figure with some limbs taken out of it, so something can be drawn between them and
+    /// the body: <paramref name="order"/> lists them back to front, null standing for the rest of
+    /// the body. Its layers come in that order - all of the body's together - and wherever a limb
+    /// meets the body, the later of the two has the joint among its seams, so with nothing
+    /// in between they still read as one. Parts the figure hasn't got are passed over; the
+    /// figure itself if none are left.
+    /// </summary>
+    public BodyFigure Divided(IReadOnlyList<BodyPart?>? order)
+    {
+        if (order is null || Parts is not { } parts)
+            return this;
+        order = order.Where(part => part is not { } p || parts.Available.Contains(p)).Distinct().ToList();
+        if (order.All(part => part is null))
+            return this;
+        if (!order.Contains(null))
+            order = [null, .. order];
+
+        var body = Layers.ToList();
+        var apart = new Dictionary<BodyPart, FigureLayer>();
+        var divided = this with { Order = order };
+        if (parts.SideLegs is { } legs && (order.Contains(BodyPart.LeftLeg) || order.Contains(BodyPart.RightLeg)))
+        {
+            var (farApart, nearApart) = (order.Contains(BodyPart.LeftLeg), order.Contains(BodyPart.RightLeg));
+            var trunk = legs.Trunk;
+            if (farApart)
+                apart[BodyPart.LeftLeg] = legs.Far with { Kind = FigureLayerKind.LeftLeg };
+            else
+                trunk = trunk.With(legs.Far);
+            if (nearApart)
+                apart[BodyPart.RightLeg] = legs.Near with { Kind = FigureLayerKind.RightLeg };
+            else
+                trunk = trunk.With(legs.NearBones);
+            body[body.FindIndex(l => l.Kind == FigureLayerKind.Body)] = trunk;
+            if (nearApart)
+                body.RemoveAll(l => l.Kind == FigureLayerKind.NearFoot);
+        }
+        foreach (var part in order.OfType<BodyPart>().Where(p => !apart.ContainsKey(p)))
+        {
+            var kind = divided.KindOf(part);
+            apart[part] = body.First(l => l.Kind == kind);
+            body.RemoveAll(l => l.Kind == kind);
+        }
+
+        // The joints: on the limb if it's in front of the body, else on what of the body it hangs from
+        // (the torso; the head of a body built without one).
+        var at = order.ToList().IndexOf(null);
+        var trunkKind = (body.FirstOrDefault(l => l.Kind is FigureLayerKind.Torso or FigureLayerKind.Body && l.HasBody)
+            ?? body.FirstOrDefault(l => l.Kind == FigureLayerKind.Head))?.Kind;
+        var layers = new List<FigureLayer>();
+        for (var i = 0; i < order.Count; i++)
+        {
+            if (order[i] is { } part)
+                layers.Add(i > at && parts.Joints.TryGetValue(part, out var joint) ? apart[part].Joined([joint]) : apart[part]);
+            else
+            {
+                // A leg behind the body is where a front view has it anyway: a plain seam, like the hips'.
+                // The far arm of a side view is always behind it, with the back's outline between them.
+                var behind = order.Take(at).OfType<BodyPart>().Where(p => parts.Joints.ContainsKey(p) && KindOf(p) != FigureLayerKind.FarArm).ToList();
+                var legsBehind = behind.Where(p => p.IsLeg()).Select(p => parts.Joints[p]).ToList();
+                var others = behind.Where(p => !p.IsLeg()).ToDictionary(p => p, p => parts.Joints[p]);
+                layers.AddRange(body.Select(l => l.Kind == trunkKind ? l.Joined(legsBehind) with { Joints = others } : l));
+            }
+        }
+        return divided with { Layers = layers };
+    }
 }
 
 /// <summary>
@@ -482,7 +576,8 @@ public static class BodyRig
             arms[Side.Left], arms[Side.Right], hands[Side.Left], hands[Side.Right],
             legs[Side.Left], legs[Side.Right], feet[Side.Left], feet[Side.Right]);
 
-        return new BodyFigure(ViewAngle.Front, rest, baseLayout, layout, torso, limbs, blobs, [], [], ExtentOf(torso, [limbs], [blobs]), layers, regions);
+        return new BodyFigure(ViewAngle.Front, rest, baseLayout, layout, torso, limbs, blobs, [], [], ExtentOf(torso, [limbs], [blobs]), layers, regions,
+            Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.2, m.Thigh)));
     }
 
     // ---------------------------------------------------------------- side (profile)
@@ -613,8 +708,25 @@ public static class BodyRig
             legs[Side.Left], legs[Side.Right], feet[Side.Left], feet[Side.Right]);
 
         return new BodyFigure(ViewAngle.Profile, rest, baseLayout, layout, torso, limbs, blobs, nearLimbs, nearBlobs,
-            ExtentOf(torso, [limbs, nearLimbs], [blobs, nearBlobs]), layers, regions);
+            ExtentOf(torso, [limbs, nearLimbs], [blobs, nearBlobs]), layers, regions,
+            Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.25, m.Thigh * 0.9), new SideLegs(
+                new FigureLayer(FigureLayerKind.Body, torso, [neck], [], []),
+                new FigureLayer(FigureLayerKind.LeftLeg, null, [legs[far].Upper, legs[far].Lower], [feet[far]], []),
+                new FigureLayer(FigureLayerKind.RightLeg, null, [legs[nearSide].Upper, legs[nearSide].Lower], [feet[nearSide]], []),
+                new FigureLayer(FigureLayerKind.RightLeg, null, [legs[nearSide].Upper, legs[nearSide].Lower], [], []))));
     }
+
+    private static readonly IReadOnlyList<BodyPart> AllParts = Enum.GetValues<BodyPart>();
+
+    /// <summary>Where each part that can be taken out joins the body: the discs its layers' seams use.</summary>
+    private static Dictionary<BodyPart, BodyEllipse> Joints(Measures m, Point2D head, Func<HumanoidBone, Point2D> at, double neck, double thigh) => new()
+    {
+        [BodyPart.Head] = Seam(head, neck),
+        [BodyPart.LeftArm] = Seam(at(Side.Left.UpperArm), m.ArmTop * 1.4),
+        [BodyPart.RightArm] = Seam(at(Side.Right.UpperArm), m.ArmTop * 1.4),
+        [BodyPart.LeftLeg] = Seam(at(Side.Left.UpperLeg), thigh * 1.5),
+        [BodyPart.RightLeg] = Seam(at(Side.Right.UpperLeg), thigh * 1.5),
+    };
 
     /// <summary>The joints down the body's centre line, shared by both views.</summary>
     private static List<BoneRestPose> Spine(Measures m, double lean) =>

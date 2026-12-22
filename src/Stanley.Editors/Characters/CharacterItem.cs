@@ -10,6 +10,8 @@ public sealed partial class CharacterItem : ObservableObject
 	public CharacterItem(CharacterEditorViewModel editor)
 	{
 		Editor = editor;
+		editor.Item = this;
+		InitializeMyAssetsCommands();
 		editor.PropertyChanged += (_, e) =>
 		{
 			if (e.PropertyName == nameof(CharacterEditorViewModel.Working))
@@ -55,6 +57,7 @@ public sealed partial class CharacterItem : ObservableObject
 
 	/// <summary>Kept in My Assets - the star on its row.</summary>
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowsStar))]
 	public partial bool IsKept { get; set; }
 
 	[ObservableProperty]

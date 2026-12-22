@@ -41,7 +41,7 @@ public sealed record IssueEntry(IssueId Id, string Number, string Title, int Pag
 /// in the title, and a save prompt before anything would throw unsaved work away. The
 /// editing itself belongs to the <see cref="EditorWorkspace"/> for the open comic.
 /// </summary>
-public sealed class MainWindowViewModel : ObservableObject
+public sealed partial class MainWindowViewModel : ObservableObject
 {
     /// <summary>How long after the last change AutoSave waits, so a burst of edits is one save, not twenty.</summary>
     public static readonly TimeSpan AutoSaveDelay = TimeSpan.FromSeconds(2);
@@ -127,6 +127,10 @@ public sealed class MainWindowViewModel : ObservableObject
         OpenExportCommand = new AsyncRelayCommand(() => LaunchExportAsync(open: true), () => CanLaunchExport);
         ShowExportInFolderCommand = new AsyncRelayCommand(() => LaunchExportAsync(open: false), () => CanLaunchExport);
         DismissExportNoticeCommand = new RelayCommand(DismissExportNotice);
+        UndoMyAssetsCommand = new RelayCommand(UndoMyAssets);
+        DismissMyAssetsNoticeCommand = new RelayCommand(DismissMyAssetsNotice);
+        if (myAssets != null)
+            myAssets.Written += ShowMyAssetsNotice;
         UndoCommand = new RelayCommand(() => _workspace?.History.Undo(), () => _workspace?.History.CanUndo ?? false);
         RedoCommand = new RelayCommand(() => _workspace?.History.Redo(), () => _workspace?.History.CanRedo ?? false);
         OpenRecoveredCommand = new AsyncRelayCommand<RecoveredComic>(comic => comic is null ? Task.CompletedTask : OpenRecoveredAsync(comic));
@@ -298,9 +302,11 @@ public sealed class MainWindowViewModel : ObservableObject
 
         try
         {
+            SaveEverywhere();
             _project.Save(_navigator.Snapshot(), _navigator.PageNumbering, _characters?.Snapshot(), _navigator.IssueLooks, _pictures?.Files, KeptObjectGroups());
             AppLog.Info($"AutoSaved \"{DocumentTitle}\" to {_project.Location}.");
             MarkSaved();
+            TellEverywhereProblem();
         }
         catch (Exception e) when (IsFileProblem(e))
         {
@@ -1005,9 +1011,11 @@ public sealed class MainWindowViewModel : ObservableObject
 
         try
         {
+            SaveEverywhere();
             _project.Save(_navigator.Snapshot(), _navigator.PageNumbering, _characters?.Snapshot(), _navigator.IssueLooks, _pictures?.Files, KeptObjectGroups());
             AppLog.Info($"Saved \"{DocumentTitle}\" to {_project.Location}.");
             MarkSaved();
+            TellEverywhereProblem();
             return true;
         }
         catch (Exception e) when (IsFileProblem(e))
@@ -1041,12 +1049,14 @@ public sealed class MainWindowViewModel : ObservableObject
             var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(chosen));
             if (_project.IsUntitled && Path.GetFileName(path).Trim() is { Length: > 0 } name)
                 _project.Title = name;
+            SaveEverywhere();
             var saved = _project.SaveAs(ComicProject.FreeFolder(path), _navigator.Snapshot(), _navigator.PageNumbering, _characters?.Snapshot(), _navigator.IssueLooks,
                 _pictures?.Files, KeptObjectGroups());
             AppLog.Info($"Saved \"{DocumentTitle}\" as {saved}.");
             RefreshFields(); // a new comic took the name it was saved under
             MarkSaved();
             ShowNotice($"Saved to {saved}");
+            TellEverywhereProblem();
             OnPropertyChanged(nameof(AutoSaveEnabled)); // no longer untitled - AutoSave can apply
             OnPropertyChanged(nameof(AutoSaveTip));
             return true;
@@ -1135,6 +1145,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private void ShowExportNotice(string path)
     {
         _pendingNoticeHide?.Dispose();
+        DismissMyAssetsNotice(); // the same corner
         ExportedPath = path;
         _pendingNoticeHide = _scheduler?.Schedule(ExportNoticeDuration, DismissExportNotice);
     }
@@ -1198,9 +1209,9 @@ public sealed class MainWindowViewModel : ObservableObject
         Unload();
         AppLog.Info($"Loaded \"{project.Title}\" ({(project.IsUntitled ? "new, unsaved" : project.Location)}).");
         _project = project;
-        (_workspace, _navigator, _characters, _pictures, _objectGroups) =
-            PageEditorHost.CreateWorkspace(project, MyAssets, new LayersPaneMemory(() => _settings.ShowLayers, on => _settings.ShowLayers = on),
-                IsCanvasActive ? SidePaneArrangement.Stacked : SidePaneArrangement.Beside);
+        var session = PageEditorHost.CreateWorkspace(project, MyAssets, new LayersPaneMemory(() => _settings.ShowLayers, on => _settings.ShowLayers = on),
+            IsCanvasActive ? SidePaneArrangement.Stacked : SidePaneArrangement.Beside);
+        (_workspace, _navigator, _characters, _pictures, _objectGroups) = session;
         _characters.ArtEditing = new SystemArtEditing(AppPaths.ArtEditingDirectory, () => _settings.SvgEditorPath, path =>
         {
             _settings.SvgEditorPath = path;
@@ -1209,10 +1220,11 @@ public sealed class MainWindowViewModel : ObservableObject
         _characters.HairUpgrades = new HairUpgradeMemory(() => _settings.DeclinedHairUpgrades, ids => _settings.DeclinedHairUpgrades = ids);
         _characters.RecentComics = () => _recent.Paths;
         _characters.ComicLocation = project.Location;
-        _characters.KeepFailed += ShowError;
+        _characters.KeepFailed += OnKeepFailed;
         _workspace.History.PropertyChanged += OnHistoryChanged;
         _navigator.CurrentPageChanged += OnCurrentPageChanged;
         _navigator.SpacingChanged += OnSpacingChanged;
+        FollowMyAssets(session);
         _infoDirty = false;
         ClearMessage();
         SetProperty(ref _isBackstageOpen, false, nameof(IsBackstageOpen));
@@ -1228,11 +1240,12 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         if (_workspace != null)
             _workspace.History.PropertyChanged -= OnHistoryChanged;
+        FollowMyAssets(null);
         // My Assets outlives the comic: let go of it, so it doesn't keep the old comic's panes alive.
         if (_characters != null)
         {
             _characters.MyAssets = null;
-            _characters.KeepFailed -= ShowError;
+            _characters.KeepFailed -= OnKeepFailed;
         }
         if (_navigator != null)
             _navigator.MyAssets = null;
@@ -1254,6 +1267,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _pendingRecovery?.Dispose();
         _pendingRecovery = null;
         DismissExportNotice();
+        DismissMyAssetsNotice();
         _recovery?.Clear(); // the comic is being put down on purpose - saved or deliberately discarded
         RaiseDocumentChanged();
         OnPropertyChanged(nameof(Workspace));

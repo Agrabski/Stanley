@@ -280,4 +280,80 @@ public class PanelStackEditingTests
         Assert.NotNull(grouped.CharacterInstances[0].Id);
         Assert.Contains(PanelStack.Token(grouped.CharacterInstances[0])!, grouped.Stack!);
     }
+
+    // ---------------------------------------------------------------- limbs of their own (docs/limb-layers.md)
+
+    private static StackItem Arm(int i) => new(StackKind.Character, i, BodyPart.RightArm);
+
+    /// <summary>A character holding a box, its right arm over it, with a bubble on top: [character, box, arm, bubble].</summary>
+    private static Panel Holding()
+    {
+        var panel = PanelOf([CharacterAt(100)], [BubbleAt(20)], Blob(100, ElementLayer.Foreground));
+        return PanelStackEditing.PlaceLimb(panel, 0, BodyPart.RightArm, [AtElement(0)], inFront: true).Value;
+    }
+
+    [Fact]
+    public void A_limb_goes_over_a_drawing_and_the_drawing_stays_in_front_of_the_character()
+    {
+        var held = Holding();
+
+        Assert.Equal([AtChar(0), AtElement(0), Arm(0), AtBubble(0)], PanelStack.Order(held));
+        Assert.Equal(ElementLayer.Foreground, held.Elements[0].Layer);
+        Assert.Same(held, PanelStackEditing.PlaceLimb(held, 0, BodyPart.RightArm, [AtElement(0)], inFront: true).Value);
+    }
+
+    [Fact]
+    public void A_limb_put_behind_goes_behind_its_own_body_too()
+    {
+        var behind = PanelStackEditing.PlaceLimb(Holding(), 0, BodyPart.RightArm, [AtElement(0)], inFront: false).Value;
+
+        Assert.Equal([Arm(0), AtChar(0), AtElement(0), AtBubble(0)], PanelStack.Order(behind));
+    }
+
+    [Fact]
+    public void Joining_the_last_limb_on_again_leaves_no_stack_unless_something_else_was_arranged()
+    {
+        Assert.Null(PanelStackEditing.PutLimbBack(Holding(), 0, BodyPart.RightArm).Value.Stack);
+
+        var arranged = MoveOk(Holding(), AtBubble(0), StackMove.ToBack);
+        var joined = PanelStackEditing.PutLimbBack(arranged, 0, BodyPart.RightArm).Value;
+        Assert.Equal([AtBubble(0), AtChar(0), AtElement(0)], PanelStack.Order(joined));
+
+        var never = Usual();
+        Assert.Same(never, PanelStackEditing.PutLimbBack(never, 0, BodyPart.RightArm).Value);
+    }
+
+    [Fact]
+    public void All_the_way_takes_every_piece_of_a_character_and_a_step_passes_the_next_thing_that_is_not_its_own()
+    {
+        var held = Holding();
+        Assert.Equal([AtElement(0), AtBubble(0), AtChar(0), Arm(0)], PanelStack.Order(MoveOk(held, AtChar(0), StackMove.ToFront)));
+
+        // Past the box its arm was over: the arm comes along, still in front of it.
+        var forward = MoveOk(held, AtChar(0), StackMove.Forward);
+        Assert.Equal([AtElement(0), AtChar(0), Arm(0), AtBubble(0)], PanelStack.Order(forward));
+        Assert.Equal([AtElement(0), AtBubble(0), AtChar(0), Arm(0)], PanelStack.Order(MoveOk(forward, AtChar(0), StackMove.Forward)));
+    }
+
+    [Fact]
+    public void A_character_dragged_past_its_own_limb_carries_it_but_the_limb_alone_goes_anywhere()
+    {
+        var held = Holding();
+        Assert.Equal([AtElement(0), AtBubble(0), AtChar(0), Arm(0)], PanelStack.Order(PanelStackEditing.MoveTo(held, AtChar(0), 3).Value));
+
+        Assert.Equal([Arm(0), AtChar(0), AtElement(0), AtBubble(0)], PanelStack.Order(MoveOk(held, Arm(0), StackMove.ToBack)));
+        Assert.Equal([AtChar(0), AtElement(0), AtBubble(0), Arm(0)], PanelStack.Order(MoveOk(held, Arm(0), StackMove.Forward)));
+    }
+
+    [Fact]
+    public void Copies_are_stacked_like_the_things_they_were_copied_from_when_a_limb_is_lifted()
+    {
+        var held = Holding();
+        var among = PanelStackEditing.OrderAmong(held, [], [0], [0]);
+        Assert.Equal([AtChar(0), AtElement(0), Arm(0)], among!);
+        Assert.Null(PanelStackEditing.OrderAmong(held, [0], [], [0]));
+
+        var both = held with { CharacterInstances = [.. held.CharacterInstances, CharacterAt(50)], Elements = [.. held.Elements, Blob(50, ElementLayer.Foreground)] };
+        Assert.Equal([AtChar(0), AtElement(0), Arm(0), AtChar(1), AtElement(1), Arm(1), AtBubble(0)], PanelStack.Order(PanelStackEditing.CopiesStacked(both, among, 1, 1, 1)));
+    }
 }

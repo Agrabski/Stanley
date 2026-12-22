@@ -424,11 +424,44 @@ public sealed class ComicProject
     private static IReadOnlyList<CharacterDefinition> Tidied(IReadOnlyList<CharacterDefinition> characters, IReadOnlyList<(PageId Id, PageDocument Document)> pages)
     {
         var instances = pages.SelectMany(p => p.Document.Panels.Values.SelectMany(panel => panel.CharacterInstances)).ToList();
-        return characters.Select(c =>
+        return characters.Select(c => Tidied(c, instances)).ToList();
+    }
+
+    internal static CharacterDefinition Tidied(CharacterDefinition character, IReadOnlyList<CharacterInstance> instances)
+    {
+        var tidied = HairEditing.DropOrphanStreakColors(LookEditing.TidyWardrobe(character, LookEditing.WornElsewhere(character, instances)));
+        return LookEditing.TidyTiles(tidied, LookEditing.TilesInUse(tidied, instances), IsLibraryTile);
+    }
+
+    /// <summary>
+    /// How the comic's other issues use a character, read from disk since only one issue is ever
+    /// open - so updating a character from My Assets leaves their panels as they are. Not
+    /// complete if one couldn't be read.
+    /// </summary>
+    public CharacterUses UsesInOtherIssues(CharacterId id)
+    {
+        if (Location is null || _otherIssues.Count == 0)
+            return CharacterUses.None;
+        var looks = new HashSet<CharacterRevisionId>();
+        var instances = new List<CharacterInstance>();
+        try
         {
-            var tidied = HairEditing.DropOrphanStreakColors(LookEditing.TidyWardrobe(c, LookEditing.WornElsewhere(c, instances)));
-            return LookEditing.TidyTiles(tidied, LookEditing.TilesInUse(tidied, instances), IsLibraryTile);
-        }).ToList();
+            var repository = new ProjectRepository(Location);
+            foreach (var issueId in _otherIssues.Keys)
+            {
+                var issue = repository.LoadIssue(issueId);
+                if (issue.CharacterRevisions.TryGetValue(id, out var look))
+                    looks.Add(look);
+                foreach (var pageId in issue.PageIds)
+                    foreach (var panelId in repository.LoadPage(issueId, pageId).PanelIds)
+                        instances.AddRange(repository.LoadPanel(issueId, pageId, panelId).CharacterInstances.Where(i => i.CharacterId == id));
+            }
+        }
+        catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
+        {
+            return new CharacterUses(looks, instances, IsComplete: false);
+        }
+        return new CharacterUses(looks, instances);
     }
 
     private static bool IsLibraryTile(string name, ArtFile file) =>

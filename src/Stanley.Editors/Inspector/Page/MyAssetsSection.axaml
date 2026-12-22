@@ -1,0 +1,38 @@
+<!--
+  A selected group and My Assets (docs/asset-packs.md §6.4): keeping it to use in other comics
+  and, once it's kept and the two differ, what to do about that - one click each. The right-click
+  menu offers the same in either layout. Part of the canvas layout's inspector (docs/ui-shell.md §6).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.MyAssetsSection"
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsGroupKeepable}">
+  <Border Classes="inspectorSection">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="sectionHeader" Text="My Assets" />
+      <Button Name="KeepGroupButton" Classes="inspectorButton" IsVisible="{Binding IsSelectedGroupNotKept}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+              Command="{Binding KeepGroupInMyAssetsCommand}" ToolTip.Tip="Keep a copy you can put in any comic - it's then under Insert">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="Keep in My Assets" />
+        </StackPanel>
+      </Button>
+      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSelectedGroupKept}"
+                  ToolTip.Tip="The same as in My Assets, wherever and however big it is here">
+        <PathIcon Data="{StaticResource StarIcon}" Width="12" Height="12" Foreground="{DynamicResource StanleySelectionBrush}" />
+        <TextBlock Name="KeptGroupText" Text="{Binding SelectedGroupKeptText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+      <StackPanel Spacing="6" IsVisible="{Binding IsSelectedGroupChangedHere}">
+        <TextBlock Text="{Binding SelectedGroupKeptText}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+        <Button Name="SaveGroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Save to My Assets"
+                Command="{Binding KeepGroupInMyAssetsCommand}" ToolTip.Tip="This one replaces the one in My Assets. Other places that use it will offer to update" />
+        <Button Name="UseKeptGroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Use the one in My Assets"
+                Command="{Binding UpdateGroupFromMyAssetsCommand}" ToolTip.Tip="Replace this one, in its place - Undo brings it back" />
+        <Button Name="KeepGroupAsNewButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Keep as a new one"
+                Command="{Binding KeepGroupAsNewCommand}" ToolTip.Tip="Keep this one in My Assets too, beside the other" />
+      </StackPanel>
+      <local:AssetUpdateCard Name="GroupUpdateCard" DataContext="{Binding SelectedGroupUpdate}"
+                             IsVisible="{Binding $parent[local:MyAssetsSection].((local:PageEditorViewModel)DataContext).HasSelectedGroupUpdate}" />
+    </StackPanel>
+  </Border>
+</UserControl>

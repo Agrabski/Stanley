@@ -1,5 +1,5 @@
 <!--
-  The selected placed character: its body, view, pose, expression, look, size and order - the
+  The selected placed character: its body, view, pose, expression, look, size, order and which limbs go in front of or behind things - the
   ribbon's Character tab. The pose, face and look galleries open from a row each, to the left
   over the page (the inspector is at the window's right edge). Remove is the Arrange row's
   Delete, at the top of the inspector.
@@ -327,6 +327,7 @@
           </Button>
         </UniformGrid>
       </DockPanel>
+      <local:LimbOrder />
     </StackPanel>
   </Border>
 </UserControl>

@@ -36,6 +36,18 @@ internal static class StickerCovers
             ? cover with { Ease = below + LayerMargin }
             : cover;
 
+    /// <summary>
+    /// The layer a sticker part is painted in: its region's, unless it asks for the very back or
+    /// front. Something held in front of everything goes with the hand it's in once that's been
+    /// lifted out of the character (docs/limb-layers.md).
+    /// </summary>
+    public static FigureLayerKind LayerOf(BodyFigure figure, StickerPart part, LimbSide side) => part.Depth switch
+    {
+        PartDepth.Back => FigureLayerKind.Back,
+        PartDepth.Front when BodyParts.Of(part.Region, side) is not { } limb || !figure.IsApart(limb) => FigureLayerKind.Front,
+        _ => figure.LayerOf(part.Region, side)
+    };
+
     /// <summary>The pieces of one cover part on <paramref name="figure"/> (none on a region it leaves out); <paramref name="height"/> is the character's height (ease is a fraction of it).</summary>
     public static IEnumerable<PartPiece> Pieces(BodyFigure figure, StickerPart part, PartCover cover, double height)
     {
@@ -45,13 +57,7 @@ internal static class StickerCovers
         var sides = StickerArtPieces.Sides(figure, part);
         if (sides.Count == 0)
             yield break; // a region the figure leaves out
-        FigureLayerKind Layer(LimbSide side = LimbSide.Left) =>
-            part.Depth switch
-            {
-                PartDepth.Back => FigureLayerKind.Back,
-                PartDepth.Front => FigureLayerKind.Front,
-                _ => figure.LayerOf(part.Region, side)
-            };
+        FigureLayerKind Layer(LimbSide side = LimbSide.Left) => LayerOf(figure, part, side);
 
         switch (part.Region)
         {

@@ -79,9 +79,28 @@ public sealed record FigureLayer(
     IReadOnlyList<BodyEllipse> Seams,
     IReadOnlyList<FigureShape>? Shapes = null)
 {
+    /// <summary>
+    /// For the body's own layer in a figure taken apart (<see cref="BodyFigure.Divided"/>): the
+    /// joints of the arms and head that are now behind it. Each is a seam with that part alone -
+    /// a shirt's hem mustn't lose its line to a hand held behind the back.
+    /// </summary>
+    public IReadOnlyDictionary<BodyPart, BodyEllipse>? Joints { get; init; }
+
     public static FigureLayer Empty(FigureLayerKind kind) => new(kind, null, [], [], []);
 
     public bool HasBody => Torso is { Count: > 0 } || Capsules.Count > 0 || Ellipses.Count > 0 || Shapes is { Count: > 0 };
+
+    /// <summary>This layer with what's in <paramref name="other"/> drawn as part of it.</summary>
+    internal FigureLayer With(FigureLayer other) => this with
+    {
+        Capsules = [.. Capsules, .. other.Capsules],
+        Ellipses = [.. Ellipses, .. other.Ellipses],
+        Shapes = other.Shapes is { Count: > 0 } shapes ? [.. Shapes ?? [], .. shapes] : Shapes
+    };
+
+    /// <summary>This layer with <paramref name="joints"/> among its seams.</summary>
+    internal FigureLayer Joined(IReadOnlyList<BodyEllipse> joints) =>
+        joints.All(Seams.Contains) ? this : this with { Seams = Seams.Union(joints).ToList() };
 }
 
 /// <summary>

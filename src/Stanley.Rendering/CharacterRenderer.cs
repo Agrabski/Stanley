@@ -18,11 +18,22 @@ public interface ICharacterRenderer
     /// <summary>The character's whole outline in page millimetres, seen from <paramref name="angle"/>, stickers included - what a click hit-tests against. The caller disposes it.</summary>
     /// <param name="overrides">One panel's changes to what's worn (and its colours and fabrics).</param>
     /// <param name="revision">The named look to draw (from <see cref="CharacterDefinition.Revisions"/>); null = the character's default look.</param>
+    /// <param name="piece">Only that piece of a character with limbs lifted out of it; null for all of it.</param>
     SKPath BuildSilhouette(CharacterDefinition character, CharacterPlacement placement, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
-        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null);
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, FigurePiece? piece = null);
 
+    /// <param name="piece">Only that piece of a character with limbs lifted out of it; null for all of it.</param>
+    /// <param name="between">Draws, in page millimetres, whatever lies between <paramref name="piece"/> and the pieces behind it - so the piece keeps its outline over that, even where it would leave it out to join on to them.</param>
     void Draw(SKCanvas canvas, CharacterDefinition character, CharacterPlacement placement, float strokeMm, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
-        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null);
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, FigurePiece? piece = null, Action<SKCanvas>? between = null);
+
+    /// <summary>
+    /// Which limb of the character is on top at <paramref name="pagePoint"/>, of those it has that
+    /// can be lifted out (<see cref="FigureParts.Available"/>); null for the rest of the body, or
+    /// off the character. <paramref name="division"/> is how it's split up already.
+    /// </summary>
+    BodyPart? PartAt(CharacterDefinition character, CharacterPlacement placement, Point2D pagePoint, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null);
 
     /// <summary>The character's bounding box in figure space, stickers included (a flared skirt, hair) - the body's own extent when nothing sticks out.</summary>
     Rect2D Extent(CharacterDefinition character, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
@@ -37,20 +48,31 @@ public interface ICharacterRenderer
         CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null);
 }
 
+/// <summary>
+/// One piece of a character whose limbs are layers of their own (docs/limb-layers.md).
+/// </summary>
+/// <param name="Division">How the character is split up, back to front, null standing for the rest of the body (<see cref="PanelStack.Division"/>).</param>
+/// <param name="Part">Which piece: a limb, or null for the rest of the body.</param>
+public sealed record FigurePiece(IReadOnlyList<BodyPart?> Division, BodyPart? Part);
+
 public static class CharacterRenderers
 {
     public static ICharacterRenderer Default { get; } = new FigureRenderer();
 
     /// <summary>Draws one instance, or - when its character is missing from <paramref name="characters"/> (a hand-edited or half-copied project) - a dashed placeholder the size of a default body, instead of failing the whole page.</summary>
     /// <param name="issueLooks">The issue's look per character, for an instance without a look of its own.</param>
+    /// <param name="piece">Only this piece of it (<see cref="ICharacterRenderer.Draw"/>); the placeholder counts as the body.</param>
     public static void DrawInstance(SKCanvas canvas, CharacterInstance instance, IReadOnlyDictionary<CharacterId, CharacterDefinition>? characters, float strokeMm,
-        IReadOnlyDictionary<CharacterId, CharacterRevisionId>? issueLooks = null)
+        IReadOnlyDictionary<CharacterId, CharacterRevisionId>? issueLooks = null, FigurePiece? piece = null, Action<SKCanvas>? between = null)
     {
         if (characters != null && characters.TryGetValue(instance.CharacterId, out var character))
         {
-            Default.Draw(canvas, character, instance.Placement, strokeMm, instance.Pose.ViewAngle, instance.Pose, instance.Overrides, CharacterLooks.LookOf(instance, issueLooks));
+            Default.Draw(canvas, character, instance.Placement, strokeMm, instance.Pose.ViewAngle, instance.Pose, instance.Overrides, CharacterLooks.LookOf(instance, issueLooks),
+                piece, between);
             return;
         }
+        if (piece?.Part is not null)
+            return;
 
         var box = instance.Placement.ToPage(BodyRig.Extent(BodyShape.Default, instance.Pose.ViewAngle));
         using var dashed = new SKPaint
@@ -73,10 +95,14 @@ public static class CharacterRenderers
 /// </summary>
 public sealed class FigureDrawing
 {
-    internal FigureDrawing(IReadOnlyList<FigureItem> items, SKPath outline)
+    // Which limb each item is part of (null: the rest of the body), for a figure taken apart; null for one in one piece.
+    private readonly IReadOnlyList<BodyPart?>? _parts;
+
+    internal FigureDrawing(IReadOnlyList<FigureItem> items, SKPath outline, IReadOnlyList<BodyPart?>? parts = null)
     {
         Items = items;
         Outline = outline;
+        _parts = parts;
     }
 
     internal IReadOnlyList<FigureItem> Items { get; }
@@ -108,8 +134,39 @@ public sealed class FigureDrawing
         return all;
     }
 
+    /// <summary>The items of one piece of a figure taken apart (<see cref="BodyFigure.Divided"/>): a limb, or null for the rest. One in one piece is all "the rest".</summary>
+    private IEnumerable<FigureItem> ItemsOf(BodyPart? part) =>
+        _parts is null ? part is null ? Items : [] : Items.Where((_, i) => _parts[i] == part);
+
+    /// <summary>The outline of one piece in figure space (empty if it has nothing in it). The caller disposes it.</summary>
+    public SKPath OutlineOf(BodyPart? part)
+    {
+        if (_parts is null && part is null)
+            return FigureGeometry.Copy(Outline);
+        var all = FigureGeometry.Empty();
+        foreach (var item in ItemsOf(part))
+            all = FigureGeometry.Union(all, FigureGeometry.Copy(item.Area));
+        return all;
+    }
+
+    /// <summary>The piece painted topmost at <paramref name="figurePoint"/>; null for the rest of the body, or nothing.</summary>
+    public BodyPart? PartAt(Point2D figurePoint)
+    {
+        for (var i = Items.Count - 1; _parts is not null && i >= 0; i--)
+        {
+            if (Items[i].Area.Contains((float)figurePoint.X, (float)figurePoint.Y))
+                return _parts[i];
+        }
+        return null;
+    }
+
+    /// <summary>Paints one piece as <see cref="Draw(SKCanvas, float)"/> paints them all; <paramref name="between"/>: see <see cref="FigureItem.Draw"/>.</summary>
+    public void Draw(SKCanvas canvas, float strokeWidth, BodyPart? part, Action<SKCanvas>? between) => Draw(canvas, strokeWidth, ItemsOf(part), between);
+
     /// <summary>Paints every item onto <paramref name="canvas"/>, whose transform maps figure space to the page; <paramref name="strokeWidth"/> is in figure units.</summary>
-    public void Draw(SKCanvas canvas, float strokeWidth)
+    public void Draw(SKCanvas canvas, float strokeWidth) => Draw(canvas, strokeWidth, Items, null);
+
+    private static void Draw(SKCanvas canvas, float strokeWidth, IEnumerable<FigureItem> items, Action<SKCanvas>? between)
     {
         using var ink = new SKPaint
         {
@@ -120,8 +177,8 @@ public sealed class FigureDrawing
             StrokeCap = SKStrokeCap.Round,
             IsAntialias = true
         };
-        foreach (var item in Items)
-            item.Draw(canvas, ink);
+        foreach (var item in items)
+            item.Draw(canvas, ink, between);
     }
 }
 
@@ -134,7 +191,8 @@ internal abstract class FigureItem
     /// <summary>The sticker it belongs to, or null for skin.</summary>
     public abstract StickerId? Owner { get; }
 
-    public abstract void Draw(SKCanvas canvas, SKPaint ink);
+    /// <param name="between">Draws what lies between this item's piece of the figure and the pieces behind it (in figure space); null when nothing does.</param>
+    public abstract void Draw(SKCanvas canvas, SKPaint ink, Action<SKCanvas>? between);
 }
 
 /// <summary>
@@ -152,7 +210,7 @@ internal sealed class ShapeItem(SKPath path, SKColor fill, SKPath? inkMask, Stic
 
     public SKPath? InkMask { get; } = inkMask;
 
-    public override void Draw(SKCanvas canvas, SKPaint ink)
+    public override void Draw(SKCanvas canvas, SKPaint ink, Action<SKCanvas>? between)
     {
         if (fabric is null)
         {
@@ -174,11 +232,33 @@ internal sealed class ShapeItem(SKPath path, SKColor fill, SKPath? inkMask, Stic
             canvas.ClipPath(mask, SKClipOperation.Difference, antialias: true);
             canvas.DrawPath(Path, ink);
             canvas.Restore();
+            if (between is not null)
+                InkOver(canvas, ink, mask, between);
         }
         else
         {
             canvas.DrawPath(Path, ink);
         }
+    }
+
+    /// <summary>
+    /// The ink the mask left out, put back where something lies between this piece and what it
+    /// joins on to: there it's the edge of an arm over a box, not a shoulder. What's between is
+    /// drawn into a layer of its own, and only the ink that falls on it is kept - so it's exact
+    /// whatever that is, a picture's own outline included.
+    /// </summary>
+    private void InkOver(SKCanvas canvas, SKPaint ink, SKPath mask, Action<SKCanvas> between)
+    {
+        canvas.Save();
+        canvas.ClipPath(mask, antialias: true);
+        canvas.SaveLayer();
+        between(canvas);
+        using (var onlyOver = new SKPaint { BlendMode = SKBlendMode.SrcIn })
+            canvas.SaveLayer(onlyOver);
+        canvas.DrawPath(Path, ink);
+        canvas.Restore();
+        canvas.Restore();
+        canvas.Restore();
     }
 }
 
@@ -250,18 +330,53 @@ public sealed class FigureRenderer : ICharacterRenderer
     private readonly Lock _lock = new();
 
     public SKPath BuildSilhouette(CharacterDefinition character, CharacterPlacement placement, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
-        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null) =>
-        FigureGeometry.Transformed(Drawing(character, angle, pose, overrides, revision).Outline, ToPage(placement));
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, FigurePiece? piece = null)
+    {
+        var drawing = Drawing(character, angle, pose, overrides, revision, piece?.Division);
+        if (piece is null)
+            return FigureGeometry.Transformed(drawing.Outline, ToPage(placement));
+        using var outline = drawing.OutlineOf(piece.Part);
+        return FigureGeometry.Transformed(outline, ToPage(placement));
+    }
 
     public void Draw(SKCanvas canvas, CharacterDefinition character, CharacterPlacement placement, float strokeMm, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
-        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null)
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, FigurePiece? piece = null, Action<SKCanvas>? between = null)
     {
-        var drawing = Drawing(character, angle, pose, overrides, revision);
+        var drawing = Drawing(character, angle, pose, overrides, revision, piece?.Division);
         var matrix = ToPage(placement);
+        var stroke = strokeMm / (float)Math.Max(placement.UnitHeightMm, 1e-6);
         canvas.Save();
         canvas.Concat(in matrix);
-        drawing.Draw(canvas, strokeMm / (float)Math.Max(placement.UnitHeightMm, 1e-6));
+        if (piece is null)
+        {
+            drawing.Draw(canvas, stroke);
+        }
+        else
+        {
+            // What's between draws itself in page millimetres.
+            var toFigure = matrix.Invert();
+            drawing.Draw(canvas, stroke, piece.Part, between is null ? null : c =>
+            {
+                c.Save();
+                c.Concat(in toFigure);
+                between(c);
+                c.Restore();
+            });
+        }
         canvas.Restore();
+    }
+
+    public BodyPart? PartAt(CharacterDefinition character, CharacterPlacement placement, Point2D pagePoint, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null)
+    {
+        // Every limb taken out where it's drawn anyway: the ones already lifted at the back or the front, the rest in the figure's own order.
+        BodyPart?[] usual = angle == ViewAngle.Profile
+            ? [BodyPart.LeftArm, BodyPart.LeftLeg, null, BodyPart.RightLeg, BodyPart.Head, BodyPart.RightArm]
+            : [BodyPart.LeftLeg, BodyPart.RightLeg, null, BodyPart.Head, BodyPart.LeftArm, BodyPart.RightArm];
+        var lifted = division ?? [null];
+        var body = lifted.ToList().IndexOf(null);
+        List<BodyPart?> order = [.. lifted.Take(body), .. usual.Where(p => p is null || !lifted.Contains(p)), .. lifted.Skip(body + 1)];
+        return Drawing(character, angle, pose, overrides, revision, order).PartAt(placement.ToFigure(pagePoint));
     }
 
     public Rect2D Extent(CharacterDefinition character, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
@@ -288,14 +403,15 @@ public sealed class FigureRenderer : ICharacterRenderer
         return FigureGeometry.Transformed(outline, ToPage(placement));
     }
 
-    /// <summary>The character's drawing in figure space, from the cache or built now.</summary>
+    /// <summary>The character's drawing in figure space, from the cache or built now - with limbs taken out of it if <paramref name="division"/> says so (<see cref="BodyFigure.Divided"/>).</summary>
     public FigureDrawing Drawing(CharacterDefinition character, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
-        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null)
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null)
     {
         var look = revision is { } id && character.Revisions.TryGetValue(id, out var r) ? r : null;
         var key = angle + ":" + pose?.HipsShift + ":" + string.Join(";", (pose?.BoneRotations ?? []).Select(b => $"{b.Bone}={b.Degrees:R}"))
             + ":" + string.Join(";", (pose?.Expression ?? []).Select(e => e.Key + "=" + e.Value))
-            + ":" + CharacterLooks.CacheKey(look, overrides);
+            + ":" + CharacterLooks.CacheKey(look, overrides)
+            + (division is null ? "" : ":" + string.Join(",", division.Select(part => part?.ToString() ?? "body")));
         lock (_lock)
         {
             var cache = _drawings.GetValue(character, _ => []);
@@ -303,7 +419,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                 return cached;
             if (cache.Count >= MaxPosesPerCharacter)
                 cache.Clear();
-            var figure = CharacterRig.Build(character, angle, pose);
+            var figure = CharacterRig.Build(character, angle, pose).Divided(division);
             return cache[key] = Build(character, figure, CharacterLooks.Resolve(character, look, overrides), pose);
         }
     }
@@ -339,8 +455,45 @@ public sealed class FigureRenderer : ICharacterRenderer
         // Skin at a seam merges with whatever it lies over; a garment only with itself (a
         // sleeve with its shirt at the shoulder), so a shirt's hem over the trousers keeps its line.
         var items = new List<FigureItem>();
+        var parts = figure.Order is null ? null : new List<BodyPart?>();
         var below = FigureGeometry.Empty();
         var belowOwn = stickers.Select(_ => FigureGeometry.Empty()).ToList();
+
+        // Where a layer's ink is left out: over what's below it - everything for skin, its own pieces for a sticker.
+        // In a figure taken apart two joints need more care (docs/limb-layers.md).
+        SKPath? Mask(FigureLayer layer, StickerId? owner, SKPath own)
+        {
+            // A leg in front of the body lies over whatever's worn there: it joins only what still shows, not trousers under a shirt.
+            if (figure.PartOf(layer.Kind) is { } part && part.IsLeg() && items.Count > 0 && figure.IsInFront(part))
+            {
+                using var showing = Showing(items.Take(parts!.Count), owner);
+                return SeamMask(layer, showing);
+            }
+            // The body in front of an arm or the head: each joint is with that part alone, and the other seams with everything but it.
+            if (layer.Joints is { Count: > 0 } joints)
+            {
+                SKPath PaintedBy(Func<BodyPart?, bool> which)
+                {
+                    var area = FigureGeometry.Empty();
+                    for (var i = 0; i < parts!.Count; i++) // the layers before this one: its own items aren't in there yet
+                    {
+                        if (which(parts[i]) && (owner is null || items[i].Owner == owner))
+                            area = FigureGeometry.Union(area, FigureGeometry.Copy(items[i].Area));
+                    }
+                    return area;
+                }
+                using var rest = PaintedBy(p => p is not { } limb || !joints.ContainsKey(limb));
+                var mask = SeamMask(layer, rest) ?? FigureGeometry.Empty();
+                foreach (var (limb, joint) in joints)
+                {
+                    using var its = PaintedBy(p => p == limb);
+                    if (SeamMask(layer with { Seams = [joint] }, its) is { } more)
+                        mask = FigureGeometry.Union(mask, more);
+                }
+                return mask;
+            }
+            return SeamMask(layer, own);
+        }
         foreach (var layer in figure.Layers)
         {
             var painted = FigureGeometry.Empty();
@@ -348,7 +501,7 @@ public sealed class FigureRenderer : ICharacterRenderer
             {
                 // One item per colour, each inked on its own outline: where two colours meet
                 // in a layer there's a line, while the seams still hide the joints.
-                var seams = SeamMask(layer, below);
+                var seams = Mask(layer, null, below);
                 foreach (var (slot, path) in FigureGeometry.LayerFills(layer))
                 {
                     var fill = slot == CharacterDefinition.SkinSlot ? skin : FigureGeometry.ToSk(look.Color(slot, skinColor));
@@ -358,7 +511,7 @@ public sealed class FigureRenderer : ICharacterRenderer
             }
             for (var i = 0; i < stickers.Count; i++)
             {
-                var mask = SeamMask(layer, belowOwn[i]);
+                var mask = Mask(layer, look.Stickers[i].Asset.Id, belowOwn[i]);
                 using var clothes = ClothesCoverage(stickers, i, layer.Kind);
                 using var hair = HairCoverage(look.Stickers, stickers, i, layer.Kind);
                 var own = FigureGeometry.Empty();
@@ -371,11 +524,31 @@ public sealed class FigureRenderer : ICharacterRenderer
                 belowOwn[i] = FigureGeometry.Union(belowOwn[i], own);
             }
             below = FigureGeometry.Union(below, painted);
+            while (parts?.Count < items.Count)
+                parts.Add(figure.PartOf(layer.Kind));
         }
         bodySkin.Dispose();
         foreach (var own in belowOwn)
             own.Dispose();
-        return new FigureDrawing(items, below);
+        return new FigureDrawing(items, below, parts);
+    }
+
+    /// <summary>What <paramref name="owner"/> (null: the skin) has painted that nothing painted since covers. The caller disposes it.</summary>
+    private static SKPath Showing(IEnumerable<FigureItem> items, StickerId? owner)
+    {
+        var showing = FigureGeometry.Empty();
+        foreach (var item in items)
+        {
+            if (item.Owner == owner)
+            {
+                showing = FigureGeometry.Union(showing, FigureGeometry.Copy(item.Area));
+                continue;
+            }
+            var left = FigureGeometry.Combine(showing, item.Area, SKPathOp.Difference);
+            showing.Dispose();
+            showing = left;
+        }
+        return showing;
     }
 
     /// <summary>
@@ -479,7 +652,7 @@ public sealed class FigureRenderer : ICharacterRenderer
             foreach (var part in parts.Where(p => p is { Art: not null, Text: not null }))
             {
                 foreach (var (side, matrix, runs, color, bounds, anchor) in StickerArtPieces.MapText(figure, part, part.Art!, part.Text!, look))
-                    text.Add(new TextPiece(part, LayerOf(figure, part, side), matrix, runs, color, BoundsArea(bounds, matrix), anchor));
+                    text.Add(new TextPiece(part, StickerCovers.LayerOf(figure, part, side), matrix, runs, color, BoundsArea(bounds, matrix), anchor));
             }
 
             var art = new List<ArtPiece>();
@@ -489,18 +662,11 @@ public sealed class FigureRenderer : ICharacterRenderer
                 foreach (var part in drawn)
                 {
                     foreach (var (side, elements, anchor) in StickerArtPieces.Map(figure, worn, part, part.Art!, parsed, look, height, tiles))
-                        art.Add(new ArtPiece(part, LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));
+                        art.Add(new ArtPiece(part, StickerCovers.LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));
                 }
             }
             return new StickerGeometry(covers, art, text, eases);
         }
-
-        private static FigureLayerKind LayerOf(BodyFigure figure, StickerPart part, LimbSide side) => part.Depth switch
-        {
-            PartDepth.Back => FigureLayerKind.Back,
-            PartDepth.Front => FigureLayerKind.Front,
-            _ => figure.LayerOf(part.Region, side)
-        };
     }
 
     /// <summary>One drawn part (one side of it, for a limb) in figure space: its elements and the area they cover.</summary>

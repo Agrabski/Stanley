@@ -210,7 +210,8 @@ canvas layout.
 `DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `SolidSection` (a 3D shape's
 kind and angle, over the Shape section's colours), `ShapeSection`,
-`PictureSection`, `ScenerySection` (a generated plant or building, docs/generators.md), `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
+`PictureSection`, `ScenerySection` (a generated plant or building, docs/generators.md), `MyAssetsSection` (a group: keep it, or bring it and
+My Assets back in step, docs/asset-packs.md §10.1), `SpeedLinesSection`, `PenSection` (a drawing tool in hand: what the
 next shape gets - the only place its colours show, never with merely nothing selected, #48) and `PageSection` (nothing selected - `PageEditorViewModel.IsPageContext`:
 layout presets, spacing, page numbers, title page, guides). **Delete is the Arrange row's
 alone**, for whatever is selected (its tooltip follows the kind, in the ribbon tab's words);

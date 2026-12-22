@@ -358,6 +358,15 @@
                           ToolTip.Tip="Behind the panel's other characters" HorizontalAlignment="Stretch">
                       To back
                   </Button>
+                  <Button Name="LimbOrderButton" Classes="small" IsVisible="{Binding HasLimbRows}" HorizontalAlignment="Stretch"
+                          ToolTip.Tip="Put one arm in front of what it touches and the other behind - to hold a box, or hug someone">
+                      <Button.Flyout>
+                          <Flyout Placement="BottomEdgeAlignedLeft">
+                              <local:LimbOrder Width="300" />
+                          </Flyout>
+                      </Button.Flyout>
+                      Arms…
+                  </Button>
               </StackPanel>
               <Button Name="DeleteCharacterButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
                       ToolTip.Tip="Remove from this panel (the character itself stays in the Characters pane)"

@@ -642,7 +642,7 @@ public sealed class PageCanvasControl : Control
                                 return new Hit(HitKind.BubbleBody, id, item.Index);
                         }
                         break;
-                    case ProjectModel.Issues.StackKind.Character when HitsCharacter(panel.CharacterInstances[item.Index], p):
+                    case ProjectModel.Issues.StackKind.Character when HitsCharacter(panel.CharacterInstances[item.Index], p, ProjectModel.Issues.PanelStack.Division(order, item.Index), item.Part):
                         return new Hit(HitKind.CharacterBody, id, CharacterIndex: item.Index);
                     case ProjectModel.Issues.StackKind.Element when panel.Elements[item.Index].Layer == ProjectModel.Issues.ElementLayer.Foreground && ElementRenderer.Hits(panel.Elements[item.Index], p, tol):
                         return new Hit(HitKind.ElementBody, id, ElementIndex: item.Index);
@@ -662,6 +662,45 @@ public sealed class PageCanvasControl : Control
                 return new Hit(HitKind.ElementBody, id, ElementIndex: e);
         }
         return null;
+    }
+
+    private static ProjectModel.Characters.BodyPart PartOf(Limb limb) => limb switch
+    {
+        Limb.LeftArm => ProjectModel.Characters.BodyPart.LeftArm,
+        Limb.RightArm => ProjectModel.Characters.BodyPart.RightArm,
+        Limb.LeftLeg => ProjectModel.Characters.BodyPart.LeftLeg,
+        _ => ProjectModel.Characters.BodyPart.RightLeg
+    };
+
+    /// <summary>
+    /// Right-clicking an arm (a leg, a head) that lies over or under something offers to change
+    /// that, in as many words: "Near arm in front of the box". With several things there, a submenu
+    /// names them, and everything at once. One that's been put somewhere can be put back.
+    /// </summary>
+    private static List<Control> LimbItems(PageEditorViewModel vm, PanelId panelId, int index, ProjectModel.Characters.BodyPart? limb)
+    {
+        var items = new List<Control>();
+        if (limb is not { } part || vm.SelectedCharacter is not { } instance)
+            return items;
+        var label = ProjectModel.Characters.BodyParts.Label(part, instance.Pose.ViewAngle, instance.Placement.Mirrored);
+        var neighbours = vm.LimbNeighbours(panelId, index, part);
+        foreach (var inFront in new[] { true, false })
+        {
+            var where = inFront ? "in front of" : "behind";
+            var choices = neighbours.Where(n => inFront ? !n.IsInFront : !n.IsBehind).ToList();
+            if (neighbours.Count == 1 && choices.Count == 1)
+                items.Add(Item($"{label} {where} {choices[0].Name}", () => vm.PutLimbNextTo(panelId, index, part, choices[0], inFront)));
+            else if (choices.Count > 0)
+            {
+                var menu = new MenuItem { Header = $"{label} {where}" };
+                menu.ItemsSource = new List<Control> { Item("Everything it touches", () => vm.PutLimb(panelId, index, part, inFront)), new Separator() }
+                    .Concat(choices.Select(n => Item(char.ToUpperInvariant(n.Name[0]) + n.Name[1..], () => vm.PutLimbNextTo(panelId, index, part, n, inFront)))).ToList();
+                items.Add(menu);
+            }
+        }
+        if (vm.IsLimbLifted(panelId, index, part))
+            items.Add(Item($"Put the {char.ToLowerInvariant(label[0])}{label[1..]} back with the body", () => vm.PutLimbBack(panelId, index, part)));
+        return items;
     }
 
     /// <summary>
@@ -771,15 +810,16 @@ public sealed class PageCanvasControl : Control
         ItemsSource = choices.Select(c => Item((c.IsCurrent ? "✓ " : "") + c.Name, () => c.Apply.Execute(null))).ToList()
     };
 
-    /// <summary>The figure's actual silhouette, not its box - characters stand close together and overlap.</summary>
-    private bool HitsCharacter(ProjectModel.Issues.CharacterInstance instance, Point2D p)
+    /// <summary>The figure's actual silhouette, not its box - characters stand close together and overlap. Only the piece asked for, of one with limbs lifted out of it.</summary>
+    private bool HitsCharacter(ProjectModel.Issues.CharacterInstance instance, Point2D p, IReadOnlyList<ProjectModel.Characters.BodyPart?>? division, ProjectModel.Characters.BodyPart? part)
     {
         var vm = _viewModel!;
         if (!Contains(vm.CharacterBounds(instance), p))
             return false;
         if (!vm.CharacterSnapshot.TryGetValue(instance.CharacterId, out var character))
-            return true; // a missing character's placeholder box
-        using var path = CharacterRenderers.Default.BuildSilhouette(character, instance.Placement, instance.Pose.ViewAngle, instance.Pose, instance.Overrides, vm.LookOf(instance));
+            return part is null; // a missing character's placeholder box
+        using var path = CharacterRenderers.Default.BuildSilhouette(character, instance.Placement, instance.Pose.ViewAngle, instance.Pose, instance.Overrides, vm.LookOf(instance),
+            division is null ? null : new FigurePiece(division, part));
         return path.Contains((float)p.X, (float)p.Y);
     }
 
@@ -1917,17 +1957,7 @@ public sealed class PageCanvasControl : Control
                     items.Add(Item("Shuffle", () => vm.ShuffleGeneratedCommand.Execute(null)));
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
-                {
-                    var state = vm.SelectedGroupKeptState();
-                    var keep = Item(state switch
-                    {
-                        KeptState.NotKept => "Keep in My Assets",
-                        KeptState.ChangedHere => "Save to My Assets",
-                        _ => "Kept in My Assets"
-                    }, () => vm.KeepGroupInMyAssetsCommand.Execute(null));
-                    keep.IsEnabled = state != KeptState.Kept;
-                    items.Add(keep);
-                }
+                    items.AddRange(MyAssetsItems(vm));
             }
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
@@ -1950,11 +1980,18 @@ public sealed class PageCanvasControl : Control
                 _ => "Delete shape"
             }, () => vm.DeleteElement(elementPanel, index), "Del"));
         }
-        else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle or HitKind.RotateHandle && hit.CharacterIndex >= 0 && hit.PanelId is { } characterPanel)
+        else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.RotateHandle && hit.CharacterIndex >= 0 && hit.PanelId is { } characterPanel)
         {
             var index = hit.CharacterIndex;
             vm.SelectCharacter(characterPanel, index);
             items.AddRange(ClipboardItems(vm));
+            // A dot says which limb it is, even where another lies over it.
+            var limb = hit.Kind is HitKind.LimbHandle or HitKind.BendHandle ? PartOf(hit.Limb) : vm.LimbAt(characterPanel, index, page);
+            if (LimbItems(vm, characterPanel, index, limb) is { Count: > 0 } limbItems)
+            {
+                items.AddRange(limbItems);
+                items.Add(new Separator());
+            }
             if (vm.EditCharacterCommand.CanExecute(null))
                 items.Add(Item("Edit character…", () => vm.EditCharacterCommand.Execute(null)));
             var side = vm.SelectedCharacterView == ProjectModel.Geometry.ViewAngle.Profile;
@@ -2147,6 +2184,31 @@ public sealed class PageCanvasControl : Control
         if (index >= 0)
             vm.RequestElementTextEdit(panelId, index);
     }, "T");
+
+    /// <summary>A group and My Assets: keeping it there, or bringing the two back together (docs/asset-packs.md §6.4) - what the inspector's My Assets section offers too.</summary>
+    private static IEnumerable<Control> MyAssetsItems(PageEditorViewModel vm)
+    {
+        var state = vm.SelectedGroupKeptState();
+        MenuItem Save(string header) => Item(header, () => vm.KeepGroupInMyAssetsCommand.Execute(null));
+        MenuItem Update(string header) => Item(header, () => vm.UpdateGroupFromMyAssetsCommand.Execute(null));
+        MenuItem KeepAsNew() => Item("Keep as a new one in My Assets", () => vm.KeepGroupAsNewCommand.Execute(null));
+        switch (state)
+        {
+            case KeptState.NotKept:
+                return [Save("Keep in My Assets")];
+            case KeptState.Kept:
+                var kept = Save("Kept in My Assets");
+                kept.IsEnabled = false;
+                return [kept];
+            case KeptState.ChangedInMyAssets or KeptState.ChangedInBoth when vm.SelectedGroupUpdate is { } update:
+                List<Control> items = [Update("Update from My Assets"), Item("Keep as is", () => update.KeepAsIsCommand.Execute(null))];
+                if (update.CanSave)
+                    items.Add(Save("Save this one to My Assets"));
+                return items;
+            default:
+                return [Save("Save to My Assets"), Update("Use the one in My Assets"), KeepAsNew()];
+        }
+    }
 
     /// <summary>Background ▸ every choice, for this panel - offered on a locked layout too, since a background isn't layout.</summary>
     private static MenuItem RotateMenu(PageEditorViewModel vm)

@@ -247,7 +247,7 @@ public sealed partial class CharacterLibraryViewModel : Tool, ICharacterCatalog
 	}
 
 	/// <summary>Every character's committed definition - what Save writes.</summary>
-	public IReadOnlyList<CharacterDefinition> Snapshot() => Items.Select(i => i.Editor.Committed).ToList();
+	public IReadOnlyList<CharacterDefinition> Snapshot() => Items.Select(i => Recorded(i.Editor.Committed)).ToList();
 
 	/// <summary>Recounts where characters are placed (after any page edit).</summary>
 	public void RefreshUsage()
@@ -292,20 +292,24 @@ public sealed partial class CharacterLibraryViewModel : Tool, ICharacterCatalog
 	{
 		var editor = new CharacterEditorViewModel(_history, character, this);
 		editor.PropertyChanged += OnEditorPropertyChanged;
-		return new(editor) { Usage = _usage(character.Id), IsKept = IsKept(character) };
+		var item = new CharacterItem(editor) { Usage = _usage(character.Id) };
+		RefreshKept(item);
+		return item;
 	}
 
 	private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(CharacterEditorViewModel.Working))
 			Refresh();
+		else if (e.PropertyName == nameof(CharacterEditorViewModel.Committed) && sender is CharacterEditorViewModel { Item: { } item })
+			RefreshKept(item); // a drag's end changes nothing but this
 	}
 
 	private void Refresh()
 	{
 		var all = Items.Select(i => i.Editor.Working).ToList();
 		foreach (var item in Items)
-			item.IsKept = IsKept(item.Editor.Working);
+			RefreshKept(item);
 		_snapshot = all.ToDictionary(c => c.Id);
 		_inOrder = all
 			.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
