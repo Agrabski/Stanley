@@ -20,6 +20,8 @@
       <local:BubbleSection Name="BubbleProperties" />
       <local:TextSection Name="TextProperties" />
       <local:ShapeSection Name="ShapeProperties" />
+      <local:FaceSection Name="FaceProperties" />
+      <local:LimbSection Name="LimbProperties" />
       <local:PictureSection Name="PictureProperties" />
       <local:SpeedLinesSection Name="SpeedLinesProperties" />
       <local:PenSection Name="PenProperties" />

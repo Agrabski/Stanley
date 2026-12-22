@@ -90,7 +90,10 @@ Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §
 slider on the Sticker tab (its §6). No three-quarter view yet. A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
 text, pictures and speed lines** (focus lines radiating from a point you drag)
 behind or in front of the characters, over a colour, gradient or picture
-**background** — see "Panel elements and backgrounds (implemented)" below. A drawn
+**background** — see "Panel elements and backgrounds (implemented)" below. **Faces, single
+features (eyes, a mouth) and arms and legs of no character** go on anything (Insert › Faces and
+limbs; `FaceElement`, `LimbElement`, docs/faces-and-limbs.md): with a shape selected they land on
+it, a face has every character expression, and a limb bends by dragging its hand or elbow. A drawn
 shape's **points can be edited** like Figma's (double-click it or Shape › Edit Points:
 drag a point, press the outline to add one, bend the curve by a point's handles, make a
 point smooth or a corner, delete it, open or close the shape), and Insert › **Freeform**

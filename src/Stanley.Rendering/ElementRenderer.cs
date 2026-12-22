@@ -55,6 +55,12 @@ public static class ElementRenderer
                 foreach (var child in group.Children)
                     Draw(canvas, child, drawText, pictures, panelBounds);
                 break;
+            case FaceElement face:
+                FaceRenderer.Draw(canvas, face);
+                break;
+            case LimbElement limb:
+                LimbRenderer.Draw(canvas, limb);
+                break;
         }
     }
 
@@ -341,7 +347,9 @@ public static class ElementRenderer
                     using var band = paint.GetFillPath(path);
                     return band.Contains((float)point.X, (float)point.Y);
                 }
-            case TextElement or PictureElement:
+            case LimbElement limb:
+                return LimbRenderer.Hits(limb, point, tolerance);
+            case TextElement or PictureElement or FaceElement:
                 var b = PanelElements.Bounds(element);
                 return point.X >= b.Left - tolerance && point.X <= b.Right + tolerance && point.Y >= b.Top - tolerance && point.Y <= b.Bottom + tolerance;
             case GroupElement:

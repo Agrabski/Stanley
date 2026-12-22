@@ -1,4 +1,5 @@
 using Stanley.ProjectModel.Bubbles;
+using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Issues;
 
 namespace Stanley.Editors;
@@ -45,8 +46,16 @@ public static class LayerLabels
         PictureElement => "Picture",
         SpeedLinesElement => "Speed lines",
         GroupElement => "Group",
+        FaceElement face => FaceName(face),
+        LimbElement { Part: LimbPart.Arm } => "Arm",
+        LimbElement => "Leg",
         _ => "Drawing"
     };
+
+    /// <summary>A single feature by its own name, anything more is a face.</summary>
+    private static string FaceName(FaceElement face) => face.Features is not { Count: 1 } only ? "Face"
+        : face.OneEye is not null ? "Eye"
+        : FaceElement.Slots.Contains(only.Keys.First()) ? StickerSlots.Get(only.Keys.First()).Label : "Face";
 
     public static string ElementIcon(PanelElement element) => element switch
     {
@@ -56,6 +65,8 @@ public static class LayerLabels
         PictureElement => "BackgroundIcon",
         SpeedLinesElement => "SpeedLinesIcon",
         GroupElement => "DuplicateIcon",
+        FaceElement => "FaceIcon",
+        LimbElement => "LimbIcon",
         _ => "PenIcon"
     };
 

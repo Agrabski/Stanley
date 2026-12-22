@@ -45,6 +45,8 @@ public partial class ArrangeSection : UserControl
         : vm.IsPictureContext ? "Delete this picture"
         : vm.IsSpeedLinesContext ? "Delete these speed lines"
         : vm.IsShapeContext ? "Delete this shape"
+        : vm.IsFaceContext ? "Delete this face"
+        : vm.IsLimbContext ? $"Delete this {LayerLabels.ElementName(vm.SelectedElement!).ToLowerInvariant()}"
         : vm.IsPanelContext ? "Delete this panel and its bubbles"
         : "Delete what's selected";
 }

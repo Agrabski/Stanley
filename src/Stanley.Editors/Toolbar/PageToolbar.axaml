@@ -293,17 +293,19 @@
     </Button>
 
     <!-- Insert ▾: the ribbon's Insert galleries, one page at a time. -->
-    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a background, a title page or something from My Assets">
+    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a face, an arm or a leg, a background, a title page or something from My Assets">
       <StackPanel Orientation="Horizontal">
         <PathIcon Data="{StaticResource PlusIcon}" />
         <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       </StackPanel>
       <Button.Flyout>
-        <Flyout Placement="BottomEdgeAlignedLeft">
+        <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
           <StackPanel Name="InsertPages" Spacing="10" MinWidth="360">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <RadioButton Name="InsertCharactersPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Characters" IsVisible="{Binding HasCharacterCatalog}" IsChecked="True" />
+              <RadioButton Name="InsertFacesPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
+                           Content="Faces and limbs" />
               <RadioButton Name="InsertBackgroundPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            Content="Background" />
               <RadioButton Name="InsertTitlePagePage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
@@ -363,6 +365,9 @@
                 </Button>
               </StackPanel>
             </StackPanel>
+
+            <!-- Faces and limbs of no character, for anything that needs them (docs/faces-and-limbs.md). -->
+            <local:FacesAndLimbsPicker Name="FacesAndLimbs" IsVisible="{Binding #InsertFacesPage.IsChecked}" />
 
             <!-- Background: fills the selected panel. Stays open, so a few can be tried in turn. -->
             <StackPanel Spacing="6" IsVisible="{Binding #InsertBackgroundPage.IsChecked}">

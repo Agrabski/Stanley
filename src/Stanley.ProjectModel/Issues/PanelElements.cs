@@ -13,6 +13,8 @@ public static class PanelElements
         PictureElement picture => picture.Bounds,
         SpeedLinesElement speedLines => speedLines.Focus,
         GroupElement group => Rect2D.Union(group.Children.Select(VisualBounds)),
+        FaceElement face => face.Bounds,
+        LimbElement limb => limb.Figure().Extent,
         _ => default
     };
 

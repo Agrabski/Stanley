@@ -268,7 +268,7 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 		OnPropertyChanged(nameof(Hint));
 	}
 
-	private static readonly IReadOnlyList<SkinSwatch> Swatches =
+	internal static readonly IReadOnlyList<SkinSwatch> Swatches =
 	[
 		new("Porcelain", ColorValue.FromHex("#fbe3d3")),
 		new("Light", CharacterDefinition.DefaultSkin),

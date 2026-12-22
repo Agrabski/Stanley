@@ -234,6 +234,7 @@ public sealed partial class PageEditorViewModel
         UseToolCommand = new RelayCommand<PageEditorTool>(tool => Tool = tool);
         InitializePictureCommands();
         InitializeSpeedLinesCommands();
+        InitializeBodyPartCommands();
         InitializePanelStyleCommands();
         InitializePointCommands();
         SetBackgroundCommand = new RelayCommand<BackgroundChoice>(choice =>
@@ -249,6 +250,7 @@ public sealed partial class PageEditorViewModel
         SetBackgroundCommand.NotifyCanExecuteChanged();
         NotifyPictureCommands();
         NotifySpeedLinesCommands();
+        NotifyBodyPartCommands();
         NotifyPointCommands();
     }
 
@@ -358,6 +360,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(IsTextContext));
         OnPropertyChanged(nameof(IsPictureContext));
         OnPropertyChanged(nameof(IsSpeedLinesContext));
+        RaiseBodyPartSelectionChanged();
         RaiseElementDerivedChanged();
     }
 
@@ -371,7 +374,8 @@ public sealed partial class PageEditorViewModel
     private void RaiseElementDerivedChanged()
     {
         RaiseFontChanged();
-        var key = (_selectedPanelId, SelectedShape?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
+        RaiseBodyPartsChanged();
+        var key = (_selectedPanelId, SelectedShape?.Style, SelectedLimb?.Style, SelectedText?.Style, SelectedSpeedLines?.Style, SelectedElement?.Layer, SelectedPanel?.Background, SelectedPanel?.Borderless,
             _newShapeStyle, _newTextStyle, _newSpeedLinesStyle, _newShapeLayer, _newTextLayer, Tool, SelectedPanel?.BorderStyle, StyleTarget, IsTextFitted);
         if (Equals(key, _elementDerivedKey))
             return;
@@ -718,6 +722,9 @@ public sealed partial class PageEditorViewModel
         Pen,
         Shape,
 
+        /// <summary>An arm's or a leg's skin and outline.</summary>
+        Limb,
+
         /// <summary>A text's box, as the Text tab's Shape Fill and Shape Outline do.</summary>
         TextBox,
 
@@ -732,6 +739,7 @@ public sealed partial class PageEditorViewModel
     // still be selected - and then the tool's next shape is what the colours are for.
     private ShapeStyleTarget StyleTarget =>
         HasSelectedShape ? ShapeStyleTarget.Shape
+        : HasSelectedLimb ? ShapeStyleTarget.Limb
         : HasSelectedText ? ShapeStyleTarget.TextBox
         : Tool != PageEditorTool.Select ? ShapeStyleTarget.Pen
         : IsPanelContext ? ShapeStyleTarget.Panel
@@ -753,6 +761,7 @@ public sealed partial class PageEditorViewModel
     public ShapeStyle CurrentShapeStyle => StyleTarget switch
     {
         ShapeStyleTarget.Shape => SelectedShape!.Style,
+        ShapeStyleTarget.Limb => SelectedLimb!.Style,
         ShapeStyleTarget.TextBox when SelectedText is { Style: var text } => new ShapeStyle(text.BoxStroke, text.BoxFill, text.BoxStrokeWidthMm, text.BoxDash),
         ShapeStyleTarget.Panel when SelectedPanel is { } panel => PanelStyle(panel),
         _ => _newShapeStyle
@@ -773,6 +782,10 @@ public sealed partial class PageEditorViewModel
                 if (SelectedShape!.Style != style)
                     SetShapeStyle(_selectedPanelId!.Value, _selectedElementIndex, style);
                 break;
+            case ShapeStyleTarget.Limb:
+                _newLimbStyle = style;
+                EditSelectedLimb(limb => limb with { Style = style });
+                return;
             case ShapeStyleTarget.Pen:
                 _newShapeStyle = style;
                 break;

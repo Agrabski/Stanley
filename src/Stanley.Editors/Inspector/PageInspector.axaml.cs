@@ -41,7 +41,7 @@ public partial class PageInspector : UserControl
     {
         if (e.PropertyName is { } name && (name.EndsWith("Context", StringComparison.Ordinal) || name is nameof(PageEditorViewModel.SelectionCount)
                 or nameof(PageEditorViewModel.HasMultiSelection) or nameof(PageEditorViewModel.SelectedCharacterName)
-                or nameof(PageEditorViewModel.IsSelectedPanelCloud) or nameof(PageEditorViewModel.Tool)))
+                or nameof(PageEditorViewModel.FaceFeatureRows) or nameof(PageEditorViewModel.IsSelectedPanelCloud) or nameof(PageEditorViewModel.Tool)))
             UpdateTitle();
     }
 
@@ -56,6 +56,7 @@ public partial class PageInspector : UserControl
         : vm.IsPictureContext ? "Picture"
         : vm.IsSpeedLinesContext ? "Speed lines"
         : vm.IsShapeContext ? "Shape"
+        : vm.IsFaceContext || vm.IsLimbContext ? LayerLabels.ElementName(vm.SelectedElement!)
         : vm.IsPanelContext ? (vm.IsSelectedPanelCloud ? "Thought cloud" : "Panel")
         : vm.IsShapeTool ? "New shape"
         : "Page";

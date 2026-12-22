@@ -30,6 +30,8 @@ public enum ElementLayer
 [JsonDerivedType(typeof(PictureElement), "picture")]
 [JsonDerivedType(typeof(SpeedLinesElement), "speedLines")]
 [JsonDerivedType(typeof(GroupElement), "group")]
+[JsonDerivedType(typeof(FaceElement), "face")]
+[JsonDerivedType(typeof(LimbElement), "limb")]
 public abstract record PanelElement(ElementId Id, ElementLayer Layer)
 {
     /// <summary>

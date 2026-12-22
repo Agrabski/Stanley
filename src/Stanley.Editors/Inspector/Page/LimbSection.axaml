@@ -1,0 +1,126 @@
+<!--
+  The selected arm or leg of no character (docs/faces-and-limbs.md): its hand or foot, how it's
+  drawn, skin and outline, sizes, and layer. Bending it is done on the page, by its green dots.
+  The ribbon's Limb tab. Part of the canvas layout's inspector (docs/ui-shell.md §6).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.LimbSection"
+             x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsLimbContext}">
+  <UserControl.Styles>
+    <Style Selector="SplitButton.colorMenu">
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="Button.skinSwatch">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="1" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="inspectorSection">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="sectionHeader" Text="Limb" />
+      <TextBlock Text="Drag the green dots on the page to bend it." TextWrapping="Wrap" FontSize="11" Opacity="0.7" />
+      <DockPanel>
+        <TextBlock Classes="propertyLabel" DockPanel.Dock="Left" Text="{Binding LimbEndLabel}" MinWidth="56" VerticalAlignment="Center" />
+        <local:ElementGallery Name="LimbEnds" Classes="compact" Choices="{Binding LimbEndChoices}" />
+      </DockPanel>
+      <DockPanel>
+        <TextBlock Classes="propertyLabel" DockPanel.Dock="Left" Text="Style" MinWidth="56" VerticalAlignment="Center" />
+        <local:ElementGallery Name="LimbStyles" Classes="compact" Choices="{Binding LimbStyleChoices}" />
+      </DockPanel>
+      <DockPanel>
+        <TextBlock Classes="propertyLabel" DockPanel.Dock="Left" Text="Skin" MinWidth="56" VerticalAlignment="Center" />
+        <ItemsControl Name="LimbSkinSwatches" ItemsSource="{Binding LimbSkins}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:SkinSwatch">
+              <Button Classes="skinSwatch"
+                      Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).SetLimbSkinCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="2" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+      <UniformGrid Columns="2" ColumnSpacing="4">
+        <local:ColorMenuButton Name="LimbFillButton" Label="Fill" Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
+                               Command="{Binding SetFillColorCommand}" NoneLabel="No Fill" MoreLabel="More Fill Colors…"
+                               CurrentColor="{Binding CurrentShapeStyle.Fill}" ToolTip.Tip="The colour of its skin" />
+        <local:ColorMenuButton Name="LimbOutlineButton" Label="Outline" Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
+                               Command="{Binding SetStrokeColorCommand}" NoneLabel="No Outline" MoreLabel="More Outline Colors…"
+                               CurrentColor="{Binding CurrentShapeStyle.Stroke}"
+                               WeightCommand="{Binding SetStrokeWeightCommand}" CurrentWeight="{Binding CurrentShapeStyle.StrokeWidthMm}"
+                               DashCommand="{Binding SetStrokeDashCommand}" CurrentDash="{Binding CurrentShapeStyle.Dash}"
+                               ToolTip.Tip="Its outline's colour, weight and dashes" />
+      </UniformGrid>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Length" />
+        <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
+                   For="{Binding #LimbLengthSlider}" Display="{Binding LimbLength, StringFormat='{}{0:0.#}mm'}" />
+        <Slider Name="LimbLengthSlider" Minimum="2" Maximum="{x:Static local:PageEditorViewModel.MaxLimbLength}" Value="{Binding LimbLength}"
+                local:DragGesture.Target="{Binding}" ToolTip.Tip="How long it is - the bend stays" />
+      </DockPanel>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Thickness" />
+        <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
+                   For="{Binding #LimbThicknessSlider}" Display="{Binding LimbThickness, StringFormat='{}{0:0.#}mm'}" />
+        <Slider Name="LimbThicknessSlider" Minimum="0.5" Maximum="{x:Static local:PageEditorViewModel.MaxLimbThickness}" Value="{Binding LimbThickness}"
+                local:DragGesture.Target="{Binding}" ToolTip.Tip="How thick it is" />
+      </DockPanel>
+      <DockPanel Classes="propertyRow" IsVisible="{Binding HasLimbEnd}">
+        <TextBlock Classes="propertyLabel" Text="End size" />
+        <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
+                   For="{Binding #LimbEndSizeSlider}" Display="{Binding LimbEndSize, StringFormat='{}{0:0.#}mm'}" />
+        <Slider Name="LimbEndSizeSlider" Minimum="0.5" Maximum="{x:Static local:PageEditorViewModel.MaxLimbEndSize}" Value="{Binding LimbEndSize}"
+                local:DragGesture.Target="{Binding}" ToolTip.Tip="How big the hand or foot is" />
+      </DockPanel>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Layer" />
+        <UniformGrid Columns="2" ColumnSpacing="4">
+          <RadioButton Name="LimbBehindButton" Classes="inspectorButton" GroupName="InspectorLimbLayer"
+                       Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                       IsChecked="{Binding IsElementBehind}"
+                       ToolTip.Tip="Background - scenery, drawn behind the panel's characters">
+            Behind
+          </RadioButton>
+          <RadioButton Name="LimbInFrontButton" Classes="inspectorButton" GroupName="InspectorLimbLayer"
+                       Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                       IsChecked="{Binding IsElementInFront}"
+                       ToolTip.Tip="Foreground - drawn in front of the panel's characters (bubbles stay on top)">
+            In front
+          </RadioButton>
+        </UniformGrid>
+      </DockPanel>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Order" />
+        <UniformGrid Columns="2" ColumnSpacing="4">
+          <Button Name="LimbToFrontButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding BringToFrontCommand}"
+                  ToolTip.Tip="In front of everything in the panel except bubbles">
+            To front
+          </Button>
+          <Button Name="LimbToBackButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding SendToBackCommand}"
+                  ToolTip.Tip="Behind everything in the panel">
+            To back
+          </Button>
+        </UniformGrid>
+      </DockPanel>
+      <DockPanel Classes="propertyRow">
+        <TextBlock Classes="propertyLabel" Text="Mirror" />
+        <Button Name="FlipLimbButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding FlipElementCommand}"
+                ToolTip.Tip="The other way round: a right arm for a left one">
+          Flip
+        </Button>
+      </DockPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,17 @@
+<!-- Insert › Faces and limbs (docs/faces-and-limbs.md): a face, one feature of it, or a limb, put in the selected panel - or on the selected shape - with a click. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.FacesAndLimbsPicker"
+             x:DataType="local:PageEditorViewModel">
+  <StackPanel Spacing="4" MaxWidth="460">
+    <TextBlock FontSize="11" Opacity="0.7" TextWrapping="Wrap" MaxWidth="440" HorizontalAlignment="Left"
+               Text="They go on anything: select a shape first and a face lands on it, an arm at its side." />
+    <TextBlock Text="Faces" FontSize="11" FontWeight="SemiBold" Margin="1,2,0,0" />
+    <local:ElementGallery Name="FaceGallery" Choices="{Binding FaceChoices}" />
+    <TextBlock Text="Just one feature" FontSize="11" FontWeight="SemiBold" Margin="1,4,0,0" />
+    <local:ElementGallery Name="FeatureGallery" Choices="{Binding FeatureChoices}" />
+    <TextBlock Text="Limbs and other parts" FontSize="11" FontWeight="SemiBold" Margin="1,4,0,0" />
+    <local:ElementGallery Name="LimbGallery" Choices="{Binding LimbChoices}" />
+  </StackPanel>
+</UserControl>
