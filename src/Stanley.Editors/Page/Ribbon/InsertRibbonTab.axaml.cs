@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 
 namespace Stanley.Editors;
@@ -19,6 +20,8 @@ public partial class InsertRibbonTab : UserControl
         InsertSceneryGallery.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertSceneryButton.Flyout?.Hide()));
         // Insert › My Assets closes behind a pick the same way.
         MyAssetsGroupGallery.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertFromMyAssetsButton.Flyout?.Hide()));
+        InsertPacks.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertFromMyAssetsButton.Flyout?.Hide()));
+        ((PopupFlyoutBase)InsertFromMyAssetsButton.Flyout!).Opening += (_, _) => (DataContext as PageEditorViewModel)?.Packs?.Refresh();
         FacesAndLimbs.AddHandler(Button.ClickEvent, (_, _) => Dispatcher.UIThread.Post(() => InsertFacesAndLimbsButton.Flyout?.Hide()));
     }
 }

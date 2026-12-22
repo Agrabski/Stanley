@@ -462,7 +462,8 @@
             </StackPanel>
 
             <!-- My Assets (docs/asset-packs.md §6.3): a group kept from any comic, dropped in the selected panel as Paste would. -->
-            <StackPanel Spacing="8" MaxWidth="420" IsVisible="{Binding #InsertMyAssetsPage.IsChecked}">
+            <StackPanel Spacing="8" MinWidth="360" MaxWidth="420" HorizontalAlignment="Left" IsVisible="{Binding #InsertMyAssetsPage.IsChecked}">
+              <local:PackPicker Name="InsertPacks" DataContext="{Binding Packs}" />
               <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasMyAssetsObjectGroups}">
                 <ItemsControl Name="MyAssetsGroupGallery" ItemsSource="{Binding MyAssetsObjectGroups}">
                   <ItemsControl.ItemsPanel>
@@ -487,7 +488,7 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </ScrollViewer>
-              <TextBlock Classes="insertHint" IsVisible="{Binding !HasMyAssetsObjectGroups}"
+              <TextBlock Classes="insertHint" IsVisible="{Binding HasNothingToInsertFromMyAssets}"
                          Text="Nothing kept yet. Group a few things on a page, right-click the group and choose Keep in My Assets - it'll be here in every comic." />
             </StackPanel>
           </StackPanel>

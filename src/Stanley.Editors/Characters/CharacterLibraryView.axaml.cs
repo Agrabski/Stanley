@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Stanley.Editing;
+using Stanley.ProjectModel.Objects;
 
 namespace Stanley.Editors;
 
@@ -39,7 +40,7 @@ public partial class CharacterLibraryView : UserControl
 		// the DataContext their commands are bound through.
 		CharacterGalleryPanel.AddHandler(Button.ClickEvent, (_, e) =>
 		{
-			if (e.Source is Button { Classes: var classes } && classes.Contains("characterChoice"))
+			if (e.Source is Button { Classes: var classes } && (classes.Contains("characterChoice") || classes.Contains("addPack")))
 				Dispatcher.UIThread.Post(() => AddCharacterButton.Flyout?.Hide());
 		});
 	}
@@ -206,8 +207,20 @@ public partial class CharacterLibraryView : UserControl
 			KeptState.ChangedHere or KeptState.Different => [Item("Use the one in My Assets", () => vm.UpdateFromMyAssets(item))],
 			_ => []
 		};
-		return [keep, .. more, new Separator()];
+		return
+		[
+			keep, .. more,
+			.. PackMenus.AddToPack(vm.Packs, new AssetPackMember(AssetKind.Character, item.Id.Value), item.Name),
+			.. KeepAllItems(vm),
+			new Separator()
+		];
 	}
+
+	/// <summary>The whole cast in one go, as a pack - once there's more than one to keep.</summary>
+	private static Control[] KeepAllItems(CharacterLibraryViewModel vm) =>
+		vm is { Packs: { } packs, Items.Count: > 1 }
+			? [new MenuItem { Header = $"Keep all {vm.Items.Count} characters in My Assets", ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepAllCharacters(into)) }]
+			: [];
 
 	private static MenuItem Item(string header, Action action, bool enabled = true, string? gesture = null)
 	{

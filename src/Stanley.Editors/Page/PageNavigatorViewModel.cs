@@ -239,6 +239,17 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         }
     }
 
+    /// <summary>My Assets' packs as this comic sees them, for every page's pickers and menus; null for none.</summary>
+    public ComicPacks? Packs
+    {
+        get;
+        set
+        {
+            field = value;
+            SyncPages();
+        }
+    }
+
     /// <summary>Where the "Layers pane is showing" switch lives, handed to every page so its View tab can flip it; null for a comic edited without a Layers pane.</summary>
     public ILayersPaneHost? LayersHost
     {
@@ -587,6 +598,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             page.Editor.Fields = _fields;
             page.Editor.MyAssets = MyAssets;
             page.Editor.ObjectGroups = ObjectGroups;
+            page.Editor.Packs = Packs;
             page.Editor.LayersHost = LayersHost;
             page.Editor.UsesInspector = UsesInspector;
             page.Editor.ResizeTogether = _resizeTogether;
@@ -627,6 +639,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
             Fields = _fields,
             MyAssets = MyAssets,
             ObjectGroups = ObjectGroups,
+            Packs = Packs,
             LayersHost = LayersHost,
             UsesInspector = UsesInspector,
             ResizeTogether = _resizeTogether

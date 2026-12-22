@@ -39,10 +39,10 @@ public sealed class MyAssetsLibrary
     // What's there now with its fingerprints, read once and kept until something changes: every
     // edit of a comic asks how its copies compare. A folder that's missing or can't be read is
     // simply empty here, so comics behave as if nothing were kept.
-    private (Dictionary<CharacterId, KeptCharacter> Characters, List<KeptGroup> Groups)? _kept;
+    private (Dictionary<CharacterId, KeptCharacter> Characters, List<KeptGroup> Groups, IReadOnlyList<AssetPack> Packs)? _kept;
     private string? _readSignature;
 
-    private (Dictionary<CharacterId, KeptCharacter> Characters, List<KeptGroup> Groups) KeptNow
+    private (Dictionary<CharacterId, KeptCharacter> Characters, List<KeptGroup> Groups, IReadOnlyList<AssetPack> Packs) KeptNow
     {
         get
         {
@@ -53,7 +53,7 @@ public sealed class MyAssetsLibrary
                 .DistinctBy(c => c.Id).ToDictionary(c => c.Id, c => new KeptCharacter(c, AssetFingerprint.CharacterFingerprint(c)));
             var groups = Quietly(_store.ListObjectGroups)
                 .DistinctBy(g => g.Id).Select(g => new KeptGroup(g, AssetFingerprint.ObjectGroupFingerprint(g))).ToList();
-            _kept = (characters, groups);
+            _kept = (characters, groups, Quietly(_store.ListPacks));
             return _kept.Value;
         }
     }
@@ -123,7 +123,31 @@ public sealed class MyAssetsLibrary
         _kept = null;
         _readSignature = null;
         _shapes = null;
-        Changed?.Invoke();
+        if (_batches > 0)
+            _changedInBatch = true;
+        else
+            Changed?.Invoke();
+    }
+
+    private int _batches;
+    private bool _changedInBatch;
+
+    /// <summary>Several writes as one: <see cref="Changed"/> comes once, after <paramref name="writes"/> is done (or has failed partway).</summary>
+    internal void Batch(Action writes)
+    {
+        _batches++;
+        try
+        {
+            writes();
+        }
+        finally
+        {
+            if (--_batches == 0 && _changedInBatch)
+            {
+                _changedInBatch = false;
+                Changed?.Invoke();
+            }
+        }
     }
 
     /// <summary>Raised after a comic wrote something here at the user's asking, for the window to say so and offer to take it back.</summary>
@@ -278,6 +302,99 @@ public sealed class MyAssetsLibrary
     private void SaveShape(ShapeAsset shape)
     {
         _store.SaveShape(shape);
+        RaiseChanged();
+    }
+
+    // ---------------------------------------------------------------- packs
+
+    /// <summary>Every pack, by name (docs/asset-packs.md §6.2); none if My Assets can't be read. One may list things that aren't there any more - <see cref="Has"/> tells.</summary>
+    public IReadOnlyList<AssetPack> Packs() => KeptNow.Packs;
+
+    /// <summary>Whether what a pack lists is in My Assets now.</summary>
+    public bool Has(AssetPackMember member) => member.Kind switch
+    {
+        AssetKind.Character => KeptNow.Characters.Keys.Any(id => id.Value == member.Id),
+        AssetKind.ObjectGroup => KeptNow.Groups.Any(g => g.Group.Id.Value == member.Id),
+        _ => ShapesQuietly().Any(s => s.Id.Value == member.Id)
+    };
+
+    private IReadOnlyList<ShapeAsset> ShapesQuietly() => _shapes ??= Quietly(_store.ListShapes);
+
+    /// <summary>Makes a pack called <paramref name="name"/> (or that and a number, if one is called that already) of <paramref name="members"/>.</summary>
+    /// <param name="undo">Takes the pack away again, leaving what's in it.</param>
+    public AssetPack NewPack(string name, IEnumerable<AssetPackMember> members, out Action undo)
+    {
+        var pack = new AssetPack(AssetPackId.New(), NextPackName(name.Trim()), members.Distinct().ToList());
+        _store.SavePack(pack);
+        RaiseChanged();
+        undo = () => RemovePack(pack.Id);
+        return pack;
+    }
+
+    /// <summary>Puts <paramref name="members"/> in a pack too. Returns what takes just those out again; null if they all were in it already, or the pack is gone.</summary>
+    public Action? AddToPack(AssetPackId id, IEnumerable<AssetPackMember> members)
+    {
+        var added = new List<AssetPackMember>();
+        EditPack(id, pack =>
+        {
+            added.AddRange(members.Distinct().Except(pack.Members));
+            return pack with { Members = [.. pack.Members, .. added] };
+        });
+        return added.Count == 0 ? null : () => TakeOutOfPack(id, added);
+    }
+
+    /// <summary>Takes <paramref name="members"/> out of a pack; they stay in My Assets. Returns what puts them back; null if none was in it.</summary>
+    public Action? TakeOutOfPack(AssetPackId id, IEnumerable<AssetPackMember> members)
+    {
+        var gone = new List<AssetPackMember>();
+        EditPack(id, pack =>
+        {
+            gone.AddRange(pack.Members.Intersect(members));
+            return pack with { Members = pack.Members.Except(gone).ToList() };
+        });
+        return gone.Count == 0 ? null : () => AddToPack(id, gone);
+    }
+
+    public void RenamePack(AssetPackId id, string name)
+    {
+        if (!string.IsNullOrWhiteSpace(name))
+            EditPack(id, pack => pack with { Name = name.Trim() });
+    }
+
+    /// <summary>Deletes a pack. What's in it stays in My Assets, and in its other packs.</summary>
+    public void RemovePack(AssetPackId id)
+    {
+        _store.RemovePack(id);
+        RaiseChanged();
+    }
+
+    /// <summary>"New pack", "New pack 2"... - <paramref name="name"/>, or the first number after it that no pack has yet.</summary>
+    public string NextPackName(string name)
+    {
+        var taken = Packs().Select(p => p.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        var next = name;
+        for (var n = 2; taken.Contains(next); n++)
+            next = $"{name} {n}";
+        return next;
+    }
+
+    // From what's in the file now, not what was read earlier: another window may have added to it since.
+    private void EditPack(AssetPackId id, Func<AssetPack, AssetPack> edit)
+    {
+        AssetPack before;
+        try
+        {
+            before = _store.LoadPack(id);
+        }
+        catch (FileNotFoundException)
+        {
+            RaiseChanged(); // deleted elsewhere: the lists catch up, and there's nothing to edit
+            return;
+        }
+        var after = edit(before);
+        if (after.Name == before.Name && after.Members.Count == before.Members.Count)
+            return;
+        _store.SavePack(after);
         RaiseChanged();
     }
 

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
 using Stanley.Editing.Abstractions;
+using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
@@ -36,10 +37,49 @@ public sealed partial class PageEditorViewModel
 
     public bool HasMyAssets => MyAssets != null;
 
+    /// <summary>My Assets' packs as this comic sees them (docs/asset-packs.md §6.2); null without a My Assets.</summary>
+    public ComicPacks? Packs
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                NotifyKeepAll();
+        }
+    }
+
+    /// <summary>The characters and groups in a selection of several things - what can be kept in one go, as a pack.</summary>
+    internal (IReadOnlyList<CharacterId> Characters, IReadOnlyList<GroupElement> Groups) KeepableSelection()
+    {
+        if (!HasMultiSelection || SelectedPanel is not { } panel)
+            return ([], []);
+        var items = SelectedItemsInPanel(panel);
+        return (items.Where(i => i.Kind == SelectionKind.Character).Select(i => panel.CharacterInstances[i.Index].CharacterId).Distinct().ToList(),
+            items.Where(i => i.Kind == SelectionKind.Element).Select(i => panel.Elements[i.Index]).OfType<GroupElement>().ToList());
+    }
+
+    /// <summary>Two or more characters and groups are selected, which can be kept together as a pack.</summary>
+    public bool CanKeepAll => Packs != null && KeepableSelection() is var (characters, groups) && characters.Count + groups.Count >= 2;
+
+    /// <summary>"Keep 2 characters, 1 group" - it says what, as a loose shape or a bubble in the selection can't be kept by itself.</summary>
+    public string KeepAllText => KeepableSelection() is var (characters, groups) ? $"Keep {ComicPacks.Contents(characters.Count, groups.Count)}" : "";
+
+    public bool HasMyAssetsProperties => IsGroupKeepable || CanKeepAll;
+
+    private void NotifyKeepAll()
+    {
+        OnPropertyChanged(nameof(CanKeepAll));
+        OnPropertyChanged(nameof(KeepAllText));
+        OnPropertyChanged(nameof(HasMyAssetsProperties));
+    }
+
     /// <summary>Every object group kept in My Assets - Insert › From My Assets. Read when first asked for and again after My Assets changes.</summary>
     public IReadOnlyList<ObjectGroup> MyAssetsObjectGroups => MyAssets?.KeptObjectGroups() ?? [];
 
     public bool HasMyAssetsObjectGroups => MyAssetsObjectGroups.Count > 0;
+
+    /// <summary>No kept groups and no packs: the picker says how things get there instead.</summary>
+    public bool HasNothingToInsertFromMyAssets => !HasMyAssetsObjectGroups && Packs?.HasChoices != true;
 
     public IRelayCommand KeepGroupInMyAssetsCommand { get; private set; } = null!;
     public IRelayCommand<ObjectGroup?> InsertObjectGroupCommand { get; private set; } = null!;
@@ -63,9 +103,13 @@ public sealed partial class PageEditorViewModel
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(Committed) or nameof(HasMultiSelection) || e.PropertyName == nameof(Working) && !IsGestureActive)
+            {
                 RefreshSelectedGroup();
+                NotifyKeepAll();
+            }
         };
         SelectionChanged += RefreshSelectedGroup;
+        SelectionChanged += NotifyKeepAll;
         InsertObjectGroupCommand = new RelayCommand<ObjectGroup?>(group =>
         {
             if (group != null)
@@ -85,6 +129,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(HasMyAssets));
         OnPropertyChanged(nameof(MyAssetsObjectGroups));
         OnPropertyChanged(nameof(HasMyAssetsObjectGroups));
+        OnPropertyChanged(nameof(HasNothingToInsertFromMyAssets));
         NotifyMyAssetsCommands();
         RefreshSelectedGroup();
     }
@@ -231,34 +276,46 @@ public sealed partial class PageEditorViewModel
     /// <param name="asNew">Keep it as something of its own, though it came from something there.</param>
     public ObjectGroup? KeepGroupInMyAssets(bool asNew = false)
     {
-        if (MyAssets is not { } myAssets || _selectedPanelId is not { } panelId || SelectedElement is not GroupElement group)
+        if (MyAssets is not { } myAssets || _selectedPanelId is not { } panelId || SelectedElement is not GroupElement group
+            || WriteToMyAssets(group, asNew) is not { } written)
             return null;
+        var forget = RecordKept(panelId, group, written.Kept);
+        myAssets.Announce($"{written.Kept.Name} saved to My Assets", written.Undo is null ? null : () =>
+        {
+            written.Undo();
+            forget();
+        });
+        return written.Kept;
+    }
 
+    /// <summary>Writes a group on this page to My Assets, with a name if it isn't kept yet; null (having said so) if it couldn't. The comic's side is <see cref="RecordKept"/>.</summary>
+    internal (ObjectGroup Kept, Action? Undo)? WriteToMyAssets(GroupElement group, bool asNew = false)
+    {
+        if (MyAssets is not { } myAssets)
+            return null;
         var id = asNew ? ObjectGroupId.New() : group.SourceId ?? ObjectGroupId.New();
         var name = ObjectGroups?.Groups.GetValueOrDefault(id)?.Name
             ?? myAssets.FindObjectGroup(id)?.Name
             ?? myAssets.NextObjectGroupName(ObjectGroups?.Groups.Values.Select(g => g.Name));
 
-        ObjectGroup kept;
-        Action? undo;
         try
         {
-            kept = myAssets.KeepObjectGroup(ObjectGroupLibrary.FromElement(group, id, name, PictureSnapshot), out undo);
+            var kept = myAssets.KeepObjectGroup(ObjectGroupLibrary.FromElement(group, id, name, PictureSnapshot), out var undo);
+            return (kept, undo);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Apply(EditResult<PageDocument>.Failure($"Couldn't keep it in My Assets: {e.Message}"));
             return null;
         }
-        ObjectGroups?.Put(kept);
+    }
 
-        SetGroupLink(panelId, group.Id, id, kept.MyAssetsVersion);
-        myAssets.Announce($"{kept.Name} saved to My Assets", undo is null ? null : () =>
-        {
-            undo();
-            SetGroupLink(panelId, group.Id, group.SourceId, group.MyAssetsVersion);
-        });
-        return kept;
+    /// <summary>Gives the comic its own copy of what was just <paramref name="kept"/> and links <paramref name="group"/> to it, one undo step. Returns what takes the link back.</summary>
+    internal Action RecordKept(PanelId panelId, GroupElement group, ObjectGroup kept)
+    {
+        ObjectGroups?.Put(kept);
+        SetGroupLink(panelId, group.Id, kept.Id, kept.MyAssetsVersion);
+        return () => SetGroupLink(panelId, group.Id, group.SourceId, group.MyAssetsVersion);
     }
 
     /// <summary>What a group on this page records about My Assets, one undo step; a no-op if it's gone or already does.</summary>
@@ -303,24 +360,54 @@ public sealed partial class PageEditorViewModel
     /// group by id, and the comic gets its own copy of it (<c>objects/</c>). False if nothing
     /// was inserted.
     /// </summary>
-    public bool InsertObjectGroup(ObjectGroup group)
+    public bool InsertObjectGroup(ObjectGroup group) => InsertObjectGroup(group, bounds => bounds);
+
+    private PanelId? InsertTarget => _selectedPanelId is { } selected && Working.Panels.ContainsKey(selected) ? selected
+        : Working.PanelOrder.Count > 0 ? Working.PanelOrder[0]
+        : null;
+
+    /// <summary>
+    /// Several kept groups at once, for a whole pack: side by side in the selected panel (else the
+    /// first), each centred in a share of it, and selected together. One undo step inside an
+    /// <see cref="EditorHistory.Group"/>. Returns how many went in - none on a page without panels.
+    /// </summary>
+    internal int InsertObjectGroups(IReadOnlyList<ObjectGroup> groups)
     {
-        var target = _selectedPanelId is { } selected && Working.Panels.ContainsKey(selected) ? selected
-            : Working.PanelOrder.Count > 0 ? Working.PanelOrder[0]
-            : (PanelId?)null;
-        if (target is not { } panelId || group.Children.Count == 0)
+        if (InsertTarget is not { } panelId || groups.Count == 0)
+            return 0;
+        var columns = (int)Math.Ceiling(Math.Sqrt(groups.Count));
+        var rows = (groups.Count + columns - 1) / columns;
+        var placed = new List<ElementId>();
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var (row, column) = (i / columns, i % columns);
+            if (InsertObjectGroup(groups[i], b => new(b.X + b.Width * column / columns, b.Y + b.Height * row / rows, b.Width / columns, b.Height / rows))
+                && SelectedElement is { } element)
+                placed.Add(element.Id);
+        }
+        if (placed.Count > 1)
+            SelectCopies(panelId, placed.Select(id => new SelectedItem(SelectionKind.Element, IndexOfElement(panelId, id))).ToList());
+        return placed.Count;
+    }
+
+    /// <param name="group">What to insert.</param>
+    /// <param name="share">The part of the panel to centre it in and fit it to, given the panel's bounds.</param>
+    private bool InsertObjectGroup(ObjectGroup group, Func<Rect2D, Rect2D> share)
+    {
+        if (InsertTarget is not { } panelId || group.Children.Count == 0)
             return false;
 
         var bounds = Bounds(Working.Panels[panelId]);
+        var room = share(bounds);
         // Whatever its file says, this copy matches it exactly now.
         group = group with { MyAssetsVersion = AssetFingerprint.ObjectGroupFingerprint(group) };
         PanelElement element = ObjectGroupLibrary.ToElement(group);
         var box = PanelElements.Bounds(element);
-        var fit = Math.Min(1, Math.Min(bounds.Width * 0.8 / Math.Max(box.Width, 1e-9), bounds.Height * 0.8 / Math.Max(box.Height, 1e-9)));
+        var fit = Math.Min(1, Math.Min(room.Width * 0.8 / Math.Max(box.Width, 1e-9), room.Height * 0.8 / Math.Max(box.Height, 1e-9)));
         if (fit < 1 && ElementEditing.Resize(element, new(box.X, box.Y, box.Width * fit, box.Height * fit)) is { IsValid: true } shrunk)
             element = shrunk.Value;
         box = PanelElements.Bounds(element);
-        element = ElementEditing.Move(element, bounds.X + (bounds.Width - box.Width) / 2 - box.X, bounds.Y + (bounds.Height - box.Height) / 2 - box.Y);
+        element = ElementEditing.Move(element, room.X + (room.Width - box.Width) / 2 - box.X, room.Y + (room.Height - box.Height) / 2 - box.Y);
 
         if (!PutBack(new ElementClipping(panelId, bounds, element), group.ArtFiles, panelId))
             return false;

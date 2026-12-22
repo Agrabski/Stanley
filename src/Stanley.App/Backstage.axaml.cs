@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Stanley.Editing;
 using Stanley.Editors;
 
@@ -13,6 +15,7 @@ public partial class Backstage : UserControl
     public Backstage()
     {
         InitializeComponent();
+        InitializePacks();
 
         // Tunnelled: the keys being chosen for a shortcut go to it before the button with the focus takes its Space or Enter.
         AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
@@ -65,6 +68,122 @@ public partial class Backstage : UserControl
             tile.Click += (_, _) => (DataContext as MainWindowViewModel)?.NewFromTemplateCommand.Execute(template);
             (template.Kind == ComicTemplateKind.Strip ? StripTiles : WebcomicTiles).Children.Add(tile);
         }
+    }
+
+    // ---------------------------------------------------------------- File › My Assets: packs
+
+    private const double DragThresholdPx = 6;
+
+    private (MyAssetTile Tile, PointerPressedEventArgs Args, Point At)? _pressedAsset;
+    private RadioButton? _dropTarget;
+
+    private MyAssetsPageViewModel? MyAssets => (DataContext as MainWindowViewModel)?.MyAssetsPage;
+
+    private void InitializePacks()
+    {
+        MyAssetsGrid.AddHandler(PointerPressedEvent, OnAssetPressed, RoutingStrategies.Tunnel);
+        MyAssetsGrid.AddHandler(PointerMovedEvent, OnAssetMoved, RoutingStrategies.Tunnel);
+        MyAssetsGrid.AddHandler(PointerReleasedEvent, (_, _) => _pressedAsset = null, RoutingStrategies.Tunnel);
+        MyAssetsPackChips.AddHandler(DragDrop.DragOverEvent, OnPackDragOver);
+        MyAssetsPackChips.AddHandler(DragDrop.DragLeaveEvent, (_, _) => ShowDropTarget(null));
+        MyAssetsPackChips.AddHandler(DragDrop.DropEvent, OnPackDrop);
+    }
+
+    private void OnAssetPressed(object? sender, PointerPressedEventArgs e) =>
+        _pressedAsset = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.Source is Visual pressed
+            && pressed.FindAncestorOfType<TextBox>(includeSelf: true) is null && pressed.FindAncestorOfType<ToggleButton>(includeSelf: true) is { DataContext: MyAssetTile tile }
+                ? (tile, e, e.GetPosition(this))
+                : null;
+
+    /// <summary>A tile dragged onto a pack goes in it - with everything else that's picked, if it is too.</summary>
+    private async void OnAssetMoved(object? sender, PointerEventArgs e)
+    {
+        if (_pressedAsset is not { } pressed || MyAssets is not { HasPacks: true } page)
+            return;
+        var moved = e.GetPosition(this) - pressed.At;
+        if (Math.Abs(moved.X) < DragThresholdPx && Math.Abs(moved.Y) < DragThresholdPx)
+            return;
+        _pressedAsset = null;
+        e.Pointer.Capture(null); // it's a drag now, not a click on the tile
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(AssetDrag.Format, AssetDrag.Write(page.MembersAt(pressed.Tile))));
+        await DragDrop.DoDragDropAsync(pressed.Args, data, DragDropEffects.Link);
+        ShowDropTarget(null);
+    }
+
+    private static RadioButton? PackChipAt(DragEventArgs e) =>
+        e.DataTransfer.Contains(AssetDrag.Format) && (e.Source as Visual)?.FindAncestorOfType<RadioButton>(includeSelf: true) is { DataContext: MyAssetPack } chip ? chip : null;
+
+    private void OnPackDragOver(object? sender, DragEventArgs e)
+    {
+        var chip = PackChipAt(e);
+        ShowDropTarget(chip);
+        e.DragEffects = chip is null ? DragDropEffects.None : DragDropEffects.Link;
+        e.Handled = true;
+    }
+
+    private void OnPackDrop(object? sender, DragEventArgs e)
+    {
+        ShowDropTarget(null);
+        if (PackChipAt(e)?.DataContext is not MyAssetPack pack)
+            return;
+        MyAssets?.PutIn(pack.Id, AssetDrag.Read(e.DataTransfer.TryGetValue(AssetDrag.Format)));
+        e.Handled = true;
+    }
+
+    private void ShowDropTarget(RadioButton? chip)
+    {
+        if (ReferenceEquals(chip, _dropTarget))
+            return;
+        _dropTarget?.Classes.Remove("dropTarget");
+        _dropTarget = chip;
+        _dropTarget?.Classes.Add("dropTarget");
+    }
+
+    /// <summary>A tile's right-click menu: Add to pack lists the packs there are now.</summary>
+    private void AssetMenuOpened(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu { DataContext: MyAssetTile tile } menu || MyAssets is not { } page
+            || menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.Name == "AddToPackItem") is not { } add)
+            return;
+        var members = page.MembersAt(tile);
+        add.Header = members.Count > 1 ? $"Add {members.Count} selected to pack" : "Add to pack";
+        add.ItemsSource = PackMenus.PutIn(page.Packs.Select(p => p.Pack).ToList(), pack => MyAssetsPageViewModel.AreIn(pack, members), pack => page.Toggle(pack, members),
+            "New pack…", () => page.StartNewPack(tile));
+    }
+
+    /// <summary>The same for everything picked, from the button above the grid.</summary>
+    private void AddToPackClick(object? sender, RoutedEventArgs e)
+    {
+        if (MyAssets is not { } page)
+            return;
+        var members = page.SelectedMembers;
+        PackMenus.Open(AddToPackButton, PackMenus.PutIn(page.Packs.Select(p => p.Pack).ToList(), pack => MyAssetsPageViewModel.AreIn(pack, members),
+            pack => page.Toggle(pack, members), "New pack…", () => page.NewPackCommand.Execute(null)));
+    }
+
+    /// <summary>The new pack's name: Enter makes it, Esc leaves it.</summary>
+    private void NewPackNameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (MyAssets is not { } page || e.Key is not (Key.Enter or Key.Escape))
+            return;
+        (e.Key == Key.Enter ? page.MakePackCommand : page.CancelNewPackCommand).Execute(null);
+        e.Handled = true;
+    }
+
+    /// <summary>The open pack's name: Enter keeps the new one, Esc the old one.</summary>
+    private void PackNameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox box || MyAssets is not { } page || e.Key is not (Key.Enter or Key.Escape))
+            return;
+        if (e.Key == Key.Enter)
+            page.OpenPackName = box.Text ?? "";
+        else
+        {
+            box.Text = page.OpenPackName;
+            page.IsEditingPackName = false;
+        }
+        e.Handled = true;
     }
 
     private ShortcutsOptions? Shortcuts => (DataContext as MainWindowViewModel)?.Shortcuts;
