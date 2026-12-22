@@ -37,6 +37,19 @@ public sealed record LimbGoal(Limb Limb, double Out, double Down, bool Tucked = 
 public sealed record PoseGoals(double Lean, double HeadTilt, Point2D HipsShift, IReadOnlyList<LimbGoal> Goals)
 {
     public static PoseGoals None { get; } = new(0, 0, default, []);
+
+    /// <summary>
+    /// The same pose partly turned, with the legs' parts swapped: what the near leg did the far one
+    /// does, going the same way across the page ("out" is the other way for it, and so is which side of
+    /// the leg is its outside), <paramref name="reach"/> times as far, with the knee bent as much. The arms stay as they are: the near one
+    /// swung forwards would lie across the chest, and the far one swung back be lost behind it.
+    /// </summary>
+    internal PoseGoals OtherLegFirst(double reach)
+    {
+        LimbGoal Swapped(LimbGoal g, Limb other) =>
+            new(other, -g.Out * reach, Math.Sqrt(g.Down * g.Down + g.Out * g.Out * (1 - reach * reach)), !g.Tucked);
+        return this with { Goals = Goals.Select(g => g.Limb switch { Limb.LeftLeg => Swapped(g, Limb.RightLeg), Limb.RightLeg => Swapped(g, Limb.LeftLeg), _ => g }).ToList() };
+    }
 }
 
 /// <summary>
@@ -57,6 +70,9 @@ public sealed record PosePresetDefinition(
     PoseGoals Side,
     PoseGoals? Turned = null)
 {
+    /// <summary>One a gallery no longer gives (<see cref="PosePresets.Former"/>).</summary>
+    public bool IsFormer { get; init; }
+
     /// <summary>A preset that looks the same from the front and the side (limb goals are "out" and "down" in either).</summary>
     public PosePresetDefinition(PosePreset preset, string name, ViewAngle? view, PoseGoals both)
         : this(preset, name, view, both, both)
@@ -116,12 +132,14 @@ public static class PosePresets
             new PoseGoals(2, 0, new Point2D(0, 0.012),
                 [new(Limb.RightLeg, -0.36, 0.95, Tucked: true), new(Limb.LeftLeg, -0.4, 0.94), new(Limb.RightArm, 0.2, 0.94), new(Limb.LeftArm, 0.3, 0.92)])),
         new(PosePreset.Run, "Run", ViewAngle.Profile,
-            // A knee up, one arm pumping (elbow down, hand up), the other swung back and out.
-            new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.2, 0.62), new(Limb.RightArm, 0.28, 0.2, Tucked: true), new(Limb.LeftArm, 0.42, 0.75)]),
-            new PoseGoals(14, -5, new Point2D(0, 0.03),
-                [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),
-            new PoseGoals(9, -4, new Point2D(0, 0.03),
-                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])),
+            // Coming at the reader: off the floor, one knee up with its shin folded back under, the arms pumping the other way round.
+            new PoseGoals(3, -3, new Point2D(0, 0.02), [new(Limb.RightLeg, -0.05, 0.62), new(Limb.LeftLeg, 0.25, 0.93), new(Limb.RightArm, 0.35, 0.5), new(Limb.LeftArm, 0.45, 0.1, Tucked: true)]),
+            // The longest stride there is, both feet off the floor: the near leg reaching out in front, the far one
+            // stretched out behind, and each arm bent and swung opposite to its leg - so all four stand clear of the body.
+            new PoseGoals(18, -10, new Point2D(0, 0.02),
+                [new(Limb.RightLeg, 0.7, 0.42), new(Limb.LeftLeg, -0.72, 0.62), new(Limb.RightArm, -0.55, 0.35), new(Limb.LeftArm, 0.7, 0.1)]),
+            new PoseGoals(12, -6, new Point2D(0, 0.02),
+                [new(Limb.RightLeg, -0.62, 0.42, Tucked: true), new(Limb.LeftLeg, -0.68, 0.64), new(Limb.RightArm, 0.55, 0.35), new(Limb.LeftArm, 0.7, 0.1, Tucked: true)])),
         new(PosePreset.Sit, "Sit", ViewAngle.Profile,
             // Seated with the knees apart, the shins straight down to the floor, the hands on the knees.
             new PoseGoals(0, 0, new Point2D(0, 0.12), [new(Limb.RightLeg, 0.36, 0.9), new(Limb.LeftLeg, 0.36, 0.9), new(Limb.RightArm, 0.22, 0.82), new(Limb.LeftArm, 0.22, 0.82)]),
@@ -130,6 +148,24 @@ public static class PosePresets
             // Sitting the way the body faces, the thighs short of the side view's length.
             new PoseGoals(-2, 0, new Point2D(-0.02, 0.23),
                 [new(Limb.RightLeg, -0.48, 0.52, Tucked: true), new(Limb.LeftLeg, 0.44, 0.52), new(Limb.RightArm, -0.4, 0.6), new(Limb.LeftArm, 0.4, 0.66, Tucked: true)])),
+    ];
+
+    /// <summary>
+    /// Presets as they once were. A comic stores the bones a preset gave, not its name, so a pose from
+    /// one of these stays as it was drawn - and is still recognised (<see cref="Recognize"/>), so
+    /// turning the character still gives that preset's other views.
+    /// Changed a preset? Put what it was here.
+    /// </summary>
+    public static IReadOnlyList<PosePresetDefinition> Former { get; } =
+    [
+        new(PosePreset.Run, "Run", ViewAngle.Profile,
+            new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.2, 0.62), new(Limb.RightArm, 0.28, 0.2, Tucked: true), new(Limb.LeftArm, 0.42, 0.75)]),
+            new PoseGoals(14, -5, new Point2D(0, 0.03),
+                [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),
+            new PoseGoals(9, -4, new Point2D(0, 0.03),
+                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])) { IsFormer = true },
+        // Only for legs it crossed: the other leg goes first there now (GoalsFor).
+        Get(PosePreset.Walk) with { IsFormer = true },
     ];
 
     public static PosePresetDefinition Get(PosePreset preset) => All.First(p => p.Preset == preset);
@@ -146,7 +182,7 @@ public static class PosePresets
     public static CharacterInstance Apply(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset, ViewAngle view)
     {
         var side = view == ViewAngle.Profile;
-        var goals = preset.In(view);
+        var goals = GoalsFor(character, instance, preset, view);
         var standing = CharacterPosing.ResetPose(instance) with { Pose = instance.Pose with { ViewAngle = view, BoneRotations = [], HipsShift = null } };
         // Where the feet stand at rest - where ungoaled feet stay planted.
         var planted = new[] { Limb.LeftLeg, Limb.RightLeg }.ToDictionary(leg => leg, leg => CharacterPosing.EndPoint(character, standing, leg));
@@ -182,6 +218,34 @@ public static class PosePresets
         return posed;
     }
 
+    /// <summary>How far down the legs (a fraction of their length) a partly turned stride may cross them: under this it's up by the hips, where nobody sees it.</summary>
+    private const double CrossesUnseen = 0.25;
+
+    /// <summary>
+    /// The preset's goals for <paramref name="view"/>, with the other leg first where the one it
+    /// steps out with would cross the legs. Partly turned, the near leg is the one behind on the
+    /// page, so stepping forwards with it takes it over the far one: with hips as narrow for the
+    /// legs' length as most people's that's just a stride, but short legs far apart (a body built from
+    /// shapes, a chibi) come out as an X. The far leg going forwards never meets the near one.
+    /// </summary>
+    private static PoseGoals GoalsFor(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset, ViewAngle view)
+    {
+        var goals = preset.In(view);
+        if (view != ViewAngle.ThreeQuarter || preset.IsFormer
+            || goals.Goals.FirstOrDefault(g => g.Limb == Limb.LeftLeg) is not { Out: < 0 } far || goals.Goals.FirstOrDefault(g => g.Limb == Limb.RightLeg) is not { Out: < 0 } near)
+            return goals; // no stride
+        var standing = CharacterPosing.ResetPose(instance with { Pose = instance.Pose with { ViewAngle = view } });
+        var (farHip, farLength) = CharacterPosing.LimbFrame(character, standing, Limb.LeftLeg);
+        var (nearHip, nearLength) = CharacterPosing.LimbFrame(character, standing, Limb.RightLeg);
+        // How far the feet go past each other; the legs meet as far down as the hips' gap is of that.
+        var past = -(far.Out * farLength + near.Out * nearLength);
+        var gap = farHip.X - nearHip.X;
+        if (gap <= past * CrossesUnseen)
+            return goals;
+        // The hips' gap is part of the stride now, not taken off it: it comes out as long as it was meant (on legs very far apart, half as long still).
+        return goals.OtherLegFirst(Math.Max(1 - gap / past, 0.5));
+    }
+
     /// <summary>
     /// The preset <paramref name="instance"/>'s pose is, as its view shows it - or the same
     /// preset mirrored (<see cref="CharacterPosing.MirrorPose"/>) - or null for a pose of
@@ -190,7 +254,7 @@ public static class PosePresets
     public static (PosePresetDefinition Preset, bool Mirrored)? Recognize(CharacterDefinition character, CharacterInstance instance)
     {
         var view = instance.Pose.ViewAngle;
-        foreach (var preset in All)
+        foreach (var preset in All.Concat(Former))
         {
             var posed = Apply(character, instance, preset, view).Pose;
             if (SamePose(posed, instance.Pose))
@@ -220,9 +284,9 @@ public static class PosePresets
             return 1;
         if (instance.Pose.ViewAngle == ViewAngle.ThreeQuarter)
             return limb is Limb.LeftArm or Limb.LeftLeg ? 1 : -1; // whichever way a leaning trunk carries the shoulder over the narrow hips
-        var (root, _) = CharacterPosing.LimbFrame(character, instance, limb);
-        var hips = CharacterPosing.Joint(CharacterPosing.Figure(character, instance).BaseLayout, ProjectModel.Geometry.HumanoidBone.Hips).X;
-        var sign = Math.Sign(root.X - hips);
+        // Standing: a lean carries both shoulders of a narrow figure over to one side of the hips.
+        var rest = CharacterPosing.Figure(character, instance).RestLayout;
+        var sign = Math.Sign(CharacterPosing.Joint(rest, CharacterPosing.Chain(limb).Root).X - CharacterPosing.Joint(rest, ProjectModel.Geometry.HumanoidBone.Hips).X);
         return sign == 0 ? 1 : sign;
     }
 
@@ -237,14 +301,13 @@ public static class PosePresets
             return CharacterPosing.IsLeg(limb) ? 1 : -1;
 
         var hips = CharacterPosing.Joint(CharacterPosing.Figure(character, instance).BaseLayout, ProjectModel.Geometry.HumanoidBone.Hips).X;
-        var outward = instance.Pose.ViewAngle == ViewAngle.ThreeQuarter ? Outward(character, instance, limb) : (int?)null;
+        var outward = Outward(character, instance, limb);
         var (middleBone, best, bestOut) = (CharacterPosing.Chain(limb).Middle, 1, double.MinValue);
         foreach (var sign in new[] { 1, -1 })
         {
             var tried = CharacterPosing.Reach(character, instance, limb, target, sign);
             var middle = CharacterPosing.Joint(CharacterPosing.Figure(character, tried).Layout, middleBone);
-            var root = CharacterPosing.Joint(CharacterPosing.Figure(character, tried).BaseLayout, CharacterPosing.Chain(limb).Root);
-            var outness = (middle.X - hips) * (outward ?? Math.Sign(root.X - hips)) * (tucked ? -1 : 1);
+            var outness = (middle.X - hips) * outward * (tucked ? -1 : 1);
             if (outness > bestOut)
                 (best, bestOut) = (sign, outness);
         }

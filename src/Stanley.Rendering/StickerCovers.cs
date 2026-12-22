@@ -201,6 +201,7 @@ internal static class StickerCovers
     /// The shape a skirt hangs in: the hull of the hips and both (grown) legs down to
     /// <paramref name="to"/> of their length, widened towards the hem by
     /// <paramref name="flare"/>. Walking spreads it with the legs; sitting lays it over the thighs.
+    /// Legs apart, it hangs at least as wide as the hips (<see cref="HangFromHips"/>).
     /// </summary>
     private static PartPiece Skirt(FigureRegions regions, double from, double to, double ease, double flare, FigureLayerKind layer)
     {
@@ -226,6 +227,7 @@ internal static class StickerCovers
             }
             hem.Add(leg.At(to).Point);
         }
+        points.AddRange(HangFromHips(points[0], points[1], regions, to, ease));
         var hull = ConvexHull(points);
         if (flare != 0 && hull.Count >= 3)
         {
@@ -235,6 +237,51 @@ internal static class StickerCovers
         }
         var anchor = torso.ToFigure(new Point2D((left + right) / 2, hipY));
         return new PartPiece(FigureGeometry.SmoothClosed(Soften(hull)), layer, Frame(anchor, 0));
+    }
+
+    /// <summary>
+    /// The ends of the hem of a skirt whose legs are apart, where the hips are wider than the legs reach there: cloth falls from the hips
+    /// (<paramref name="left"/>, <paramref name="right"/>) the way the legs go between them. The legs' own outline isn't
+    /// enough there - striding legs seen partly from the front cross up by the hips, so down at the hem
+    /// they're closer together than the hips are and the skirt came to a point between them. None with the legs
+    /// together, where the skirt narrows with them; spreading them brings the ends out to the hips' width gradually.
+    /// </summary>
+    private static IEnumerable<Point2D> HangFromHips(Point2D left, Point2D right, FigureRegions regions, double to, double ease)
+    {
+        const double together = 12, apart = 30; // degrees between the legs
+        var ends = new[] { regions.LeftLeg, regions.RightLeg }.Select(leg => (Hip: leg.Upper.From, Hem: leg.At(to))).ToList();
+        if (regions.LeftLeg.Length < 1e-6 || regions.RightLeg.Length < 1e-6)
+            return []; // a leg it hasn't got
+        var ways = ends.Select(e => Direction(e.Hip, e.Hem.Point)).ToList();
+        var between = Math.Acos(Math.Clamp(ways[0].X * ways[1].X + ways[0].Y * ways[1].Y, -1, 1)) * 180 / Math.PI;
+        var spread = Math.Clamp((between - together) / (apart - together), 0, 1);
+        var (dx, dy) = (ways[0].X + ways[1].X, ways[0].Y + ways[1].Y);
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        if (spread <= 0 || length < 1e-6)
+            return [];
+        (dx, dy) = (dx / length, dy / length);
+
+        // Down = the way the legs go, across = square to it: how far down the hem is, and how wide it and the hips are.
+        double Down(Point2D p) => p.X * dx + p.Y * dy;
+        double Across(Point2D p) => p.X * dy - p.Y * dx;
+        var hem = ends.Average(e => Down(e.Hem.Point));
+        var (hemLeft, hemRight) = (double.MaxValue, double.MinValue);
+        foreach (var (_, (at, segment, s)) in ends)
+        {
+            // Half the leg's own hem, square to it, as far as that goes across.
+            var way = Direction(segment.From, segment.To);
+            var radius = (segment.FromRadius + (segment.ToRadius - segment.FromRadius) * s + ease) * Math.Abs(way.X * dx + way.Y * dy);
+            hemLeft = Math.Min(hemLeft, Across(at) - radius);
+            hemRight = Math.Max(hemRight, Across(at) + radius);
+        }
+        var (hipLeft, hipRight) = (Math.Min(Across(left), Across(right)), Math.Max(Across(left), Across(right)));
+        Point2D At(double across) => new(dx * hem + dy * across, dy * hem - dx * across);
+        var corners = new List<Point2D>();
+        if (hipLeft < hemLeft)
+            corners.Add(At(hemLeft + (hipLeft - hemLeft) * spread));
+        if (hipRight > hemRight)
+            corners.Add(At(hemRight + (hipRight - hemRight) * spread));
+        return corners;
     }
 
     /// <summary>A hull's corners doubled up, so drawing it smoothed keeps the corners' positions and just rounds them a little.</summary>

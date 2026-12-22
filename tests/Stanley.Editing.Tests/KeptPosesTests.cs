@@ -68,11 +68,7 @@ public class KeptPosesTests
             Assert.Equal(posed.Pose.ViewAngle, taken.Pose.ViewAngle);
             if (CharacterPosing.Limbs(body, taken).Any(l => l is Limb.LeftLeg or Limb.RightLeg))
             {
-                var tooLow = Lift(Alice, posed) - Lift(body, taken);
-                // Hips go only so far up: legs bent as far then don't lift feet as high.
-                if (!(tooLow > 0 && taken.Pose.HipsShift is { } shift && shift.Y == BodyRig.HipsShiftRange.Top))
-                    Assert.Equal(0, tooLow, 0.004);
-                Assert.True(tooLow < 0.05, $"{body.Name} {tooLow}");
+                Assert.Equal(0, Lift(Alice, posed) - Lift(body, taken), 0.004);
             }
         }
     }
@@ -89,6 +85,19 @@ public class KeptPosesTests
         Assert.InRange(kept.Lift!.Value, 0.05, 0.3);
         var child = CharacterDefinition.Create("Bo", BodyPresets.Shape(BodyPreset.Child));
         Assert.Equal(kept.Lift.Value, Lift(child, KeptPoses.Apply(child, Placed(child), kept)), 0.004);
+    }
+
+    /// <summary>A leap by somebody long-legged, the knees up by the chest: short legs drawn up as far don't lift the feet nearly as high, so the hips have to go up instead.</summary>
+    [Fact]
+    public void A_leap_is_as_high_whoever_takes_it_over()
+    {
+        var hero = CharacterDefinition.Create("Hero", BodyPresets.Shape(BodyPreset.Heroic));
+        var leap = CharacterPosing.MoveHips(hero, Placed(hero, ViewAngle.Profile), new Point2D(0, -20));
+        leap = leap with { Pose = leap.Pose with { BoneRotations = [new(HumanoidBone.LeftUpperLeg, -130), new(HumanoidBone.LeftLowerLeg, 100), new(HumanoidBone.RightUpperLeg, -130), new(HumanoidBone.RightLowerLeg, 100)] } };
+        var kept = KeptPoses.ToKeep(hero, leap, PoseId.FromValue("pose000002"), "Leap");
+        Assert.InRange(kept.Lift!.Value, 0.35, 0.6);
+        foreach (var body in Bodies())
+            Assert.Equal(kept.Lift.Value, Lift(body, KeptPoses.Apply(body, Placed(body), kept)), 0.01);
     }
 
     [Fact]

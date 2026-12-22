@@ -405,7 +405,11 @@ length (plus lean, head tilt, hips drop, and the view it needs - Walk, Run and S
 turn the character side on), solved with the same IK - so one preset fits a
 toddler, a chibi and a heavy adult alike, and the result is ordinary pose data to
 keep adjusting. A pose of the user's own is kept in My Assets and offered beside them
-(`KeptPoses`, docs/asset-packs.md §10.5). Not yet: hand/foot rotation handles.
+(`KeptPoses`, docs/asset-packs.md §10.5). **Changing a preset** touches only new uses, as a comic
+stores the bones and not the preset's name; put what it was in `PosePresets.Former`, so a pose given
+before is still recognised as that preset (it turns to the other views as they were then, and isn't
+offered as one of the user's own). Arms and legs read as movement when they stand clear of the
+body: in Run each arm goes opposite to its leg, and the near arm goes back, not across the chest. Not yet: hand/foot rotation handles.
 
 **Turning a posed character (fix for #91-#98).** Stored rotations mean something
 else in the other view - a side-on wave's arm, kept for the front, swings across the

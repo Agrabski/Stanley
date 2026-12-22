@@ -97,7 +97,7 @@ What the user needs, in short:
 | Piece | Where | How this plan uses it |
 |---|---|---|
 | `BodyFigure` (layouts, `Layers`, `Regions`, `Extent`) | `ProjectModel/Characters/BodyRig.cs`, `FigureLayers.cs` | `ModularRig` produces one. |
-| `BodyRig.ApplyPose`, `LimbChains`, `SpineJoints`, `NeckJoints`, `HipsShiftRange` | `BodyRig.cs` | Reused as is: rotations relative to the rest layout, same limits. |
+| `BodyRig.ApplyPose`, `LimbChains`, `SpineJoints`, `NeckJoints`, `HipsShiftRange` | `BodyRig.cs` | Reused as is: rotations relative to the rest layout, same limits. A shape body's hips are often far apart for its legs' length, so pose goals mustn't assume a stride clears them (docs/turned-view.md §4). |
 | `TorsoFrame(RestOutline, TrunkBend)` | `FigureLayers.cs` | A shape torso's outline goes through the same bend, so leaning curves it like the mannequin's back. |
 | `FigureLayer` (Kind, Torso, Capsules, Ellipses, Seams) | `FigureLayers.cs` | Gains `Shapes` (§5). |
 | `FigureRenderer.Build` | `Rendering/CharacterRenderer.cs` | Paints layers back to front; learns per-module colours and shape fills. |
