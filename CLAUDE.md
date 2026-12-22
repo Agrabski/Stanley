@@ -86,7 +86,9 @@ rainbow), hand-placed streaks clipped to the hair (`clip: hair`), one-click colo
 and a switch for characters still wearing an old whole hairstyle - all behind one Hair
 button. Any character can **blush** (the Blushing expression, or
 Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §24) and
-**stick its tongue out** (Tongue out, Cheeky, Yummy, or any way under Tongue; built in too, §25), and the eyes' **spacing** is a
+**stick its tongue out** (Tongue out, Cheeky, Yummy, or any way under Tongue; built in too, §25), wear **animal ears
+and a tail** (Accessories › Ears, Tail) in the hair's colour or their own, which droop, prick up,
+lie back or puff up with the face unless a panel sets them (`AnimalMoods`, its §26), and the eyes' **spacing** is a
 slider on the Sticker tab (its §6). No three-quarter view yet. A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
 text, pictures and speed lines** (focus lines radiating from a point you drag)
 behind or in front of the characters, over a colour, gradient or picture

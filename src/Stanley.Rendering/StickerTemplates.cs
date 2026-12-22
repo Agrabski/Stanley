@@ -25,7 +25,7 @@ public static class StickerTemplates
     /// <summary>The parts a new drawn sticker for <paramref name="slot"/> starts with - one template layer each.</summary>
     public static IReadOnlyList<TemplatePart> PartsFor(string slot) => slot switch
     {
-        StickerSlots.Hair or StickerSlots.Headwear or StickerSlots.HairExtras =>
+        StickerSlots.Hair or StickerSlots.Headwear or StickerSlots.HairExtras or StickerSlots.Ears =>
         [
             new("back", BodyRegion.Head, ArtMapping.Warp, PartDepth.Back),
             new("front", BodyRegion.Head, ArtMapping.Warp),
@@ -47,6 +47,7 @@ public static class StickerTemplates
             new("waist", BodyRegion.Torso, ArtMapping.Warp),
             new("legs", BodyRegion.Leg, ArtMapping.Warp),
         ],
+        StickerSlots.Tail => [new("tail", BodyRegion.Torso, ArtMapping.Pin, PartDepth.Back)],
         StickerSlots.Shoes => [new("shoes", BodyRegion.Foot, ArtMapping.Warp)],
         _ => [new("art", BodyRegion.Torso, ArtMapping.Pin)],
     };

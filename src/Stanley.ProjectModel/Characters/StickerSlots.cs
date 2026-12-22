@@ -10,7 +10,7 @@ namespace Stanley.ProjectModel.Characters;
 /// stickers as you like, bottom to top: a gallery click always adds.
 /// </summary>
 /// <param name="SharesColor">
-/// A hair piece's (docs: modular hair): art tagged with this colour slot ("hair"), worn in
+/// A hair piece's (docs: modular hair), and animal ears' and tails': art tagged with this colour slot ("hair"), worn in
 /// this slot, is coloured from the slot's own key (its <see cref="Name"/>, "hairFringe")
 /// instead, which falls back to the shared one - so every piece follows the Hair colour
 /// until it's given its own. Null for every other slot.
@@ -48,10 +48,15 @@ public static class StickerSlots
     public const string HairStreaks = "hairStreaks";
     public const string Glasses = "glasses";
     public const string Headwear = "headwear";
+    /// <summary>Animal ears (docs/sticker-system.md §26): over the hair, under hats, moving with the face.</summary>
+    public const string Ears = "ears";
+    /// <summary>An animal's tail, behind the body (docs/sticker-system.md §26).</summary>
+    public const string Tail = "tail";
     public const string Accessory = "accessory";
 
     public static IReadOnlyList<StickerSlotInfo> All { get; } =
     [
+        new(Tail, "Tail", BodyRegion.Torso, 5, false, "hair", SharesColor: "hair"),
         new(Bottom, "Bottom", BodyRegion.Torso, 10, false, "bottom"),
         new(Shoes, "Shoes", BodyRegion.Foot, 15, false, "shoes"),
         new(Top, "Top", BodyRegion.Torso, 20, false, "top"),
@@ -70,6 +75,7 @@ public static class StickerSlots
         new(HairSides, "Sides", BodyRegion.Head, 52, false, "hair", SharesColor: "hair"),
         new(HairExtras, "Extras", BodyRegion.Head, 53, false, "hair", SharesColor: "hair"),
         new(HairFringe, "Fringe", BodyRegion.Head, 54, false, "hair", SharesColor: "hair"),
+        new(Ears, "Ears", BodyRegion.Head, 55, false, "hair", SharesColor: "hair"),
         new(Glasses, "Glasses", BodyRegion.Head, 60, false, "glasses"),
         new(HairStreaks, "Streaks", BodyRegion.Head, 63, true, StreakColor),
         new(Headwear, "Hat", BodyRegion.Head, 70, false, "hat"),
@@ -103,6 +109,16 @@ public static class StickerSlots
     /// <summary>Whether <paramref name="slot"/> holds hair of any kind: a whole hairstyle, a piece or a streak.</summary>
     public static bool IsHair(string slot) => slot == Hair || slot == HairStreaks || HairPieces.Contains(slot);
 
+    /// <summary>Animal ears and tails: what follows the character's face from panel to panel (<see cref="AnimalMoods"/>) until a panel sets it by hand.</summary>
+    public static IReadOnlyList<string> AnimalParts { get; } = [Ears, Tail];
+
+    /// <summary>
+    /// The slots coloured from their own key that follows the Hair colour until it's given one
+    /// (<see cref="StickerSlotInfo.SharesColor"/>), in the order they're listed after Hair: the
+    /// <see cref="HairPieces"/>, then animal ears and tail, which are fur of the same colour.
+    /// </summary>
+    public static IReadOnlyList<string> HairFollowers { get; } = [.. HairPieces, .. AnimalParts];
+
     /// <summary>The colour slot streak art is tagged with (<c>class="slot-streak"</c>); each worn streak is coloured under its own key (<see cref="StreakColorKey"/>).</summary>
     public const string StreakColor = "streak";
 
@@ -115,13 +131,13 @@ public static class StickerSlots
     /// <summary>
     /// Whether a sticker worn in <paramref name="slot"/> can be given a colour of its own,
     /// apart from every other sticker in the slot (clothes, glasses, hats, accessories...):
-    /// not hair (pieces and streaks have their own keys) and not the face, whose colours
+    /// not hair or fur (pieces, streaks, ears and tails have their own keys) and not the face, whose colours
     /// belong to the character (skin, eyes).
     /// </summary>
     public static bool HasOwnColorKey(string slot)
     {
         var info = Get(slot);
-        return info.ColorSlot is not null && !IsHair(slot) && !info.IsFace;
+        return info.ColorSlot is not null && info.SharesColor is null && !IsHair(slot) && !info.IsFace;
     }
 
     /// <summary>The colour key one worn sticker is coloured under, apart from its slot: "top@&lt;id&gt;". It follows the slot's colour until it's given one.</summary>

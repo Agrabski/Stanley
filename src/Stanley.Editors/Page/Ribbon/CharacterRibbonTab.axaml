@@ -204,14 +204,14 @@
                                               </ItemsControl.ItemsPanel>
                                               <ItemsControl.ItemTemplate>
                                                   <DataTemplate x:DataType="local:ExpressionVariantChoice">
-                                                      <Button Classes="small choice sticker closeup mini"
+                                                      <Button Classes="small choice sticker mini" Classes.closeup="{Binding Closeup}"
                                                               Classes.worn="{Binding IsCurrent}" Margin="1"
                                                               Padding="2"
                                                               HorizontalContentAlignment="Stretch"
                                                               VerticalContentAlignment="Stretch"
                                                               Command="{Binding $parent[ItemsControl;1].((local:PageEditorViewModel)DataContext).SetExpressionVariantCommand}"
                                                               CommandParameter="{Binding}"
-                                                              ToolTip.Tip="{Binding Name}">
+                                                              ToolTip.Tip="{Binding Tip}">
                                                           <DockPanel>
                                                               <TextBlock DockPanel.Dock="Bottom"
                                                                       Text="{Binding Name}" FontSize="8"
@@ -219,7 +219,7 @@
                                                                       TextTrimming="CharacterEllipsis" />
                                                               <local:CharacterFigure
                                                                   Character="{Binding Character}"
-                                                                  Pose="{Binding Pose}" Closeup="True" />
+                                                                  Pose="{Binding Pose}" Closeup="{Binding Closeup}" />
                                                           </DockPanel>
                                                       </Button>
                                                   </DataTemplate>

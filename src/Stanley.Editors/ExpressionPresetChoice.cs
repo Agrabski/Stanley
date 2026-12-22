@@ -21,7 +21,13 @@ public sealed record ExpressionSlotRow(string Slot, string Label, IReadOnlyList<
     IRelayCommand DrawNew, IRelayCommand EditDrawing);
 
 /// <summary>One variant of a face slot in a <see cref="ExpressionSlotRow"/>, with the pose that shows it (for its close-up preview).</summary>
-public sealed record ExpressionVariantChoice(string Slot, string Variant, string Name, CharacterDefinition Character, PoseData Pose, bool IsCurrent);
+public sealed record ExpressionVariantChoice(string Slot, string Variant, string Name, CharacterDefinition Character, PoseData Pose, bool IsCurrent)
+{
+    /// <summary>Previewed as a close-up of the head - all but a tail, which needs the whole character.</summary>
+    public bool Closeup => StickerSlots.Get(Slot).Region == BodyRegion.Head;
+
+    public string Tip => Variant == ExpressionPresets.WithTheFace ? $"{Name} - goes with the face: happy, sad, angry, surprised..." : Name;
+}
 
 /// <summary>A face saved on the character, in the Face dropdown: a close-up of it, and what a click (or right-click › Delete) does.</summary>
 public sealed record SavedFaceChoice(SavedExpression Face, CharacterDefinition Character, PoseData Pose, bool IsCurrent, IRelayCommand Apply, IRelayCommand Delete)

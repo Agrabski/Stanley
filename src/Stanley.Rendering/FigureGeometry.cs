@@ -78,7 +78,12 @@ internal static class FigureGeometry
     private const float RegionCells = 512;
 
     /// <summary><paramref name="a"/> and <paramref name="b"/> unioned as rasterised regions (which never fail), traced back into a path.</summary>
-    private static SKPath RegionUnion(SKPath a, SKPath b)
+    private static SKPath RegionUnion(SKPath a, SKPath b) => RegionOp(a, b, SKRegionOperation.Union);
+
+    /// <summary>Where <paramref name="a"/> and <paramref name="b"/> overlap, as <see cref="RegionUnion"/> unions them: for when Skia's own intersection comes out wrong. Neither is disposed.</summary>
+    public static SKPath RegionIntersect(SKPath a, SKPath b) => RegionOp(a, b, SKRegionOperation.Intersect);
+
+    private static SKPath RegionOp(SKPath a, SKPath b, SKRegionOperation op)
     {
         var box = SKRect.Union(a.Bounds, b.Bounds);
         var scale = RegionCells / Math.Max(Math.Max(box.Width, box.Height), 1e-6f);
@@ -90,7 +95,7 @@ internal static class FigureGeometry
         region.SetPath(cellsA, clip);
         using var other = new SKRegion();
         other.SetPath(cellsB, clip);
-        region.Op(other, SKRegionOperation.Union);
+        region.Op(other, op);
         using var boundary = region.GetBoundaryPath();
         return Transformed(boundary, toCells.Invert());
     }

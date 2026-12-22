@@ -702,10 +702,10 @@ public sealed class PageCanvasControl : Control
                             () => vm.SetPanelStyle(panelId, index, s.Sticker, style.Variant))).ToList()
                     }).ToList()
                 });
-            // Each worn hair piece can take its own colour for this panel (a fringe that's purple
+            // Each worn hair piece (and animal ears or tail) can take its own colour for this panel (a fringe that's purple
             // in one flashback), right after Hair; streaks are each coloured on their own, not here.
             var inUse = LookEditing.ColorSlotsInUse(shown).Where(slot => slot != ProjectModel.Characters.StickerSlots.StreakColor).ToList();
-            var pieces = ProjectModel.Characters.StickerSlots.HairPieces
+            var pieces = ProjectModel.Characters.StickerSlots.HairFollowers
                 .Where(slot => shown.Stickers.TryGetValue(slot, out var ids) && ids.Count > 0 && !inUse.Contains(slot)).ToList();
             var hairAt = inUse.IndexOf(ProjectModel.Characters.StickerSlots.Hair);
             var slots = inUse.Take(hairAt + 1).Concat(pieces).Concat(inUse.Skip(hairAt + 1)).ToList();
@@ -744,7 +744,7 @@ public sealed class PageCanvasControl : Control
 
     /// <summary>The patterns "This panel only" offers a colour slot: hair gets its dyes (docs: modular hair), clothes their patterns.</summary>
     private static (string Name, ProjectModel.Characters.PatternKind? Kind)[] PanelPatterns(string slot) =>
-        slot == ProjectModel.Characters.StickerSlots.Hair || ProjectModel.Characters.StickerSlots.HairPieces.Contains(slot)
+        slot == ProjectModel.Characters.StickerSlots.Hair || ProjectModel.Characters.StickerSlots.HairFollowers.Contains(slot)
             ?
             [
                 ("Plain", null), ("Streaks", ProjectModel.Characters.PatternKind.Streaks), ("Tips", ProjectModel.Characters.PatternKind.Tips),

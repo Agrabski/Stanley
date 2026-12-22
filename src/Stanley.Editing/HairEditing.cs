@@ -89,7 +89,7 @@ public static class HairEditing
 
     /// <summary>
     /// The colour key the Sticker tab recolours for worn sticker <paramref name="id"/>: a hair
-    /// piece's own (its slot, "hairFringe"), a streak's own ("streak-&lt;id&gt;"), "hair" for a whole
+    /// piece's own (its slot, "hairFringe" - animal ears and tails too), a streak's own ("streak-&lt;id&gt;"), "hair" for a whole
     /// hairstyle - or null for anything that isn't hair.
     /// </summary>
     public static string? ColorKeyOf(CharacterDefinition character, StickerId id)
@@ -138,13 +138,13 @@ public static class HairEditing
 
     /// <summary>
     /// The colour slots the Look tab's Colours group shows, from <paramref name="inUse"/>
-    /// (<see cref="LookEditing.ColorSlotsInUse"/>): each worn hair piece with a colour of its
-    /// own right after Hair, and no swatch for streaks - each streak has its own colour, set
+    /// (<see cref="LookEditing.ColorSlotsInUse"/>): each worn hair piece (and animal ears or
+    /// tail) with a colour of its own right after Hair, and no swatch for streaks - each streak has its own colour, set
     /// by clicking it.
     /// </summary>
     public static IReadOnlyList<string> ColorGroupSlots(CharacterDefinition character, IReadOnlyList<string> inUse)
     {
-        var own = StickerSlots.HairPieces.Where(slot => Worn(character, slot) && HasOwnColor(character, slot)).ToList();
+        var own = StickerSlots.HairFollowers.Where(slot => Worn(character, slot) && HasOwnColor(character, slot)).ToList();
         var result = inUse.Where(s => s != StickerSlots.StreakColor && !own.Contains(s)).ToList();
         var at = result.IndexOf(StickerSlots.Hair);
         result.InsertRange(at < 0 ? result.Count : at + 1, own);

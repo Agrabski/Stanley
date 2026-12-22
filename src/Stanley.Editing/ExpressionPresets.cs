@@ -53,6 +53,15 @@ public static class ExpressionPresets
 {
     public const string Neutral = "neutral";
 
+    /// <summary>
+    /// What animal ears and a tail (<see cref="StickerSlots.AnimalParts"/>) are set to when the
+    /// pose says nothing about them: they go with the face (<see cref="AnimalMoods"/>). Never
+    /// stored - for them, unlike the face, neutral is a choice of its own.
+    /// </summary>
+    public const string WithTheFace = "auto";
+
+    private static string Unset(string slot) => StickerSlots.AnimalParts.Contains(slot) ? WithTheFace : Neutral;
+
     /// <summary>The standard variants per face slot: what the library draws, and what presets ask for.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> Vocabulary { get; } = new Dictionary<string, IReadOnlyList<string>>
     {
@@ -128,18 +137,19 @@ public static class ExpressionPresets
             expression[slot] = variant;
     }
 
-    /// <summary>The variant <paramref name="slot"/> shows in <paramref name="pose"/> (a slot left out is neutral).</summary>
-    public static string VariantOf(PoseData pose, string slot) => pose.Expression?.GetValueOrDefault(slot) ?? Neutral;
+    /// <summary>The variant <paramref name="slot"/> is set to in <paramref name="pose"/> (a slot left out is neutral, or <see cref="WithTheFace"/> for ears and a tail).</summary>
+    public static string VariantOf(PoseData pose, string slot) => pose.Expression?.GetValueOrDefault(slot) ?? Unset(slot);
 
     /// <summary>
     /// A mix of your own: <paramref name="pose"/> with just <paramref name="slot"/> showing
     /// <paramref name="variant"/> - happy eyes over an open mouth, say. The rest of the face
-    /// is kept; neutral leaves the slot out, as a preset does.
+    /// is kept; neutral (for ears and a tail, <see cref="WithTheFace"/>) leaves the slot out, as a
+    /// preset does.
     /// </summary>
     public static PoseData SetVariant(PoseData pose, string slot, string variant)
     {
         var expression = new SortedDictionary<string, string>(pose.Expression ?? [], StringComparer.Ordinal);
-        if (variant == Neutral)
+        if (variant == Unset(slot))
             expression.Remove(slot);
         else
             expression[slot] = variant;
@@ -152,6 +162,10 @@ public static class ExpressionPresets
         (StickerSlots.Eyes, "wide") => "Wide open",
         (StickerSlots.Mouth, "o") => "Oh",
         (StickerSlots.Tongue, Neutral) => "In",
+        (_, WithTheFace) => "Auto",
+        (StickerSlots.Ears, AnimalMoods.Up) => "Pricked up",
+        (StickerSlots.Ears, AnimalMoods.Down) => "Drooping",
+        (StickerSlots.Ears, AnimalMoods.Back) => "Laid back",
         _ => Words(variant),
     };
 

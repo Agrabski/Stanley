@@ -1,0 +1,31 @@
+{
+  "colors": {
+    "hair": "#5a3a22"
+  },
+  "id": "library",
+  "name": "Cat ears",
+  "parts": [
+    {
+      "art": {
+        "mapping": "warp"
+      },
+      "depth": "back",
+      "name": "back",
+      "region": "head"
+    },
+    {
+      "art": {
+        "mapping": "warp"
+      },
+      "name": "front",
+      "region": "head"
+    }
+  ],
+  "slot": "ears",
+  "variants": [
+    "neutral",
+    "up",
+    "down",
+    "back"
+  ]
+}

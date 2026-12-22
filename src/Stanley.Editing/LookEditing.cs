@@ -203,7 +203,7 @@ public static class LookEditing
     /// Whether a sticker worn in <paramref name="slot"/> has styles to choose from: more than
     /// one variant, outside the face - a face's variants are its expressions, set per panel.
     /// </summary>
-    public static bool HasStyles(Sticker sticker, string slot) => !StickerSlots.Get(slot).IsFace && sticker.Variants.Count > 1;
+    public static bool HasStyles(Sticker sticker, string slot) => !StickerSlots.Get(slot).IsFace && !StickerSlots.AnimalParts.Contains(slot) && sticker.Variants.Count > 1;
 
     /// <summary>A style's name for people: "up" is "Up", "brim-back" (or "brimBack") "Brim back".</summary>
     public static string StyleName(string variant)
