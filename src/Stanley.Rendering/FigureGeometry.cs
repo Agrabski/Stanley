@@ -74,18 +74,22 @@ internal static class FigureGeometry
         return true;
     }
 
-    /// <summary>Cells across the larger side of a <see cref="RegionUnion"/> - fine enough that its steps never show.</summary>
+    /// <summary>Cells across the larger side of a <see cref="RegionOp"/> - fine enough that its steps never show.</summary>
     private const float RegionCells = 512;
 
     /// <summary><paramref name="a"/> and <paramref name="b"/> unioned as rasterised regions (which never fail), traced back into a path.</summary>
-    private static SKPath RegionUnion(SKPath a, SKPath b) => RegionOp(a, b, SKRegionOperation.Union);
+    private static SKPath RegionUnion(SKPath a, SKPath b) => RegionOp(a, b, SKRegionOperation.Union, SKRect.Union(a.Bounds, b.Bounds));
 
     /// <summary>Where <paramref name="a"/> and <paramref name="b"/> overlap, as <see cref="RegionUnion"/> unions them: for when Skia's own intersection comes out wrong. Neither is disposed.</summary>
-    public static SKPath RegionIntersect(SKPath a, SKPath b) => RegionOp(a, b, SKRegionOperation.Intersect);
-
-    private static SKPath RegionOp(SKPath a, SKPath b, SKRegionOperation op)
+    public static SKPath RegionIntersect(SKPath a, SKPath b)
     {
-        var box = SKRect.Union(a.Bounds, b.Bounds);
+        // Only where both are, so a small joint on a large body gets the cells to itself.
+        var box = SKRect.Intersect(a.Bounds, b.Bounds);
+        return box.IsEmpty ? Empty() : RegionOp(a, b, SKRegionOperation.Intersect, box);
+    }
+
+    private static SKPath RegionOp(SKPath a, SKPath b, SKRegionOperation op, SKRect box)
+    {
         var scale = RegionCells / Math.Max(Math.Max(box.Width, box.Height), 1e-6f);
         var toCells = SKMatrix.CreateTranslation(-box.Left, -box.Top).PostConcat(SKMatrix.CreateScale(scale, scale));
         using var cellsA = Transformed(a, toCells);

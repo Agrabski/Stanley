@@ -826,23 +826,38 @@ public sealed class FigureRenderer : ICharacterRenderer
     }
 
     /// <summary>
-    /// Whether <paramref name="mask"/> has everything of <paramref name="below"/> inside
-    /// <paramref name="seam"/>, going by points across it: Skia's path ops can silently drop
-    /// some of it when what's below has fine points (the tufts of an ear behind the head),
-    /// which would draw the line the seam is there to hide.
+    /// Whether <paramref name="mask"/> and <paramref name="below"/> cover the same inside
+    /// <paramref name="seam"/>, going by points across it. Skia's path ops can silently go
+    /// wrong both ways: drop some of what's below when it has fine points (the tufts of an
+    /// ear behind the head), which would draw the line the seam is there to hide, or hand
+    /// back the whole seam as if everything were under it (a shoulder whose edge the seam
+    /// only just crosses), which would leave a gap in the outline beside the body.
     /// </summary>
     private static bool Agrees(SKPath mask, SKPath below, BodyEllipse seam)
     {
-        for (var i = -2; i <= 2; i++)
+        const int steps = 6;
+        const double step = 0.15;
+        for (var i = -steps; i <= steps; i++)
         {
-            for (var j = -2; j <= 2; j++)
+            for (var j = -steps; j <= steps; j++)
             {
-                var (x, y) = ((float)(seam.Center.X + 0.3 * i * seam.RadiusX), (float)(seam.Center.Y + 0.3 * j * seam.RadiusY));
-                if (below.Contains(x, y) && !mask.Contains(x, y))
+                if (step * step * (i * i + j * j) > 0.95 * 0.95)
+                    continue; // outside the seam, or on its edge
+                var (x, y) = ((float)(seam.Center.X + step * i * seam.RadiusX), (float)(seam.Center.Y + step * j * seam.RadiusY));
+                if (mask.Contains(x, y) != below.Contains(x, y) && !OnEdge(x, y))
                     return false;
             }
         }
         return true;
+
+        // Right on the edge of what's below, rounding alone can put a point on either side.
+        bool OnEdge(float x, float y)
+        {
+            var (dx, dy) = (0.02f * (float)seam.RadiusX, 0.02f * (float)seam.RadiusY);
+            var inside = below.Contains(x, y);
+            return below.Contains(x - dx, y) != inside || below.Contains(x + dx, y) != inside
+                || below.Contains(x, y - dy) != inside || below.Contains(x, y + dy) != inside;
+        }
     }
 
     internal static SKMatrix ToPage(CharacterPlacement placement) =>
