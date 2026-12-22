@@ -536,6 +536,7 @@ public class CanvasTopBarTests
             Asked.Add("save");
             return Task.FromResult<string?>(null);
         }
+        public Task<string?> PickOpenFileAsync(string title, string extension, string fileTypeName) => Task.FromResult<string?>(null);
         public Task<string?> PickExportFileAsync(string title, string suggestedFileName, string extension, string fileTypeName)
         {
             Asked.Add(extension);

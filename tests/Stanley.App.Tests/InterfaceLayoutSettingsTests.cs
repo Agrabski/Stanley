@@ -74,6 +74,7 @@ public sealed class InterfaceLayoutSettingsTests : IDisposable
     {
         public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
         public Task<string?> PickSaveLocationAsync(string title, string suggestedName) => Task.FromResult<string?>(null);
+        public Task<string?> PickOpenFileAsync(string title, string extension, string fileTypeName) => Task.FromResult<string?>(null);
         public Task<string?> PickExportFileAsync(string title, string suggestedFileName, string extension, string fileTypeName) => Task.FromResult<string?>(null);
         public Task<SaveChangesChoice> AskSaveChangesAsync(string documentTitle) => Task.FromResult(SaveChangesChoice.Cancel);
         public Task<string?> PickSvgEditorAsync(string? currentPath) => Task.FromResult<string?>(null);

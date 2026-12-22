@@ -1,0 +1,76 @@
+using Stanley.ProjectModel.Characters;
+using Stanley.ProjectModel.Issues;
+using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Storage;
+
+namespace Stanley.ProjectModel.Sharing;
+
+/// <summary>What a <c>.stpack</c> file holds (docs/asset-packs.md §7.4): things from My Assets, and the pack they're in if a pack was shared.</summary>
+public sealed record SharedAssets(
+    IReadOnlyList<CharacterDefinition> Characters,
+    IReadOnlyList<ObjectGroup> Groups,
+    IReadOnlyList<ShapeAsset> Shapes,
+    AssetPack? Pack = null)
+{
+    public int Count => Characters.Count + Groups.Count + Shapes.Count;
+
+    /// <summary>Everything in it, as a pack would list it.</summary>
+    public IEnumerable<AssetPackMember> Members =>
+    [
+        .. Characters.Select(c => new AssetPackMember(AssetKind.Character, c.Id.Value)),
+        .. Groups.Select(g => new AssetPackMember(AssetKind.ObjectGroup, g.Id.Value)),
+        .. Shapes.Select(s => new AssetPackMember(AssetKind.Shape, s.Id.Value))
+    ];
+}
+
+/// <summary>
+/// An asset as it's given away: only what Stanley draws, without what other programs wrote into
+/// its art about whoever made it (a camera's GPS position, an SVG editor's export folder).
+/// Doing it twice changes nothing more, so comparing two copies this way tells whether they're
+/// the same thing even when only one of them has been through a file.
+/// </summary>
+public static class SharedForm
+{
+    public static CharacterDefinition Of(CharacterDefinition character) => character with
+    {
+        MyAssetsVersion = null,
+        Wardrobe = new Wardrobe(
+            character.Wardrobe.Stickers.ToDictionary(s => s.Key, s => s.Value with
+            {
+                Files = s.Value.Files.Where(f => ShareFileNames.IsStickerArt(f.Key)).ToDictionary(f => f.Key, f => SharedArt.Clean(f.Value), StringComparer.Ordinal)
+            }),
+            character.Wardrobe.Tiles.Where(t => ShareFileNames.IsTile(t.Key)).ToDictionary(t => t.Key, t => SharedArt.Clean(t.Value), StringComparer.Ordinal)),
+        Revisions = character.Revisions.ToDictionary(r => r.Key, r => r.Value with { CharacterId = character.Id })
+    };
+
+    /// <summary>A cleaned picture gets the name its new content has (<see cref="IssueArt.NameFor"/>), so a name never stands for two different pictures.</summary>
+    public static ObjectGroup Of(ObjectGroup group)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        var art = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
+        foreach (var name in group.Children.SelectMany(PanelElements.ArtFileNames).Distinct())
+        {
+            if (!group.ArtFiles.TryGetValue(name, out var file) || !IssueArt.IsValidName(name))
+                continue;
+            var clean = SharedArt.Clean(file);
+            art[names[name] = IssueArt.NameFor(clean, Path.GetExtension(name))] = clean;
+        }
+
+        PanelElement Renamed(PanelElement element) => element switch
+        {
+            PictureElement picture => picture with { ArtFileName = names.GetValueOrDefault(picture.ArtFileName, picture.ArtFileName) },
+            GroupElement inner => inner with { Children = inner.Children.Select(Renamed).ToList() },
+            _ => element
+        };
+        return group with { MyAssetsVersion = null, Children = group.Children.Select(Renamed).ToList(), ArtFiles = art };
+    }
+
+    public static ShapeAsset Of(ShapeAsset shape) => shape with { Shape = shape.Shape with { Source = null, MyAssetsVersion = null } };
+
+    public static string Fingerprint(CharacterDefinition character) => AssetFingerprint.CharacterFingerprint(Of(character));
+
+    public static string Fingerprint(ObjectGroup group) => AssetFingerprint.ObjectGroupFingerprint(Of(group));
+
+    /// <summary>The name counts here, unlike in <see cref="AssetFingerprint.ShapeFingerprint"/>: a shape sent again under a new name isn't the one that's there.</summary>
+    public static string Fingerprint(ShapeAsset shape) => AssetFingerprint.ShapeFingerprint(shape) + shape.Name;
+}

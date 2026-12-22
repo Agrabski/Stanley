@@ -100,6 +100,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         MyAssets = myAssets;
         MyAssetsPage = myAssets is null ? null : new MyAssetsPageViewModel(myAssets);
         _launcher = launcher;
+        InitializeAssetSharing();
         _recent = recent;
         _settings = settings ?? new AppSettings(null);
         ActiveInterfaceLayout = _settings.InterfaceLayout;

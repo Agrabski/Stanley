@@ -132,6 +132,107 @@ public sealed class MyAssets
             File.Delete(path);
     }
 
+    /// <summary>Whether there's something with this id, readable or not.</summary>
+    public bool Has(AssetPackMember member) => Existing(member) != null;
+
+    private string? Existing(AssetPackMember member) => member.Kind switch
+    {
+        AssetKind.Character => ProjectPaths.FindEntityDir(Path.Combine(RootDirectory, ProjectPaths.CharactersDirName), CharacterId.FromValue(member.Id)),
+        AssetKind.ObjectGroup => ProjectPaths.FindEntityDir(Path.Combine(RootDirectory, ProjectPaths.ObjectsDirName), ObjectGroupId.FromValue(member.Id)),
+        _ => ProjectPaths.FindEntityFile(ShapesDir, ShapeAssetId.FromValue(member.Id), ProjectPaths.JsonExtension)
+    };
+
+    /// <summary>
+    /// Saves several things and a pack together: all of them, or - if anything goes wrong -
+    /// none, with what was there still there. Everything is written to a folder of its own inside
+    /// this one first, where a full disk does no harm, and only then moved into place.
+    /// </summary>
+    /// <param name="replacing">What may take the place of the one with its id. Anything else that turns out to be there already is a failure.</param>
+    /// <exception cref="IOException">Nothing was saved. (In the unlikely case that something replaced couldn't be put back, the message says where it is.)</exception>
+    public void SaveTogether(IReadOnlyList<CharacterDefinition> characters, IReadOnlyList<ObjectGroup> groups, IReadOnlyList<ShapeAsset> shapes, AssetPack? pack,
+        IReadOnlySet<AssetPackMember> replacing)
+    {
+        // The dot keeps it out of what the library watches for changes.
+        var work = Path.Combine(RootDirectory, ".adding-" + EntityIdValue.NewToken());
+        var before = Path.Combine(work, "before");
+        var undo = new Stack<Action>();
+        try
+        {
+            var staged = new MyAssets(Path.Combine(work, "new"));
+            Directory.CreateDirectory(before);
+            foreach (var character in characters)
+                staged.SaveCharacter(character);
+            foreach (var group in groups)
+                staged.SaveObjectGroup(group);
+            foreach (var shape in shapes)
+                staged.SaveShape(shape);
+
+            void Place(string from, string? existing, bool mayReplace)
+            {
+                if (existing != null && !mayReplace)
+                    throw new IOException($"\"{Path.GetFileName(existing)}\" is there already.");
+                var to = existing ?? Path.Combine(RootDirectory, Path.GetRelativePath(staged.RootDirectory, from));
+                if (existing != null)
+                {
+                    var aside = Path.Combine(before, undo.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    Directory.Move(existing, aside); // moves a file just as well
+                    undo.Push(() => Directory.Move(aside, existing));
+                }
+                var kind = Path.GetDirectoryName(to)!;
+                if (!Directory.Exists(kind))
+                {
+                    Directory.CreateDirectory(kind);
+                    undo.Push(() => Directory.Delete(kind));
+                }
+                Directory.Move(from, to);
+                undo.Push(() => Directory.Move(to, from));
+            }
+
+            IEnumerable<AssetPackMember> members =
+            [
+                .. characters.Select(c => new AssetPackMember(AssetKind.Character, c.Id.Value)),
+                .. groups.Select(g => new AssetPackMember(AssetKind.ObjectGroup, g.Id.Value)),
+                .. shapes.Select(s => new AssetPackMember(AssetKind.Shape, s.Id.Value))
+            ];
+            foreach (var member in members)
+                Place(staged.Existing(member)!, Existing(member), replacing.Contains(member));
+            if (pack != null)
+            {
+                staged.SavePack(pack);
+                Place(ProjectPaths.FindEntityFile(staged.PacksDir, pack.Id, ProjectPaths.JsonExtension)!,
+                    ProjectPaths.FindEntityFile(PacksDir, pack.Id, ProjectPaths.JsonExtension), mayReplace: true);
+            }
+        }
+        catch (Exception e) when (StoreReads.IsUnreadable(e))
+        {
+            try
+            {
+                while (undo.TryPop(out var step))
+                    step();
+            }
+            catch (Exception stuck) when (StoreReads.IsUnreadable(stuck))
+            {
+                throw new IOException($"{e.Message} What was replaced couldn't be put back: it's in {before}.", e);
+            }
+            Discard(work);
+            throw;
+        }
+        Discard(work);
+    }
+
+    private static void Discard(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Left over, but nothing reads it.
+        }
+    }
+
     private static IReadOnlyList<AssetPackMember> SortedMembers(IReadOnlyList<AssetPackMember> members) =>
         members.OrderBy(m => m.Kind).ThenBy(m => m.Id, StringComparer.Ordinal).ToList();
 
