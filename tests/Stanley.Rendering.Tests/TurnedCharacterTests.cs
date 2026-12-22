@@ -105,13 +105,59 @@ public class TurnedCharacterTests
     [Theory]
     [InlineData("tail/fox")]
     [InlineData("hairExtras/ponytail")]
+    [InlineData("hair/ponytail")]
     public void What_hangs_behind_and_to_one_side_trails(string key)
     {
-        var item = Item(key);
+        // What hangs is what's lowest: an old ponytail is one sticker with the hair on the head.
+        var whole = Item(key);
+        var item = whole with { Sticker = whole.Sticker with { Parts = whole.Sticker.Parts.Where(p => p.Depth == PartDepth.Back || whole.Sticker.Slot != StickerSlots.Hair).ToList() } };
         var outline = Outline(Wearing(item), item, ViewAngle.ThreeQuarter);
 
         Assert.True(outline.MidX < 0, $"{key} is behind it: {outline}");
         Assert.True(Outline(Wearing(item), item, ViewAngle.ThreeQuarter, mirrored: true).MidX > 0);
+    }
+
+    private static SKRect Cap(StickerAsset cap, string style, HeadView? head = null)
+    {
+        var character = Wearing(cap) with { StickerVariants = new SortedDictionary<StickerId, string> { [cap.Id] = style } };
+        using var path = CharacterRenderers.Default.BuildStickerOutline(character, Placement, cap.Id, ViewAngle.ThreeQuarter, new PoseData(ViewAngle.ThreeQuarter, [], [], HeadView: head));
+        return path.TightBounds;
+    }
+
+    [Theory]
+    [InlineData("forward", 1)]
+    [InlineData("left", 1)]
+    [InlineData("backward", -1)]
+    [InlineData("right", -1)]
+    public void A_caps_brim_sticks_out_on_the_side_it_points_to(string style, int side)
+    {
+        var cap = Item("headwear/cap");
+        var head = CharacterRig.Build(CharacterDefinition.Create("A"), ViewAngle.ThreeQuarter).Regions.Head;
+        double Ahead(SKRect b) => b.Right - (head.Center.X + head.RadiusX) * 1000;
+        double Behind(SKRect b) => (head.Center.X - head.RadiusX) * 1000 - b.Left;
+
+        var turned = Cap(cap, style);
+        Assert.True((side > 0 ? Ahead(turned) : Behind(turned)) > 35, $"{style}: {turned}");
+        Assert.True((side > 0 ? Behind(turned) : Ahead(turned)) < 15, $"{style}: {turned}");
+
+        // Looking back, a brim ahead or behind goes round with the head, while the character's right is still its right.
+        var back = Cap(cap, style, new HeadView(ViewAngle.ThreeQuarter, true));
+        var turnsRound = style is "forward" or "backward";
+        Assert.True((side > 0 != turnsRound ? Ahead(back) : Behind(back)) > 35, $"{style} looking back: {back}");
+    }
+
+    [Fact]
+    public void A_cap_put_on_before_it_had_turned_art_gets_it_unless_it_has_been_redrawn()
+    {
+        var cap = Item("headwear/cap");
+        var old = cap with { Files = cap.Files.Where(f => !f.Key.Contains("three-quarter")).ToDictionary(f => f.Key, f => f.Value) };
+        Assert.True(old.Files.Count < cap.Files.Count);
+        Assert.Equal(Cap(cap, "forward"), Cap(old, "forward"));
+
+        var own = old with { Sticker = old.Sticker with { Source = null } };
+        var redrawn = old with { Files = old.Files.ToDictionary(f => f.Key, f => f.Key.EndsWith("front.svg") ? ArtFile.Svg(f.Value.Text!.Replace("M-76,-967", "M-75,-967")) : f.Value) };
+        Assert.True(Cap(own, "forward").Right < Cap(cap, "forward").Right - 10, "its own front, slid across");
+        Assert.True(Cap(redrawn, "forward").Right < Cap(cap, "forward").Right - 10, "its own front, slid across");
     }
 
     [Fact]

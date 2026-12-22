@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanley starter library art, CC0 1.0 (see LICENSE at the library root). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="320" height="340" viewBox="-160 -1060 320 340" data-stanley-view="three-quarter" data-stanley-slot="headwear">
+  <g id="seams" inkscape:groupmode="layer" inkscape:label="seams">
+    <path class="slot-hat" d="M8.5,-1011.4 L24.1,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M15.6,-1011.4 C20.9,-1009.9 26.1,-1009 31.3,-1006.7 C36.3,-1004.4 41.2,-1001.2 45.7,-997.5 C49.8,-993.7 53.8,-989.2 57.2,-984.2 C60.5,-979.3 63.5,-973.3 66.7,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M1.2,-1011.4 C-3.3,-1009.9 -8.1,-1009 -12.3,-1006.7 C-16.5,-1004.4 -20.6,-1001.2 -24.3,-997.5 C-28.2,-993.7 -31.8,-989.2 -34.8,-984.2 C-37.9,-979.3 -39.5,-973.3 -41.7,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M1.6,-1011 C-0.1,-1016 13.9,-1016 15.6,-1011 Z" fill="#2f8a57" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="brim" inkscape:groupmode="layer" inkscape:label="brim">
+    <path class="slot-hat" d="M-46,-967 C-46,-970.3 -28,-970.7 -12,-971.5 C6,-972.5 26,-973.5 44,-973.3 C62,-973 82,-971.5 93,-969 C101,-967.2 107,-964.5 107,-961.5 C107,-958 97,-955 85,-953 C70,-950.4 54,-949 39,-950 C22,-951.2 6,-955.2 -10,-957.5 C-26,-959.8 -46,-963.7 -46,-967 Z" fill="#2f8a57" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M-38,-966 C-24,-962.8 -6,-960.8 10,-958.3 C26,-955.8 44,-953.6 60,-954.6 C74,-955.4 90,-959 99,-962.5" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

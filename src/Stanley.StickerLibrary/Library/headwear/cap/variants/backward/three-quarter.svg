@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stanley starter library art, CC0 1.0 (see LICENSE at the library root). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="320" height="340" viewBox="-160 -1060 320 340" data-stanley-view="three-quarter" data-stanley-slot="headwear">
+  <g id="seams" inkscape:groupmode="layer" inkscape:label="seams">
+    <path class="slot-hat" d="M8.5,-1011.4 L24.1,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M15.6,-1011.4 C20.9,-1009.9 26.1,-1009 31.3,-1006.7 C36.3,-1004.4 41.2,-1001.2 45.7,-997.5 C49.8,-993.7 53.8,-989.2 57.2,-984.2 C60.5,-979.3 63.5,-973.3 66.7,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M1.2,-1011.4 C-3.3,-1009.9 -8.1,-1009 -12.3,-1006.7 C-16.5,-1004.4 -20.6,-1001.2 -24.3,-997.5 C-28.2,-993.7 -31.8,-989.2 -34.8,-984.2 C-37.9,-979.3 -39.5,-973.3 -41.7,-967.9" fill="none" stroke="#216541" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="slot-hat" d="M1.6,-1011 C-0.1,-1016 13.9,-1016 15.6,-1011 Z" fill="#2f8a57" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="brim-back" inkscape:groupmode="layer" inkscape:label="brim-back">
+    <path class="slot-hat" d="M-30,-973 C-46,-974 -66,-974.6 -80,-973.5 C-91,-972.6 -101,-970 -103,-967 C-104.6,-964.4 -98,-961.6 -88,-960.5 C-72,-958.8 -48,-959.5 -30,-960 L-30,-973 Z" fill="#2f8a57" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="strap" inkscape:groupmode="layer" inkscape:label="strap">
+    <path class="slot-hat" d="M-3.6,-979 L42.4,-979 L45.3,-968 L-0.7,-968 Z" fill="#216541" stroke="#1a1a1a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="10.5" cy="-973.5" r="1.8" fill="#1a1a1a"/>
+    <circle cx="22.9" cy="-973.5" r="1.8" fill="#1a1a1a"/>
+    <circle cx="34.5" cy="-973.5" r="1.8" fill="#1a1a1a"/>
+  </g>
+  <g id="gap" inkscape:groupmode="layer" inkscape:label="gap">
+    <path d="M2.2,-979 C1.5,-983.3 -2.3,-988.5 -0.4,-992 C1.5,-995.5 7.6,-1000 13,-1000 C18.2,-1000 27.5,-995.5 31.6,-992 C35.7,-988.5 36.1,-983.3 38.2,-979 L2.2,-979 Z" fill="#ffffff"/>
+  </g>
+</svg>

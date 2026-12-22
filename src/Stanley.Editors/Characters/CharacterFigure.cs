@@ -273,7 +273,7 @@ public sealed partial class CharacterFigure : Control
 
     public override void Render(DrawingContext context)
     {
-        if (Character is not { } character || Bounds.Width < 2 || Bounds.Height < 2)
+        if (Character is not { } character || Bounds.Width < 2 || Bounds.Height < 2 || !ArtReading.Ready(this, [], (LineUp ?? []).Append(character).SelectMany(ArtReading.FilesOf)))
             return;
         var dark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
         context.Custom(new FigureDrawOperation(new(Bounds.Size), character, LineUp ?? [], ShowGuides, dark, Pose?.ViewAngle ?? Angle, Pose, Highlight, Closeup,

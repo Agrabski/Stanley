@@ -89,6 +89,13 @@ internal sealed class CharacterEditorDialogs(Control host)
             await stream.CopyToAsync(memory);
             var bytes = memory.ToArray();
             var file = picked.Name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? ArtFile.Svg(System.Text.Encoding.UTF8.GetString(bytes)) : ArtFile.Png(bytes);
+            var reading = Stanley.Rendering.PictureRenderer.ReadAhead([], [file]);
+            if (!reading.IsCompleted)
+            {
+                editor.ShowMessage($"Reading {picked.Name}…");
+                await reading;
+                editor.ShowMessage(null);
+            }
             return (picked.Name, file);
         }
         catch (IOException e)

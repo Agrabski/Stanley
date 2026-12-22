@@ -30,6 +30,32 @@ public static class RegionMapping
     /// <param name="art">Which way round the art was drawn; only a partly turned figure asks (<see cref="ArtSource"/>).</param>
     public static Func<Point2D, Point2D> Warp(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art = default)
     {
+        var head = OnHead(figure, region, side, partSide, art);
+        return Gather(figure, region, art) is { } gather ? p => gather(head(p)) : head;
+    }
+
+    /// <summary>
+    /// For a hat that comes down over the shoulders (a hood that's up) cut for shoulders seen from the
+    /// front or partly turned, on a body side on whose head looks another way: drawn in below the
+    /// chin, so its corners lie on the shoulders there are instead of standing out past the chest
+    /// and the back. Null for everything else.
+    /// </summary>
+    private static Func<Point2D, Point2D>? Gather(BodyFigure figure, BodyRegion region, ArtSource art)
+    {
+        if (region != BodyRegion.Head || art.Slot != StickerSlots.Headwear || figure.Angle != ViewAngle.Profile || figure.AngleOf(region) == ViewAngle.Profile)
+            return null;
+        var head = figure.Regions.Head;
+        return p =>
+        {
+            var local = Rotate(new Point2D(p.X - head.Center.X, p.Y - head.Center.Y), -head.RotationDegrees);
+            var gathered = Rotate(new Point2D(local.X * FigureTurn.SideShouldersAt(local.Y / head.RadiusY), local.Y), head.RotationDegrees);
+            return new Point2D(head.Center.X + gathered.X, head.Center.Y + gathered.Y);
+        };
+    }
+
+    /// <summary><see cref="Warp"/>, whichever way the body under a head faces.</summary>
+    private static Func<Point2D, Point2D> OnHead(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art)
+    {
         var plain = Hug(figure, region, side, partSide, art);
         if (Turn(figure, region, art) is { } turn)
             return p => turn(plain(p));
@@ -369,8 +395,10 @@ internal sealed record ArtStroke(SKPath Path, SKPath? Clip, SKColor? Fill, SKSha
 /// size on the page. A readable part (a logo) flips back about its own centre when the
 /// placement is mirrored.
 /// </summary>
-internal sealed class ArtItem(IReadOnlyList<ArtStroke> elements, SKPath area, StickerId owner, SKPoint? readableAnchor, SKPath? keep, SKPath? cut) : FigureItem
+internal sealed class ArtItem(IReadOnlyList<ArtStroke> elements, SKPath area, StickerId owner, SKPoint? readableAnchor, SKPath? keep, SKPath? cut, bool lining = false) : FigureItem
 {
+    public override bool IsLining => lining;
+
     /// <summary>The template's own ink width, in template units: a stroke this wide is drawn at the body's ink width.</summary>
     public const float TemplateInk = 3;
 
@@ -524,11 +552,35 @@ internal static class StickerArtPieces
         {
             foreach (var angle in ViewFallback(view))
             {
-                if (asset.ArtFor(v, angle) is { } file && StickerSvg.ParseAny(file) is { } parsed)
+                if ((asset.ArtFor(v, angle) ?? ShippedSince(asset, v, angle)) is { } file && StickerSvg.ParseAny(file) is { IsWearable: true } parsed)
                     return (parsed, angle);
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// A view the library's own copy of this sticker has been given since the character put it on
+    /// (a cap's brim, partly turned): a comic keeps the files it was made with, and shouldn't have to
+    /// put the same cap on again. Only for an unmodified copy whose front is still the library's.
+    /// </summary>
+    private static ArtFile? ShippedSince(StickerAsset asset, string variant, ViewAngle view) =>
+        Stanley.StickerLibrary.StickerLibrary.SourceOf(asset.Sticker)?.Asset is { } shipped && shipped.ArtFor(variant, view) is { } art
+        && asset.ArtFor(variant, ViewAngle.Front)?.Text is { } mine && shipped.ArtFor(variant, ViewAngle.Front)?.Text is { } its
+        && mine.ReplaceLineEndings("\n") == its.ReplaceLineEndings("\n") ? art : null;
+
+    /// <summary>
+    /// The variant to draw on a head looking back (<see cref="BodyFigure.IsMirrored"/>). Art drawn from
+    /// the side or partly turned shows the character's right as the near side and is mirrored there,
+    /// where the near side is the left one - so a cap with its brim to the right wears its "left" art.
+    /// The variant itself for one without a side, or whose front art stands in (it isn't mirrored).
+    /// </summary>
+    public static string LookingBack(StickerAsset asset, string variant, ViewAngle view)
+    {
+        const string left = "left", right = "right";
+        var other = variant.EndsWith(left, StringComparison.Ordinal) ? variant[..^left.Length] + right
+            : variant.EndsWith(right, StringComparison.Ordinal) ? variant[..^right.Length] + left : null;
+        return other is not null && asset.Sticker.Variants.Contains(other) && ArtFor(asset, other, view) is { View: not ViewAngle.Front } ? other : variant;
     }
 
     /// <summary>
@@ -568,7 +620,9 @@ internal static class StickerArtPieces
         var source = new ArtSource(drawnFor, part.Depth == PartDepth.Back)
         {
             Slot = worn.Slot,
-            FromBack = worn.Slot == StickerSlots.Tail || (worn.Slot == StickerSlots.HairExtras && HangsToOneSide(worn.Asset.Sticker, parsed)),
+            // An old hairstyle in one piece (docs/sticker-system.md §22) keeps its front, parting and all, and only what hangs behind trails.
+            FromBack = worn.Slot == StickerSlots.Tail
+                || ((worn.Slot == StickerSlots.HairExtras || (worn.Slot == StickerSlots.Hair && part.Depth == PartDepth.Back)) && HangsToOneSide(worn.Asset.Sticker, parsed)),
         };
         var elements = parsed.Part(part.Name);
         var apart = SideShift(parsed, elements, art.Spacing);
@@ -677,6 +731,75 @@ internal static class StickerArtPieces
             }
             yield return (side, mapped, anchor);
         }
+    }
+
+    // How much darker than the cloth its inside is.
+    private static readonly SKColor Shade = new(0, 0, 0, 0x40);
+
+    /// <summary>
+    /// The inside of a hood: for each filled element with a hole that <paramref name="head"/>'s middle
+    /// shows through, that hole filled with the same cloth, in shadow. It goes behind the figure, so
+    /// whatever the face, hair and neck leave of the opening shows the hood and not what's behind the
+    /// character. Worked out from the art, so any hood has one and it follows its colour and fabric.
+    /// </summary>
+    public static IEnumerable<ArtStroke> Lining(IReadOnlyList<ArtStroke> elements, BodyEllipse head)
+    {
+        var (x, y) = ((float)head.Center.X, (float)head.Center.Y);
+        foreach (var e in elements)
+        {
+            if (e.Fill is null || e.Path.Contains(x, y) || Hole(e.Path, x, y) is not { } hole)
+                continue;
+            yield return e with { Path = hole, Fabric = e.Fabric?.Over(hole), Stroke = null, StrokeShader = null, StrokeInk = 0 };
+            yield return new ArtStroke(hole, e.Clip, Shade, null, null, null, 0, e.Cap, e.Join, null, null, false);
+        }
+    }
+
+    /// <summary>The smallest closed contour of <paramref name="path"/> round a point; null if there's none.</summary>
+    private static SKPath? Hole(SKPath path, float x, float y)
+    {
+        SKPath? hole = null;
+        SKPathBuilder? contour = null;
+        void Finish()
+        {
+            if (contour is null)
+                return;
+            contour.Close();
+            var closed = contour.Detach();
+            contour.Dispose();
+            contour = null;
+            if (closed.Contains(x, y) && (hole is null || Size(closed) < Size(hole)))
+                hole = closed;
+        }
+        static float Size(SKPath p) => p.TightBounds.Width * p.TightBounds.Height;
+
+        using var iterator = path.CreateRawIterator();
+        var ends = new SKPoint[4];
+        SKPathVerb verb;
+        while ((verb = iterator.Next(ends)) != SKPathVerb.Done)
+        {
+            switch (verb)
+            {
+                case SKPathVerb.Move:
+                    Finish();
+                    contour = new SKPathBuilder();
+                    contour.MoveTo(ends[0]);
+                    break;
+                case SKPathVerb.Line:
+                    contour?.LineTo(ends[1]);
+                    break;
+                case SKPathVerb.Quad:
+                    contour?.QuadTo(ends[1], ends[2]);
+                    break;
+                case SKPathVerb.Conic:
+                    contour?.ConicTo(ends[1], ends[2], iterator.ConicWeight());
+                    break;
+                case SKPathVerb.Cubic:
+                    contour?.CubicTo(ends[1], ends[2], ends[3]);
+                    break;
+            }
+        }
+        Finish();
+        return hole;
     }
 
     /// <summary>Template units a print's text sizes at by default - the size slider scales it from there.</summary>

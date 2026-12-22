@@ -193,7 +193,7 @@ public partial class PageEditorView : UserControl
             await using var stream = await picked.OpenReadAsync();
             using var memory = new MemoryStream();
             await stream.CopyToAsync(memory);
-            vm.ImportPicture(request, picked.Name, memory.ToArray());
+            await vm.ImportPictureAsync(request, picked.Name, memory.ToArray());
         }
         catch (IOException e)
         {

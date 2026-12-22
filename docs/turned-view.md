@@ -17,8 +17,8 @@ files say `ViewAngle.ThreeQuarter` / `"viewAngle": "threeQuarter"`, which the fo
 
 ## 2. It's the front, turned - not a third drawing
 
-`FigureTurn` (ProjectModel) has all the numbers and curves. Nothing is stored and nothing needs
-art: everything is derived from the front view's figure and the front's art.
+`FigureTurn` (ProjectModel) has all the numbers and curves. Nothing is stored and hardly anything needs
+art of its own (§3): everything is derived from the front view's figure and the front's art.
 
 - **The body** (`BodyRig.BuildFront(turned: true)`): same heights as the front. Each row of the
   torso is a slab as wide as the front's and as deep as the side view's, turned 40°
@@ -54,16 +54,37 @@ what's on the near side stretched. How big a push depends on what it is:
 - Pinned vector art on the head or torso goes through the same slide; a PNG or typed text can't
   bend, so it gets one squeeze for its middle.
 - **A tail, and a hair piece that hangs behind and to one side** (a ponytail, a braid), is flipped to
-  the trailing side (`ArtSource.FromBack`).
+  the trailing side (`ArtSource.FromBack`). Of an old whole hairstyle (slot `hair`) only the parts
+  behind the head are: its front keeps its parting.
 - **A sticker with its own `three-quarter.svg` is drawn as it is**, unwarped. That's the escape hatch
   for something that doesn't turn well. Import a file tagged `data-stanley-view="three-quarter"`,
   or put one in the sticker's folder. *Draw your own* with the stage turned opens the front, which
   the turned view follows, unless there's turned art to open (`StickerAsset.ViewToDraw`).
+- **The library's Cap has turned art**, one per style: sliding a brim about can't make it stick out ahead
+  or behind. Its seams and strap are the front's, slid as they would be; only the brims are drawn
+  (a flat peak turned 35 degrees). A brimmed hat of one's own needs the same.
+- **Views added to a library sticker reach the comics that wear it already**: an unmodified copy whose
+  front is still the library's borrows a view it lacks (`StickerArtPieces.ShippedSince`). The comic's
+  files don't change.
+
+- **A hood that's up has an inside.** A face turned in it, or a big head on a thin neck (Chibi, Child),
+  doesn't fill its opening. What's left shows the hood's own cloth, a quarter darker, painted behind
+  the whole figure (`StickerArtPieces.Lining`): the hole in the hood's art that the middle of the head
+  shows through, so any hood has it without art of its own, the copies in existing comics too, and
+  it follows the hood's colour and fabric. It's painted where nothing else is, so it must not count as
+  something the head or neck joins on to (`FigureItem.IsLining`), or the chin loses its line over it.
+  Side on a hood's art has no such hole: its opening is ahead of it.
 
 ## 4. Poses
 
 - `PosePresetDefinition` takes optional `Turned` goals. Without them the front's are used, which
   suit most; Walk, Run, Sit and Point have their own, close to the side view's.
+- In a stride the near leg steps forwards, over the far one: the near hip is behind on the page. With hips
+  close together for the legs' length nobody sees where they cross; short legs far apart (most shape
+  characters, a chibi, a child) made an X. So where they would cross further than a quarter of the way
+  down, `PosePresets.GoalsFor` has the far leg step forwards instead (`PoseGoals.OtherLegFirst`), as long
+  a stride; the arms stay, clear of the body. Only presets do this: a kept pose, or a side-on stride of one's own turned
+  partly, keeps the leg that was forwards in front, and may cross on such a body.
 - `CharacterPosing.Turn`: a gallery preset becomes the same preset in the new view. A pose of one's
   own, to or from turned, goes through `TurnPartly`: every hand and foot keeps its height and its
   direction, nearer in where the body is narrower, elbows and knees keep their bend, a lean shows
@@ -72,9 +93,8 @@ what's on the near side stretched. How big a push depends on what it is:
 
 ## 5. Known limits
 
-- A cap's brim points at the reader still, only shifted; it needs turned art to stick out ahead.
-- Hair on the far side is a copy of the near side's, squeezed. An old whole hairstyle with a ponytail
-  keeps it where the front has it.
+- The brim of a hat of one's own points at the reader still, only shifted, unless it has turned art (§3).
+- Hair on the far side is a copy of the near side's, squeezed.
 - Shapes with nothing but a front outline (a horn on one side) only get narrower.
 - The nose is the front's: the head has no profile bump.
 
@@ -99,6 +119,10 @@ over a shoulder. It's left out of the file, and null, when the head goes with th
 - **The joints don't move.** The neck, the tilt handle and every bone are the body's
   (`BodyRig.HeadAt` builds only the head's outline, with a nose bump side on), so poses, handles and
   limb layers need to know nothing about it.
+- **A style with a side swaps its art when that's mirrored**: a cap's brim to the character's right wears
+  the "left" art on a head looking back, where the left side is the near one
+  (`StickerArtPieces.LookingBack`; variants named `left`/`right`, or ending so). A side-swept fringe
+  likewise stays over the eye it's over.
 - **Looking back mirrors only what's drawn side on** (`ArtSource.LookBack`). Front art on a partly
   turned head is turned the other way instead, so a parting or an eye patch stays on its own side.
   Text stays readable. Hair behind the head trails on the side it looks away from; with a side-on body
@@ -113,8 +137,12 @@ over a shoulder. It's left out of the file, and null, when the head goes with th
   is relative to the body. `HeadLook` is the one control: the inspector's Head row, and behind the
   ribbon's Head button; the right-click menu has the same six under Head.
 
-Limits: front-drawn hoods are cut for shoulders seen from the front, so on a side-on body a corner
-sticks out past the chest or back; a raised near arm can lie over a face that looks at the reader.
+- **A hood that's up lies on the body's shoulders, not the head's**: its front art is cut for shoulders
+  seen from the front, so on a side-on body it's drawn in below the chin (`RegionMapping.Gather`,
+  `FigureTurn.SideShouldersAt`), to about half as wide at the hem. That goes for any art worn as a hat
+  that reaches below the chin; hair and beards hang free, so they keep their width.
+
+Limits: a raised near arm can lie over a face that looks at the reader.
 
 `HeadViewTests` and `HeadViewRenderingTests` pin that a head view the same as the body's draws exactly
 what none does.

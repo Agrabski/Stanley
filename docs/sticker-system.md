@@ -139,7 +139,9 @@ each part of the body, as pure data (figure space, like the rest of the figure):
   as snugly as an adult's.
 - `skirt` is the one compound region. For each row it takes the outer edges of both
   leg covers and adds `flare` toward the hem. Walking and running spread it; Sit
-  flattens it over the thighs.
+  flattens it over the thighs. With the legs apart (from 12 degrees between them, fully at 30) the hem is also
+  at least as wide as the hips (`StickerCovers.HangFromHips`): striding legs seen partly from the front cross under
+  a short skirt, and their hull alone came to a point there. Legs together, it narrows with them as ever.
 - Limb parts apply to both limbs unless the part says `side: left|right`. Sides are
   the character's own, as in VRM, so a mirrored placement doesn't swap them.
 
@@ -338,7 +340,7 @@ Files are named `variants/<variant>/<view>.svg` (`front`, `three-quarter`,
 `profile`). A missing view falls back to the nearest drawn view: three-quarter
 falls back to front, then profile; profile falls back to three-quarter, then front.
 Front art standing in for three-quarter is turned to fit (`docs/turned-view.md` §3), so a
-sticker needs none of its own.
+sticker needs none of its own - unless it sticks out ahead, as a cap's brim does.
 It always draws something, and the Look tab marks the sticker "no side view" so the
 gap is visible instead of silent. The starter library ships front and profile art
 for every drawn sticker.
@@ -349,13 +351,13 @@ PNG art (LFS, per the existing `.gitattributes`) is supported for Pin parts only
 with fixed colours in V1. Tint masks (`front.hair.png`: alpha marks where the `hair`
 colour applies) and warped rasters (Skia `DrawVertices`) come later.
 
-### 6.5 SVGs that would hang or crash the reader
+### 6.5 SVGs that would hang, crash or hold up Stanley
 
 VectSharp hangs on a `<use>` that uses itself, and overflows the stack - which ends the
 app, no catch can stop it - on a clip path that clips itself or on deep nesting. All SVG
 text reaches it through `StickerSvg.Parse`, whether it was just imported or lay in a
 comic's folder that came through git, so that's where `SvgGuard` stands. **It refuses only
-what would hang or crash**: DTDs, scripts, metadata, embedded pictures and outside links
+what would hang, crash or take far too long**: DTDs, scripts, metadata, embedded pictures and outside links
 pass, as they always did. What a *stranger's* file may hold is `SharedSvg`'s stricter
 business (docs/asset-packs.md §10.3); don't merge the two.
 
@@ -366,9 +368,41 @@ business (docs/asset-packs.md §10.3); don't merge the two.
   stylesheet rules that refer to themselves are harmless in this reader, and still draw.
   The model and its costs were read from and measured on VectSharp.SVG 1.10.2: **check
   them again when upgrading it.**
-- **Limits** (constants in `SvgGuard`): 1,000 levels, a million elements read or copied,
-  about 20 seconds of reading by its estimate. Past 64 levels the reader gets a thread
-  with a larger stack.
+- **Limits** (constants in `SvgGuard`): 1,000 levels, 400,000 elements read or copied (a flat
+  file's count twice: read, then drawn), about 6 seconds of reading by its estimate, which
+  counts cutting nested clips to each other too, and about 10 seconds of drawing once, 800
+  pixels large. Past 64 levels the reader gets a thread with a larger stack.
+- **Drawing is limited apart from reading** (`DrawingCost`): half a megabyte of path that's
+  read in 20 ms can take Skia 12 seconds *every time its page is drawn*. What costs is how
+  many edges cross each row of pixels (about the square of it), then the area painted over,
+  hardly the number of points: fifty thousand little curves are drawn in no time.
+- **The margins**, by the same estimates: the most any file of the starter library takes is
+  3 ms to read and 1.3 ms to draw. A photo traced into 10,000 shapes of 20 curves (6 MB)
+  takes 1.3 s and 0.4 s, 5,000 outlined ones 0.7 s and 0.8 s, 30,000 (18 MB) 3.8 s and
+  1.3 s. Refusing someone's real drawing is worse than a slow file, so don't go much lower.
+- **What a file just under the limits takes** (measured, one core): 1 to 9 s to read - a
+  thousand gradient stops used by everything, thousands of clip paths, one number of 100,000
+  digits - and up to 9 s to draw. Before, with only the 20 s limit on reading: 16 s for the
+  gradients, 33 s in 900 nested groups, and minutes for clips nested in each other,
+  a hundred thousand ellipses or masks (our own code looking through all of them for each),
+  or drawing one long scribble. That's too long for the UI thread still, so:
+- **Slow files are read ahead of being used, on other threads**: `PictureRenderer.ReadAhead`.
+  The answer is kept with the `ArtFile`, so the very same object must be used afterwards and
+  everything after that can stay synchronous, on the UI thread. Imports await it
+  (`ImportPictureAsync`, `PickArt`; the status bar says "Reading x.svg…"), a comic is read
+  before it's shown (`ComicProject.ReadArtAhead`; the window ignores clicks and shortcuts
+  while `IsOpening`, or changes to the comic it's leaving would be lost), and previews wait a
+  fifth of a second at most and are drawn once it's there (`ArtReading.Ready`). A `.stpack`
+  was always checked off the UI thread. Anything new that takes in files should do the same.
+- **An SVG picture that's slow to draw** (over 0.1 s) is drawn once, up to 2,048 pixels large,
+  and that's shown on screen instead: 2 ms where the traced photo took a second or more. Exports
+  draw the vectors all the same (`PictureRenderer.InFull`).
+- **What's left on the UI thread**: a *sticker* of thousands of shapes takes about a second
+  the first time it's worn or its pose changes, since its art is bent to the body and
+  outlined there, and one built for the purpose two to six (it was eleven, and one and a half
+  on every frame after): what takes over 3 s to draw 800 pixels large can't be worn
+  (`ParsedArt.IsWearable`), only used as a picture. A drawing saved in the user's own SVG
+  editor is taken in directly, and an export draws slow art for as long as that takes.
 - **SVGs inside `data:` links** are read by VectSharp too, so they are followed too. A
   `@font-face` that never closes is refused.
 - **Fonts**: VectSharp opens a `font-family` as a file name and recurses into glyphs made
@@ -933,7 +967,12 @@ open:
   unused, like library stickers.
 - **Ink at seams**: skin leaves its ink out where a layer's seam lies over anything
   painted before it; a garment only where it lies over its *own* earlier pieces, so
-  a shirt's hem over the trousers keeps its line.
+  a shirt's hem over the trousers keeps its line. So a sleeve tighter than its shoulder's
+  seam flows into the shirt, and a looser one (a jacket) has a whole round line there.
+  Which it is depends on the body's arms; a sleeve that comes out right on the seam's edge
+  would show a thin broken sliver of the line, so `SeamRims` moves the edge clear of it when
+  drawing (only then is the line's width known). `FigureRenderer.SeamMask` also checks that
+  Skia's intersection stays inside the seam: on a bent arm it can hand back the whole shirt.
 - **The SVG adapter** also normalises what VectSharp reads differently from the
   spec: ellipses become paths (VectSharp strokes them in a scaled space), clip paths
   become one path (it only takes a single path or rectangle there), Inkscape's
@@ -959,7 +998,8 @@ open:
   two noses; two drawn hats, their styles as variants - a Hood, up or down (in the
   `top` colour, so it matches the top it's worn with, fabric included; worn after a
   cap it goes over it, the brim showing in its opening) and a Cap with its brim
-  forward, backward, right or left (the character's own sides); five SVG pattern
+  forward, backward, right or left (the character's own sides; the one library sticker with
+  turned art too); five SVG pattern
   tiles (floral, stars, hearts, camo, leopard); all front and profile. New
   characters start wearing the default face (dot eyes, thin brows, simple mouth).
 - **Trunk posing is inverse kinematics** (asked for alongside slice 4): dragging
@@ -1195,6 +1235,11 @@ any harder: one Hair button, a gallery of hairstyles, one Hair colour.
   drawn that way). `FigureGeometry.Union` checks its result against points inside both
   shapes and falls back to a union of rasterised regions (512 cells across) when one is
   missing - otherwise a streak's `clip: hair` found no hair to show on.
+  Intersections and differences go wrong too, on thin shapes most of all: cutting a stick
+  leg's trousers at the knee handed back the *cutting band*, 20 figure heights long, and
+  filled the page with denim. `FigureGeometry.Combine` checks that a result stays within
+  what it was cut from and covers the right points, and works it out as regions if not. So
+  never call `SKPath.Op` directly on figure or sticker outlines; go through `Combine` or `Union`.
 - **Later**: a length slider per piece (a vertical stretch of Back and Sides from the crown),
   hair that reacts to a pose (wind, a tilt's gravity), and keeping a
   whole hairdo - pieces, styles and colours - in My Assets as one item (`asset-packs.md`).

@@ -16,6 +16,8 @@ public static class StickerImport
     /// <summary>The result of reading a file: the sticker (null if the file can't be read) and anything its art doesn't draw.</summary>
     public sealed record Result(StickerAsset? Asset, IReadOnlyList<string> Report, string? Error);
 
+    private const string TooComplicated = "it's far too complicated to wear, though it can be used as a picture";
+
     /// <summary>
     /// A new sticker from <paramref name="file"/>, for <paramref name="slot"/> (a template's
     /// own slot wins) seen from <paramref name="view"/> (likewise), named
@@ -25,6 +27,8 @@ public static class StickerImport
     {
         if (StickerSvg.ParseAny(file) is not { } art)
             return new Result(null, [], file.IsSvg ? StickerSvg.Problem(file) : "not an image Stanley can read");
+        if (!art.IsWearable)
+            return new Result(null, [], TooComplicated);
         var fromTemplate = art.Slot is { Length: > 0 } || art.View is { Length: > 0 };
         if (art.Slot is { Length: > 0 } templateSlot)
             slot = templateSlot;
@@ -68,6 +72,8 @@ public static class StickerImport
         var file = ArtFile.Svg(text);
         if (StickerSvg.Parse(file) is not { } art)
             return new Result(null, [], StickerSvg.Problem(file));
+        if (!art.IsWearable)
+            return new Result(null, [], TooComplicated);
         var sticker = asset.Sticker;
         variant ??= FirstVariant(sticker);
         var files = new Dictionary<string, ArtFile>(asset.Files) { [FilePath(variant, view, svg: true)] = file };

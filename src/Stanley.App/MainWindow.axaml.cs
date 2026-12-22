@@ -52,6 +52,8 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(MainWindowViewModel.Workspace))
                 ShowWorkspace();
+            else if (e.PropertyName == nameof(MainWindowViewModel.IsOpening))
+                BindShortcuts();
         };
         ShowWorkspace();
         // Another Stanley window, or a sync, may have changed My Assets while this one was in the background.
@@ -110,12 +112,13 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Listens for the window's own shortcuts on the keys they have now - none of them while
-    /// File › Options is waiting for new ones, or pressing Ctrl+S there would save.
+    /// File › Options is waiting for new ones, or pressing Ctrl+S there would save, or while a
+    /// comic is being opened.
     /// </summary>
     private void BindShortcuts()
     {
         KeyBindings.Clear();
-        if (KeyboardShortcuts.Current.IsRecording)
+        if (KeyboardShortcuts.Current.IsRecording || ViewModel.IsOpening)
             return;
         foreach (var shortcut in KeyboardShortcuts.Current.All.Where(s => s.Scope == ShortcutScope.Window))
         {
@@ -197,6 +200,11 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        if (ViewModel.IsOpening)
+        {
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && ViewModel.IsBackstageOpen && ViewModel.HasDocument && ViewModel.Shortcuts.Recording is null)
         {
             ViewModel.IsBackstageOpen = false;

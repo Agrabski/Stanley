@@ -27,7 +27,7 @@ public sealed class ObjectGroupPreview : Control
 
     public override void Render(DrawingContext context)
     {
-        if (Group is not { Children.Count: > 0 } group || Bounds.Width < 2 || Bounds.Height < 2)
+        if (Group is not { Children.Count: > 0 } group || Bounds.Width < 2 || Bounds.Height < 2 || !ArtReading.Ready(this, group.ArtFiles.Values))
             return;
         context.Custom(new GroupDrawOperation(new(Bounds.Size), group));
     }

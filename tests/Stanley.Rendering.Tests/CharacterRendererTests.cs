@@ -346,6 +346,36 @@ public class CoverStickerRenderingTests
         Assert.Equal(new SKColor(0, 0, 255), At(bitmap, between));
         Assert.True(outline.TightBounds.Width >= placement.ToPage(widest).Width - 0.5);
     }
+
+    /// <summary>Striding legs seen partly from the front cross under the skirt: at a short one's hem they're closer together than the hips, and it came to a point there.</summary>
+    [Theory]
+    [InlineData(0.42)]
+    [InlineData(0.62)]
+    public void A_skirt_on_striding_legs_is_as_wide_at_the_hem_as_at_the_hips(double length)
+    {
+        var cover = new PartCover("top", 0, length);
+        var part = new StickerPart("skirt", BodyRegion.Skirt, Cover: cover);
+        PoseData Stride(double degrees) => new(ViewAngle.ThreeQuarter, [new(HumanoidBone.RightUpperLeg, -degrees), new(HumanoidBone.LeftUpperLeg, degrees)], []);
+        double HemWidth(double degrees)
+        {
+            var figure = BodyRig.Build(BodyShape.Default, ViewAngle.ThreeQuarter, pose: Stride(degrees));
+            using var path = StickerCovers.Pieces(figure, part, cover, 1).Single().Path;
+            var box = path.TightBounds;
+            using var band = new SKPathBuilder();
+            band.AddRect(new SKRect(-5, box.Bottom - 0.03f, 5, box.Bottom - 0.025f));
+            using var row = band.Detach();
+            using var cut = FigureGeometry.Combine(path, row, SKPathOp.Intersect);
+            return cut.TightBounds.Width;
+        }
+
+        var torso = BodyRig.Build(BodyShape.Default, ViewAngle.ThreeQuarter).Regions.Torso;
+        var (left, right) = torso.RowAt(torso.Top + (torso.Bottom - torso.Top) * 0.72);
+        foreach (var degrees in new[] { 16, 20, 25 })
+            Assert.True(HemWidth(degrees) > (right - left) * 0.95, $"{degrees}: {HemWidth(degrees)} of {right - left}");
+        // It widens gradually as the legs part.
+        for (var degrees = 0; degrees < 25; degrees++)
+            Assert.True(Math.Abs(HemWidth(degrees + 1) - HemWidth(degrees)) < 0.02, $"{degrees}");
+    }
 }
 
 /// <summary>Automatic layer fit: layers worn in one slot, each fitted over the ones under it - at draw time only.</summary>

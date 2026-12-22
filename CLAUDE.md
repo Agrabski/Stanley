@@ -89,7 +89,7 @@ Cheeks under Mix your own; built in, nothing to wear - docs/sticker-system.md §
 **stick its tongue out** (Tongue out, Cheeky, Yummy, or any way under Tongue; built in too, §25), wear **animal ears
 and a tail** (Accessories › Ears, Tail) in the hair's colour or their own, which droop, prick up,
 lie back or puff up with the face unless a panel sets them (`AnimalMoods`, its §26), and the eyes' **spacing** is a
-slider on the Sticker tab (its §6). A character can be **partly turned** (Turned, between Front and Side in the inspector's View; Q; #140, docs/turned-view.md): `ViewAngle.ThreeQuarter` is the front's figure and the front's art turned by `FigureTurn`, so nothing needs art of its own for it. Its **head can look another way than its body** - at the reader from a body side on, or back over a shoulder (the inspector's Head row; #110, `PoseData.HeadView`, docs/turned-view.md §7). A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
+slider on the Sticker tab (its §6). A character can be **partly turned** (Turned, between Front and Side in the inspector's View; Q; #140, docs/turned-view.md): `ViewAngle.ThreeQuarter` is the front's figure and the front's art turned by `FigureTurn`, so nothing but a hat's brim needs art of its own for it. Its **head can look another way than its body** - at the reader from a body side on, or back over a shoulder (the inspector's Head row; #110, `PoseData.HeadView`, docs/turned-view.md §7). A character can instead be **built from shapes** (#173, docs/shape-characters.md): a head, torso, arms and legs picked from a CC0 shape library (`ShapeLibrary`, `CreaturePresets`), any of them left out, swapped, resized, flipped and recoloured on the Shapes and Module tabs or by clicking and dragging them on the stage (New character › From shapes); `CharacterDefinition.Modules` holds it, `CharacterRig` is the one place that picks `BodyRig` or `ModularRig`, and the same posing handles, stickers and pose presets work on it. Panels also hold **drawn shapes, free
 text, pictures and speed lines** (focus lines radiating from a point you drag)
 behind or in front of the characters, over a colour, gradient or picture
 **background** — see "Panel elements and backgrounds (implemented)" below. **Faces, single
@@ -175,8 +175,8 @@ matched. When the two differ the user chooses, nothing changes by itself (§10.1
 the character's row, a My Assets section in a group's inspector and a count by the comic's name offer
 **Update** or **Keep as is**, and changing a kept character asks **Just here** or **Everywhere**
 (`AssetSync`, `KeptAssets`, `MyAssetsUpdates`). **An SVG that would hang or crash the reader** (loops, endless nesting or
-unfolding) is refused by `SvgGuard` inside `StickerSvg.Parse`, imported or already in a comic
-(docs/sticker-system.md §6.5); always read SVG through it. **Insert ›
+unfolding), or take far too long to read or draw, is refused by `SvgGuard` inside `StickerSvg.Parse`, imported or already in a comic
+(docs/sticker-system.md §6.5); always read SVG through it, and off the UI thread first (`PictureRenderer.ReadAhead`): one just within the limits takes seconds. **Insert ›
 Thought cloud** adds a scalloped panel for what a character imagines (`Panel.Kind =
 cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats over the
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on
