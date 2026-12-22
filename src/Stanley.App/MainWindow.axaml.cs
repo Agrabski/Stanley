@@ -37,7 +37,7 @@ public partial class MainWindow : Window
                 tokenStore: tokenStore,
                 updates: new VelopackUpdateService(() => tokenStore.Token, () => settings.UpdateChannel),
                 launcher: new SystemFileLauncher(this),
-                myAssets: new MyAssetsLibrary(settings.MyAssetsDirectory ?? AppPaths.MyAssetsDirectory));
+                myAssets: new MyAssetsLibrary(settings.MyAssetsDirectoryInUse));
         }
         ViewModel = viewModel;
         DataContext = ViewModel;

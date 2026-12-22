@@ -213,7 +213,18 @@ public sealed class MyAssetsLibrary
         return () => { save(before); RaiseChanged(); };
     }
 
-    internal static bool IsUnreadable(Exception e) =>
+    /// <summary>Throws what's wrong if the folder can't be read - for whoever should be told, where everything else here takes it as empty.</summary>
+    public void CheckReadable()
+    {
+        if (!Directory.Exists(RootDirectory))
+            return;
+        _ = Directory.EnumerateFileSystemEntries(RootDirectory).Any();
+        _ = Everything();
+        _ = _store.ListPacks();
+    }
+
+    /// <summary>What reading or writing the folder - or a shared file - throws when it can't be done, as opposed to a mistake in Stanley.</summary>
+    public static bool IsUnreadable(Exception e) =>
         e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or FormatException or ArgumentException or NotSupportedException;
 
     // ---------------------------------------------------------------- characters

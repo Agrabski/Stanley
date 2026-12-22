@@ -34,6 +34,7 @@ internal static class Program
         var root = new RootCommand("Stanley - a comic editor.");
         root.Add(InitCommand.Build());
         root.Add(IssueCommand.Build());
+        root.Add(AssetsCommand.Build());
         return root.Parse(args).Invoke();
     }
 

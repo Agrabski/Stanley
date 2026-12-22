@@ -474,7 +474,8 @@ characters file, or it's damaged." Nothing is half-imported.
      why this slice can wait until the end.
    - Tests: a lone `.chp` argument goes to the GUI import; `init` and other arguments
      still go to the CLI.
-7. **CLI, optional, for advanced users.**
+7. **CLI, optional, for advanced users.** *(Superseded: what was built is `stanley assets list`, `export` and `import`,
+   for every kind and with `.stpack` files instead of `.chp`: `asset-packs.md` §10.6.)*
    - `stanley characters list`, `export` and `import` (a character or a group), for
      scripting and for people who prefer the terminal.
 

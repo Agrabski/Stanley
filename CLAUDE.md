@@ -155,7 +155,7 @@ shrinking; one dragged smaller by hand lets its text spill. A free text's box ca
 text** (Text › Fit to text: `TextElement.FitToText`), growing and shrinking as you type
 (docs/inline-text-editing.md §4). An issue can be deleted
 down to just its title page; only the navigator's last page can't go. **My Assets**
-(docs/asset-packs.md, slices 1–8 of §10 so far) is one per-user folder
+(docs/asset-packs.md, all nine slices of §10) is one per-user folder
 (`Documents/Stanley/My Assets`, movable in File › Options; `MyAssetsLibrary`) that
 every comic can take from: right-click a page group or a character › *Keep in My
 Assets* (a star on the character's row), then Insert › My Assets or the Characters
@@ -188,7 +188,8 @@ group of shapes, with Shuffle and its settings in the inspector redrawing it in 
 (`Generators`, `PlantSketcher`, `BuildingSketcher`); ungrouped it's plain shapes.
 `Stanley.App` is the single `stanley` executable: no args opens the Avalonia
 GUI (as does one existing `.stpack` file), any other args dispatch through a CLI (System.CommandLine; `init`, and `issue
-list`/`issue add`/`issue remove`) instead, without touching Avalonia at all — one binary,
+list`/`issue add`/`issue remove`, and `assets list`/`assets export`/`assets import` for My Assets and
+`.stpack` files, docs/asset-packs.md §10.6) instead, without starting Avalonia at all — one binary,
 not a separate GUI exe plus a separate CLI exe (see "Command-line interface" below
 for why).
 
@@ -223,6 +224,9 @@ dotnet run --project src/Stanley.App
 dotnet run --project src/Stanley.App -- init ./MyComic --title "My Comic"
 dotnet run --project src/Stanley.App -- issue add ./MyComic --title "The Long Way Home"
 dotnet run --project src/Stanley.App -- issue remove ./MyComic <issue-id>
+dotnet run --project src/Stanley.App -- assets list
+dotnet run --project src/Stanley.App -- assets export "Alice" -o alice.stpack
+dotnet run --project src/Stanley.App -- assets import alice.stpack --show
 ```
 All tests use xunit v3 (4.0.1), Microsoft.NET.Test.Sdk (18.10.1), and
 coverlet.collector (10.0.1). No linter is configured yet.

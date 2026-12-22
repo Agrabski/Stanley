@@ -95,7 +95,9 @@ public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectG
     // ---------------------------------------------------------------- drawing it
 
     public ModuleShape? Outline => Shape?.Shape;
-    public Avalonia.Media.IBrush ShapeFill { get; } = ModuleNames.Brush(CharacterDefinition.DefaultSkin);
+    
+    /// <summary>Made when it's drawn, not before: the CLI and worker threads look at things too, and have no window.</summary>
+    public Avalonia.Media.IBrush ShapeFill => field ??= ModuleNames.Brush(CharacterDefinition.DefaultSkin);
 
     /// <summary>Whom a sticker is shown on: a plain new character, bare but for it.</summary>
     private static readonly CharacterDefinition Mannequin = CharacterDefinition.Create("");
