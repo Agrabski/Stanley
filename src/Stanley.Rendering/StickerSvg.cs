@@ -95,6 +95,11 @@ public static class StickerSvg
     private const string TagPrefix = "stanley-art-";
     private static readonly ConditionalWeakTable<ArtFile, ParsedArt> Cache = new();
 
+    /// <summary>The files that can't be drawn, and why: they're looked at once, not on every draw.</summary>
+    private static readonly ConditionalWeakTable<ArtFile, string> Failed = new();
+
+    static StickerSvg() => FontFamily.DefaultFontLibrary = new SvgFonts();
+
     /// <summary>
     /// Any art file as parsed art: an SVG through <see cref="Parse(ArtFile)"/>, a PNG as one
     /// fixed-colour image element the size of its pixels (cached per file value). Null if
@@ -127,23 +132,34 @@ public static class StickerSvg
             return null;
         if (Cache.TryGetValue(file, out var cached))
             return cached;
-        ParsedArt? parsed;
+        if (Failed.TryGetValue(file, out _))
+            return null;
         try
         {
-            parsed = Parse(file.Text);
-        }
-        catch (Exception e) when (e is System.Xml.XmlException or InvalidOperationException or FormatException or ArgumentException or NullReferenceException or IndexOutOfRangeException)
-        {
-            parsed = null;
-        }
-        if (parsed != null)
+            var parsed = Parse(file.Text);
             Cache.AddOrUpdate(file, parsed);
-        return parsed;
+            return parsed;
+        }
+        catch (Exception e)
+        {
+            // The reader throws all sorts of things at what it doesn't expect, and none of them may take a page down.
+            Failed.AddOrUpdate(file, e is SvgTooMuchException
+                ? "it can't be used, because it refers to itself or is far too complicated"
+                : "not an SVG file Stanley can read");
+            return null;
+        }
     }
 
-    /// <summary>Parses SVG text (throws on malformed XML).</summary>
-    public static ParsedArt Parse(string svg)
+    /// <summary>Why <see cref="Parse(ArtFile)"/> gives nothing for <paramref name="file"/>, to put after "Couldn't import x.svg:"; null if it does.</summary>
+    public static string? Problem(ArtFile file) =>
+        Parse(file) is not null ? null : Failed.TryGetValue(file, out var why) ? why : "not an SVG file Stanley can read";
+
+    /// <summary>Parses SVG text (throws on malformed XML, and <see cref="SvgTooMuchException"/> on what the reader would hang on or crash with).</summary>
+    public static ParsedArt Parse(string svg) => SvgGuard.WithStack(SvgGuard.DepthOf(svg), () => ParseSafely(svg));
+
+    private static ParsedArt ParseSafely(string svg)
     {
+        var guard = new SvgGuard();
         var document = XDocument.Parse(svg, LoadOptions.PreserveWhitespace);
         var root = document.Root ?? throw new FormatException("Not an SVG file.");
         // Inkscape declares the SVG namespace twice (default and as "svg:"); rebuilt
@@ -161,6 +177,7 @@ public static class StickerSvg
         root.SetAttributeValue("height", Number(viewBox.Height));
         var report = new List<string>();
         Normalize(root, report);
+        guard.PrepareEmbedded(root);
 
         // Remember what each drawable element follows, by an id VectSharp passes through as
         // its drawing tag (elements that already have an id keep it - <use> refers to them).
@@ -176,6 +193,7 @@ public static class StickerSvg
 
         var children = root.Elements().ToList();
         var layerElements = children.Where(e => e.Name.LocalName == "g" && !IsGuide(e) && IsNamedLayer(e)).ToList();
+        var isLayer = layerElements.ToHashSet();
         var shared = children.Where(e => e.Name.LocalName is "defs" or "style" or "symbol").ToList();
 
         var layers = new Dictionary<string, IReadOnlyList<ArtElement>>(StringComparer.Ordinal);
@@ -186,17 +204,17 @@ public static class StickerSvg
             var copy = new XElement(root);
             foreach (var guide in copy.Elements().Where(IsGuide).ToList())
                 guide.Remove();
-            layers[""] = Replay(copy, viewBox, slots, report);
+            layers[""] = Replay(copy, viewBox, slots, report, guard);
         }
         else
         {
-            if (children.Any(e => (IsDrawable(e) || e.Name.LocalName == "g") && !IsGuide(e) && !layerElements.Contains(e)))
+            if (children.Any(e => (IsDrawable(e) || e.Name.LocalName == "g") && !IsGuide(e) && !isLayer.Contains(e)))
                 report.Add("drawing outside the named layers left out");
             foreach (var layer in layerElements)
             {
                 var name = (string?)layer.Attribute(Inkscape + "label") ?? (string)layer.Attribute("id")!;
                 var single = new XElement(root.Name, root.Attributes(), shared.Select(s => new XElement(s)), new XElement(layer));
-                var elements = Replay(single, viewBox, slots, report);
+                var elements = Replay(single, viewBox, slots, report, guard);
                 if (layers.TryGetValue(name, out var existing))
                     elements = [.. existing, .. elements];
                 layers[name] = elements;
@@ -305,11 +323,16 @@ public static class StickerSvg
         }
     }
 
-    private static List<ArtElement> Replay(XElement svg, SKRect viewBox, IReadOnlyDictionary<string, (string? Slot, bool Solid, LimbSide? Side)> slots, List<string> report)
+    private static List<ArtElement> Replay(XElement svg, SKRect viewBox, IReadOnlyDictionary<string, (string? Slot, bool Solid, LimbSide? Side)> slots, List<string> report, SvgGuard guard)
     {
-        var page = VectSharp.SVG.Parser.FromString(svg.ToString(SaveOptions.DisableFormatting));
-        var context = new ReplayContext(viewBox, slots, report);
-        page.Graphics.CopyToIGraphicsContext(context);
+        // Looked over here, as the exact XML the reader is about to get.
+        var context = SvgGuard.WithStack(guard.Follow(svg), () =>
+        {
+            var page = VectSharp.SVG.Parser.FromString(svg.ToString(SaveOptions.DisableFormatting));
+            var replay = new ReplayContext(viewBox, slots, report, guard.Clipping);
+            page.Graphics.CopyToIGraphicsContext(replay);
+            return replay;
+        });
         // VectSharp draws in page space, which starts at the view box's corner.
         return context.Elements;
     }
@@ -393,7 +416,7 @@ public static class StickerSvg
     /// transform stack, the path being built, clipping, and each fill or stroke as an
     /// element with its tag's colour slot.
     /// </summary>
-    private sealed class ReplayContext(SKRect viewBox, IReadOnlyDictionary<string, (string? Slot, bool Solid, LimbSide? Side)> slots, List<string> report) : IGraphicsContext
+    private sealed class ReplayContext(SKRect viewBox, IReadOnlyDictionary<string, (string? Slot, bool Solid, LimbSide? Side)> slots, List<string> report, FigureGeometry.Effort effort) : IGraphicsContext
     {
         private SKMatrix _matrix = SKMatrix.CreateTranslation(viewBox.Left, viewBox.Top);
         private SKPath? _clip;
@@ -463,7 +486,7 @@ public static class StickerSvg
                 _clip = path;
                 return;
             }
-            var both = _clip.Op(path, SKPathOp.Intersect) ?? path;
+            var both = effort.Spent(_clip, path) || FigureGeometry.Tangled(_clip, path) ? FigureGeometry.RegionIntersect(_clip, path) : _clip.Op(path, SKPathOp.Intersect) ?? path;
             _clip = both;
         }
 

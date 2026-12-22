@@ -36,7 +36,7 @@ internal static class FigureGeometry
             b.Dispose();
             return a;
         }
-        var merged = a.Op(b, SKPathOp.Union);
+        var merged = Tangled(a, b) ? null : a.Op(b, SKPathOp.Union);
         if (merged is null || !Covers(merged, a) || !Covers(merged, b))
         {
             // Skia's path ops can fail - or, on warped art whose lines run along its own fills'
@@ -74,6 +74,88 @@ internal static class FigureGeometry
         return true;
     }
 
+    /// <summary>
+    /// Whether two outlines cross themselves and each other so often that Skia's path ops would
+    /// take minutes or hours over them (a scribbled star of a thousand points in imported art):
+    /// they're combined as regions then, coarser but in no time.
+    /// </summary>
+    public static bool Tangled(SKPath a, SKPath b)
+    {
+        const int few = 250, tooLong = 20_000, tooManyCrossings = 60_000;
+        if (a.PointCount + b.PointCount is var points && points < few)
+            return false;
+        if (points > tooLong)
+            return true;
+        // Pieces whose boxes overlap, which is what the path ops have to look into: a sweep from left to right.
+        var pieces = new List<SKRect>();
+        var ends = new SKPoint[4];
+        foreach (var path in new[] { a, b })
+        {
+            using var iterator = path.CreateRawIterator();
+            SKPathVerb verb;
+            while ((verb = iterator.Next(ends)) != SKPathVerb.Done)
+            {
+                var count = verb switch { SKPathVerb.Line => 2, SKPathVerb.Quad or SKPathVerb.Conic => 3, SKPathVerb.Cubic => 4, _ => 0 };
+                if (count == 0)
+                    continue;
+                var box = new SKRect(ends[0].X, ends[0].Y, ends[0].X, ends[0].Y);
+                for (var i = 1; i < count; i++)
+                    box = new SKRect(Math.Min(box.Left, ends[i].X), Math.Min(box.Top, ends[i].Y), Math.Max(box.Right, ends[i].X), Math.Max(box.Bottom, ends[i].Y));
+                pieces.Add(box);
+            }
+        }
+        pieces.Sort((x, y) => x.Left.CompareTo(y.Left));
+        var crossings = 0;
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            for (var j = i + 1; j < pieces.Count && pieces[j].Left <= pieces[i].Right; j++)
+            {
+                if (pieces[j].Top <= pieces[i].Bottom && pieces[j].Bottom >= pieces[i].Top && ++crossings > tooManyCrossings)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// How much more combining a drawing's many outlines may take: Skia's path ops cost about
+    /// the square of the points they get, so adding a thousand dots to each other one by one
+    /// takes the better part of a minute though each step is quick.
+    /// </summary>
+    public sealed class Effort
+    {
+        private double _left = 5e8; // points squared: a second or a few
+
+        /// <summary>Counts combining the two, and says whether that's now too much - from then on, combine as regions.</summary>
+        public bool Spent(SKPath a, SKPath b)
+        {
+            if (_left > 0)
+                _left -= Math.Pow(a.PointCount + b.PointCount, 2);
+            return _left <= 0;
+        }
+    }
+
+    /// <summary>All of <paramref name="paths"/> unioned as regions in one go, however many there are. None is disposed.</summary>
+    public static SKPath RegionUnion(IReadOnlyList<SKPath> paths)
+    {
+        var box = SKRect.Empty;
+        foreach (var path in paths.Where(p => !p.IsEmpty))
+            box = box.IsEmpty ? path.Bounds : SKRect.Union(box, path.Bounds);
+        var scale = RegionCells / Math.Max(Math.Max(box.Width, box.Height), 1e-6f);
+        var toCells = SKMatrix.CreateTranslation(-box.Left, -box.Top).PostConcat(SKMatrix.CreateScale(scale, scale));
+        using var clip = new SKRegion(new SKRectI(-2, -2, (int)Math.Ceiling(box.Width * scale) + 2, (int)Math.Ceiling(box.Height * scale) + 2));
+        using var region = new SKRegion();
+        foreach (var path in paths)
+        {
+            using var cells = Transformed(path, toCells);
+            using var one = new SKRegion();
+            one.SetPath(cells, clip);
+            region.Op(one, SKRegionOperation.Union);
+        }
+        using var boundary = region.GetBoundaryPath();
+        return Transformed(boundary, toCells.Invert());
+    }
+
     /// <summary>Cells across the larger side of a <see cref="RegionOp"/> - fine enough that its steps never show.</summary>
     private const float RegionCells = 512;
 
@@ -105,8 +187,20 @@ internal static class FigureGeometry
     }
 
     /// <summary>A new path: <paramref name="a"/> combined with <paramref name="b"/> by <paramref name="op"/> (neither is disposed).</summary>
-    public static SKPath Combine(SKPath a, SKPath b, SKPathOp op) =>
-        a.Op(b, op) ?? (op == SKPathOp.Difference || op == SKPathOp.Union ? Copy(a) : Empty());
+    /// <param name="effort">What combining this drawing's outlines may still take, if there may be very many.</param>
+    public static SKPath Combine(SKPath a, SKPath b, SKPathOp op, Effort? effort = null)
+    {
+        if (op is SKPathOp.Union or SKPathOp.Intersect or SKPathOp.Difference && (effort?.Spent(a, b) == true || Tangled(a, b)))
+        {
+            return op switch
+            {
+                SKPathOp.Union => RegionUnion(a, b),
+                SKPathOp.Intersect => RegionIntersect(a, b),
+                _ => RegionOp(a, b, SKRegionOperation.Difference, a.Bounds)
+            };
+        }
+        return a.Op(b, op) ?? (op == SKPathOp.Difference || op == SKPathOp.Union ? Copy(a) : Empty());
+    }
 
     public static SKPath Transformed(SKPath path, SKMatrix matrix)
     {

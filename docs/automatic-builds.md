@@ -40,6 +40,10 @@ Stanley then shows up:
 
 If it doesn't appear straight away, log out and back in.
 
+Double-clicking a `.stpack` file (something shared from My Assets) opens Stanley too. If you
+installed before that worked, run the install command once more: self-update doesn't
+touch the menu entry.
+
 `stanley --version` shows the build.
 
 ### No `libfuse2`?
@@ -51,7 +55,8 @@ the AppImage still runs. To silence it: `sudo apt install libfuse2t64` (Ubuntu
 ### Uninstall
 
 ```sh
-rm ~/bin/stanley ~/.local/share/applications/stanley.desktop
+rm ~/.local/bin/stanley ~/.local/share/applications/stanley.desktop ~/.local/share/mime/packages/stanley.xml
+update-mime-database ~/.local/share/mime
 ```
 
 Your comics stay wherever you saved them. Stanley's own settings, logs and
@@ -72,5 +77,5 @@ fork), add your own token: GitHub → Settings → Developer settings →
 Personal access tokens → Fine-grained tokens → this repo only →
 **Contents: Read-only** — then paste it into **GitHub token**.
 
-Only works when launched from the AppImage (`~/bin/stanley`; the menu entry above
+Only works when launched from the AppImage (`~/.local/bin/stanley`; the menu entry above
 does that).

@@ -86,6 +86,26 @@ public partial class MainWindow : Window
         await ViewModel.OpenShareFileAsync(path);
     }
 
+    /// <summary>A <c>.stpack</c> file the system asked Stanley to open: shows what's in it, once the window is there to show it in.</summary>
+    public async void OpenShareFile(string path)
+    {
+        if (!IsVisible)
+        {
+            Opened += OnOpened;
+            return;
+        }
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+        await ViewModel.OpenShareFileAsync(path);
+
+        void OnOpened(object? sender, EventArgs e)
+        {
+            Opened -= OnOpened;
+            OpenShareFile(path);
+        }
+    }
+
     private void OnShortcutsChanged(object? sender, EventArgs e) => BindShortcuts();
 
     /// <summary>

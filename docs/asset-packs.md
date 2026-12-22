@@ -1,7 +1,7 @@
 # Asset packs — reusable, shareable content across comics
 
-**Status: in progress.** Slices 1–6 of §10 are implemented (grouping, the
-storage core, keep and add, staying in step, packs, sharing files); slice 7 onwards is still the plan. This supersedes `my-characters.md`, which
+**Status: in progress.** Slices 1–7 of §10 are implemented (grouping, the
+storage core, keep and add, staying in step, packs, sharing files, double-click); slice 8 onwards is still the plan. This supersedes `my-characters.md`, which
 designed sharing for characters only. It came out of #99 ("save a group as an
 asset you can move between comics"), which needs #86 ("group several objects
 into one") first, and generalises the whole "My Characters" idea (still the
@@ -424,6 +424,7 @@ Stanley doesn't need to know about.
    - *As built:* see §10.3.
 7. **Double-click / file association.** Same as `my-characters.md` §10
    slice 6, extension renamed.
+   - *As built:* see §10.4.
 8. **Extend to stickers, patterns, backgrounds, poses.** One PR per kind,
    reusing every mechanism above — each is "plug a new `AssetFingerprint`
    file set and a picker section into what slices 2–6 already built."
@@ -547,7 +548,9 @@ included - always go through its `Read` and `Write`), `AssetImport` + `AssetImpo
   the readers leave a missing property null, and it would only throw later, on some page.
 - *SVG:* `StickerSvg.Parse` (VectSharp) **hangs on a `<use>` that uses itself and overflows the stack - which nothing can catch - on a
   looping clip path or deep nesting.** So `SharedSvg.Problem` follows every reference first, for loops, depth and how much it unfolds
-  into, and refuses scripts, DTDs and anything outside the drawing. Art a user imports by hand doesn't go through it.
+  into, and refuses scripts, DTDs and anything outside the drawing. Art a user imports by hand, or that lies in a
+  comic's folder, doesn't go through it: a user's own file may hold all of that. `StickerSvg` itself stops what would hang or crash it, wherever
+  it's from (`docs/sticker-system.md` §6.5) - a shared file's art too, when it's drawn.
 - *Pictures:* by their first bytes, not their extension; size from the header (100 megapixels each, 400 together) before decoding. A group's must be named after their
   content (`IssueArt.NameFor`), as a comic knows its pictures by that name.
 - *Then everything is drawn once*, small, and whatever that throws refuses the file. This runs off the UI thread.
@@ -566,6 +569,30 @@ A pack that's there already gains members, loses none and keeps its name. Keep b
 
 **Gotchas.** In a `ContextMenu`, `$parent[ItemsControl]` finds the menu itself, and the command is silently null: bind through
 `$parent[app:Backstage]`. The page canvas takes file drops, so it has to let `AssetSharing.DroppedFile` through. Dropping several files opens the first.
+
+### 10.4 Double-click, as built (slice 7)
+
+**For the user.** Double-clicking a `.stpack` opens Stanley with §10.3's view of what's in it; nothing is added until *Add N to My
+Assets*. A damaged file, or one gone by then, gives the same message as any other way in. With Stanley running already, Linux and Windows
+start **a second window** (there's no single-instance mechanism); both see the same My Assets, and each looks for changes when it
+comes to the front.
+
+**Where it lives.** `LaunchArguments.SharedFile` decides: exactly one argument, ending in `.stpack`, that is an existing file. Everything
+else stays the CLI's, a missing `.stpack` included. `App` hands the path to `MainWindow.OpenShareFile`, which waits for the
+window to be shown and then does what a drop does. Velopack restarting to apply a downloaded update passes the argument on.
+
+- **Linux (what ships):** `install.sh` writes the `.desktop` entry (`Exec=… %f`, `MimeType=`) and the shared-mime-info file, so
+  someone who installed before this has to run it once more: self-update replaces only the AppImage. The type is
+  `application/x-stanley-assets`, by extension or by content: the first zip entry's name is at byte 30, which is why the
+  manifest has to stay first. Any package built later needs the same two (docs/linux-packaging.md).
+- **Windows (no build yet):** `FileTypes/`. `ShareFileAssociation` is what's written to `HKCU\Software\Classes`, tested on an in-memory
+  `IClassKeys`; `WindowsFileTypes` puts it on the real registry from Velopack's hooks, which run only on Windows, are killed after 15
+  seconds (30 for install and uninstall) and must not throw. Stanley always adds itself to *Open with*, but becomes the default only if
+  neither the user's nor the machine's classes have another program there: a value under `HKCU` hides the one under `HKLM`.
+  An uninstall takes back only values that are still Stanley's, and nothing if they point at a Stanley installed elsewhere.
+- **macOS (no build yet):** the file comes as `FileActivatedEventArgs` from `IActivatableLifetime.Activated`
+  (`Application.TryGetFeature`, Avalonia 12), launching included, to the running Stanley. A bundle's `Info.plist` will need the type
+  under `CFBundleDocumentTypes` and `UTExportedTypeDeclarations`; nothing makes a bundle today.
 
 ## 11. Later, and open questions
 

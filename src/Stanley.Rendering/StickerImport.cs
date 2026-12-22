@@ -24,7 +24,7 @@ public static class StickerImport
     public static Result FromFile(string slot, string name, ArtFile file, ViewAngle view)
     {
         if (StickerSvg.ParseAny(file) is not { } art)
-            return new Result(null, [], file.IsSvg ? "not an SVG file Stanley can read" : "not an image Stanley can read");
+            return new Result(null, [], file.IsSvg ? StickerSvg.Problem(file) : "not an image Stanley can read");
         var fromTemplate = art.Slot is { Length: > 0 } || art.View is { Length: > 0 };
         if (art.Slot is { Length: > 0 } templateSlot)
             slot = templateSlot;
@@ -67,7 +67,7 @@ public static class StickerImport
     {
         var file = ArtFile.Svg(text);
         if (StickerSvg.Parse(file) is not { } art)
-            return new Result(null, [], "not an SVG file Stanley can read");
+            return new Result(null, [], StickerSvg.Problem(file));
         var sticker = asset.Sticker;
         variant ??= FirstVariant(sticker);
         var files = new Dictionary<string, ArtFile>(asset.Files) { [FilePath(variant, view, svg: true)] = file };

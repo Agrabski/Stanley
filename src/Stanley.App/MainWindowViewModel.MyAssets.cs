@@ -77,7 +77,7 @@ public sealed partial class MainWindowViewModel
         page.AddedToComic += () => IsBackstageOpen = false;
     }
 
-    /// <summary>A .stpack file dropped on the window: File › My Assets, showing what's in it.</summary>
+    /// <summary>A .stpack file dropped on the window, or double-clicked: File › My Assets, showing what's in it.</summary>
     public async Task OpenShareFileAsync(string path)
     {
         if (MyAssetsPage is not { } page)

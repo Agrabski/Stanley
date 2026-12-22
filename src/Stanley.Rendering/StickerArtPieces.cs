@@ -700,6 +700,8 @@ internal static class StickerArtPieces
     public static SKPath Area(IReadOnlyList<ArtStroke> elements, double height)
     {
         var area = FigureGeometry.Empty();
+        var effort = new FigureGeometry.Effort();
+        List<SKPath>? rest = null; // what's left once there's too much to union exactly
         foreach (var e in elements)
         {
             SKPath? shape = null;
@@ -717,13 +719,22 @@ internal static class StickerArtPieces
                 continue;
             if (e.Clip is { } clip)
             {
-                var clipped = FigureGeometry.Combine(shape, clip, SKPathOp.Intersect);
+                var clipped = FigureGeometry.Combine(shape, clip, SKPathOp.Intersect, effort);
                 shape.Dispose();
                 shape = clipped;
             }
-            area = FigureGeometry.Union(area, shape);
+            if (rest is null && effort.Spent(area, shape))
+                rest = [area];
+            if (rest is null)
+                area = FigureGeometry.Union(area, shape);
+            else
+                rest.Add(shape);
         }
-        return area;
+        if (rest is null)
+            return area;
+        var all = FigureGeometry.RegionUnion(rest);
+        rest.ForEach(p => p.Dispose());
+        return all;
     }
 
     /// <summary>About the body's ink width in figure units for a character one unit tall - the template's 3 units in 1000.</summary>
