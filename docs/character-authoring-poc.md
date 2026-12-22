@@ -66,8 +66,8 @@ authoring surface, and page-editor interactions for instances.
    existing `Pose.ViewAngle` (`Front` or `Profile`; no bone rotations yet). The
    side view is generated from the same body numbers - same heights, with the
    width sliders becoming depth (chest, belly, seat) - faces right, and mirrors to
-   face left, so two characters can face each other in conversation. Three-quarter
-   isn't generated yet (it draws as the front).
+   face left, so two characters can face each other in conversation. Partly
+   turned (three-quarter) came later: `docs/turned-view.md`.
 
 ## 3. Data model
 
@@ -369,8 +369,8 @@ forward. The near arm, hand and foot (the character's right, as for a real perso
 facing right) are a second layer (`BodyFigure.NearLimbs` / `NearBlobs`) drawn over
 the body with their own outline so they read on a flat
 fill; hit-testing uses the true union of both. On the page: the Character tab's
-View group (Front / Side / Flip), S and F keys, right-click. The character editor
-has a Front/Side preview toggle (the line-up turns too). Skeleton overrides are
+View group (Front / Turned / Side / Flip), F, Q and S keys, right-click. The character editor
+has the same preview toggle (the line-up turns too). Skeleton overrides are
 per view.
 
 **Limb posing (added next, on request).** Drag a selected character's hand or
@@ -409,7 +409,7 @@ keep adjusting. Not yet: a saved/user pose library, hand/foot rotation handles.
 **Turning a posed character (fix for #91-#98).** Stored rotations mean something
 else in the other view - a side-on wave's arm, kept for the front, swings across the
 face; a front cheer's arms, kept side on, fling one arm out behind - so turning
-Front/Side (`CharacterPosing.Turn`, behind the View toggle, S/F and right-click) carries
+Front/Side (`CharacterPosing.Turn`, behind the View toggle, F/Q/S and right-click) carries
 the pose round instead of keeping the numbers. Every preset has a version drawn for each
 view (`PosePresetDefinition.Front`/`Side`, each a `PoseGoals`; a front walk is a lifted
 foot and a swing of the arms, a side shrug is forearms forward): a pose that is still a
@@ -430,6 +430,6 @@ body bends under them, so hanging arms keep hanging. The head ring bends the nec
 tilts the head together the same way.
 
 Known limits of the POC: the torso ignores skeleton overrides (limbs, head and
-neck follow them); no three-quarter view; front-view Flip shows no difference
+neck follow them); front-view Flip shows no difference
 until the body is asymmetric (posing, stickers); creating a character from the
 Insert tab takes two undo steps (create, place).

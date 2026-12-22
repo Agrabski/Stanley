@@ -327,13 +327,17 @@ public class CanvasCharacterEditorTests
         (source.GetType().GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(source) as Delegate)?.GetInvocationList().Select(d => d.Target) ?? [];
 
     [Fact]
-    public void The_toolbar_switches_front_and_side_and_takes_you_back_to_the_page()
+    public void The_toolbar_switches_front_turned_and_side_and_takes_you_back_to_the_page()
     {
         var (window, editor, _) = OpenCharacter();
         var toolbar = Toolbar(window);
 
         Click(window, Named<RadioButton>(toolbar, "SidePreviewButton"));
         Assert.True(editor.IsSidePreview);
+        Click(window, Named<RadioButton>(toolbar, "TurnedPreviewButton"));
+        Assert.True(editor.IsTurnedPreview);
+        Assert.False(editor.IsSidePreview);
+        LookTabTests.Snapshot(window, "canvas-character-editor-turned");
         Click(window, Named<RadioButton>(toolbar, "FrontPreviewButton"));
         Assert.True(editor.IsFrontPreview);
 

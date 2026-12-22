@@ -266,9 +266,8 @@ public class CreatureTurnTests
         bool[] mirroring = body == "One arm, one leg" ? [false, true] : [false];
         foreach (var preset in PosePresets.All)
             foreach (var mirrored in mirroring)
-                foreach (var from in new[] { ViewAngle.Front, ViewAngle.Profile })
+                foreach (var (from, to) in new[] { (ViewAngle.Front, ViewAngle.Profile), (ViewAngle.Profile, ViewAngle.Front), (ViewAngle.ThreeQuarter, ViewAngle.Profile), (ViewAngle.Front, ViewAngle.ThreeQuarter) })
                 {
-                    var to = from == ViewAngle.Front ? ViewAngle.Profile : ViewAngle.Front;
                     CharacterInstance Posed(ViewAngle view)
                     {
                         var applied = PosePresets.Apply(character, Placed(character, view), preset, view);

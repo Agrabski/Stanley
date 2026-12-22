@@ -20,7 +20,7 @@ public class ModularRigTests
     {
         var data = new TheoryData<bool, bool, bool, bool, ViewAngle>();
         for (var mask = 0; mask < 16; mask++)
-            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.Profile })
+            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile })
                 data.Add((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, angle);
         return data;
     }
@@ -72,7 +72,10 @@ public class ModularRigTests
         Assert.All(BodyRig.NeckJoints, j => Assert.Contains(figure.Layout.Bones, b => b.Bone == j.Bone));
 
         Assert.Equal(0, figure.Extent.Bottom, 9);
-        Assert.Equal(ModularRig.Height(body), -figure.Extent.Top, 9);
+        if (angle == ViewAngle.ThreeQuarter && arms) // if it stands on its hands, they hang straighter down
+            Assert.InRange(-figure.Extent.Top, ModularRig.Height(body), ModularRig.Height(body) + 0.025);
+        else
+            Assert.Equal(ModularRig.Height(body), -figure.Extent.Top, 9);
         Assert.Equal(0, Joint(figure.Layout, HumanoidBone.Hips).X, 9);
         Assert.All(figure.Layout.Bones, b => Assert.True(double.IsFinite(b.Position.X) && double.IsFinite(b.Position.Y)));
     }
@@ -143,15 +146,6 @@ public class ModularRigTests
         Assert.Equal(ModularRig.Build(body).Extent, CharacterRig.Extent(character));
         // Parts stacked: legs, torso, head (less the bit the head sinks onto the neck).
         Assert.InRange(ModularRig.Height(body), 0.4 + 0.4 + 0.3 - 0.05, 0.4 + 0.4 + 0.3 + 0.1);
-    }
-
-    [Fact]
-    public void A_three_quarter_view_draws_as_the_front()
-    {
-        var body = Creature();
-
-        Assert.Equal(ModularRig.Build(body).Layout.Bones, ModularRig.Build(body, ViewAngle.ThreeQuarter).Layout.Bones);
-        Assert.Equal(ViewAngle.Front, ModularRig.Build(body, ViewAngle.ThreeQuarter).Angle);
     }
 
     [Theory]
@@ -526,7 +520,7 @@ public class ModularRigTests
     {
         var turned = new ShapeModule(ModuleShapes.Triangle(), 0.3, 0.26, Rotation: 20, FlipX: true, Offset: new Point2D(0.02, -0.01));
         var body = Creature(head, torso) with { Head = head ? turned : null };
-        foreach (var angle in new[] { ViewAngle.Front, ViewAngle.Profile })
+        foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile })
         {
             var figure = ModularRig.Build(body, angle);
             foreach (var (part, module) in new[] { (ModulePart.Head, body.Head), (ModulePart.Torso, body.Torso) })

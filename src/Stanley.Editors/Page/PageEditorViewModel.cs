@@ -2111,8 +2111,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         Apply(EditCharacterInPanel(Working, panelId, index, CharacterPlacementEditing.Flip));
 
     /// <summary>
-    /// Front or side view (<see cref="ViewAngle.Profile"/>); the character keeps standing where it was, and a posed
-    /// one keeps its pose as the new view draws it (<see cref="CharacterPosing.Turn"/>). Flip then turns a side view
+    /// Front, turned (<see cref="ViewAngle.ThreeQuarter"/>) or side view (<see cref="ViewAngle.Profile"/>); the character keeps standing where it was, and a posed
+    /// one keeps its pose as the new view draws it (<see cref="CharacterPosing.Turn"/>). Flip then turns either of the others
     /// to face the other way.
     /// </summary>
     public void SetCharacterView(PanelId panelId, int index, ViewAngle angle) =>
@@ -2394,13 +2394,20 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     public IRelayCommand<PosePresetChoice> ApplyPosePresetCommand { get; }
     public IRelayCommand MirrorPoseCommand { get; }
 
-    /// <summary>The selected character's view, for the ribbon's Front/Side toggle.</summary>
+    /// <summary>The selected character's view, for the Front/Turned/Side buttons.</summary>
     public ViewAngle? SelectedCharacterView => SelectedCharacter?.Pose.ViewAngle;
 
     public bool IsSelectedCharacterFront
     {
         get => SelectedCharacterView == ViewAngle.Front;
         set => SetSelectedView(ViewAngle.Front, value);
+    }
+
+    /// <summary>Partly turned, between the front and the side (<see cref="ViewAngle.ThreeQuarter"/>).</summary>
+    public bool IsSelectedCharacterTurned
+    {
+        get => SelectedCharacterView == ViewAngle.ThreeQuarter;
+        set => SetSelectedView(ViewAngle.ThreeQuarter, value);
     }
 
     public bool IsSelectedCharacterSide
@@ -2439,6 +2446,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         }
         OnPropertyChanged(nameof(SelectedCharacterView));
         OnPropertyChanged(nameof(IsSelectedCharacterFront));
+        OnPropertyChanged(nameof(IsSelectedCharacterTurned));
         OnPropertyChanged(nameof(IsSelectedCharacterSide));
     }
 

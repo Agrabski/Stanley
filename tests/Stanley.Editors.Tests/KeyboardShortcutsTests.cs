@@ -30,6 +30,7 @@ public class KeyboardShortcutsTests
         Assert.Equal("Freeform", OnPage(Key.F));
         Assert.Equal("FrontView", OnPage(Key.F, hasCharacter: true));
         Assert.Equal("SideView", OnPage(Key.S, hasCharacter: true));
+        Assert.Equal("TurnedView", OnPage(Key.Q, hasCharacter: true));
         Assert.Equal("Panel", OnPage(Key.P, hasCharacter: true));
     }
 

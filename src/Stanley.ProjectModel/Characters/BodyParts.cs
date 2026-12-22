@@ -5,7 +5,7 @@ namespace Stanley.ProjectModel.Characters;
 /// <summary>
 /// A part of a placed character that can be given its own place among a panel's layers
 /// (docs/limb-layers.md), apart from the rest of the body. Left and right are the character's
-/// own; seen from the side, the right ones are the near ones.
+/// own; seen from the side or partly turned, the right ones are the near ones.
 /// </summary>
 public enum BodyPart
 {
@@ -33,7 +33,7 @@ public static class BodyParts
 
     /// <summary>
     /// What to call the part of a character seen from <paramref name="angle"/>: near and far from
-    /// the side; from the front, by where it is on the page - "the arm on the left" can't be taken
+    /// the side or partly turned; from the front, by where it is on the page - "the arm on the left" can't be taken
     /// for the wrong one, as "the left arm" can.
     /// </summary>
     public static string Label(BodyPart part, ViewAngle angle, bool mirrored)
@@ -42,7 +42,7 @@ public static class BodyParts
             return "Head";
         var noun = part.IsArm() ? "arm" : "leg";
         var right = part is BodyPart.RightArm or BodyPart.RightLeg;
-        if (angle == ViewAngle.Profile)
+        if (angle != ViewAngle.Front)
             return right ? $"Near {noun}" : $"Far {noun}";
         // Facing the reader, the character's right is on the page's left - unless it's flipped.
         return right != mirrored ? $"{(part.IsArm() ? "Arm" : "Leg")} on the left" : $"{(part.IsArm() ? "Arm" : "Leg")} on the right";

@@ -48,8 +48,9 @@ public class BlushTests
 
     [Theory]
     [InlineData(ViewAngle.Front)]
+    [InlineData(ViewAngle.ThreeQuarter)]
     [InlineData(ViewAngle.Profile)]
-    public void The_cheeks_go_red_and_redder_in_both_views(ViewAngle view)
+    public void The_cheeks_go_red_and_redder_in_every_view(ViewAngle view)
     {
         var character = CharacterDefinition.Create("A");
 

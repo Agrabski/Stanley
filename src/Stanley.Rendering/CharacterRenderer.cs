@@ -313,7 +313,7 @@ internal sealed class FabricFill
 /// <summary>
 /// The V1 renderer: the body <see cref="CharacterRig"/> builds (generated, or built from
 /// shapes), painted layer by layer (<see cref="BodyFigure.Layers"/>) - legs, torso, head,
-/// arms in a front view; far arm, body, head, near foot, near arm side on - each filled
+/// arms in a front view (partly turned, the far arm usually first); far arm, body, head, near foot, near arm side on - each filled
 /// with the skin colour (or a shape's own) and inked, with the ink left out at the seams
 /// where a layer joins the ones behind it. So an arm crossing the chest keeps its outline,
 /// while shoulders and hips read as one body.
@@ -370,9 +370,7 @@ public sealed class FigureRenderer : ICharacterRenderer
         CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null)
     {
         // Every limb taken out where it's drawn anyway: the ones already lifted at the back or the front, the rest in the figure's own order.
-        BodyPart?[] usual = angle == ViewAngle.Profile
-            ? [BodyPart.LeftArm, BodyPart.LeftLeg, null, BodyPart.RightLeg, BodyPart.Head, BodyPart.RightArm]
-            : [BodyPart.LeftLeg, BodyPart.RightLeg, null, BodyPart.Head, BodyPart.LeftArm, BodyPart.RightArm];
+        var usual = CharacterRig.Build(character, angle, pose).UsualOrder;
         var lifted = division ?? [null];
         var body = lifted.ToList().IndexOf(null);
         List<BodyPart?> order = [.. lifted.Take(body), .. usual.Where(p => p is null || !lifted.Contains(p)), .. lifted.Skip(body + 1)];
@@ -457,6 +455,9 @@ public sealed class FigureRenderer : ICharacterRenderer
         var items = new List<FigureItem>();
         var parts = figure.Order is null ? null : new List<BodyPart?>();
         var below = FigureGeometry.Empty();
+        // Partly turned, the far arm behind the body joins nothing: the back's line runs between
+        // them, so no layer leaves its ink out over it. Kept apart from what's below till the end.
+        var farArm = FigureGeometry.Empty();
         var belowOwn = stickers.Select(_ => FigureGeometry.Empty()).ToList();
 
         // Where a layer's ink is left out: over what's below it - everything for skin, its own pieces for a sticker.
@@ -482,7 +483,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                     }
                     return area;
                 }
-                using var rest = PaintedBy(p => p is not { } limb || !joints.ContainsKey(limb));
+                using var rest = PaintedBy(p => p is not { } limb || (!joints.ContainsKey(limb) && !(limb == BodyPart.LeftArm && figure.IsFarArmBehind)));
                 var mask = SeamMask(layer, rest) ?? FigureGeometry.Empty();
                 foreach (var (limb, joint) in joints)
                 {
@@ -496,6 +497,7 @@ public sealed class FigureRenderer : ICharacterRenderer
         }
         foreach (var layer in figure.Layers)
         {
+            var isFarArm = layer.Kind == FigureLayerKind.LeftArm && figure.IsFarArmBehind;
             var painted = FigureGeometry.Empty();
             if (layer.HasBody)
             {
@@ -521,16 +523,22 @@ public sealed class FigureRenderer : ICharacterRenderer
                     own = FigureGeometry.Union(own, FigureGeometry.Copy(item.Area));
                 }
                 painted = FigureGeometry.Union(painted, FigureGeometry.Copy(own));
-                belowOwn[i] = FigureGeometry.Union(belowOwn[i], own);
+                if (isFarArm)
+                    own.Dispose();
+                else
+                    belowOwn[i] = FigureGeometry.Union(belowOwn[i], own);
             }
-            below = FigureGeometry.Union(below, painted);
+            if (isFarArm)
+                farArm = FigureGeometry.Union(farArm, painted);
+            else
+                below = FigureGeometry.Union(below, painted);
             while (parts?.Count < items.Count)
                 parts.Add(figure.PartOf(layer.Kind));
         }
         bodySkin.Dispose();
         foreach (var own in belowOwn)
             own.Dispose();
-        return new FigureDrawing(items, below, parts);
+        return new FigureDrawing(items, FigureGeometry.Union(below, farArm), parts);
     }
 
     /// <summary>What <paramref name="owner"/> (null: the skin) has painted that nothing painted since covers. The caller disposes it.</summary>
@@ -657,11 +665,11 @@ public sealed class FigureRenderer : ICharacterRenderer
 
             var art = new List<ArtPiece>();
             var drawn = parts.Where(p => p is { Art: not null, Cover: null, Text: null }).ToList();
-            if (drawn.Count > 0 && StickerArtPieces.ArtFor(worn.Asset, variant, figure.Angle) is { } parsed)
+            if (drawn.Count > 0 && StickerArtPieces.ArtFor(worn.Asset, variant, figure.Angle) is var (parsed, drawnFor))
             {
                 foreach (var part in drawn)
                 {
-                    foreach (var (side, elements, anchor) in StickerArtPieces.Map(figure, worn, part, part.Art!, parsed, look, height, tiles))
+                    foreach (var (side, elements, anchor) in StickerArtPieces.Map(figure, worn, part, part.Art!, parsed, drawnFor, look, height, tiles))
                         art.Add(new ArtPiece(part, StickerCovers.LayerOf(figure, part, side), elements, anchor, StickerArtPieces.Area(elements, height)));
                 }
             }

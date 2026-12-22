@@ -44,19 +44,28 @@
                        local:Shortcut.For="FrontView">
             Front
           </RadioButton>
+          <RadioButton Name="TurnedViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
+                       Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                       IsChecked="{Binding IsSelectedCharacterTurned}"
+                       ToolTip.Tip="Partly turned, both eyes showing"
+                       local:Shortcut.For="TurnedView">
+            Turned
+          </RadioButton>
           <RadioButton Name="SideViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsSelectedCharacterSide}"
-                       ToolTip.Tip="Seen from the side - Flip to face the other way"
+                       ToolTip.Tip="Seen from the side"
                        local:Shortcut.For="SideView">
             Side
           </RadioButton>
-          <Button Name="FlipCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
-                  Command="{Binding FlipCharacterCommand}" ToolTip.Tip="Face the other way">
-            Flip
-          </Button>
         </UniformGrid>
       </DockPanel>
+      <Grid ColumnDefinitions="76,*">
+        <Button Grid.Column="1" Name="FlipCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
+                Command="{Binding FlipCharacterCommand}" ToolTip.Tip="Flip: turned or side on, look left instead of right">
+          Face the other way
+        </Button>
+      </Grid>
 
       <DockPanel Classes="propertyRow">
         <TextBlock Classes="propertyLabel" Text="Pose" />

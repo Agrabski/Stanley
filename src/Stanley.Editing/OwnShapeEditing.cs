@@ -83,7 +83,7 @@ public static class OwnShapeEditing
             return Fail("Draw the shape a little bigger.");
         var drawn = fitted.Bounds;
         var result = ModuleEditing.SwapShape(body, part, fitted.Shape)
-            .Then(b => ModuleEditing.Resize(b, part, drawn.Width, drawn.Height))
+            .Then(b => ModuleEditing.Resize(b, part, drawn.Width / ModularRig.WidthShown(part, angle), drawn.Height))
             .Then(b => AsDrawn(b, part));
         if (!result.IsValid)
             return result;

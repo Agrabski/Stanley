@@ -230,12 +230,14 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 			if (!SetProperty(ref field, value))
 				return;
 			OnPropertyChanged(nameof(IsFrontPreview));
+			OnPropertyChanged(nameof(IsTurnedPreview));
 			OnPropertyChanged(nameof(IsSidePreview));
 			RaisePreviewPoseChanged();
 		}
 	} = ViewAngle.Front;
 
 	public bool IsFrontPreview { get => PreviewAngle == ViewAngle.Front; set => PreviewAngle = value ? ViewAngle.Front : PreviewAngle; }
+	public bool IsTurnedPreview { get => PreviewAngle == ViewAngle.ThreeQuarter; set => PreviewAngle = value ? ViewAngle.ThreeQuarter : PreviewAngle; }
 	public bool IsSidePreview { get => PreviewAngle == ViewAngle.Profile; set => PreviewAngle = value ? ViewAngle.Profile : PreviewAngle; }
 
 	/// <summary>What the stage draws beside the character: the line-up, or nobody.</summary>

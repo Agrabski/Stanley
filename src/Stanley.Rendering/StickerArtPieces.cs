@@ -27,10 +27,23 @@ public static class RegionMapping
     /// Every point of the template's region onto the character's (<paramref name="figure"/>),
     /// template units in, figure space out - the art hugs the character's outline.
     /// </summary>
-    public static Func<Point2D, Point2D> Warp(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide)
+    /// <param name="art">Which way round the art was drawn; only a partly turned figure asks (<see cref="ArtSource"/>).</param>
+    public static Func<Point2D, Point2D> Warp(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art = default)
     {
-        var template = Template(figure.Angle);
-        var (sourceSide, mirror) = SourceSide(figure.Angle, region, side, partSide);
+        var plain = Hug(figure, region, side, partSide, art);
+        return Turn(figure, region, art) is { } turn ? p => turn(plain(p)) : plain;
+    }
+
+    /// <summary><see cref="Warp"/> before what's drawn on the front of a head turns with it.</summary>
+    private static Func<Point2D, Point2D> Hug(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, ArtSource art)
+    {
+        var view = art.DrawnFor(figure);
+        var template = Template(view);
+        var (sourceSide, mirror) = figure.Angle == ViewAngle.ThreeQuarter && view == ViewAngle.Front && region == BodyRegion.Foot
+            ? (LimbSide.Left, partSide != LimbSide.Left) // turned, both feet point the way the left one does in a front view
+            : SourceSide(view, region, side, partSide);
+        mirror ^= art.Flips(figure);
+        var push = art.Turns(figure) ? (art.Behind ? -FigureTurn.BehindBody : FigureTurn.ChestPush) : 0;
         return p =>
         {
             var t = new Point2D(p.X / TemplateUnits * (mirror ? -1 : 1), p.Y / TemplateUnits);
@@ -42,8 +55,28 @@ public static class RegionMapping
                 BodyRegion.Neck => Segment(template.Regions.Neck, figure.Regions.Neck, t),
                 BodyRegion.Arm => Limb(template.Regions.Arm(sourceSide), figure.Regions.Arm(side), t),
                 BodyRegion.Leg => Limb(template.Regions.Leg(sourceSide), figure.Regions.Leg(side), t),
-                _ => Torso(template.Regions.Torso, figure.Regions.Torso, t),
+                _ => Torso(template.Regions.Torso, figure.Regions.Torso, t, region == BodyRegion.Torso ? push : 0),
             };
+        };
+    }
+
+    /// <summary>
+    /// For front art on the head of a partly turned figure: where a point of the figure's head, as
+    /// the front art lies on it, goes when the head turns (<see cref="FigureTurn"/>). Null when
+    /// nothing turns. (On a torso the turn is part of going through its rows; an arm or leg has none.)
+    /// </summary>
+    public static Func<Point2D, Point2D>? Turn(BodyFigure figure, BodyRegion region, ArtSource art)
+    {
+        if (region != BodyRegion.Head || !art.Turns(figure))
+            return null;
+        var head = figure.Regions.Head;
+        return p =>
+        {
+            var local = Rotate(new Point2D(p.X - head.Center.X, p.Y - head.Center.Y), -head.RotationDegrees);
+            var (u, v) = (local.X / head.RadiusX, local.Y / head.RadiusY);
+            u = art.Behind ? u - FigureTurn.BehindHeadAt(v) : FigureTurn.Across(u * art.FaceWidth, art.FacePushAt(v)) + art.HatPushAt(v) * Math.Min(1, u * u);
+            var turned = Rotate(new Point2D(u * head.RadiusX, local.Y), head.RotationDegrees);
+            return new Point2D(head.Center.X + turned.X, head.Center.Y + turned.Y);
         };
     }
 
@@ -51,14 +84,21 @@ public static class RegionMapping
     /// The rigid placement of art pinned at <paramref name="centre"/> (template units): moved
     /// to where the region takes that point, turned as the region is turned there, and
     /// scaled by the region's size (head height, torso length, segment length) - so eyes
-    /// keep their shape on any head.
+    /// keep their shape on any head. Front art on a partly turned figure is also squeezed
+    /// sideways as much as the surface it's on, unless <paramref name="turn"/> says the caller
+    /// takes it through <see cref="Turn"/> itself (a picture or a text can only be squeezed;
+    /// drawn eyes can each go their own way).
     /// </summary>
-    public static SKMatrix Pin(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, Point2D centre)
+    public static SKMatrix Pin(BodyFigure figure, BodyRegion region, LimbSide side, LimbSide? partSide, Point2D centre, ArtSource art = default, bool turn = true)
     {
-        var template = Template(figure.Angle);
-        var (sourceSide, mirror) = SourceSide(figure.Angle, region, side, partSide);
-        var anchor = Warp(figure, region, side, partSide)(centre);
-        var (scale, turn) = region switch
+        var view = art.DrawnFor(figure);
+        var template = Template(view);
+        var (sourceSide, mirror) = SourceSide(view, region, side, partSide);
+        mirror ^= art.Flips(figure);
+        var hugged = Hug(figure, region, side, partSide, art)(centre);
+        var anchor = turn && Turn(figure, region, art) is { } round ? round(hugged) : hugged;
+        var squeeze = turn && art.Turns(figure) ? SqueezeAt(figure, region, hugged, art) : 1;
+        var (scale, degrees) = region switch
         {
             BodyRegion.Head => (figure.Regions.Head.RadiusY / template.Regions.Head.RadiusY, figure.Regions.Head.RotationDegrees - template.Regions.Head.RotationDegrees),
             BodyRegion.Hand => EllipseScale(template.Regions.Hand(sourceSide), figure.Regions.Hand(side)),
@@ -72,9 +112,25 @@ public static class RegionMapping
         return SKMatrix.CreateScale((float)(1 / TemplateUnits), (float)(1 / TemplateUnits))
             .PostConcat(SKMatrix.CreateScale(mirror ? -1 : 1, 1, c.X, c.Y))
             .PostConcat(SKMatrix.CreateTranslation(-c.X, -c.Y))
-            .PostConcat(SKMatrix.CreateScale((float)scale, (float)scale))
-            .PostConcat(SKMatrix.CreateRotationDegrees((float)turn))
+            .PostConcat(SKMatrix.CreateScale((float)(scale * squeeze), (float)scale))
+            .PostConcat(SKMatrix.CreateRotationDegrees((float)degrees))
             .PostConcat(SKMatrix.CreateTranslation((float)anchor.X, (float)anchor.Y));
+    }
+
+    /// <summary>How much narrower front art at <paramref name="at"/> (figure space, before the head turns) looks on a partly turned figure.</summary>
+    private static double SqueezeAt(BodyFigure figure, BodyRegion region, Point2D at, ArtSource art)
+    {
+        switch (region)
+        {
+            case BodyRegion.Head when !art.Behind:
+                var head = figure.Regions.Head;
+                var local = Rotate(new Point2D(at.X - head.Center.X, at.Y - head.Center.Y), -head.RotationDegrees);
+                return art.FaceWidth * FigureTurn.Squeeze(local.X / head.RadiusX * art.FaceWidth, art.FacePushAt(local.Y / head.RadiusY));
+            case BodyRegion.Torso when !art.Behind:
+                return FigureTurn.Cos;
+            default:
+                return 1;
+        }
     }
 
     /// <summary>
@@ -110,7 +166,7 @@ public static class RegionMapping
     {
         if (region == BodyRegion.Torso)
             figure = HeadAsTorso(figure);
-        var (centre, _) = StickerImport.RegionBox(figure.Angle, region);
+        var (centre, _) = StickerImport.RegionBox(default(ArtSource).DrawnFor(figure), region);
         var pin = Pin(figure, region, partSide ?? LimbSide.Right, partSide, centre);
         if (!pin.TryInvert(out var inverse))
             return default;
@@ -132,7 +188,7 @@ public static class RegionMapping
     /// <summary>
     /// Art for both limbs is drawn once, on the template's right limb (the near one side
     /// on). The left limb gets it mirrored across the body in a front view, or carried over
-    /// along and across the limb side on. A part for one side is drawn on that side.
+    /// along and across the limb side on, or partly turned. A part for one side is drawn on that side.
     /// </summary>
     private static (LimbSide Source, bool Mirror) SourceSide(ViewAngle view, BodyRegion region, LimbSide side, LimbSide? partSide)
     {
@@ -142,7 +198,7 @@ public static class RegionMapping
             return (only, false);
         if (side == LimbSide.Right)
             return (LimbSide.Right, false);
-        return view == ViewAngle.Profile ? (LimbSide.Right, false) : (LimbSide.Left, true);
+        return view == ViewAngle.Front ? (LimbSide.Left, true) : (LimbSide.Right, false);
     }
 
     private static Point2D Ellipse(BodyEllipse from, BodyEllipse to, Point2D p)
@@ -188,12 +244,14 @@ public static class RegionMapping
         return Distance(from.Upper, t) <= Distance(from.Lower, t) ? SegmentScale(from.Upper, to.Upper) : SegmentScale(from.Lower, to.Lower);
     }
 
-    private static Point2D Torso(TorsoFrame from, TorsoFrame to, Point2D p)
+    private static Point2D Torso(TorsoFrame from, TorsoFrame to, Point2D p, double push)
     {
         var (fTop, fBottom, tTop, tBottom) = (from.Top, from.Bottom, to.Top, to.Bottom);
         var v = (p.Y - fTop) / (fBottom - fTop);
         var (fl, fr) = from.RowAt(p.Y);
         var u = fr - fl > 1e-9 ? (p.X - fl) / (fr - fl) : 0.5;
+        if (push != 0)
+            u = (FigureTurn.Across(2 * u - 1, push) + 1) / 2;
         var y = tTop + v * (tBottom - tTop);
         var (tl, tr) = to.RowAt(y);
         return to.ToFigure(new Point2D(tl + u * (tr - tl), y));
@@ -233,6 +291,41 @@ public static class RegionMapping
         var (cos, sin) = (Math.Cos(r), Math.Sin(r));
         return new Point2D(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
     }
+}
+
+/// <summary>
+/// What a partly turned figure needs to know about art before it can wear it: the view it was
+/// drawn for, and whether it hangs behind the body (<see cref="PartDepth.Back"/>), so moves the
+/// other way as the figure turns. Front art - nearly all there is - is turned with the figure
+/// (<see cref="FigureTurn"/>); art drawn for the turned view goes on as it's drawn, on that view's
+/// template. The other views don't ask: they lay any art out on their own template.
+/// </summary>
+public readonly record struct ArtSource(ViewAngle View = ViewAngle.Front, bool Behind = false)
+{
+    /// <summary>Front art worn in this slot, for what the slot says about how it turns; null for none in particular.</summary>
+    public string? Slot { get; init; }
+
+    /// <summary>
+    /// Whether it's the art of something growing at the back that front art draws out to one side
+    /// so it shows at all: a tail, a ponytail. Turned, the side it shows on is the one the back is on.
+    /// </summary>
+    public bool FromBack { get; init; }
+
+    internal bool Flips(BodyFigure figure) => FromBack && Turns(figure);
+
+    /// <summary>How wide it is on the turned head: hair, hats and glasses go right round it, so keep theirs.</summary>
+    internal double FaceWidth => Slot is { } slot && StickerSlots.Get(slot).IsFace && slot is not StickerSlots.Glasses and not StickerSlots.FacialHair ? FigureTurn.FaceWidth : 1;
+
+    /// <summary>How far the head's push moves front art <paramref name="v"/> of the way down the head.</summary>
+    internal double FacePushAt(double v) => FigureTurn.FacePushAt(v) * (Slot is StickerSlots.Ears or StickerSlots.HairExtras ? 1 - FigureTurn.TopStill : 1);
+
+    /// <summary>How far a hat moves as a whole there, for its brim: none of it at the crown.</summary>
+    internal double HatPushAt(double v) => Slot == StickerSlots.Headwear ? FigureTurn.HatPush / FigureTurn.BehindHead * FigureTurn.BehindHeadAt(v) : 0;
+
+    /// <summary>The view whose template the art is laid out on for <paramref name="figure"/>.</summary>
+    internal ViewAngle DrawnFor(BodyFigure figure) => figure.Angle == ViewAngle.ThreeQuarter && View != ViewAngle.ThreeQuarter ? ViewAngle.Front : figure.Angle;
+
+    internal bool Turns(BodyFigure figure) => figure.Angle == ViewAngle.ThreeQuarter && View == ViewAngle.Front;
 }
 
 /// <summary>One element of drawn art, in figure space, ready to paint.</summary>
@@ -396,15 +489,15 @@ internal static class StickerArtPieces
         _ => [ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile],
     };
 
-    /// <summary>The parsed art a sticker shows for <paramref name="variant"/> and <paramref name="view"/> (falling back as §6.3 says, then to the default variant), or null.</summary>
-    public static ParsedArt? ArtFor(StickerAsset asset, string variant, ViewAngle view)
+    /// <summary>The parsed art a sticker shows for <paramref name="variant"/> and <paramref name="view"/> (falling back as §6.3 says, then to the default variant), and the view it was drawn for; or null.</summary>
+    public static (ParsedArt Art, ViewAngle View)? ArtFor(StickerAsset asset, string variant, ViewAngle view)
     {
         foreach (var v in new[] { variant }.Concat(asset.Sticker.Variants).Distinct())
         {
             foreach (var angle in ViewFallback(view))
             {
                 if (asset.ArtFor(v, angle) is { } file && StickerSvg.ParseAny(file) is { } parsed)
-                    return parsed;
+                    return (parsed, angle);
             }
         }
         return null;
@@ -429,10 +522,22 @@ internal static class StickerArtPieces
         return side => side == LimbSide.Left ? half : -half;
     }
 
+    /// <summary>Whether a hair piece hangs behind the head and out to one side of it (a ponytail, a braid; not a bun or a pair of pigtails).</summary>
+    private static bool HangsToOneSide(Sticker sticker, ParsedArt parsed)
+    {
+        var behind = sticker.Parts.Where(p => p.Depth == PartDepth.Back).SelectMany(p => parsed.Part(p.Name)).ToList();
+        return behind.Count > 0 && Math.Abs(parsed.Bounds(behind).MidX) > RegionMapping.Template(ViewAngle.Front).Regions.Head.RadiusX * RegionMapping.TemplateUnits / 2;
+    }
+
     /// <summary>The art elements for one drawn part, mapped onto <paramref name="figure"/> and recoloured by <paramref name="look"/>.</summary>
     public static IEnumerable<(LimbSide Side, IReadOnlyList<ArtStroke> Elements, SKPoint? Anchor)> Map(BodyFigure figure, WornSticker worn, StickerPart part, PartArt art,
-        ParsedArt parsed, CharacterLook look, double height, Func<string, ArtFile?> tiles)
+        ParsedArt parsed, ViewAngle drawnFor, CharacterLook look, double height, Func<string, ArtFile?> tiles)
     {
+        var source = new ArtSource(drawnFor, part.Depth == PartDepth.Back)
+        {
+            Slot = worn.Slot,
+            FromBack = worn.Slot == StickerSlots.Tail || (worn.Slot == StickerSlots.HairExtras && HangsToOneSide(worn.Asset.Sticker, parsed)),
+        };
         var elements = parsed.Part(part.Name);
         var apart = SideShift(parsed, elements, art.Spacing);
         // Split eyes (docs/sticker-system.md §21): worn restricted to one side, an element
@@ -455,21 +560,28 @@ internal static class StickerArtPieces
 
         var sides = Sides(figure, part);
         // Raster art can't bend: it's always pinned.
-        var pin = art.Mapping == ArtMapping.Pin || elements.Any(e => e.Image is not null);
+        var pictures = elements.Any(e => e.Image is not null);
+        var pin = art.Mapping == ArtMapping.Pin || pictures;
         foreach (var side in sides)
         {
             Func<SKPath, SKPath> place;
             SKPoint? anchor = null;
-            var matrix = adjust.PostConcat(RegionMapping.Pin(figure, part.Region, side, part.Side, pinned));
+            // On a face partly turned, each drawn eye goes its own way round; a picture can only be squeezed.
+            var turn = pin && !pictures ? RegionMapping.Turn(figure, part.Region, source) : null;
+            var matrix = adjust.PostConcat(RegionMapping.Pin(figure, part.Region, side, part.Side, pinned, source, turn: turn is null));
             if (pin)
             {
-                place = p => FigureGeometry.Transformed(p, matrix);
+                place = turn is null ? p => FigureGeometry.Transformed(p, matrix) : p =>
+                {
+                    using var flat = FigureGeometry.Transformed(p, matrix);
+                    return PathMapping.Map(flat, turn, pieces: 4);
+                };
                 if (art.KeepReadable == true)
                     anchor = matrix.MapPoint(centre.X + (float)(art.Offset?.X ?? 0), centre.Y + (float)(art.Offset?.Y ?? 0));
             }
             else
             {
-                var warp = RegionMapping.Warp(figure, part.Region, side, part.Side);
+                var warp = RegionMapping.Warp(figure, part.Region, side, part.Side, source);
                 place = p =>
                 {
                     using var adjusted = FigureGeometry.Transformed(p, adjust);
@@ -557,7 +669,7 @@ internal static class StickerArtPieces
         var runs = Lettering.FallbackRuns(text.Text, font);
         var bounds = Lettering.MeasureFallback(runs, paint);
         var color = FigureGeometry.ToSk(look.Color(text.Color, ColorValue.FromHex("#1a1a1a")));
-        var (centreP, size) = StickerImport.RegionBox(figure.Angle, part.Region);
+        var (centreP, size) = StickerImport.RegionBox(default(ArtSource).DrawnFor(figure), part.Region);
         var centre = new SKPoint((float)centreP.X, (float)centreP.Y);
         // Longer text shrinks to fit across the chest (about 70% of it) before Size scales it.
         var fit = bounds.Width > 0 ? (float)Math.Min(1, size * PrintFitWidth / bounds.Width) : 1f;
