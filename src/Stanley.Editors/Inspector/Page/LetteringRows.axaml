@@ -13,7 +13,7 @@
   <StackPanel Spacing="6">
     <!-- fontBox brings the font previews; its ribbon width gives way to the column's. -->
     <ComboBox Name="FontBox" Classes="fontBox" Width="NaN" HorizontalAlignment="Stretch"
-              ItemsSource="{Binding FontChoices}" SelectedItem="{Binding SelectedFont}"
+              ItemsSource="{Binding FontBoxItems}" SelectedItem="{Binding SelectedFont}"
               PlaceholderText="{Binding FontPlaceholder}" ToolTip.Tip="{Binding FontTip}" />
     <DockPanel>
       <local:FontSizeBox Name="SizeBox" DockPanel.Dock="Left" Value="{Binding TextSizePt}" Sizes="{Binding TextSizeChoices}"

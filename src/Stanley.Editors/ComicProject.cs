@@ -357,6 +357,8 @@ public sealed class ComicProject
         if (characters != null)
             _savedCharacters = WriteCharacters(repository, Tidied(characters, pages), prune: true);
         WriteObjectGroups(repository, objectGroups);
+        Fonts.Keep(repository, FontFamiliesUsed(pages.Select(p => p.Document), characters ?? Characters)
+            .Concat((objectGroups ?? ObjectGroups).SelectMany(g => g.Children).SelectMany(LetteringUse.Families)));
     }
 
     private static void WriteObjectGroups(ProjectRepository repository, IReadOnlyCollection<ObjectGroup>? groups)
@@ -628,6 +630,17 @@ public sealed class ComicProject
         Save(pages, pageNumbering, characters, issueLooks, pictures, objectGroups);
         return target;
     }
+
+    /// <summary>The fonts this comic carries with it, and what saving them has to say (docs/lettering-fonts.md §3).</summary>
+    public ComicFonts Fonts { get; } = new();
+
+    /// <summary>Every font family the comic as opened is lettered in (other than the default): its pages', title page's, kept groups' and characters' prints'.</summary>
+    public IEnumerable<string> FontFamiliesUsed() =>
+        FontFamiliesUsed(Pages.Select(p => p.Document).Concat(TitlePage is { } title ? [title.Document] : []), Characters)
+            .Concat(ObjectGroups.SelectMany(g => g.Children).SelectMany(LetteringUse.Families));
+
+    private static IEnumerable<string> FontFamiliesUsed(IEnumerable<PageDocument> pages, IEnumerable<CharacterDefinition> characters) =>
+        pages.SelectMany(p => p.Panels.Values).SelectMany(LetteringUse.Families).Concat(characters.SelectMany(LetteringUse.Families));
 
     /// <summary>Every page, in order, as one PDF at trim size (bleed isn't drawn yet).</summary>
     public static void ExportPdf(string path, IEnumerable<(Rect2D Bounds, PageDocument Document, PageFolio? Folio)> pages,

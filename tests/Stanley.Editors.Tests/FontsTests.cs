@@ -16,6 +16,7 @@ internal static class BundledFonts
 }
 
 /// <summary>The font box: bundled and installed fonts, for the selected bubble or text and for what's added next.</summary>
+[Collection("Lettering fonts")] // these and ComicFontsTests change which fonts there are
 public class FontsTests
 {
     private static readonly Rect2D PanelBounds = new(10, 10, 120, 100);

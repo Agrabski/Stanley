@@ -51,7 +51,8 @@ public sealed class ProjectRepository
             Path.Combine(repository.RootDirectory, ProjectPaths.GitAttributesFileName),
             "*.png filter=lfs diff=lfs merge=lfs -text\n" +
             "*.jpg filter=lfs diff=lfs merge=lfs -text\n" +
-            "*.psd filter=lfs diff=lfs merge=lfs -text\n");
+            "*.psd filter=lfs diff=lfs merge=lfs -text\n" +
+            ProjectFonts.GitAttributes);
 
         repository.SaveManifest(new SeriesManifest(title, defaultPageTrim, [], format));
         return repository;
@@ -345,6 +346,15 @@ public sealed class ProjectRepository
         if (File.Exists(path))
             File.Delete(path);
     }
+
+    /// <summary>Every font file the comic carries with it (<c>fonts/&lt;family&gt;/</c>, docs/lettering-fonts.md §3), by family then file name; unreadable or oversized files left out.</summary>
+    public IReadOnlyList<ProjectFontFile> LoadFonts() => ProjectFonts.Load(RootDirectory);
+
+    /// <summary>The families the comic carries fonts for: the names of the folders in <c>fonts/</c> that hold a font file.</summary>
+    public IReadOnlyList<string> ListFontFamilies() => ProjectFonts.Families(RootDirectory);
+
+    /// <summary>Writes one font file into <c>fonts/&lt;family&gt;/</c> - unless a file of that name is already there, which is left as it is.</summary>
+    public void SaveFont(ProjectFontFile font) => ProjectFonts.Save(RootDirectory, font);
 
     private static string DisplayName(string number, string title) => string.IsNullOrWhiteSpace(title) ? number : $"{number} {title}";
 
