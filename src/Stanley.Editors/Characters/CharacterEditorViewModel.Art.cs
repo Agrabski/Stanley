@@ -74,19 +74,22 @@ public sealed partial class CharacterEditorViewModel
             return;
         }
 
-        var view = PreviewAngle;
         var asset = SelectedSticker is { HasArt: true, HasText: false } selected && selected.Sticker.Slot == slot ? selected : null;
         if (asset is null)
         {
-            asset = StickerImport.NewDrawn(slot, UniqueName($"My {StickerSlots.Get(slot).Label.ToLowerInvariant()}"), view);
+            asset = StickerImport.NewDrawn(slot, UniqueName($"My {StickerSlots.Get(slot).Label.ToLowerInvariant()}"), DrawnView);
             ShowMessage(null);
             var drawn = asset;
             ApplyLook(c => LookEditing.Wear(c, drawn));
             SelectSticker(asset.Id);
         }
         // The variant on the stage: the previewed expression's for a face, else the style it's worn in.
-        ShowMessage(OpenArt(asset, asset.Sticker.VariantFor(asset.Sticker.Slot, StagePose?.Expression, ChosenStyle(asset.Id)), view, historySource: null));
+        var variant = asset.Sticker.VariantFor(asset.Sticker.Slot, StagePose?.Expression, ChosenStyle(asset.Id));
+        ShowMessage(OpenArt(asset, variant, asset.ViewToDraw(variant, PreviewAngle), historySource: null));
     }
+
+    /// <summary>The view new art is taken to be drawn from: the stage's, or the front partly turned (<see cref="StickerAsset.ViewToDraw"/>).</summary>
+    private ViewAngle DrawnView => PreviewAngle == ViewAngle.ThreeQuarter ? ViewAngle.Front : PreviewAngle;
 
     /// <summary>
     /// Opens one of the character's stickers - its <paramref name="variant"/> seen from
@@ -118,7 +121,7 @@ public sealed partial class CharacterEditorViewModel
         return error is not null
             ? $"Drawing {name}: {error}."
             : $"Drawing {name} in {session.Path} - every save there updates it here." +
-              (view == ViewAngle.Front ? " Switch to Side and draw again for the side view." : "");
+              (view == ViewAngle.Front ? " Switch to Side and draw again for the side view; Turned follows the front." : "");
     }
 
     /// <summary>A new version of a drawing (of <paramref name="variant"/>, else the sticker's first), saved in the user's editor: one undo step. Anything it doesn't draw is said in the status bar.</summary>
@@ -145,7 +148,7 @@ public sealed partial class CharacterEditorViewModel
     public bool ImportArt(string slot, string fileName, ArtFile file)
     {
         var name = Path.GetFileNameWithoutExtension(fileName);
-        var result = StickerImport.FromFile(slot, UniqueName(name.Length == 0 ? "Imported" : name), file, PreviewAngle);
+        var result = StickerImport.FromFile(slot, UniqueName(name.Length == 0 ? "Imported" : name), file, DrawnView);
         if (result.Asset is not { } asset)
         {
             ShowMessage($"Couldn't import {fileName}: {result.Error}.");

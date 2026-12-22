@@ -92,6 +92,8 @@
     <StreamGeometry x:Key="CharacterIcon">M12,2 A3,3 0 1 1 11.99,2 Z M8,8.5 H16 A2,2 0 0 1 18,10.5 V15 H16 V22 H13 V16 H11 V22 H8 V15 H6 V10.5 A2,2 0 0 1 8,8.5 Z</StreamGeometry>
     <!-- My Assets (docs/asset-packs.md): a star, like a favourite - kept for every comic. -->
     <StreamGeometry x:Key="StarIcon">M12,17.27 L18.18,21 L16.54,13.97 L22,9.24 L14.81,8.63 L12,2 L9.19,8.63 L2,9.24 L7.46,13.97 L5.82,21 Z</StreamGeometry>
+    <!-- Between the front view's figure and the side view's. -->
+    <StreamGeometry x:Key="TurnedViewIcon">M12.3,2 A3,3 0 1 1 12.29,2 Z M15.1,4.3 L16.8,5.2 L15.1,5.9 Z M8.5,8.5 H14.8 A2,2 0 0 1 16.8,10.5 V15 H15.2 V20 H17.4 V22 H12.9 V16 H11.4 V20 H12.2 V22 H8.9 V15 H6.5 V10.5 A2,2 0 0 1 8.5,8.5 Z</StreamGeometry>
     <StreamGeometry x:Key="SideViewIcon">M11,2 A3,3 0 1 1 10.99,2 Z M13.6,4.4 L15.4,5.3 L13.6,6 Z M9,8.5 H12.5 A2.5,2.5 0 0 1 15,11 V14 A1.5,1.5 0 0 1 13.5,15.5 H13 V22 H9.5 V15.5 H9 A1.5,1.5 0 0 1 7.5,14 V10 A1.5,1.5 0 0 1 9,8.5 Z</StreamGeometry>
     <StreamGeometry x:Key="FlipIcon">M11,2 H13 V22 H11 Z M9,6 V18 L2,18 Z M15,6 L22,18 H15 Z M16.5,11 V16.5 H19.7 Z</StreamGeometry>
     <!-- FlipIcon on its side: upside down. -->

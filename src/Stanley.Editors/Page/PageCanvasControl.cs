@@ -1772,6 +1772,7 @@ public sealed class PageCanvasControl : Control
             case "ZoomIn": ZoomIn(); break;
             case "ZoomOut": ZoomOut(); break;
             case "FrontView": vm.IsSelectedCharacterFront = true; break;
+            case "TurnedView": vm.IsSelectedCharacterTurned = true; break;
             case "SideView": vm.IsSelectedCharacterSide = true; break;
             case "Select": vm.Tool = PageEditorTool.Select; break;
             case "Pan": vm.Tool = PageEditorTool.Pan; break;
@@ -2003,10 +2004,13 @@ public sealed class PageCanvasControl : Control
             }
             if (vm.EditCharacterCommand.CanExecute(null))
                 items.Add(Item("Edit character…", () => vm.EditCharacterCommand.Execute(null)));
-            var side = vm.SelectedCharacterView == ProjectModel.Geometry.ViewAngle.Profile;
-            items.Add(Item(side ? "Front view" : "Side view",
-                () => vm.SetCharacterView(characterPanel, index, side ? ProjectModel.Geometry.ViewAngle.Front : ProjectModel.Geometry.ViewAngle.Profile), side ? "F" : "S"));
-            items.Add(Item(side ? "Face the other way" : "Flip", () => vm.FlipCharacter(characterPanel, index)));
+            var front = vm.SelectedCharacterView == ProjectModel.Geometry.ViewAngle.Front;
+            foreach (var (view, name) in new[] { (ProjectModel.Geometry.ViewAngle.Front, "Front"), (ProjectModel.Geometry.ViewAngle.ThreeQuarter, "Turned"), (ProjectModel.Geometry.ViewAngle.Profile, "Side") })
+            {
+                if (vm.SelectedCharacterView != view)
+                    items.Add(Item($"{name} view", () => vm.SetCharacterView(characterPanel, index, view), shortcut: $"{name}View"));
+            }
+            items.Add(Item(!front ? "Face the other way" : "Flip", () => vm.FlipCharacter(characterPanel, index)));
             items.Add(Item("Bigger", () => vm.ScaleCharacter(characterPanel, index, 1.1)));
             items.Add(Item("Smaller", () => vm.ScaleCharacter(characterPanel, index, 1 / 1.1)));
             if (vm.SelectedCharacterHasOddScale)

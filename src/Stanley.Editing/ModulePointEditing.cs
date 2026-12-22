@@ -92,7 +92,7 @@ public static class ModulePointEditing
             var fitted = ModuleEditing.SetAnchors(result, part, unit.Select(a => a with { Point = Fit(a.Point), InHandle = Fit(a.InHandle), OutHandle = Fit(a.OutHandle) }).ToList());
             if (!fitted.IsValid)
                 return fitted;
-            var resized = ModuleEditing.Resize(fitted.Value, part, Math.Abs(frame.Width) * box.Width, Math.Abs(frame.Height) * box.Height);
+            var resized = ModuleEditing.Resize(fitted.Value, part, Math.Abs(frame.Width) * box.Width / ModularRig.WidthShown(part, angle), Math.Abs(frame.Height) * box.Height);
             if (!resized.IsValid)
                 return resized;
             result = resized.Value;

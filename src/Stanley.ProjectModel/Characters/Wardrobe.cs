@@ -45,6 +45,14 @@ public sealed record StickerAsset(Sticker Sticker, IReadOnlyDictionary<string, A
     public IEnumerable<ViewAngle> DrawnViews(string variant) =>
         Enum.GetValues<ViewAngle>().Where(v => ArtFor(variant, v) is not null);
 
+    /// <summary>
+    /// The view to draw it from when it's shown from <paramref name="shown"/>: that one, except that
+    /// partly turned it's the front's, which the turned view is made from - unless it has art of its
+    /// own for the turned view.
+    /// </summary>
+    public ViewAngle ViewToDraw(string variant, ViewAngle shown) =>
+        shown == ViewAngle.ThreeQuarter && ArtFor(variant, shown) is null ? ViewAngle.Front : shown;
+
     public bool HasArt => Sticker.Parts.Any(p => p.Art is not null);
 
     /// <summary>Whether any part is typed text (docs/sticker-system.md, prints) rather than drawn art or a cover - it needs no art files and isn't opened in the SVG editor.</summary>

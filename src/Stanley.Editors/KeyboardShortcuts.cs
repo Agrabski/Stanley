@@ -125,6 +125,7 @@ public sealed class KeyboardShortcuts
         new("Rectangle", "Rectangle", "Tools", ShortcutScope.Page, "R"),
         new("Ellipse", "Ellipse", "Tools", ShortcutScope.Page, "E"),
         new("FrontView", "Front view", "Selected character", ShortcutScope.Character, "F"),
+        new("TurnedView", "Turned view", "Selected character", ShortcutScope.Character, "Q"),
         new("SideView", "Side view", "Selected character", ShortcutScope.Character, "S"),
         new("ZoomIn", "Zoom in", "Zoom", ShortcutScope.Page, "Ctrl+OemPlus"),
         new("ZoomOut", "Zoom out", "Zoom", ShortcutScope.Page, "Ctrl+OemMinus"),

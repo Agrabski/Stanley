@@ -20,7 +20,7 @@ public class CharacterPosingTests
     {
         var data = new TheoryData<Limb, ViewAngle, bool>();
         foreach (var limb in Enum.GetValues<Limb>())
-            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.Profile })
+            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile })
                 foreach (var mirrored in new[] { false, true })
                     data.Add(limb, angle, mirrored);
         return data;
@@ -269,7 +269,7 @@ public class TrunkPosingAndPresetTests
         var data = new TheoryData<PosePreset, BodyPreset, ViewAngle>();
         foreach (var preset in Enum.GetValues<PosePreset>())
             foreach (var body in new[] { BodyPreset.Adult, BodyPreset.Child, BodyPreset.Heavy, BodyPreset.Chibi })
-                foreach (var angle in new[] { ViewAngle.Front, ViewAngle.Profile })
+                foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile })
                     data.Add(preset, body, angle);
         return data;
     }
@@ -286,7 +286,8 @@ public class TrunkPosingAndPresetTests
 
         Assert.Equal(start.Placement, posed.Placement);
         Assert.Equal(angle, posed.Pose.ViewAngle);
-        Assert.Equal(definition.View ?? angle, PosePresets.Apply(character, start, definition).Pose.ViewAngle); // the gallery turns to the view a preset needs
+        // The gallery turns to the view a preset needs, but someone partly turned stays so: every preset has a version for that.
+        Assert.Equal(angle == ViewAngle.ThreeQuarter ? angle : definition.View ?? angle, PosePresets.Apply(character, start, definition).Pose.ViewAngle);
         Assert.Equal(preset != PosePreset.Stand, CharacterPosing.IsPosed(posed.Pose));
         foreach (var leg in new[] { Limb.LeftLeg, Limb.RightLeg }.Where(l => definition.In(angle).Goals.All(g => g.Limb != l)))
             Assert.True(Distance(CharacterPosing.EndPoint(character, start, leg), CharacterPosing.EndPoint(character, posed, leg)) < 0.05,
@@ -350,7 +351,7 @@ public class TrunkPosingAndPresetTests
     {
         var data = new TheoryData<PosePreset, ViewAngle, bool>();
         foreach (var preset in Enum.GetValues<PosePreset>())
-            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.Profile })
+            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile })
                 foreach (var mirrored in new[] { false, true })
                     data.Add(preset, angle, mirrored);
         return data;
@@ -390,9 +391,9 @@ public class TrunkPosingAndPresetTests
     public void Turning_a_preset_pose_gives_the_same_preset_as_the_other_view_draws_it_and_turning_back_gives_it_back(PosePreset preset, bool mirrored)
     {
         var definition = PosePresets.Get(preset);
-        foreach (var from in new[] { ViewAngle.Front, ViewAngle.Profile })
+        var views = new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile };
+        foreach (var (from, to) in views.SelectMany(from => views.Where(to => to != from).Select(to => (from, to))))
         {
-            var to = from == ViewAngle.Front ? ViewAngle.Profile : ViewAngle.Front;
             var posed = PosePresets.Apply(Alice, Placed(from, mirrored), definition, from);
 
             var turned = CharacterPosing.Turn(Alice, posed, to);
@@ -486,5 +487,50 @@ public class TrunkPosingAndPresetTests
         Assert.Equal(start.Placement, side.Placement);
         Assert.False(CharacterPosing.IsPosed(side.Pose));
         Assert.Same(side, CharacterPosing.Turn(Alice, side, ViewAngle.Profile));
+        Assert.False(CharacterPosing.IsPosed(CharacterPosing.Turn(Alice, start, ViewAngle.ThreeQuarter).Pose));
+    }
+
+    [Theory]
+    [InlineData(ViewAngle.Front)]
+    [InlineData(ViewAngle.Profile)]
+    public void Turning_a_pose_of_ones_own_partly_and_back_leaves_it_as_it_was(ViewAngle from)
+    {
+        var start = Placed(from);
+        var chest = CharacterPosing.TrunkPoint(Alice, start, TrunkPart.Chest);
+        var posed = CharacterPosing.Reach(Alice, start, Limb.LeftArm, new Point2D(chest.X + 20, chest.Y - 14), CharacterPosing.BendSign(Alice, start, Limb.LeftArm));
+        posed = CharacterPosing.Reach(Alice, posed, Limb.LeftLeg, new Point2D(chest.X + 12, 185), 1);
+        Assert.Null(PosePresets.Recognize(Alice, posed));
+
+        var turned = CharacterPosing.Turn(Alice, posed, ViewAngle.ThreeQuarter);
+
+        Assert.Equal(ViewAngle.ThreeQuarter, turned.Pose.ViewAngle);
+        foreach (var limb in new[] { Limb.LeftArm, Limb.LeftLeg })
+            Assert.True(Math.Abs(CharacterPosing.EndPoint(Alice, posed, limb).Y - CharacterPosing.EndPoint(Alice, turned, limb).Y) < 0.5, $"the {limb} is as high as it was");
+        Assert.True(CharacterPosing.EndPoint(Alice, turned, Limb.LeftArm).X > CharacterPosing.TrunkPoint(Alice, turned, TrunkPart.Chest).X, "the hand is still out the way it was");
+        AssertRestingLimbs(turned);
+        AssertSamePose(Alice, posed, CharacterPosing.Turn(Alice, turned, from));
+    }
+
+    private static void AssertRestingLimbs(CharacterInstance posed)
+    {
+        foreach (var limb in new[] { Limb.RightArm, Limb.RightLeg })
+            Assert.True(Distance(CharacterPosing.EndPoint(Alice, Placed(posed.Pose.ViewAngle), limb), CharacterPosing.EndPoint(Alice, posed, limb)) < 0.01, $"the {limb} stays at rest");
+    }
+
+    [Theory]
+    [InlineData(PosePreset.Walk)]
+    [InlineData(PosePreset.Sit)]
+    [InlineData(PosePreset.Wave)]
+    public void A_partly_turned_character_keeps_its_view_whatever_pose_it_is_given_and_mirroring_keeps_it_facing_that_way(PosePreset preset)
+    {
+        var posed = PosePresets.Apply(Alice, Placed(ViewAngle.ThreeQuarter), PosePresets.Get(preset));
+        Assert.Equal(ViewAngle.ThreeQuarter, posed.Pose.ViewAngle);
+
+        var mirrored = CharacterPosing.MirrorPose(posed);
+
+        Assert.Equal(posed.Placement, mirrored.Placement);
+        if (preset == PosePreset.Sit) // both feet are still out in front
+            Assert.All(new[] { Limb.LeftLeg, Limb.RightLeg }, leg => Assert.True(CharacterPosing.EndPoint(Alice, mirrored, leg).X > 110));
+        AssertSamePose(Alice, posed, CharacterPosing.MirrorPose(mirrored));
     }
 }

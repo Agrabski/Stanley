@@ -12,7 +12,7 @@ public sealed record BodyEllipse(Point2D Center, double RadiusX, double RadiusY,
 /// <summary>
 /// A generated body in <b>figure space</b>: the unit is <see cref="BodyShape.Height"/>
 /// (1.0 = an average adult's height), y points down, and the origin is the ground point
-/// between the feet - so the top of the head is at <c>y = -Height</c>. A side view faces
+/// between the feet - so the top of the head is at <c>y = -Height</c>. A side or partly turned view faces
 /// +x (right); mirroring the placement makes it face left. <see cref="Extent"/> is the
 /// exact bounding box of every shape.
 /// </summary>
@@ -57,7 +57,7 @@ public sealed record BodyFigure(
         Absent is null || (!Absent.Contains(new FigurePart(region)) && !Absent.Contains(new FigurePart(region, side)));
 
     /// <summary>
-    /// The layer a region is painted in: front view - legs and feet behind the torso (and
+    /// The layer a region is painted in: front view, or partly turned - legs and feet behind the torso (and
     /// neck, and skirt), then the head, then the arms and hands in front, each limb in a
     /// layer of its own, the character's right over its left; side view - the
     /// far arm behind everything, then the body (torso, neck, legs, far foot), the head,
@@ -82,6 +82,31 @@ public sealed record BodyFigure(
                 BodyRegion.Leg or BodyRegion.Foot => side == LimbSide.Right ? FigureLayerKind.RightLeg : FigureLayerKind.LeftLeg,
                 _ => FigureLayerKind.Torso
             };
+
+    /// <summary>
+    /// The limbs and the head in the order the figure draws them anyway, back to front, null
+    /// standing for the rest of the body - every one taken out where it already is.
+    /// </summary>
+    public IReadOnlyList<BodyPart?> UsualOrder => Angle switch
+    {
+        ViewAngle.Profile => [BodyPart.LeftArm, BodyPart.LeftLeg, null, BodyPart.RightLeg, BodyPart.Head, BodyPart.RightArm],
+        ViewAngle.ThreeQuarter when IsFarArmBehind =>
+            [BodyPart.LeftArm, BodyPart.LeftLeg, BodyPart.RightLeg, null, BodyPart.Head, BodyPart.RightArm],
+        _ => [BodyPart.LeftLeg, BodyPart.RightLeg, null, BodyPart.Head, BodyPart.LeftArm, BodyPart.RightArm]
+    };
+
+    /// <summary>Whether this is a partly turned figure whose far arm is behind its body (<see cref="FigureTurn.FarArmInFront"/>).</summary>
+    public bool IsFarArmBehind => Angle == ViewAngle.ThreeQuarter
+        && Layers.TakeWhile(l => l.Kind != FigureLayerKind.Torso).Any(l => l.Kind == FigureLayerKind.LeftArm);
+
+    /// <summary>A front view's layers with the left arm moved behind the body, its outline whole - the back's line runs between them, as with the side view's far arm.</summary>
+    internal static List<FigureLayer> FarArmBehind(List<FigureLayer> layers)
+    {
+        var arm = layers.First(l => l.Kind == FigureLayerKind.LeftArm);
+        var rest = layers.Where(l => l != arm).ToList();
+        rest.Insert(rest.FindIndex(l => l.Kind == FigureLayerKind.LeftLeg), arm with { Seams = [] });
+        return rest;
+    }
 
     /// <summary>The part of the body <paramref name="layer"/> is, in a figure taken apart; null for one that stays with the body.</summary>
     public BodyPart? PartOf(FigureLayerKind layer) => Order?.FirstOrDefault(part => part is { } p && KindOf(p) == layer);
@@ -156,8 +181,8 @@ public sealed record BodyFigure(
             else
             {
                 // A leg behind the body is where a front view has it anyway: a plain seam, like the hips'.
-                // The far arm of a side view is always behind it, with the back's outline between them.
-                var behind = order.Take(at).OfType<BodyPart>().Where(p => parts.Joints.ContainsKey(p) && KindOf(p) != FigureLayerKind.FarArm).ToList();
+                // The far arm of a side or partly turned view is always behind it, with the back's outline between them.
+                var behind = order.Take(at).OfType<BodyPart>().Where(p => parts.Joints.ContainsKey(p) && !(p == BodyPart.LeftArm && Angle != ViewAngle.Front)).ToList();
                 var legsBehind = behind.Where(p => p.IsLeg()).Select(p => parts.Joints[p]).ToList();
                 var others = behind.Where(p => !p.IsLeg()).ToDictionary(p => p, p => parts.Joints[p]);
                 layers.AddRange(body.Select(l => l.Kind == trunkKind ? l.Joined(legsBehind) with { Joints = others } : l));
@@ -169,7 +194,7 @@ public sealed record BodyFigure(
 
 /// <summary>
 /// Turns a <see cref="BodyShape"/> into a skeleton rest layout and a set of simple shapes
-/// (the flat cartoon mannequin the V1 renderer draws), for a front or a side view. Pure
+/// (the flat cartoon mannequin the V1 renderer draws), for a front, partly turned or side view. Pure
 /// math, like <see cref="AnchorRing"/>: no stored geometry, everything recomputed from
 /// the handful of body numbers, so a file only ever holds those numbers.
 ///
@@ -179,7 +204,8 @@ public sealed record BodyFigure(
 /// muscle and frame change widths (front) and depths - chest, belly, seat (side). The
 /// layout is a relaxed standing rest pose; a <see cref="Skeleton"/> override for that
 /// view (the rig-editor escape hatch) moves individual joints, and the head, neck and
-/// limbs follow them. A three-quarter view isn't generated yet: it draws as the front.
+/// limbs follow them. The partly turned view (<see cref="ViewAngle.ThreeQuarter"/>) is the front
+/// view's figure turned a little (<see cref="FigureTurn"/>), not a third set of measurements.
 /// </summary>
 public static class BodyRig
 {
@@ -197,7 +223,7 @@ public static class BodyRig
     public static BodyFigure Build(BodyShape body, ViewAngle angle, Skeleton? overrides = null, PoseData? pose = null)
     {
         var m = new Measures(body.Normalized());
-        return angle == ViewAngle.Profile ? BuildProfile(m, overrides, pose) : BuildFront(m, overrides, pose);
+        return angle == ViewAngle.Profile ? BuildProfile(m, overrides, pose) : BuildFront(m, overrides, pose, turned: angle == ViewAngle.ThreeQuarter);
     }
 
     /// <summary>
@@ -467,9 +493,16 @@ public static class BodyRig
         }
     }
 
-    // ---------------------------------------------------------------- front
+    // ---------------------------------------------------------------- front, and partly turned
 
-    private static BodyFigure BuildFront(Measures m, Skeleton? overrides, PoseData? pose)
+    /// <summary>
+    /// The front view, or - <paramref name="turned"/> - the same figure turned a little to face +x
+    /// (<see cref="FigureTurn"/>): the torso as wide as a slab with the side view's depths looks,
+    /// arms and legs closer in, both feet pointing the way it faces, the head a touch forward,
+    /// and the far (left) arm behind the body unless it's brought in over it. The character's
+    /// right is the near side, as in the side view.
+    /// </summary>
+    private static BodyFigure BuildFront(Measures m, Skeleton? overrides, PoseData? pose, bool turned)
     {
         var (w, build, muscle, frame) = (m.W, m.Build, m.Muscle, m.Frame);
         var shoulderHalf = w * (1.0 - 0.3 * frame + 0.12 * build + 0.3 * muscle);
@@ -478,13 +511,15 @@ public static class BodyRig
         var hipHalf = w * (0.78 + 0.35 * frame + 0.4 * build + 0.05 * muscle);
 
         // Arms hang slightly out; a heavier or more muscular body holds them further out.
-        var armAngle = (9 + 12 * build + 8 * muscle) * Math.PI / 180;
+        var armAngle = (9 + 12 * build + 8 * muscle) * (turned ? FigureTurn.ArmSpread : 1) * Math.PI / 180;
         var armDir = new Point2D(Math.Sin(armAngle), Math.Cos(armAngle));
         var shoulderJoint = new Point2D(shoulderHalf - m.ArmTop * 0.35, m.ShoulderY + m.ArmTop * 1.1);
+        if (turned)
+            shoulderJoint = shoulderJoint with { X = shoulderJoint.X * FigureTurn.Cos };
         var elbow = Along(shoulderJoint, armDir, m.UpperArm);
         var wrist = Along(elbow, armDir, m.Forearm);
 
-        var legX = Math.Max(hipHalf - m.Thigh * 0.9, m.Thigh * 0.8);
+        var legX = Math.Max(hipHalf - m.Thigh * 0.9, m.Thigh * 0.8) * (turned ? FigureTurn.LegSpread : 1);
         var hipJoint = new Point2D(legX, m.HipY);
         var kneeJoint = new Point2D(legX * 0.92, m.HipY + m.LegLength * 0.5);
         var ankleJoint = new Point2D(legX * 0.88, -m.AnkleHeight);
@@ -494,14 +529,18 @@ public static class BodyRig
         foreach (var (side, sign) in new[] { (Side.Left, 1.0), (Side.Right, -1.0) })
         {
             bones.Add(new(side.Shoulder, new Point2D(sign * m.NeckHalf, m.ShoulderY)));
-            bones.Add(new(side.UpperArm, Mirror(shoulderJoint, sign)));
-            bones.Add(new(side.LowerArm, Mirror(elbow, sign)));
-            bones.Add(new(side.Hand, Mirror(wrist, sign)));
+            // Turned, the far arm is a little further behind the body.
+            var tuck = new Point2D(turned && sign > 0 ? -m.ArmTop * 0.2 : 0, 0);
+            bones.Add(new(side.UpperArm, Offset(Mirror(shoulderJoint, sign), tuck)));
+            bones.Add(new(side.LowerArm, Offset(Mirror(elbow, sign), tuck)));
+            bones.Add(new(side.Hand, Offset(Mirror(wrist, sign), tuck)));
             bones.Add(new(side.UpperLeg, Mirror(hipJoint, sign)));
             bones.Add(new(side.LowerLeg, Mirror(kneeJoint, sign)));
             bones.Add(new(side.Foot, Mirror(ankleJoint, sign)));
         }
-        var rest = ApplyOverrides(new ViewAngleRestLayout(ViewAngle.Front, bones), overrides);
+        var rest = ApplyOverrides(new ViewAngleRestLayout(turned ? ViewAngle.ThreeQuarter : ViewAngle.Front, bones), overrides);
+        if (turned && overrides?.RestLayouts.FirstOrDefault(l => l.Angle == ViewAngle.Front) is { Bones.Count: > 0 } moved && ReferenceEquals(rest.Bones, bones))
+            rest = TurnedOverrides(rest, BuildFront(m, null, null, turned: false).RestLayout, moved);
         var trunk = TrunkOf(m, rest, pose);
         var baseLayout = trunk.Apply(rest);
         var layout = ApplyPose(baseLayout, pose?.BoneRotations);
@@ -520,19 +559,37 @@ public static class BodyRig
         };
         for (var i = restTorso.Count - 2; i >= 0; i--)
             restTorso.Add(Mirror(restTorso[i], -1));
+        if (turned)
+        {
+            // How far each of those rows reaches forward and back: the side view's depths (BuildProfile).
+            var chest = (Front: w * (0.5 + 0.15 * build + 0.3 * muscle - 0.12 * frame), Back: w * (0.42 + 0.15 * build + 0.1 * muscle));
+            var hip = (Front: w * (0.4 + 0.35 * build), Back: w * (0.46 + 0.3 * build + 0.25 * frame + 0.05 * muscle));
+            (double Front, double Back)[] depths =
+            [
+                (m.NeckHalf, m.NeckHalf), (m.ArmTop, m.ArmTop), (m.ArmTop, m.ArmTop), chest,
+                (w * (0.36 + 0.8 * build), chest.Back * 0.8), hip, (hip.Front * 0.8, hip.Back * 0.8),
+            ];
+            for (var i = 0; i < depths.Length; i++)
+            {
+                var (left, right) = FigureTurn.Row(restTorso[i].X, depths[i].Front, depths[i].Back);
+                restTorso[i] = restTorso[i] with { X = right };
+                restTorso[^(i + 1)] = restTorso[^(i + 1)] with { X = left };
+            }
+        }
         var torso = restTorso.Select(trunk.Upper).ToList();
 
         var neck = new BodyCapsule(At(HumanoidBone.Head), At(HumanoidBone.Neck), m.NeckHalf, m.NeckHalf);
         var limbs = new List<BodyCapsule> { neck };
         var headPoint = At(HumanoidBone.Head);
         var headTurn = trunk.HeadAngle;
-        var head = new BodyEllipse(Offset(headPoint, Rotate(new Point2D(0, -m.Head / 2), headTurn)), m.Head * 0.42 * (1 + 0.1 * build), m.Head / 2, headTurn);
+        var head = new BodyEllipse(Offset(headPoint, Rotate(new Point2D(turned ? m.Head * 0.03 : 0, -m.Head / 2), headTurn)), m.Head * 0.42 * (1 + 0.1 * build), m.Head / 2, headTurn);
         var blobs = new List<BodyEllipse> { head };
 
         var arms = new Dictionary<Side, LimbFrame>();
         var legs = new Dictionary<Side, LimbFrame>();
         var hands = new Dictionary<Side, BodyEllipse>();
         var feet = new Dictionary<Side, BodyEllipse>();
+        var footLength = m.Below * 0.17;
         foreach (var side in new[] { Side.Left, Side.Right })
         {
             var (s, e, h) = (At(side.UpperArm), At(side.LowerArm), At(side.Hand));
@@ -547,7 +604,11 @@ public static class BodyRig
             limbs.Add(legs[side].Lower);
             var outward = Math.Sign(At(side.UpperLeg).X - At(HumanoidBone.Hips).X) * w * 0.06;
             var footTurn = FootTilt(m, rest, kp, ap, side.LowerLeg, side.Foot);
-            blobs.Add(feet[side] = new BodyEllipse(Offset(ap, Rotate(new Point2D(outward, m.AnkleHeight - m.FootHalfHeight), footTurn)), w * 0.26, m.FootHalfHeight, footTurn));
+            // Turned, both feet point the way the body faces, part of the way to the side view's length.
+            var (footAt, footHalf) = turned
+                ? (w * 0.06 + footLength * 0.3 * FigureTurn.Sin, Math.Sqrt(Math.Pow(w * 0.26 * FigureTurn.Cos, 2) + Math.Pow(footLength / 2 * FigureTurn.Sin, 2)))
+                : (outward, w * 0.26);
+            blobs.Add(feet[side] = new BodyEllipse(Offset(ap, Rotate(new Point2D(footAt, m.AnkleHeight - m.FootHalfHeight), footTurn)), footHalf, m.FootHalfHeight, footTurn));
         }
 
         var both = new[] { Side.Left, Side.Right };
@@ -572,11 +633,13 @@ public static class BodyRig
             new(FigureLayerKind.RightArm, null, [arms[Side.Right].Upper, arms[Side.Right].Lower], [hands[Side.Right]], [Seam(At(Side.Right.UpperArm), m.ArmTop * 1.4)]),
             FigureLayer.Empty(FigureLayerKind.Front),
         };
+        if (turned && !FigureTurn.FarArmInFront(torso, head, At(Side.Left.LowerArm), hands[Side.Left]))
+            layers = BodyFigure.FarArmBehind(layers);
         var regions = new FigureRegions(head, neck, new TorsoFrame(restTorso, trunk.Bend),
             arms[Side.Left], arms[Side.Right], hands[Side.Left], hands[Side.Right],
             legs[Side.Left], legs[Side.Right], feet[Side.Left], feet[Side.Right]);
 
-        return new BodyFigure(ViewAngle.Front, rest, baseLayout, layout, torso, limbs, blobs, [], [], ExtentOf(torso, [limbs], [blobs]), layers, regions,
+        return new BodyFigure(turned ? ViewAngle.ThreeQuarter : ViewAngle.Front, rest, baseLayout, layout, torso, limbs, blobs, [], [], ExtentOf(torso, [limbs], [blobs]), layers, regions,
             Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.2, m.Thigh)));
     }
 
@@ -757,6 +820,14 @@ public static class BodyRig
                 .ToList()
         };
     }
+
+    /// <summary>Joints moved by hand in the front view only, moved alike in the partly turned one: as far up or down, a little less far across.</summary>
+    private static ViewAngleRestLayout TurnedOverrides(ViewAngleRestLayout turned, ViewAngleRestLayout front, ViewAngleRestLayout moved) => turned with
+    {
+        Bones = turned.Bones.Select(b => moved.Bones.LastOrDefault(o => o.Bone == b.Bone) is { } to && front.Bones.First(f => f.Bone == b.Bone) is { } from
+            ? b with { Position = new Point2D(b.Position.X + (to.Position.X - from.Position.X) * FigureTurn.Cos, b.Position.Y + to.Position.Y - from.Position.Y) }
+            : b).ToList()
+    };
 
     private static Rect2D ExtentOf(IReadOnlyList<Point2D> torso, IReadOnlyList<IReadOnlyList<BodyCapsule>> limbGroups, IReadOnlyList<IReadOnlyList<BodyEllipse>> blobGroups)
     {

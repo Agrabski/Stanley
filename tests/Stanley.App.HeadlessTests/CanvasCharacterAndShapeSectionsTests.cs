@@ -142,6 +142,9 @@ public class CanvasCharacterAndShapeSectionsTests
         Click(Find<RadioButton>(window, "SideViewButton"));
         Assert.Equal(ViewAngle.Profile, Placed().Pose.ViewAngle);
         Assert.False(Find<RadioButton>(window, "FrontViewButton").IsChecked);
+        Click(Find<RadioButton>(window, "TurnedViewButton"));
+        Assert.Equal(ViewAngle.ThreeQuarter, Placed().Pose.ViewAngle);
+        LookTabTests.Snapshot(window, "canvas-character-turned");
         Click(Find<RadioButton>(window, "FrontViewButton"));
         Assert.Equal(ViewAngle.Front, Placed().Pose.ViewAngle);
         var mirrored = Placed().Placement.Mirrored;

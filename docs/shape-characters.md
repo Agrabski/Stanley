@@ -230,7 +230,8 @@ ProjectModel next to `BodyRig`, no stored geometry.
    `BodyRig.BuildProfile` does: one arm near, one far, legs overlapping with the far
    one set back, feet pointing forward. Mirroring makes it face left. Face stickers
    already ship profile art. An optional profile outline per module is a later
-   refinement (§12). Three-quarter draws as the front, as for the mannequin.
+   refinement (§12). Three-quarter is the front turned a little, as for the mannequin
+   (`docs/turned-view.md`).
 
 `FigureLayer` gains `IReadOnlyList<FigureShape> Shapes` (anchors already in figure
 space, plus the colour slot), counted by `HasBody`. The mannequin leaves it empty.

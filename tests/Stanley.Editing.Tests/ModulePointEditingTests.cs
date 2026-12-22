@@ -57,19 +57,28 @@ public sealed class ModulePointEditingTests
     public void The_outline_is_where_the_rig_draws_it(string name)
     {
         var (body, part) = Case(name);
-        foreach (var angle in new[] { ViewAngle.Front, ViewAngle.Profile })
+        foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter, ViewAngle.Profile })
             SameOutline(Drawn(body, part, angle), ModulePointEditing.Outline(body, part, angle)!.Anchors);
     }
 
+    public static TheoryData<string, ViewAngle> PartsFromTheFrontAndTurned()
+    {
+        var data = new TheoryData<string, ViewAngle>();
+        foreach (var name in Parts.Select(row => row.Data))
+            foreach (var angle in new[] { ViewAngle.Front, ViewAngle.ThreeQuarter })
+                data.Add(name, angle);
+        return data;
+    }
+
     [Theory]
-    [MemberData(nameof(Parts))]
-    public void Handing_the_outline_back_unchanged_changes_nothing_but_the_library_source(string name)
+    [MemberData(nameof(PartsFromTheFrontAndTurned))]
+    public void Handing_the_outline_back_unchanged_changes_nothing_but_the_library_source(string name, ViewAngle angle)
     {
         var (body, part) = Case(name);
-        var frame = ModularRig.FrameOf(body, part)!.Value;
+        var frame = ModularRig.FrameOf(body, part, angle)!.Value;
         var before = ModuleEditing.ShapeOf(body, part)!;
 
-        var after = ModuleEditing.ShapeOf(Ok(ModulePointEditing.SetOutline(body, part, ViewAngle.Front, frame, ModulePointEditing.Outline(body, part)!.Anchors)), part)!;
+        var after = ModuleEditing.ShapeOf(Ok(ModulePointEditing.SetOutline(body, part, angle, frame, ModulePointEditing.Outline(body, part, angle)!.Anchors)), part)!;
 
         Assert.Equal(before.Shape.Anchors, after.Shape.Anchors); // the very same numbers, so a save diffs nothing
         Assert.Equal((before.Width, before.Height, before.Offset), (after.Width, after.Height, after.Offset));
@@ -77,17 +86,17 @@ public sealed class ModulePointEditingTests
     }
 
     [Theory]
-    [MemberData(nameof(Parts))]
-    public void A_point_pulled_out_of_the_box_refits_it_and_the_outline_stays_where_it_was_put(string name)
+    [MemberData(nameof(PartsFromTheFrontAndTurned))]
+    public void A_point_pulled_out_of_the_box_refits_it_and_the_outline_stays_where_it_was_put(string name, ViewAngle angle)
     {
         var (body, part) = Case(name);
-        var frame = ModularRig.FrameOf(body, part)!.Value;
-        var outline = ModulePointEditing.Outline(body, part)!;
+        var frame = ModularRig.FrameOf(body, part, angle)!.Value;
+        var outline = ModulePointEditing.Outline(body, part, angle)!;
         // The first point, pulled well out: up and to the side.
         var p = outline.Anchors[0].Point;
         var moved = ShapePointEditing.MovePoint(outline, 0, new Point2D(p.X + 0.08, p.Y - 0.1)).Value;
 
-        var edited = Ok(ModulePointEditing.SetOutline(body, part, ViewAngle.Front, frame, moved.Anchors));
+        var edited = Ok(ModulePointEditing.SetOutline(body, part, angle, frame, moved.Anchors));
 
         var module = ModuleEditing.ShapeOf(edited, part)!;
         var bounds = AnchorRing.CurveBounds(module.Shape.Anchors);
@@ -96,7 +105,7 @@ public sealed class ModulePointEditingTests
         Assert.True(module.Width * module.Height > old.Width * old.Height, "the box grew to take the point in");
         // A head on a torso is exactly where its points were put. The part the rest hangs from
         // keeps its legs: it may sit differently on them, but its own shape is what was drawn.
-        var now = ModulePointEditing.Outline(edited, part)!.Anchors;
+        var now = ModulePointEditing.Outline(edited, part, angle)!.Anchors;
         if (part == ModulePart.Head && body.Torso is not null)
             SameOutline(moved.Anchors, now);
         else

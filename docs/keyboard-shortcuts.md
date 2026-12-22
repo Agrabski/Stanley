@@ -42,7 +42,7 @@ Add a line to `KeyboardShortcuts.All`, a case to `PageCanvasControl.Run` (or
   AltGr, how Polish and many other keyboards type letters.
 - For the same reason all of them are unbound while `IsRecording`, or pressing Ctrl+S to choose
   it would save.
-- A selected character's shortcuts (F, S) may share keys with a tool and win while a character
+- A selected character's shortcuts (F, Q, S) may share keys with a tool and win while a character
   is selected. Nothing else may share.
 - Matching counts Cmd as Ctrl and the number pad as the main keys, and drops Shift when nothing
   uses it: Ctrl++ is typed Ctrl+Shift+= on many keyboards.

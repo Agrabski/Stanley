@@ -145,6 +145,36 @@ public sealed class CharacterEditingTests : IDisposable
     }
 
     [Fact]
+    public void A_character_turns_partly_faces_the_other_way_with_Flip_and_is_saved()
+    {
+        var (session, page, left, _) = NewSession();
+        page.InsertCharacter(Add(session, "A", BodyPresets.Shape(BodyPreset.Heavy)).Id, left);
+        CharacterInstance Placed() => page.Working.Panels[left].CharacterInstances[0];
+        Assert.True(page.IsSelectedCharacterFront); // what a new one always is
+
+        page.IsSelectedCharacterTurned = true;
+        Assert.Equal(ViewAngle.ThreeQuarter, Placed().Pose.ViewAngle);
+        Assert.True(page.IsSelectedCharacterTurned);
+        Assert.False(page.IsSelectedCharacterFront);
+        Assert.False(page.IsSelectedCharacterSide);
+
+        page.FlipCharacterCommand.Execute(null);
+        Assert.True(Placed().Placement.Mirrored);
+        Assert.True(page.IsSelectedCharacterTurned);
+
+        // A pose from the gallery keeps the view, and is previewed in it.
+        Assert.All(page.PoseChoices, choice => Assert.Equal(ViewAngle.ThreeQuarter, choice.Pose.ViewAngle));
+        page.ApplyPosePresetCommand.Execute(page.PoseChoices.First(c => c.Preset.Preset == PosePreset.Sit));
+        Assert.True(page.IsSelectedCharacterTurned);
+
+        var saved = ComicProject.CreateNew().SaveAs(_root, session.Navigator.Snapshot(), null, session.Characters.Snapshot());
+        var reopened = ComicProject.Open(saved).Pages[0].Document.Panels.Values.SelectMany(p => p.CharacterInstances).Single();
+        Assert.Equal(Placed().Pose.BoneRotations, reopened.Pose.BoneRotations);
+        Assert.Equal(ViewAngle.ThreeQuarter, reopened.Pose.ViewAngle);
+        Assert.True(reopened.Placement.Mirrored);
+    }
+
+    [Fact]
     public void Dragging_a_hand_poses_the_arm_in_one_undo_step_moves_its_bounds_and_is_saved()
     {
         var (session, page, left, _) = NewSession();

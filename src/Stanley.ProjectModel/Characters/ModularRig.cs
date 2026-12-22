@@ -18,14 +18,15 @@ namespace Stanley.ProjectModel.Characters;
 /// BodyRig's own: the same trunk bend (the torso outline curves with it), the same limb
 /// rotations, limits and hips shift. The ground (the figure's origin) is under the lowest
 /// thing drawn standing at rest, between the hips; the figure's height is its top above it.
-/// A three-quarter view isn't generated yet: it draws as the front, as for the mannequin.
+/// The partly turned view is the front one turned a little (<see cref="FigureTurn"/>), as for the mannequin.
 /// </summary>
 public static class ModularRig
 {
     /// <summary>
     /// How far the arms hang off straight down at rest, degrees: out to the side from the
     /// front, forward side on. The same both ways, so a figure whose hands are its lowest
-    /// point (one with no legs) is as tall from either side.
+    /// point (one with no legs) is as tall from either side - and near enough partly turned, where
+    /// they hang a little closer in (<see cref="FigureTurn.ArmSpread"/>).
     /// </summary>
     public const double ArmSpread = 8;
 
@@ -38,9 +39,15 @@ public static class ModularRig
     /// <summary>The size of the frame a missing region gets at its socket (figure units).</summary>
     public const double Degenerate = 1e-3;
 
+    /// <summary>How wide a torso is partly turned, of its width from the front: it isn't flat, so it narrows less than something flat would.</summary>
+    public const double TurnedWidth = 0.86;
+
+    /// <summary>How wide <paramref name="part"/> is drawn from <paramref name="angle"/>, of its own width - to turn what was drawn or dragged in that view back into the shape's.</summary>
+    public static double WidthShown(ModulePart part, ViewAngle angle) => part == ModulePart.Torso && angle == ViewAngle.ThreeQuarter ? TurnedWidth : 1;
+
     public static BodyFigure Build(ModularBody body, ViewAngle angle = ViewAngle.Front, PoseData? pose = null)
     {
-        var provisional = Assemble(body.Normalized(), angle == ViewAngle.Profile);
+        var provisional = Assemble(body.Normalized(), angle);
         // Standing at rest first, to find where the ground goes and how tall it all is.
         var (standing, drawn) = Draw(provisional, 1, null);
         var hips = provisional.At(HumanoidBone.Hips);
@@ -63,7 +70,7 @@ public static class ModularRig
     {
         if (!part.IsShape())
             return null;
-        var provisional = Assemble(body.Normalized(), angle == ViewAngle.Profile);
+        var provisional = Assemble(body.Normalized(), angle);
         var placed = part == ModulePart.Head ? provisional.Head : provisional.Torso;
         if (placed is null)
             return null;
@@ -81,8 +88,12 @@ public static class ModularRig
     }
 
     /// <summary>The parts stacked standing at rest, before the ground is put under them.</summary>
-    private sealed record Assembly(ModularBody Body, bool Profile, ViewAngleRestLayout Rest, Placed? Head, Placed? Torso, bool ArmsOnHead)
+    private sealed record Assembly(ModularBody Body, ViewAngleRestLayout Rest, Placed? Head, Placed? Torso, bool ArmsOnHead)
     {
+        public bool Profile => Rest.Angle == ViewAngle.Profile;
+
+        public bool Turned => Rest.Angle == ViewAngle.ThreeQuarter;
+
         public Point2D At(HumanoidBone bone) => Rest.Bones.First(b => b.Bone == bone).Position;
 
         public Assembly Moved(Point2D by) => this with
@@ -93,8 +104,12 @@ public static class ModularRig
         };
     }
 
-    private static Assembly Assemble(ModularBody body, bool profile)
+    private static Assembly Assemble(ModularBody body, ViewAngle angle)
     {
+        var (profile, turned) = (angle == ViewAngle.Profile, angle == ViewAngle.ThreeQuarter);
+        // Partly turned, a torso is a little narrower and the arms hang closer in; a head, about as deep as it's wide, isn't.
+        if (turned && body.Torso is { } wide)
+            body = body with { Torso = wide with { Width = wide.Width * WidthShown(ModulePart.Torso, angle) } };
         var (arms, legs) = (body.Arms, body.Legs);
         var armRadius = arms is null ? 0 : Radii(arms).Root;
         var legRadius = legs is null ? 0 : Radii(legs).Root;
@@ -121,7 +136,7 @@ public static class ModularRig
         {
             var sign = side == LimbSide.Left ? 1 : -1;
             if (host is null)
-                return profile ? new Point2D(side == LimbSide.Right ? 0.1 * legRadius : -0.3 * legRadius, 0) : new Point2D(sign * legRadius * 1.1, 0);
+                return profile ? new Point2D(side == LimbSide.Right ? 0.1 * legRadius : -0.3 * legRadius, 0) : new Point2D(sign * legRadius * 1.1 * (turned ? FigureTurn.Cos : 1), 0);
             if (!profile)
             {
                 var name = side == LimbSide.Left ? ModuleSockets.LeftHip : ModuleSockets.RightHip;
@@ -138,12 +153,16 @@ public static class ModularRig
         {
             var sign = side == LimbSide.Left ? 1 : -1;
             if (host is null)
-                return profile ? new Point2D(side == LimbSide.Right ? 0 : -0.6 * armRadius, 0) : new Point2D(sign * (armRadius + legRadius) * 1.5, 0);
+                return profile ? new Point2D(side == LimbSide.Right ? 0 : -0.6 * armRadius, 0) : new Point2D(sign * (armRadius + legRadius) * 1.5 * (turned ? FigureTurn.Cos : 1), 0);
             if (!profile)
             {
                 var name = side == LimbSide.Left ? ModuleSockets.LeftShoulder : ModuleSockets.RightShoulder;
                 var unit = Socket(name);
-                return host.Frame.ToFigure(Derived(name) ? InsetShoulder(unit, armRadius, host.Frame.Width) : unit);
+                unit = Derived(name) ? InsetShoulder(unit, armRadius, host.Frame.Width) : unit;
+                // Turned, the far arm hangs behind the part: a little lower and further in, so its top doesn't show over a round shoulder.
+                if (turned && side == LimbSide.Left)
+                    unit = new Point2D(0.5 + (unit.X - 0.5) * 0.9, unit.Y + 0.6 * armRadius / host.Frame.Height);
+                return host.Frame.ToFigure(unit);
             }
             var middle = Mid(Socket(ModuleSockets.LeftShoulder), Socket(ModuleSockets.RightShoulder));
             var back = (side == LimbSide.Right ? -0.2 : -0.8) * armRadius / host.Frame.Width;
@@ -190,7 +209,7 @@ public static class ModularRig
         void AddArm(Side side)
         {
             var root = ShoulderRoot(side.Of);
-            var spread = (profile || side.Of == LimbSide.Left ? ArmSpread : -ArmSpread) * Math.PI / 180;
+            var spread = (profile || side.Of == LimbSide.Left ? ArmSpread : -ArmSpread) * (turned ? FigureTurn.ArmSpread : 1) * Math.PI / 180;
             var (_, elbow, wrist) = Chain(arms, side.Of, root, new Point2D(Math.Sin(spread), Math.Cos(spread)));
             bones.Add(new(side.Shoulder, Lerp(neck, root, 0.5)));
             bones.Add(new(side.UpperArm, root));
@@ -221,8 +240,8 @@ public static class ModularRig
                 AddLeg(side);
             }
         }
-        var rest = new ViewAngleRestLayout(profile ? ViewAngle.Profile : ViewAngle.Front, bones);
-        return new Assembly(body, profile, rest, head, torso, ArmsOnHead: torso is null && head is not null);
+        var rest = new ViewAngleRestLayout(angle, bones);
+        return new Assembly(body, rest, head, torso, ArmsOnHead: torso is null && head is not null);
     }
 
     /// <summary>A derived hip socket (unit box) raised by the leg's radius, so the thigh's top sits inside the part - never above its middle.</summary>
@@ -295,7 +314,7 @@ public static class ModularRig
 
     private static (BodyFigure Figure, bool Drawn) Draw(Assembly assembly, double height, PoseData? pose)
     {
-        var (body, profile, rest) = (assembly.Body, assembly.Profile, assembly.Rest);
+        var (body, profile, turned, rest) = (assembly.Body, assembly.Profile, assembly.Turned, assembly.Rest);
         var trunk = new BodyRig.Trunk(height, rest, pose,
             [assembly.At(HumanoidBone.Hips), assembly.At(HumanoidBone.Spine), assembly.At(HumanoidBone.Chest), assembly.At(HumanoidBone.Neck)],
             assembly.At(HumanoidBone.Head));
@@ -373,8 +392,9 @@ public static class ModularRig
             var (r0, rm, r1) = Radii(limb);
             var frame = new LimbFrame(new BodyCapsule(s, e, r0, rm), new BodyCapsule(e, w, rm, r1));
             // From the front a pair is drawn mirror images, the right one flipped, so an end
-            // shape drawn pointing out (a thumb, a toe) points out on both sides.
-            var mirror = !profile && side.Of == LimbSide.Right;
+            // shape drawn pointing out (a thumb, a toe) points out on both sides. Partly turned,
+            // both feet point the way it faces, as they do side on.
+            var mirror = !profile && side.Of == LimbSide.Right && (arm || !turned);
             var slot = limb.ColorSlot;
             var part = arm ? ModulePart.Arms : ModulePart.Legs;
             var bones = Bones(limb, frame, mirror, slot, part);
@@ -396,6 +416,8 @@ public static class ModularRig
                     ? new BodyEllipse(Along(w, direction, endSize * 0.4), Math.Max(r1 * 1.3, endSize * 0.35), endSize / 2, turn)
                     : profile
                         ? new BodyEllipse(Add(w, Rotate(new Point2D(endSize * 0.45, r1 - endSize * 0.3), turn)), endSize * 0.75, endSize * 0.3, turn)
+                        : turned
+                        ? new BodyEllipse(Add(w, Rotate(new Point2D(endSize * 0.25, r1 - endSize * 0.3), turn)), endSize * 0.6, endSize * 0.3, turn)
                         : new BodyEllipse(Add(w, Rotate(new Point2D((side.Of == LimbSide.Left ? 0.3 : -0.3) * r1, r1 - endSize * 0.3), turn)), endSize * 0.5, endSize * 0.3, turn);
                 end = new Items([], [endRegion], []);
             }
@@ -461,6 +483,9 @@ public static class ModularRig
                 Layer(FigureLayerKind.RightArm, Items.Join(right.Arm.Bones, right.Arm.End), ArmSeam(right.Arm, Side.Right)),
                 FigureLayer.Empty(FigureLayerKind.Front),
             ];
+            if (turned && hasTrunk && !FigureTurn.FarArmInFront(assembly.Torso is null ? [] : torsoFrame.RestOutline.Select(trunk.Upper).ToList(),
+                    assembly.Head is null ? null : headBlob, At(Side.Left.LowerArm), left.Arm.EndRegion))
+                layers = BodyFigure.FarArmBehind(layers);
         }
 
         var regions = new FigureRegions(face, new BodyCapsule(At(HumanoidBone.Head), At(HumanoidBone.Neck), Degenerate, Degenerate), torsoFrame,
@@ -500,7 +525,7 @@ public static class ModularRig
 
         var extent = ExtentOf(layers);
         IReadOnlyList<Point2D> torsoOutline = torsoShape is null ? [] : torsoFrame.RestOutline.Select(trunk.Upper).ToList();
-        var figure = new BodyFigure(profile ? ViewAngle.Profile : ViewAngle.Front, rest, baseLayout, layout,
+        var figure = new BodyFigure(rest.Angle, rest, baseLayout, layout,
             torsoOutline, limbs, blobs, nearLimbs, nearBlobs,
             extent ?? new Rect2D(At(HumanoidBone.Hips).X, At(HumanoidBone.Hips).Y, 0, 0), layers, regions, absent, parts);
         return (figure, extent is not null);

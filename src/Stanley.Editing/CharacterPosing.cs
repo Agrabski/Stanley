@@ -340,12 +340,16 @@ public static class CharacterPosing
     /// <summary>
     /// The same pose the other way round: in a front view left and right swap (a wave with
     /// the right hand becomes a wave with the left) and leans and tilts reverse; in a side
-    /// view the near and far limbs swap. The character stays where it is, facing the same way.
+    /// view the near and far limbs swap. Partly turned it's as from the front, except that two
+    /// legs (or arms) both reaching the same way - sitting, say - go on reaching that way, as
+    /// from the side. The character stays where it is, facing the same way.
     /// </summary>
     public static CharacterInstance MirrorPose(CharacterInstance instance)
     {
-        var front = instance.Pose.ViewAngle != ViewAngle.Profile;
-        var sign = front ? -1 : 1;
+        var view = instance.Pose.ViewAngle;
+        double Of(HumanoidBone bone) => instance.Pose.BoneRotations.LastOrDefault(r => r.Bone == bone)?.Degrees ?? 0;
+        int SignFor(int pair) => view == ViewAngle.Profile || (view == ViewAngle.ThreeQuarter && Of(BodyRig.LimbChains[pair].Root) * Of(BodyRig.LimbChains[pair + 1].Root) > 0) ? 1 : -1;
+        var (arms, sign) = (SignFor(0), SignFor(2)); // the trunk goes with the legs
         var swap = new Dictionary<HumanoidBone, HumanoidBone>();
         for (var i = 0; i < BodyRig.LimbChains.Count; i += 2)
         {
@@ -357,34 +361,85 @@ public static class CharacterPosing
         }
         var rotations = instance.Pose.BoneRotations
             .Select(r => swap.TryGetValue(r.Bone, out var other)
-                ? new BoneRotation(other, r.Degrees * sign)
+                ? new BoneRotation(other, r.Degrees * (IsArmBone(r.Bone) ? arms : sign))
                 : new BoneRotation(r.Bone, r.Degrees * sign))
             .ToList();
         var shift = instance.Pose.HipsShift is { } s ? new Point2D(s.X * sign, s.Y) : (Point2D?)null;
         return instance with { Pose = instance.Pose with { BoneRotations = rotations, HipsShift = shift } };
     }
 
+    private static bool IsArmBone(HumanoidBone bone) => BodyRig.LimbChains.Take(2).Any(c => bone == c.Root || bone == c.Middle || bone == c.End);
+
     /// <summary>
     /// Turns the character to <paramref name="angle"/> and carries its pose round with it.
     /// The stored rotations can't simply be kept: an angle means something else in the
     /// other view (a side-on wave, turned to the front, swings the arm across the face).
     /// A preset - as the gallery gave it, or mirrored - becomes the same preset as the new
-    /// view draws it. Any other pose is translated limb by limb (<see cref="Translate"/>).
-    /// Standing at rest, or front to three-quarter (drawn alike), only the view changes.
+    /// view draws it. Any other pose is translated limb by limb (<see cref="Translate"/>, or
+    /// <see cref="TurnPartly"/> to and from the partly turned view, which is close to both).
+    /// Standing at rest, only the view changes.
     /// </summary>
     public static CharacterInstance Turn(CharacterDefinition character, CharacterInstance instance, ViewAngle angle)
     {
         var from = instance.Pose.ViewAngle;
         if (from == angle)
             return instance;
-        if (!IsPosed(instance.Pose) || (from == ViewAngle.Profile) == (angle == ViewAngle.Profile))
+        if (!IsPosed(instance.Pose))
             return instance with { Pose = instance.Pose with { ViewAngle = angle } };
         if (PosePresets.Recognize(character, instance) is { } known)
         {
             var posed = PosePresets.Apply(character, instance, known.Preset, angle);
             return known.Mirrored ? MirrorPose(posed) : posed;
         }
-        return Translate(character, instance, angle);
+        return from == ViewAngle.ThreeQuarter || angle == ViewAngle.ThreeQuarter ? TurnPartly(character, instance, angle) : Translate(character, instance, angle);
+    }
+
+    /// <summary>
+    /// A pose of one's own turned part of the way: from or to the front, or from or to the side.
+    /// The partly turned view is near enough to either that everything keeps its own direction on
+    /// the page: a hand its place by its shoulder (closer when it reaches in across the body, which
+    /// is narrower; shorter when it reached forwards side on), a foot its place by where it stands,
+    /// elbows and knees the way they bend. The back keeps its bend - less of a lean forwards shows
+    /// than from the side. Turning back undoes it, but for what the limbs' lengths don't allow.
+    /// </summary>
+    private static CharacterInstance TurnPartly(CharacterDefinition character, CharacterInstance instance, ViewAngle angle)
+    {
+        var from = instance.Pose.ViewAngle;
+        var side = from == ViewAngle.Profile || angle == ViewAngle.Profile;
+        // How long something forward (or across the body) looks in the new view, of how long it looked.
+        var shown = side ? FigureTurn.Sin : FigureTurn.Cos;
+        if (from == ViewAngle.ThreeQuarter)
+            shown = 1 / shown;
+
+        CharacterInstance Standing(ViewAngle view) => instance with { Pose = instance.Pose with { ViewAngle = view, BoneRotations = [], HipsShift = null } };
+        var figure = Figure(character, instance);
+        var (restBefore, restAfter) = (Figure(character, Standing(from)).Layout, Figure(character, Standing(angle)).Layout);
+        var spine = BodyRig.SpineJoints.ToDictionary(j => j.Bone, j => j.Limit);
+        var trunk = instance.Pose.BoneRotations.Where(r => !BodyRig.LimbChains.Any(c => c.Root == r.Bone || c.Middle == r.Bone || c.End == r.Bone))
+            .Select(r => side && spine.TryGetValue(r.Bone, out var limit) ? r with { Degrees = Math.Round(Math.Clamp(r.Degrees * shown, -limit, limit), 2) } : r).ToList();
+        var range = BodyRig.HipsShiftRange;
+        var shift = instance.Pose.HipsShift is { } s && side ? new Point2D(Math.Clamp(s.X * shown, range.Left, range.Right), s.Y) : instance.Pose.HipsShift;
+        var posed = Standing(angle) with { Pose = instance.Pose with { ViewAngle = angle, BoneRotations = trunk, HipsShift = shift } };
+
+        foreach (var limb in Enum.GetValues<Limb>())
+        {
+            var (root, middle, end) = Chain(limb);
+            if (!instance.Pose.BoneRotations.Any(r => (r.Bone == root || r.Bone == middle) && Math.Abs(r.Degrees) > 1e-9) && (!IsLeg(limb) || shift is null))
+                continue; // hanging or standing as it does at rest
+            var (rootBefore, length) = LimbFrame(character, instance, limb);
+            var (rootAfter, newLength) = LimbFrame(character, posed, limb);
+            if (length < 1e-9 || newLength < 1e-9)
+                continue; // a limb the character hasn't got
+            var at = Joint(figure.Layout, end);
+            var (was, now) = IsLeg(limb) ? (Joint(restBefore, end), Joint(restAfter, end)) : (rootBefore, rootAfter);
+            var dx = at.X - was.X;
+            // From the front only what reaches in across the body gets shorter; out to the side is as far.
+            if (side || (!IsLeg(limb) && dx * PosePresets.Outward(character, posed, limb) < 0))
+                dx *= shown;
+            var bend = side ? IsLeg(limb) ? 1 : -1 : BendSign(character, instance, limb);
+            posed = Reach(character, posed, limb, posed.Placement.ToPage(new Point2D(now.X + dx, now.Y + at.Y - was.Y)), bend);
+        }
+        return posed;
     }
 
     /// <summary>

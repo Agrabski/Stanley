@@ -79,6 +79,13 @@ public class CharacterTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(ProjectModel.Geometry.ViewAngle.Profile, page.Working.Panels[panelId].CharacterInstances[0].Pose.ViewAngle);
         Assert.True(ribbon.FindControl<RadioButton>("SideViewButton")!.IsChecked);
+
+        // Q partly turned.
+        canvas.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Q });
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ProjectModel.Geometry.ViewAngle.ThreeQuarter, page.Working.Panels[panelId].CharacterInstances[0].Pose.ViewAngle);
+        Assert.True(ribbon.FindControl<RadioButton>("TurnedViewButton")!.IsChecked);
+        LookTabTests.Snapshot(window, "ribbon-character-turned");
         page.ClearSelection();
         window.MouseDown(chest, MouseButton.Left);
         window.MouseUp(chest, MouseButton.Left);
