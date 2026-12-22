@@ -1,7 +1,7 @@
 # Asset packs — reusable, shareable content across comics
 
-**Status: in progress.** Slices 1–7 of §10 are implemented (grouping, the
-storage core, keep and add, staying in step, packs, sharing files, double-click); slice 8 onwards is still the plan. This supersedes `my-characters.md`, which
+**Status: in progress.** Slices 1–8 of §10 are implemented (grouping, the
+storage core, keep and add, staying in step, packs, sharing files, double-click, and stickers, patterns, backgrounds and poses); slice 9, the CLI, is still the plan. This supersedes `my-characters.md`, which
 designed sharing for characters only. It came out of #99 ("save a group as an
 asset you can move between comics"), which needs #86 ("group several objects
 into one") first, and generalises the whole "My Characters" idea (still the
@@ -192,7 +192,8 @@ fingerprint, manifest.
 
 All six share one mechanism (§6–§9); only the fingerprinted file set and the
 before/after preview renderer differ per kind, matching how `StickerAsset`,
-`GroupElement`, `CharacterDefinition` etc. already differ as types today.
+`GroupElement`, `CharacterDefinition` etc. already differ as types today. All are
+built; §10.5 says where stickers, patterns, backgrounds and poses differ from this table.
 
 ## 6. How it works for the user
 
@@ -221,7 +222,7 @@ My Assets page (the File-view page from §9) is where one is built on purpose:
 - The page shows every kept asset in one grid, with kind filter chips (*All*,
   *Object groups*, *Characters*, *Stickers*, *Patterns*, *Backgrounds*,
   *Poses*) above it — chips narrow what's shown, they don't limit selection.
-  (Built for object groups, characters and shapes; §10.2 says where the rest of this section differs.)
+  (Built, the later kinds' chips showing only when there's one; §10.2 says where the rest of this section differs.)
 - **Multi-select works across chips.** Switching from *Characters* to
   *Backgrounds* keeps whatever was already ticked, so picking two characters,
   an object group and a background for one pack means: tick two, switch
@@ -289,9 +290,9 @@ Documents/Stanley/My Assets/
     group.json
     art/...                              # pictures the group's elements reference
   stickers/<id>-.../sticker.json + art
-  patterns/<id>-.../tile art
+  patterns/<id>-.../pattern.json + tile.svg or .png
   backgrounds/<id>-.../background.json + art
-  poses/<id>-....json
+  poses/<id>-....json                    # Pose { id, name, data, lift? }
   shapes/<id>-slug.json                  # ShapeAsset { id, name, shape }: one file, a shape has no art (built)
   packs/<id>-slug.json                   # { name, members: [{kind, id}, ...] }
 ```
@@ -430,6 +431,7 @@ Stanley doesn't need to know about.
    file set and a picker section into what slices 2–6 already built."
    Lowest priority: object groups and characters are what #99 and the
    existing design actually ask for.
+   - *As built:* see §10.5.
 9. **CLI, optional.** `stanley assets list`, `export`, `import` (any kind or
    a pack), superseding `my-characters.md` §10 slice 7's narrower command.
 
@@ -555,8 +557,8 @@ included - always go through its `Read` and `Write`), `AssetImport` + `AssetImpo
   content (`IssueArt.NameFor`), as a comic knows its pictures by that name.
 - *Then everything is drawn once*, small, and whatever that throws refuses the file. This runs off the UI thread.
 
-A newer `format`, or a top-level folder planned for a later slice (`stickers/`, `patterns/`, `backgrounds/`, `poses/`), says "made with a newer version". So
-**slice 8 must raise nothing for a new kind** but add its folder to the reader; raise `Format` only when an old Stanley would misread a file.
+A newer `format`, says "made with a newer version"; so did, before slice 8, the folders planned for it. A folder nobody has heard of is a damaged file, so a new
+kind raises `Format` (§10.5).
 
 **What's in a file.** `SharedForm` of each thing: without My Assets' fingerprints, picture metadata (location, author, comments; a photo's
 orientation is kept), or what SVG editors note about paths and authors. It's also how "the same" is decided, so the sender recognises their
@@ -594,6 +596,52 @@ window to be shown and then does what a drop does. Velopack restarting to apply 
   (`Application.TryGetFeature`, Avalonia 12), launching included, to the running Stanley. A bundle's `Info.plist` will need the type
   under `CFBundleDocumentTypes` and `UTExportedTypeDeclarations`; nothing makes a bundle today.
 
+### 10.5 Stickers, patterns, backgrounds and poses, as built (slice 8)
+
+**For the user.** Someone who keeps nothing sees nothing new until they have something of their own to keep. Then:
+
+| Kind | Kept from | Taken from |
+|---|---|---|
+| Sticker | *Keep in My Assets* in the chosen sticker's settings | My Assets part of that slot's gallery |
+| Pattern, texture | *Keep pattern / texture in My Assets* in the colour's dropdown | My Assets row beside the ready-made ones (for hair, under More patterns) |
+| Background | the background picker, or right-click › Background | the same two places |
+| Pose | the Pose gallery, or right-click › Pose (ribbon: Character › My poses, there only when it has something in it) | the same places, drawn on the selected character |
+
+Keeping is offered only for **the user's own**: not a library sticker or tile, a palette or library background, a standing figure or a
+ready-made pose (either way round) with nothing added. Not offered twice either: once kept the button goes. File › My Assets has a chip
+for a kind only when there is one of it.
+
+**Plain copies, not in step.** None of the four gets `myAssetsVersion`, an Updated mark or Just here / Everywhere (§7.1 said they would): a
+worn sticker is fitted to its character, the others are simple values, and "your crouch has changed, update eleven panels?" is a question
+nobody wants. A kept character stays in step with all it wears, as before.
+
+**Where it lives.** `AssetStore` (ProjectModel) is one kind's folder: list, find, save, remove; `MyAssets.Stickers/.Patterns/.Backgrounds/.Poses`.
+`KeptKind` (Editors) is the same with a cache, names and undo; `MyAssetsLibrary` has one per kind and `Everything`, `ToShare` over them all.
+Everything can be listed, kept, packed and shared through those without any UI (for §10 slice 9). `AssetPreview` draws any kind: the page,
+packs and the import view use it. What keeping and using *do* is in `Stanley.Editing`: `KeptStickers`, `KeptPatterns`, `KeptPoses`. To add
+a kind, follow `Pose` (or `AssetKind.Pose`) through the code.
+
+- **Sticker:** kept in the colours it's worn in. A pattern on it that is the character's own tile isn't carried along.
+- **Pattern:** `pattern.json` says `isTexture` for a texture; a tile whose name the character or the library has gets `-2`.
+- **Background:** picture, colour or gradient. No props (§5): those are elements of the panel, and an object group keeps them.
+- **Pose:** the whole `PoseData` as it is, view and `HeadView` included, copied with `with`, so a field added to it later is kept, shared and
+  applied without a change here (**but give it a check in `AssetShareFile`**). The face comes along when it isn't neutral, else the character's stays.
+  Angles fit any body; how far the hips came down doesn't, so `Pose.Lift` (absent = on the floor) says how far the lowest foot or knee was
+  off the floor and `KeptPoses.Apply` moves the hips until it is again. Hips go up only by `BodyRig.HipsShiftRange`, so a leap comes out up to
+  a twentieth of the height lower on some bodies. A pose isn't mirrored by which way the character faces: it faces the way it did.
+
+**Sharing.** `Format` stays 1. Every version that opens `.stpack` files has these four folders on its list and says "made with a newer
+version" before reading any of them; no version misreads one, and files without the new kinds still open in older ones. A next kind has no
+such place kept for it, so **it raises `Format`**. In the My Assets folder itself, an older Stanley ignores the new folders and leaves out a pack that has a new kind in it (the file is untouched).
+Checked beyond §10.3, each with a hostile test (`SharedKindsTests`): a pattern's one tile and a background's one picture must be there, be of a
+known format and be what the JSON names; a pose's view, head view and bones must be ones that exist (an enum in JSON can be any number), each
+bone once, and its angles, shift, lift and number of face parts within bounds. A sticker is worn, a tile repeated, a background laid in a panel
+and a pose taken by a mannequin in the trial drawing.
+
+**Differs from the plan, or left out.** Patterns are kept from a colour's dropdown, not Shape Fill, which has no patterns. No "From your other
+comics" for these kinds: one would have to open every character and page to find them. Add all in a comic still adds a pack's characters and
+groups only; the rest has no place to go without somebody or a panel to go on, and is in its gallery already.
+
 ## 11. Later, and open questions
 
 **Later** (unchanged from `my-characters.md` §11 unless noted):
@@ -615,3 +663,4 @@ window to be shown and then does what a drop does. Velopack restarting to apply 
 3. **Do stickers/patterns/backgrounds/poses (§10 slice 8) all ship, or does
    #99 only need object groups + characters?** *Recommended:* ship 1–7 first
    and treat slice 8 as separate follow-up work, reusing this same doc.
+   *Answered by #106:* all four did, afterwards (§10.5).
