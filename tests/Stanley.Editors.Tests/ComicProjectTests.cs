@@ -420,4 +420,86 @@ public sealed class ComicProjectTests : IDisposable
     /// <summary>The folder an issue lives in - for asserting a save never touches another issue's files.</summary>
     private static string IssueDir(string folder, IssueId id) =>
         Directory.EnumerateDirectories(Path.Combine(folder, "issues")).Single(d => Path.GetFileName(d).StartsWith(id.Value + "-", StringComparison.Ordinal));
+
+    // ---------------------------------------------------------------- a comic from a newer Stanley (docs/project-format.md)
+
+    private static void MakeNewer(string folder)
+    {
+        var path = Path.Combine(folder, "stanley.json");
+        var json = File.ReadAllText(path);
+        File.WriteAllText(path, "{\n  \"formatVersion\": 99,\n  \"somethingNew\": true," + json[(json.IndexOf('{') + 1)..]);
+    }
+
+    private static Dictionary<string, string> FilesIn(string folder) =>
+        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetRelativePath(folder, f), f => Convert.ToHexString(File.ReadAllBytes(f)));
+
+    private string SavedComic(out ComicProject project)
+    {
+        project = ComicProject.CreateNew();
+        var navigator = NavigatorFor(project);
+        var folder = project.SaveAs(Path.Combine(_root, "Comic"), navigator.Snapshot());
+        project.NewIssue();
+        return folder;
+    }
+
+    [Fact]
+    public void A_comic_from_a_newer_Stanley_opens_to_look_at_and_nothing_saves_over_it()
+    {
+        var folder = SavedComic(out _);
+        MakeNewer(folder);
+        var before = FilesIn(folder);
+
+        var project = ComicProject.Open(folder);
+        var navigator = NavigatorFor(project);
+        var other = project.Issues.First(i => i.Id != project.IssueId).Id;
+
+        Assert.True(project.NeedsNewerStanley);
+        Assert.Single(project.Pages);
+        Assert.Throws<NewerProjectFormatException>(() => project.Save(navigator.Snapshot()));
+        Assert.Throws<NewerProjectFormatException>(() => project.SaveAs(Path.Combine(_root, "Elsewhere"), navigator.Snapshot()));
+        Assert.Throws<NewerProjectFormatException>(() => project.NewIssue());
+        Assert.Throws<NewerProjectFormatException>(() => project.DeleteIssue(other));
+        Assert.True(ComicProject.Open(folder, other).NeedsNewerStanley);
+
+        Assert.Equal(before, FilesIn(folder));
+        Assert.Equal(folder, project.Location);
+        Assert.False(Directory.Exists(Path.Combine(_root, "Elsewhere")));
+    }
+
+    [Fact]
+    public void A_comic_that_became_a_newer_Stanleys_while_open_is_not_saved_over_either()
+    {
+        var folder = SavedComic(out var project);
+        var navigator = NavigatorFor(project);
+        Assert.False(project.NeedsNewerStanley);
+        MakeNewer(folder); // a pull brought someone else's work in
+        var before = FilesIn(folder);
+
+        Assert.Throws<NewerProjectFormatException>(() => project.Save(navigator.Snapshot()));
+        Assert.Throws<NewerProjectFormatException>(() => project.SaveAs(Path.Combine(_root, "Elsewhere"), navigator.Snapshot()));
+        Assert.Throws<NewerProjectFormatException>(() => project.NewIssue());
+
+        Assert.Equal(before, FilesIn(folder));
+        Assert.Equal(folder, project.Location);
+        Assert.False(Directory.Exists(Path.Combine(_root, "Elsewhere")));
+    }
+
+    [Fact]
+    public void A_newer_comic_this_Stanley_cannot_read_says_that_is_why()
+    {
+        var folder = SavedComic(out _);
+        // A kind of panel that's yet to be thought of.
+        foreach (var panel in Directory.EnumerateFiles(Path.Combine(folder, "issues"), "*.json", SearchOption.AllDirectories).Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == "panels"))
+        {
+            var json = File.ReadAllText(panel);
+            File.WriteAllText(panel, "{\n  \"kind\": \"hexagon\"," + json[(json.IndexOf('{') + 1)..]);
+        }
+        var first = new ProjectRepository(folder).LoadManifest().IssueIds[0];
+
+        Assert.Throws<System.Text.Json.JsonException>(() => ComicProject.Open(folder, first)); // not newer: just a file that's wrong
+        MakeNewer(folder);
+
+        var refused = Assert.Throws<NewerProjectFormatException>(() => ComicProject.Open(folder, first));
+        Assert.Equal(ProjectFormat.UnreadableNewerMessage, refused.Message);
+    }
 }

@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Storage;
 using Stanley.Rendering;
+using Stanley.EditorFramework;
 
 namespace Stanley.Editors;
 
@@ -176,7 +177,10 @@ public partial class PageEditorView : UserControl
     // ---------------------------------------------------------------- pictures
 
     /// <summary>Picks a picture file for the view model (Insert › Picture, Background › Picture…) and hands it over.</summary>
-    private async void OnPictureImportRequested(PictureImportRequest request)
+    private void OnPictureImportRequested(PictureImportRequest request) =>
+        Guarded.Run(() => ImportPictureAsync(request), "add the picture", message => ViewModel?.ShowProblem(message));
+
+    private async Task ImportPictureAsync(PictureImportRequest request)
     {
         if (ViewModel is not { } vm || TopLevel.GetTopLevel(this) is not { } top)
             return;

@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Stanley.Editing;
 using Stanley.Editors;
+using Stanley.EditorFramework;
 
 namespace Stanley.App;
 
@@ -79,6 +80,9 @@ public partial class Backstage : UserControl
 
     private MyAssetsPageViewModel? MyAssets => (DataContext as MainWindowViewModel)?.MyAssetsPage;
 
+    /// <summary>What a handler that failed (<see cref="Guarded"/>) says, in the File view's message line.</summary>
+    private void TellProblem(string message) => (DataContext as MainWindowViewModel)?.ReportProblem(message);
+
     private void InitializePacks()
     {
         MyAssetsGrid.AddHandler(PointerPressedEvent, OnAssetPressed, RoutingStrategies.Tunnel);
@@ -96,7 +100,9 @@ public partial class Backstage : UserControl
                 : null;
 
     /// <summary>A tile dragged onto a pack goes in it - with everything else that's picked, if it is too.</summary>
-    private async void OnAssetMoved(object? sender, PointerEventArgs e)
+    private void OnAssetMoved(object? sender, PointerEventArgs e) => Guarded.Run(() => OnAssetMovedAsync(e), "drag that", TellProblem);
+
+    private async Task OnAssetMovedAsync(PointerEventArgs e)
     {
         if (_pressedAsset is not { } pressed || MyAssets is not { HasPacks: true } page)
             return;
@@ -142,7 +148,9 @@ public partial class Backstage : UserControl
 
     /// <summary>A tile's right-click menu: Add to pack lists the packs there are now.</summary>
     /// <summary>A tile's Share…: it, or - like dragging one - all that are picked if it's one of them.</summary>
-    private async void ShareAssetClick(object? sender, RoutedEventArgs e)
+    private void ShareAssetClick(object? sender, RoutedEventArgs e) => Guarded.Run(() => ShareAssetAsync(sender), "share that", TellProblem);
+
+    private async Task ShareAssetAsync(object? sender)
     {
         if (sender is Control { DataContext: MyAssetTile tile } && MyAssets is { } page)
             await page.ShareAsync(page.MembersAt(tile));

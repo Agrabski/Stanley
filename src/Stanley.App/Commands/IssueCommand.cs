@@ -41,6 +41,8 @@ internal static class IssueCommand
             }
 
             var repository = new ProjectRepository(path);
+            if (repository.IsNewerFormat)
+                Console.Error.WriteLine("Warning: this comic was made with a newer Stanley; this one may not show all of it.");
             foreach (var id in repository.LoadManifest().IssueIds)
             {
                 var issue = repository.LoadIssue(id);
@@ -81,6 +83,9 @@ internal static class IssueCommand
                 return 1;
             }
 
+            if (IsNewer(path))
+                return 1;
+
             var project = ComicProject.Open(path);
             var id = project.NewIssue(parseResult.GetValue(numberOption), parseResult.GetValue(titleOption));
             Console.WriteLine(id.Value);
@@ -88,6 +93,15 @@ internal static class IssueCommand
         });
 
         return command;
+    }
+
+    /// <summary>Whether the comic is from a later version of the project format (docs/project-format.md), having said so: nothing may be written to it.</summary>
+    private static bool IsNewer(string path)
+    {
+        if (!new ProjectRepository(path).IsNewerFormat)
+            return false;
+        Console.Error.WriteLine($"'{Path.GetFullPath(path)}' was made with a newer Stanley, and changing it with this one would lose what's new in it. Update Stanley first.");
+        return true;
     }
 
     private static Command BuildRemove()
@@ -113,6 +127,9 @@ internal static class IssueCommand
                 Console.Error.WriteLine($"'{Path.GetFullPath(path)}' isn't a Stanley project (it has no stanley.json).");
                 return 1;
             }
+
+            if (IsNewer(path))
+                return 1;
 
             var idText = parseResult.GetRequiredValue(idArgument);
             if (!IssueId.TryParse(idText, null, out var id))
