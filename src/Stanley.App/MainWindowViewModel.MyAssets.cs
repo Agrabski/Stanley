@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Reflection;
 using CommunityToolkit.Mvvm.Input;
 using Stanley.App.Diagnostics;
 using Stanley.Editors;
+using Stanley.ProjectModel.Sharing;
 
 namespace Stanley.App;
 
@@ -51,8 +53,37 @@ public sealed partial class MainWindowViewModel
         if (_myAssetsUpdates != null)
             _myAssetsUpdates.PropertyChanged += OnMyAssetsUpdatesChanged;
         if (MyAssetsPage != null)
+        {
             MyAssetsPage.Updates = _myAssetsUpdates;
+            MyAssetsPage.Comic = session is null ? null : _navigator?.Packs;
+        }
         OnMyAssetsUpdatesChanged(null, new PropertyChangedEventArgs(nameof(MyAssetsUpdates.HasItems)));
+    }
+
+    // ---------------------------------------------------------------- shared files (docs/asset-packs.md §10.3)
+
+    private const string ShareFileTypeName = "Stanley assets";
+
+    private void InitializeAssetSharing()
+    {
+        if (MyAssetsPage is not { } page)
+            return;
+        page.PickFileToSave = name => _dialogs.PickExportFileAsync("Share from My Assets", name, AssetShareFile.Extension, ShareFileTypeName);
+        page.PickFileToOpen = () => _dialogs.PickOpenFileAsync("Add from file", AssetShareFile.Extension, ShareFileTypeName);
+        if (_launcher is { } launcher)
+            page.ShowInFolder = path => launcher.ShowInFolderAsync(path);
+        page.StanleyVersion = (typeof(MainWindowViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "").Split('+')[0];
+        page.FileFailed += (what, e) => AppLog.Error($"Shared file: {what}", e);
+        page.AddedToComic += () => IsBackstageOpen = false;
+    }
+
+    /// <summary>A .stpack file dropped on the window: File › My Assets, showing what's in it.</summary>
+    public async Task OpenShareFileAsync(string path)
+    {
+        if (MyAssetsPage is not { } page)
+            return;
+        ShowBackstage(BackstagePage.MyAssets);
+        await page.OpenFileAsync(path);
     }
 
     private void OnMyAssetsUpdatesChanged(object? sender, PropertyChangedEventArgs e)

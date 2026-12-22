@@ -177,6 +177,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
             IsEditingPackName = OpenPack != null;
         });
         DeletePackCommand = new RelayCommand<MyAssetPack?>(pack => PendingPackDeletion = pack ?? OpenPack);
+        InitializeSharing();
         Refresh();
     }
 
@@ -337,6 +338,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectionText));
         OnPropertyChanged(nameof(ShowsPickHint));
         NewPackCommand.NotifyCanExecuteChanged();
+        ShareSelectionCommand.NotifyCanExecuteChanged();
         TakeOutOfPackCommand.NotifyCanExecuteChanged();
     }
 
@@ -383,6 +385,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
             IsEditingPackName = false;
         oldValue?.NotifyIsOpen();
         newValue?.NotifyIsOpen();
+        SharePackCommand.NotifyCanExecuteChanged();
         TakeOutOfPackCommand.NotifyCanExecuteChanged();
     }
 

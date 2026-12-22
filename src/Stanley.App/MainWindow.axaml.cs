@@ -57,6 +57,11 @@ public partial class MainWindow : Window
         // Another Stanley window, or a sync, may have changed My Assets while this one was in the background.
         Activated += (_, _) => _ = ViewModel.CheckMyAssetsAsync();
 
+        // Over anything in the window, whatever it takes or refuses itself.
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnFileDragOver, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(DragDrop.DropEvent, OnFileDrop, RoutingStrategies.Bubble, handledEventsToo: true);
+
         BindShortcuts();
         KeyboardShortcuts.Current.Changed += OnShortcutsChanged;
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
@@ -64,6 +69,22 @@ public partial class MainWindow : Window
     }
 
     internal TabRenamer TabRenamer { get; }
+
+    private void OnFileDragOver(object? sender, DragEventArgs e)
+    {
+        if (AssetSharing.DroppedFile(e.DataTransfer) != null && ViewModel.MyAssetsPage != null)
+            e.DragEffects = DragDropEffects.Copy;
+        else if (!e.Handled)
+            e.DragEffects = DragDropEffects.None; // nothing here takes it
+    }
+
+    private async void OnFileDrop(object? sender, DragEventArgs e)
+    {
+        if (AssetSharing.DroppedFile(e.DataTransfer) is not { } path)
+            return;
+        e.Handled = true;
+        await ViewModel.OpenShareFileAsync(path);
+    }
 
     private void OnShortcutsChanged(object? sender, EventArgs e) => BindShortcuts();
 

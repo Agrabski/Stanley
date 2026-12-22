@@ -216,8 +216,27 @@
 
         <!-- My Assets (docs/asset-packs.md §6.2): everything kept, with kind chips. Keeping happens where the thing is. -->
         <Panel IsVisible="{Binding IsMyAssetsPage}">
-          <StackPanel Name="MyAssetsPanel" DataContext="{Binding MyAssetsPage}" x:DataType="editors:MyAssetsPageViewModel">
-            <TextBlock Classes="backstageHeading" Text="My Assets" />
+          <!-- A shared file being looked at takes the page's place until it's added or cancelled (docs/asset-packs.md §10.3). -->
+          <editors:AssetImportView Name="AssetImportView" DataContext="{Binding MyAssetsPage}" x:DataType="editors:MyAssetsPageViewModel" IsVisible="{Binding IsImporting, FallbackValue=False}" />
+          <StackPanel Name="MyAssetsPanel" DataContext="{Binding MyAssetsPage}" x:DataType="editors:MyAssetsPageViewModel" IsVisible="{Binding !IsImporting, FallbackValue=False}">
+            <DockPanel>
+              <Button Name="AddFromFileButton" DockPanel.Dock="Right" Content="Add from file…" Command="{Binding AddFromFileCommand}" VerticalAlignment="Top" Margin="12,6,0,0"
+                      ToolTip.Tip="Open a .stpack file someone sent you - or drop it on the window. You see what's in it before anything is added" />
+              <TextBlock Classes="backstageHeading" Text="My Assets" />
+            </DockPanel>
+            <!-- What was just shared or added, with the one thing likely wanted next. -->
+            <Border Name="MyAssetsNoticeBar" IsVisible="{Binding HasNotice}" Padding="12,8" Margin="0,0,0,16" CornerRadius="4"
+                    Background="{DynamicResource StanleyNoticeBackgroundBrush}" BorderBrush="{DynamicResource StanleyNoticeBorderBrush}" BorderThickness="1">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+                  <Button Name="ShowSharedFileButton" Content="Show in folder" Command="{Binding ShowSharedFileCommand}" IsVisible="{Binding CanShowSharedFile}" />
+                  <Button Name="AddToComicButton" Classes="accent" Content="Add to this comic" Command="{Binding AddToComicCommand}" IsVisible="{Binding CanAddToComic}"
+                          ToolTip.Tip="Its characters join this comic, and its groups go on the page you're on. One Undo takes it back" />
+                  <Button Name="DismissNoticeButton" Content="Close" Command="{Binding DismissNoticeCommand}" />
+                </StackPanel>
+                <TextBlock Name="MyAssetsNoticeText" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
             <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,16"
                        Text="Things you keep here can go into any comic: right-click a group on a page, a character in the Characters pane or a part of a character built from shapes and choose Keep in My Assets. Each comic keeps its own copy, so nothing here is needed to open one." />
             <!-- What the open comic uses that has a newer version here (docs/asset-packs.md §6.4). -->
@@ -256,8 +275,9 @@
                                  DragDrop.AllowDrop="True" ToolTip.Tip="Click to see what's in it - or drag things onto it to add them">
                       <RadioButton.ContextMenu>
                         <ContextMenu>
-                          <MenuItem Header="Rename" Command="{Binding $parent[ItemsControl].((editors:MyAssetsPageViewModel)DataContext).RenamePackCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Delete pack" Command="{Binding $parent[ItemsControl].((editors:MyAssetsPageViewModel)DataContext).DeletePackCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Rename" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RenamePackCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Share…" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.SharePackCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Delete pack" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.DeletePackCommand}" CommandParameter="{Binding}" />
                         </ContextMenu>
                       </RadioButton.ContextMenu>
                       <TextBlock Text="{Binding Text}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
@@ -266,7 +286,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </DockPanel>
-            <TextBlock Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+            <TextBlock Name="MyAssetsProblemText" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
                        Foreground="{DynamicResource StanleyErrorBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
             <Border Name="MyAssetsRemoveBar" IsVisible="{Binding HasPendingRemoval}" Padding="12,8" Margin="0,0,0,12" CornerRadius="4"
                     Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
@@ -286,6 +306,7 @@
               <TextBox Name="OpenPackNameBox" Text="{Binding OpenPackName, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding IsEditingPackName}" MinWidth="220"
                        PropertyChanged="AssetNamePropertyChanged" KeyDown="PackNameKeyDown" />
               <Button Name="RenamePackButton" Content="Rename" FontSize="12" Command="{Binding RenamePackCommand}" IsVisible="{Binding IsNotEditingPackName}" />
+              <Button Name="SharePackButton" Content="Share…" FontSize="12" Command="{Binding SharePackCommand}" ToolTip.Tip="Save the pack and everything in it as one file, to send to someone" />
               <Button Name="DeletePackButton" Content="Delete pack" FontSize="12" Command="{Binding DeletePackCommand}" ToolTip.Tip="What's in it stays in My Assets" />
             </StackPanel>
             <!-- What's picked, or what picking is for: one row either way, so the grid stays put as things are picked. -->
@@ -299,6 +320,7 @@
                   <DropDownButton Name="AddToPackButton" Content="Add to pack" FontSize="12" IsVisible="{Binding HasPacks}" Click="AddToPackClick" />
                   <Button Name="TakeOutOfPackButton" Content="Take out of this pack" FontSize="12" Command="{Binding TakeOutOfPackCommand}" IsVisible="{Binding HasOpenPack}"
                           ToolTip.Tip="They stay in My Assets" />
+                  <Button Name="ShareSelectionButton" Content="Share…" FontSize="12" Command="{Binding ShareSelectionCommand}" ToolTip.Tip="Save them as one file, to send to someone" />
                   <Button Name="ClearSelectionButton" Content="Clear" FontSize="12" Command="{Binding ClearSelectionCommand}" ToolTip.Tip="Select none of them" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsNamingPack}">
@@ -320,10 +342,11 @@
                     <Panel.ContextMenu>
                       <ContextMenu Opened="AssetMenuOpened">
                         <MenuItem Name="AddToPackItem" Header="Add to pack" />
+                        <MenuItem Name="ShareItem" Header="Share…" Click="ShareAssetClick" />
                         <MenuItem Header="Rename" IsVisible="{Binding CanRename}"
-                                  Command="{Binding $parent[ItemsControl].((editors:MyAssetsPageViewModel)DataContext).RenameCommand}" CommandParameter="{Binding}" />
+                                  Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RenameCommand}" CommandParameter="{Binding}" />
                         <MenuItem Header="Remove from My Assets"
-                                  Command="{Binding $parent[ItemsControl].((editors:MyAssetsPageViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+                                  Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RemoveCommand}" CommandParameter="{Binding}" />
                       </ContextMenu>
                     </Panel.ContextMenu>
                     <ToggleButton Classes="assetTile" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}">

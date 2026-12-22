@@ -155,7 +155,7 @@ shrinking; one dragged smaller by hand lets its text spill. A free text's box ca
 text** (Text › Fit to text: `TextElement.FitToText`), growing and shrinking as you type
 (docs/inline-text-editing.md §4). An issue can be deleted
 down to just its title page; only the navigator's last page can't go. **My Assets**
-(docs/asset-packs.md, slices 1–5 of §10 so far) is one per-user folder
+(docs/asset-packs.md, slices 1–6 of §10 so far) is one per-user folder
 (`Documents/Stanley/My Assets`, movable in File › Options; `MyAssetsLibrary`) that
 every comic can take from: right-click a page group or a character › *Keep in My
 Assets* (a star on the character's row), then Insert › My Assets or the Characters
@@ -163,7 +163,9 @@ pane's *Reuse a character* in any comic, which also lists the characters in your
 other recent comics; File › My Assets shows, renames and removes what's kept, and sorts it into
 **packs** (its §10.2): pick things of any kind with a click, New pack…, or drag them onto one; **Add all** in
 those pickers brings a whole pack into a comic in one undo step, and several characters and groups can be kept
-as a pack at once (`ComicPacks`). Deleting a pack never deletes what's in it. A comic
+as a pack at once (`ComicPacks`). Deleting a pack never deletes what's in it. **Share…** there saves picked things or a pack as one
+`.stpack` file, and **Add from file…** or dropping one on the window shows what's in it before adding it (Keep both / Replace / Skip for
+other versions; its §10.3): such files come from strangers, so read them only through `AssetSharing`. A comic
 keeps its own copy of everything it uses (`objects/` for groups,
 `GroupElement.SourceId` links a page's group to it) with the fingerprint it last
 matched. When the two differ the user chooses, nothing changes by itself (§10.1): an **Updated** mark on

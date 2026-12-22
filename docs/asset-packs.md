@@ -1,7 +1,7 @@
 # Asset packs — reusable, shareable content across comics
 
-**Status: in progress.** Slices 1–5 of §10 are implemented (grouping, the
-storage core, keep and add, staying in step, packs); slice 6 onwards is still the plan. This supersedes `my-characters.md`, which
+**Status: in progress.** Slices 1–6 of §10 are implemented (grouping, the
+storage core, keep and add, staying in step, packs, sharing files); slice 7 onwards is still the plan. This supersedes `my-characters.md`, which
 designed sharing for characters only. It came out of #99 ("save a group as an
 asset you can move between comics"), which needs #86 ("group several objects
 into one") first, and generalises the whole "My Characters" idea (still the
@@ -326,8 +326,7 @@ Stanley show only after that.
 
 ### 7.4 The share file
 
-A `.stpack` file (short for "Stanley pack" — see open question in §11 on the
-extension itself) is a zip, `stanley-assets.json` first for content-based
+A `.stpack` file (short for "Stanley pack") is a zip, `stanley-assets.json` first for content-based
 recognition, exactly `my-characters.md` §6.5's shape:
 
 ```
@@ -420,8 +419,9 @@ Stanley doesn't need to know about.
      skips ones the comic already has.
    - *As built:* see §10.2.
 6. **Sharing files (`.stpack`).** Share…/Add from file…/drop-onto-window/
-   import view — generalised validation over the two kinds.
+   import view — generalised validation over every kind My Assets has.
    - Tests: as `my-characters.md` §10 slice 5.
+   - *As built:* see §10.3.
 7. **Double-click / file association.** Same as `my-characters.md` §10
    slice 6, extension renamed.
 8. **Extend to stickers, patterns, backgrounds, poses.** One PR per kind,
@@ -523,6 +523,50 @@ is in the inspector's My Assets section and the right-click menu; both ask only 
 overwriting a pack by accident; "save as new pack" is picking them and New pack…. No Add all for another
 comic's characters. No New pack without anything picked. A pack's order is by kind and name, never by hand.
 
+### 10.3 Sharing files, as built (slice 6)
+
+**For the user.** On File › My Assets: **Share…** for what's picked, the open pack, a tile (or all that are picked, if it's one
+of them) or a pack's chip; it saves one `.stpack` file. **Add from file…**, or dropping a `.stpack` anywhere on the window (also
+with no comic open), shows what's in it in the page's place. What's new is ticked; what My Assets has in another version is
+shown side by side with **Keep both** (the default: nothing is lost by clicking on), **Replace mine** or **Skip**; what's there already
+is only listed. Then *Add N to My Assets*, and *Add to this comic* in the note after it.
+
+**Where it lives.** `Stanley.ProjectModel/Sharing`: `AssetShareFile` (`Pack`, `Unpack`, `WriteFile`), `ShareFileNames`, `ZipDirectory`,
+`SharedSvg`, `SharedArt`, `SharedForm`; `MyAssets.SaveTogether`. `Stanley.Editors/Assets`: `AssetSharing` (the whole check, drawing
+included - always go through its `Read` and `Write`), `AssetImport` + `AssetImportView`, `MyAssetsPageViewModel.Sharing.cs`.
+
+**Checking a stranger's file.** All in memory, before anything is shown or written; the first thing wrong refuses it whole with
+`ShareFileException.DamagedMessage`, and `Reason` goes to the log. Never loosen one of these without a hostile test beside it:
+
+- *The zip:* entries are counted by `ZipDirectory` before `ZipArchive` makes objects of them; bytes are counted as they unpack,
+  then compared with the header's size and checksum. Limits: 200 MB file, 5,000 entries, 300 MB unpacked. No folders, links, devices or encryption.
+- *Names:* safe on every system, not just this one (separators, drives, `..`, device names, invisible characters, two that differ in case).
+  Ids are `[a-z0-9_]` only - `EntityIdValue` itself lets through more, `..` included - and equal the id inside. No path
+  from the file is ever used: things are saved from the objects, under names Stanley makes. Anything left over that belongs to nothing refuses the file.
+- *JSON:* the normal readers, after a scan for nulls, over-long texts and numbers past ±1,000,000, and followed by `ProjectJson.ThrowIfAnythingIsMissing`:
+  the readers leave a missing property null, and it would only throw later, on some page.
+- *SVG:* `StickerSvg.Parse` (VectSharp) **hangs on a `<use>` that uses itself and overflows the stack - which nothing can catch - on a
+  looping clip path or deep nesting.** So `SharedSvg.Problem` follows every reference first, for loops, depth and how much it unfolds
+  into, and refuses scripts, DTDs and anything outside the drawing. Art a user imports by hand doesn't go through it.
+- *Pictures:* by their first bytes, not their extension; size from the header (100 megapixels each, 400 together) before decoding. A group's must be named after their
+  content (`IssueArt.NameFor`), as a comic knows its pictures by that name.
+- *Then everything is drawn once*, small, and whatever that throws refuses the file. This runs off the UI thread.
+
+A newer `format`, or a top-level folder planned for a later slice (`stickers/`, `patterns/`, `backgrounds/`, `poses/`), says "made with a newer version". So
+**slice 8 must raise nothing for a new kind** but add its folder to the reader; raise `Format` only when an old Stanley would misread a file.
+
+**What's in a file.** `SharedForm` of each thing: without My Assets' fingerprints, picture metadata (location, author, comments; a photo's
+orientation is kept), or what SVG editors note about paths and authors. It's also how "the same" is decided, so the sender recognises their
+own file coming back. The bytes depend only on the content and Stanley's version. `Write` opens the result as the receiver would before saving it, so a
+file that couldn't be opened is never sent; it names the culprit.
+
+**Writing to My Assets.** `SaveTogether` writes everything to `.adding-<token>` inside the folder, then moves it into place, putting back what it moved
+if any step fails. `AssetImport.Add` compares with My Assets again first: if anything changed since the questions were asked, it asks them again.
+A pack that's there already gains members, loses none and keeps its name. Keep both gives the newcomer a new id and "(2)".
+
+**Gotchas.** In a `ContextMenu`, `$parent[ItemsControl]` finds the menu itself, and the command is silently null: bind through
+`$parent[app:Backstage]`. The page canvas takes file drops, so it has to let `AssetSharing.DroppedFile` through. Dropping several files opens the first.
+
 ## 11. Later, and open questions
 
 **Later** (unchanged from `my-characters.md` §11 unless noted):
@@ -536,9 +580,8 @@ comic's characters. No New pack without anything picked. A pack's order is by ki
   a panel; watching My Assets for changes while a comic is open.
 
 **Open questions:**
-1. **The file extension.** `.stpack` above is a placeholder — needs a short,
-   collision-unlikely choice the way `my-characters.md` §10 slice 6 picked
-   `.chp`. *Recommended:* decide alongside slice 6, not now.
+1. **The file extension.** *Answered:* `.stpack` (instead of
+   `my-characters.md`'s `.chp`).
 2. **Can a group (§3) contain a character or a bubble?** *Answered by #125
    (§3.1):* yes, by tying them together with a shared link rather than by
    nesting them in a `GroupElement`.

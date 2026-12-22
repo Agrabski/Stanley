@@ -1,0 +1,14 @@
+<!-- An AssetPreview drawn to fill its box, on white like a page: a character, an object group or a shape. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Stanley.Editors"
+             x:Class="Stanley.Editors.AssetPreviewBox"
+             x:DataType="local:AssetPreview">
+  <Border Background="White" CornerRadius="3" BorderBrush="{DynamicResource StanleyThumbBorderBrush}" BorderThickness="1">
+    <Panel>
+      <local:CharacterFigure Character="{Binding Character}" IsVisible="{Binding IsCharacter}" />
+      <local:ObjectGroupPreview Group="{Binding Group}" IsVisible="{Binding IsGroup}" />
+      <local:ModuleShapeIcon Shape="{Binding Outline}" Fill="{Binding ShapeFill}" IsVisible="{Binding IsShape}" Margin="14" />
+    </Panel>
+  </Border>
+</UserControl>

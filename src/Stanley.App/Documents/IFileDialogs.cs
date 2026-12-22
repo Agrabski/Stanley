@@ -27,6 +27,9 @@ public interface IFileDialogs
     /// <summary>A file path to export to; null if cancelled.</summary>
     Task<string?> PickExportFileAsync(string title, string suggestedFileName, string extension, string fileTypeName);
 
+    /// <summary>A file of one kind to open; null if cancelled.</summary>
+    Task<string?> PickOpenFileAsync(string title, string extension, string fileTypeName);
+
     /// <summary>Word's "Want to save your changes to …?" prompt.</summary>
     Task<SaveChangesChoice> AskSaveChangesAsync(string documentTitle);
 
