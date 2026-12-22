@@ -52,10 +52,10 @@ public sealed partial class CharacterEditorViewModel
 
     /// <summary>Whether the Sticker tab offers "Same as hair": the selected sticker is a hair piece that has a colour or dye of its own.</summary>
     public bool CanFollowHair =>
-        SelectedColorKey is { } key && (StickerSlots.HairPieces.Contains(key) || StickerSlots.IsStickerColorKey(key)) && HairEditing.HasOwnColor(LookWorking, key);
+        SelectedColorKey is { } key && (StickerSlots.HairFollowers.Contains(key) || StickerSlots.IsStickerColorKey(key)) && HairEditing.HasOwnColor(LookWorking, key);
 
     /// <summary>The Sticker tab's colour group: "Hair" for hair, "Colour" for any other sticker with a colour of its own to pick.</summary>
-    public string SelectedColorGroupLabel => SelectedColorKey is { } key && StickerSlots.IsStickerColorKey(key) ? "Colour" : "Hair";
+    public string SelectedColorGroupLabel => SelectedColorKey is { } key && (StickerSlots.IsStickerColorKey(key) || StickerSlots.AnimalParts.Contains(key)) ? "Colour" : "Hair";
 
     /// <summary>What the "back to shared" button says: the hair for a piece, the slot for a sticker (a hat follows every hat's colour).</summary>
     public string FollowLabel => SelectedColorKey is { } key && StickerSlots.IsStickerColorKey(key) ? "Same as slot" : "Same as hair";

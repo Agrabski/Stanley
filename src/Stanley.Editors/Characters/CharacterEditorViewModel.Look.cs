@@ -92,8 +92,8 @@ public sealed partial class CharacterEditorViewModel
     /// <summary>The clothes slots' galleries (Top, Prints, Outer, Bottom, Shoes).</summary>
     public IReadOnlyList<SlotGallery> ClothesGalleries => Galleries(StickerSlots.Top, StickerSlots.Print, StickerSlots.Outer, StickerSlots.Bottom, StickerSlots.Shoes);
 
-    /// <summary>Hats, glasses and everything else.</summary>
-    public IReadOnlyList<SlotGallery> AccessoryGalleries => Galleries(StickerSlots.Headwear, StickerSlots.Glasses, StickerSlots.Accessory);
+    /// <summary>Hats, glasses, animal ears and tails, and everything else.</summary>
+    public IReadOnlyList<SlotGallery> AccessoryGalleries => Galleries(StickerSlots.Headwear, StickerSlots.Glasses, StickerSlots.Ears, StickerSlots.Tail, StickerSlots.Accessory);
 
     private IReadOnlyList<SlotGallery> Galleries(params string[] slots) => slots.Select(Gallery).ToList();
 
@@ -564,9 +564,9 @@ public sealed partial class CharacterEditorViewModel
         C("Purple", "#8e24aa"), C("Magenta", "#d6409f"), C("Red", "#d32f2f"), C("Orange", "#f57c00"), C("Teal", "#00897b"),
     ];
 
-    /// <summary>Whether <paramref name="key"/> colours hair: the hair itself, one of its pieces or one streak (<see cref="ColorSlotEditor.IsHairKey"/>) - these are dyed, not patterned.</summary>
+    /// <summary>Whether <paramref name="key"/> colours hair: the hair itself, one of its pieces, one streak, or animal ears and a tail (<see cref="ColorSlotEditor.IsHairKey"/>) - these are dyed, not patterned.</summary>
     internal static bool IsHairColorKey(string key) =>
-        key == StickerSlots.Hair || StickerSlots.HairPieces.Contains(key) || StickerSlots.IsStreakColorKey(key);
+        key == StickerSlots.Hair || StickerSlots.HairFollowers.Contains(key) || StickerSlots.IsStreakColorKey(key);
 
     private static readonly IReadOnlyList<(string Name, ColorValue Color)> EyeColors =
     [

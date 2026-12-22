@@ -24,6 +24,10 @@ happy, sad, angry, wide, closed, wink, halfClosed; brows: neutral, raised, angry
 skeptical; mouth: neutral, smile, grin, open, shout, frown, o, smirk, doubtful,
 sinister). Pattern tiles are one repeat per view box, with `slot-ground`, `slot-1`
 and `slot-2` classes.
+Animal ears (`ears/`) are drawn neutral, up, down and back, and tails (`tail/`) neutral, up,
+down and puffed; Stanley picks one to go with the face. They're tagged `slot-hair`, so they
+match the hair. A tail's layer says where it grows from (`data-stanley-pivot="x,y"`: the hip
+from the front, the small of the back from the side), and its root goes on inside the body.
 Prints (`print/`) are symbols for clothes: one Pin art part named `print` on the
 chest, in `class="slot-print"`, clipped to the clothes underneath (`clip: clothes`);
 leave details as holes rather than fixed colours, so they read in any colour.

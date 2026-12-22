@@ -63,7 +63,8 @@ public sealed partial class PageEditorViewModel
     /// The Face dropdown's "mix your own" rows, for when no preset is quite it: a row per face
     /// slot with the variants the face worn there draws (its own ones too), each a close-up of
     /// the selected character with the rest of its face as it is - so what's shown is what a
-    /// click gives. A slot with nothing to choose between has no row.
+    /// click gives. Animal ears and a tail have a row too when worn, starting with going with the
+    /// face. A slot with nothing to choose between has no row.
     /// </summary>
     public IReadOnlyList<ExpressionSlotRow> ExpressionMixer
     {
@@ -74,7 +75,7 @@ public sealed partial class PageEditorViewModel
             var face = new PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>(instance.Pose.Expression ?? [], StringComparer.Ordinal));
             var (panelId, index) = (_selectedPanelId!.Value, _selectedCharacterIndex);
             var rows = new List<ExpressionSlotRow>();
-            foreach (var slot in SavedFaces.Slots)
+            foreach (var slot in SavedFaces.Slots.Concat(StickerSlots.AnimalParts))
             {
                 var worn = WornIn(character, slot);
                 // Any face can blush or stick its tongue out, with nothing worn for it (Blush, Tongue).
@@ -83,6 +84,9 @@ public sealed partial class PageEditorViewModel
                 var variants = SavedFaces.VariantsFor(slot, drawn.Select(a => a.Sticker));
                 if (variants.Count < 2)
                     continue;
+                // Ears and a tail go with the face until this panel says otherwise.
+                if (StickerSlots.AnimalParts.Contains(slot))
+                    variants = [ExpressionPresets.WithTheFace, .. variants];
                 var current = ExpressionPresets.VariantOf(face, slot);
                 var choices = variants
                     .Select(v => new ExpressionVariantChoice(slot, v, ExpressionPresets.VariantName(slot, v), character, ExpressionPresets.SetVariant(face, slot, v), v == current))

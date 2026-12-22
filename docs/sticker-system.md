@@ -362,6 +362,8 @@ The standard vocabulary for the library and the presets:
 | `mouth` | neutral, smile, grin, open, shout, frown, o, smirk, doubtful, sinister |
 | `cheeks` | neutral, blush, deepBlush (built in, §24) |
 | `tongue` | neutral, out, long, left, right, up (built in, §25) |
+| `ears` | neutral, up, down, back (picked by the face, §26) |
+| `tail` | neutral, up, down, puffed (picked by the face, §26) |
 
 `ExpressionPresets` (Stanley.Editing, next to `PosePresets`). Each preset sets all
 five slots - `cheeks` and `tongue` to neutral unless the table says otherwise, so the next
@@ -407,6 +409,7 @@ other slot name is allowed and behaves like `accessory`.
 
 | Slot | Default region | z (in its group) | Stamps copies | Colour slot |
 |---|---|---|---|---|
+| `tail` | torso (`depth: back`) | 5 | – | `hair` → own key (§26) |
 | `bottom` | torso + leg | 10 | – | `bottom` |
 | `shoes` | foot | 15 | – | `shoes` |
 | `top` | torso + arm | 20 | – | `top` |
@@ -425,6 +428,7 @@ other slot name is allowed and behaves like `accessory`.
 | `hairSides` | head | 52 | – | `hair` → own key (§22) |
 | `hairExtras` | head | 53 | – | `hair` → own key (§22) |
 | `hairFringe` | head | 54 (62 over glasses) | – | `hair` → own key (§22) |
+| `ears` | head | 55 | – | `hair` → own key (§26) |
 | `glasses` | head | 60 | – | `glasses` |
 | `hairStreaks` | head | 63 | yes | `streak`, one per streak (§22) |
 | `headwear` | head | 70 | – | `hat` |
@@ -1225,3 +1229,42 @@ said there about not being *worn* holds here too. What differs:
   panel with the rest of the face and needs no handle on the page. Side on, left and right
   both stick straight out.
 - It pokes out past the edge of the face, so unlike the blush it isn't clipped to the body.
+
+## 26. Animal ears and tails (#40)
+
+Ears (cat, dog, fox, rabbit, bear, mouse) and tails (cat, dog, fox, rabbit, dragon) are
+library stickers in slots of their own, `ears` and `tail` (`StickerSlots.AnimalParts`), one
+click each under Accessories.
+
+- **They move with the face.** Their variants are poses, and `AnimalMoods.For` picks one from
+  the eyes and brows in `PoseData.Expression`: drooping when sad, pricked when surprised or
+  happy, laid back when angry or scared; a tail also puffs up at anger or a surprise. It's
+  **derived when drawn** (in `Sticker.VariantFor`, last before the neutral fallback), never
+  written: presets don't mention ears, so files don't change, and ears put on later move with
+  faces picked earlier. Going by eyes and brows rather than the preset, a mixed face works too.
+- **By hand, for one panel**: `Expression["ears"]` / `["tail"]` wins, set from the Ears and Tail
+  rows of the Face dropdown (and right-click › Expression). *Auto*
+  (`ExpressionPresets.WithTheFace`, never stored) is the absence of the key, so for these slots,
+  unlike the face's, `neutral` **is** stored: it's how ears stay calm under an angry face. A
+  new expression keeps what was set by hand. They aren't part of a saved face, and not §20
+  styles either (`LookEditing.HasStyles`), so there is one place to set them.
+- **Colour**: art is tagged `slot-hair` and the slots have `SharesColor`, like a hair piece
+  (§22): they follow the Hair colour and dye until given their own (`"tail": "#f2f2f2"` in
+  `ColorSlots`), which stays when one tail is swapped for another. Code listing what follows the
+  hair uses `StickerSlots.HairFollowers`; `HairPieces` is only what makes up a hairdo. Their
+  default colour must be the library hair's: `Resolve` takes the first worn sticker's default
+  for `hair`, and a tail (z 5) comes before the hair.
+- **Ears** are Warp art on the head, over all hair (z 55) and under glasses and hats, so a cap
+  covers their roots and they stick out above it. Side on, the far ear is the `back` part.
+- **Tails** are one Pin part on the torso in the `back` layer. A pinned part is normally placed,
+  turned and resized about the middle of its drawing, which would swing a tail off the body, so
+  the layer names its own point: `data-stanley-pivot="x,y"` on the part's `<g>`
+  (`ParsedArt.Pivot`), in template units. It's per file, so each view has its own: the edge of
+  the hip from the front, the small of the back side on. Any pinned or warped layer may use it.
+  From the front the tail goes out past the arm to the right of the page; flip the character for
+  the other side.
+- **Creatures built from shapes** with no torso grow their tail from the head
+  (`RegionMapping.HeadAsTorso`); any other sticker on a missing torso still isn't drawn.
+- **Seams gotcha**: fine tufts behind the head made Skia's path intersection drop part of a seam
+  mask, which drew a line across the neck. `FigureRenderer.SeamMask` checks the mask and falls
+  back to a region intersection, as `FigureGeometry.Union` does.

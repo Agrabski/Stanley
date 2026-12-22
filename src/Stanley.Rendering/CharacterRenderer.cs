@@ -652,7 +652,31 @@ public sealed class FigureRenderer : ICharacterRenderer
         if (layer.Seams.Count == 0 || below.IsEmpty)
             return null;
         using var discs = FigureGeometry.Discs(layer.Seams);
-        return FigureGeometry.Combine(discs, below, SKPathOp.Intersect);
+        var mask = FigureGeometry.Combine(discs, below, SKPathOp.Intersect);
+        if (layer.Seams.All(s => Agrees(mask, below, s)))
+            return mask;
+        mask.Dispose();
+        return FigureGeometry.RegionIntersect(discs, below);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="mask"/> has everything of <paramref name="below"/> inside
+    /// <paramref name="seam"/>, going by points across it: Skia's path ops can silently drop
+    /// some of it when what's below has fine points (the tufts of an ear behind the head),
+    /// which would draw the line the seam is there to hide.
+    /// </summary>
+    private static bool Agrees(SKPath mask, SKPath below, BodyEllipse seam)
+    {
+        for (var i = -2; i <= 2; i++)
+        {
+            for (var j = -2; j <= 2; j++)
+            {
+                var (x, y) = ((float)(seam.Center.X + 0.3 * i * seam.RadiusX), (float)(seam.Center.Y + 0.3 * j * seam.RadiusY));
+                if (below.Contains(x, y) && !mask.Contains(x, y))
+                    return false;
+            }
+        }
+        return true;
     }
 
     internal static SKMatrix ToPage(CharacterPlacement placement) =>
