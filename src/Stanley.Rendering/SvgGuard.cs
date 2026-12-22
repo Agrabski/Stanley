@@ -73,8 +73,9 @@ internal sealed class SvgGuard
         var crossings = FigureGeometry.Crossings(a, b);
         if (crossings is { } few)
         {
-            Charge(0, 50_000 + points * 1_000 + few * 2_000L);
-            return a.Op(b, SKPathOp.Intersect) ?? b;
+            Charge(0, 50_000 + points * 5_000 + few * 2_000L);
+            if (FigureGeometry.Exactly(a, b, SKPathOp.Intersect) is { } both)
+                return both;
         }
         Charge(0, 10_000_000 + points * 5_000);
         return FigureGeometry.RegionIntersect(a, b);
