@@ -207,7 +207,7 @@ canvas layout.
 
 `Inspector/PageInspector` stacks one control per kind of thing, each its own
 `UserControl` under `Inspector/Page/` with the page's `PageEditorViewModel` as
-`DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
+`DataContext`: `ArrangeSection` (any selection: clipboard, group, delete, rotate, align and distribute - docs/align-and-guides.md),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `SolidSection` (a 3D shape's
 kind and angle, over the Shape section's colours), `ShapeSection`,
 `PictureSection`, `ScenerySection` (a generated plant or building, docs/generators.md), `MyAssetsSection` (a group: keep it, or bring it and

@@ -31,7 +31,9 @@ all* everything. Esc cancels, Backspace leaves a shortcut with no keys.
 
 Add a line to `KeyboardShortcuts.All`, a case to `PageCanvasControl.Run` (or
 `MainWindow.BindShortcuts`), and `Shortcut.For` on its button and menu item in both layouts.
-`KeyboardShortcutsTests.No_two_defaults_share_keys` catches a clash.
+`KeyboardShortcutsTests.No_two_defaults_share_keys` catches a clash. A shortcut can start with
+no keys (`""` for its defaults, as the two Distribute ones do): it's listed for the user to give
+it some.
 
 ## 4. Rules worth knowing
 

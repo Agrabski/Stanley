@@ -303,7 +303,7 @@ public sealed class PageCanvasControl : Control
     {
         if (e.PropertyName is nameof(PageEditorViewModel.Working) or nameof(PageEditorViewModel.Committed)
             or nameof(PageEditorViewModel.SelectedPanelId) or nameof(PageEditorViewModel.SelectedBubbleIndex)
-            or nameof(PageEditorViewModel.ActiveGuides) or nameof(PageEditorViewModel.Grid)
+            or nameof(PageEditorViewModel.ActiveGuides) or nameof(PageEditorViewModel.ActiveAlignGuides) or nameof(PageEditorViewModel.Grid)
             or nameof(PageEditorViewModel.ShowMarginGuides) or nameof(PageEditorViewModel.Folio)
             or nameof(PageEditorViewModel.SelectedCharacterIndex) or nameof(PageEditorViewModel.CharacterSnapshot)
             or nameof(PageEditorViewModel.IssueLooks) or nameof(PageEditorViewModel.SelectedElementIndex)
@@ -365,7 +365,8 @@ public sealed class PageCanvasControl : Control
             _freeformPanel is { } freeformPanel && _viewModel.Working.Panels.ContainsKey(freeformPanel) ? _viewModel.PanelBounds(freeformPanel) : null,
             _drag == DragKind.None ? _freeformPointer : null,
             _viewModel.CurrentTailIndex,
-            _viewModel.CanRotate)));
+            _viewModel.CanRotate,
+            _viewModel.ActiveAlignGuides)));
     }
 
     /// <summary>The Freeform tool's shape so far, in the current pen - closed (and filled) when the pointer is on the first point, where a click closes it.</summary>
@@ -1297,6 +1298,7 @@ public sealed class PageCanvasControl : Control
                 goto case DragKind.MoveBubble;
 
             case DragKind.MoveBubble:
+                (dx, dy) = _viewModel.SnapToGuides(_dragPanelId!.Value, dx, dy, snap);
                 _viewModel.UpdateMoveBubble(_dragPanelId!.Value, _dragBubbleIndex, dx, dy,
                     withTails: e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta));
                 break;
@@ -1414,6 +1416,7 @@ public sealed class PageCanvasControl : Control
                 goto case DragKind.MoveElement;
 
             case DragKind.MoveElement:
+                (dx, dy) = _viewModel.SnapToGuides(_dragPanelId!.Value, dx, dy, snap);
                 _viewModel.UpdateMoveElement(_dragPanelId!.Value, _dragElementIndex, dx, dy);
                 break;
 
@@ -1439,6 +1442,7 @@ public sealed class PageCanvasControl : Control
                 goto case DragKind.MoveGroup;
 
             case DragKind.MoveGroup:
+                (dx, dy) = _viewModel.SnapToGuides(_dragPanelId!.Value, dx, dy, snap);
                 _viewModel.UpdateMoveSelection(_dragPanelId!.Value, dx, dy);
                 break;
 
@@ -1767,6 +1771,7 @@ public sealed class PageCanvasControl : Control
             case "Duplicate": vm.Duplicate(); break;
             case "Group": if (vm.GroupSelectionCommand.CanExecute(null)) vm.GroupSelectionCommand.Execute(null); break;
             case "Ungroup": if (vm.UngroupSelectionCommand.CanExecute(null)) vm.UngroupSelectionCommand.Execute(null); break;
+            case var id when vm.ArrangeCommandFor(id) is { } arrange: if (_drag == DragKind.None && arrange.CanExecute(null)) arrange.Execute(null); break;
             case "FitPage": FitPage(); break;
             case "ActualSize": ActualSize(); break;
             case "ZoomIn": ZoomIn(); break;
@@ -1842,6 +1847,8 @@ public sealed class PageCanvasControl : Control
             items.Add(group);
             if (vm.UngroupSelectionCommand.CanExecute(null))
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
+            if (AlignMenus.For(vm) is { } alignAll)
+                items.Add(alignAll);
             if (vm is { CanKeepAll: true, Packs: { } packs })
                 items.Add(new MenuItem { Header = $"{vm.KeepAllText} in My Assets", ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepSelection(vm, into)) });
             return items;
@@ -1858,6 +1865,8 @@ public sealed class PageCanvasControl : Control
                 .Select(style => Item(style.ToString(), () => vm.SetBubbleStyle(bubblePanel, index, style)))
                 .ToList();
             items.Add(styles);
+            if (AlignMenus.For(vm) is { } alignBubble)
+                items.Add(alignBubble);
             items.Add(new Separator());
             items.Add(Item("Add tail", () => vm.AddBubbleTail(bubblePanel, index)));
             if (hit.Kind is HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend)
@@ -1971,6 +1980,8 @@ public sealed class PageCanvasControl : Control
             }
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
+            if (AlignMenus.For(vm) is { } alignElement)
+                items.Add(alignElement);
             items.Add(new Separator());
             var inFront = element.Layer == ProjectModel.Issues.ElementLayer.Foreground;
             items.Add(Item(inFront ? "Put behind the characters" : "Put in front of the characters",
@@ -2025,6 +2036,8 @@ public sealed class PageCanvasControl : Control
                 items.Add(Item("Match size to panel", () => vm.MatchCharacterSize(characterPanel, index)));
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
+            if (AlignMenus.For(vm) is { } alignCharacter)
+                items.Add(alignCharacter);
             var poses = new MenuItem { Header = "Pose" };
             var poseItems = PosePresets.All.Select(preset => (Control)Item(preset.Name, () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
             if (vm.ShowsKeptPoses)

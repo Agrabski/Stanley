@@ -52,6 +52,9 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   page, including between comics, via Stanley's own clipboard.
 - **Multi-select.** Shift-click to select several bubbles, characters or
   elements at once and move, nudge, Alt-drag or delete them together.
+- **Align, distribute and smart guides.** Line a selection up or space it out
+  evenly with one click (one thing alone lines up with its panel), and anything
+  you drag snaps into line with what's around it.
 - **Layers pane.** A list of the page's panels and everything in them, front to
   back, to pick overlapping things and move them in front of or behind each
   other - a speech bubble behind a character's arm, say.
