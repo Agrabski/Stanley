@@ -25,6 +25,45 @@
       </Button>
     </DataTemplate>
 
+    <!-- A texture, previewed in the slot's colour. -->
+    <DataTemplate x:Key="TextureChoiceTemplate" x:DataType="local:FabricChoice">
+      <Button Classes="small choice" Classes.worn="{Binding IsCurrent}" Width="40" Height="46" Padding="2" Margin="1"
+              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+              Command="{Binding $parent[ItemsControl].((local:ColorSlotEditor)DataContext).SetTexture}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" FontSize="8" HorizontalAlignment="Center" />
+          <Panel>
+            <local:FabricSwatch Color="{Binding Ground}" Fabric="{Binding Preview}" Tiles="{Binding Tiles}" IsVisible="{Binding !IsCustom}" />
+            <TextBlock Text="+" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsCustom}" />
+          </Panel>
+        </DockPanel>
+      </Button>
+    </DataTemplate>
+
+    <!-- The patterns kept in My Assets that this character hasn't got; not there at all when there are none (docs/asset-packs.md §10.5). -->
+    <DataTemplate x:Key="KeptPatternsTemplate" x:DataType="local:ColorSlotEditor">
+      <StackPanel Spacing="2">
+        <TextBlock Text="My Assets" FontSize="10" Opacity="0.7" />
+        <ItemsControl Name="KeptPatterns" ItemsSource="{Binding KeptPatternChoices}" ItemTemplate="{StaticResource PatternChoiceTemplate}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- The textures kept in My Assets that this character hasn't got; not there at all when there are none (docs/asset-packs.md §10.5). -->
+    <DataTemplate x:Key="KeptTexturesTemplate" x:DataType="local:ColorSlotEditor">
+      <StackPanel Spacing="2">
+        <TextBlock Text="My Assets" FontSize="10" Opacity="0.7" />
+        <ItemsControl Name="KeptTextures" ItemsSource="{Binding KeptTextureChoices}" ItemTemplate="{StaticResource TextureChoiceTemplate}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+
     <!-- A hair dye (or none), drawn across the swatch. -->
     <DataTemplate x:Key="DyeChoiceTemplate" x:DataType="local:FabricChoice">
       <Button Classes="small choice" Classes.worn="{Binding IsCurrent}" Width="46" Height="46" Padding="2" Margin="1"
@@ -116,11 +155,14 @@
                 </ItemsControl.ItemsPanel>
               </ItemsControl>
               <Expander Name="MorePatterns" Header="More patterns" FontSize="11" IsVisible="{Binding IsHairKey}" IsExpanded="{Binding HasClothingPattern, Mode=OneWay}">
-                <ItemsControl ItemsSource="{Binding MorePatternChoices}" ItemTemplate="{StaticResource PatternChoiceTemplate}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <StackPanel Spacing="4">
+                  <ItemsControl ItemsSource="{Binding MorePatternChoices}" ItemTemplate="{StaticResource PatternChoiceTemplate}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KeptPatternsTemplate}" IsVisible="{Binding HasKeptPatterns}" />
+                </StackPanel>
               </Expander>
 
               <!-- Clothes: the patterns. -->
@@ -129,6 +171,11 @@
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
               </ItemsControl>
+
+              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KeptPatternsTemplate}" IsVisible="{Binding ShowsKeptPatterns}" />
+              <!-- Only for a tile of the user's own that isn't kept yet. -->
+              <Button Name="KeepPatternButton" Classes="small" HorizontalAlignment="Left" Command="{Binding KeepPattern}" IsVisible="{Binding CanKeepPattern}"
+                      ToolTip.Tip="Keep this pattern in My Assets - then any character, in any comic, can wear it">Keep pattern in My Assets</Button>
 
               <StackPanel Spacing="4" IsVisible="{Binding HasPattern}">
                 <!-- A rainbow: one small swatch per band - click one, then pick its colour below. -->
@@ -183,26 +230,14 @@
               </StackPanel>
 
               <TextBlock Text="Texture" FontSize="11" FontWeight="SemiBold" />
-              <ItemsControl ItemsSource="{Binding TextureChoices}">
+              <ItemsControl ItemsSource="{Binding TextureChoices}" ItemTemplate="{StaticResource TextureChoiceTemplate}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="local:FabricChoice">
-                    <Button Classes="small choice" Classes.worn="{Binding IsCurrent}" Width="40" Height="46" Padding="2" Margin="1"
-                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                            Command="{Binding $parent[ItemsControl].((local:ColorSlotEditor)DataContext).SetTexture}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
-                      <DockPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" FontSize="8" HorizontalAlignment="Center" />
-                        <Panel>
-                          <local:FabricSwatch Color="{Binding Ground}" Fabric="{Binding Preview}" Tiles="{Binding Tiles}" IsVisible="{Binding !IsCustom}" />
-                          <TextBlock Text="+" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsCustom}" />
-                        </Panel>
-                      </DockPanel>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KeptTexturesTemplate}" IsVisible="{Binding HasKeptTextures}" />
+              <Button Name="KeepTextureButton" Classes="small" HorizontalAlignment="Left" Command="{Binding KeepTexture}" IsVisible="{Binding CanKeepTexture}"
+                      ToolTip.Tip="Keep this texture in My Assets - then any character, in any comic, can wear it">Keep texture in My Assets</Button>
               <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasTexture}">
                 <TextBlock Text="Strength" FontSize="11" VerticalAlignment="Center" />
                 <Slider Name="TextureStrengthSlider" Grid.Column="1" Classes="body" Width="202" Minimum="0" Maximum="100" Value="{Binding TextureStrength}" local:DragGesture.Target="{Binding}" />

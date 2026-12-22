@@ -109,6 +109,16 @@
                       Reset
                   </Button>
               </StackPanel>
+              <!-- Not there until there's a kept pose, or one of the user's own to keep. -->
+              <DropDownButton Name="KeptPosesButton" Classes="small" VerticalAlignment="Top" Margin="2,0,0,0" IsVisible="{Binding ShowsKeptPoses}"
+                              ToolTip.Tip="Poses kept in My Assets, and keeping this one there">
+                  <TextBlock Text="My poses" />
+                  <DropDownButton.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <local:KeptPosesPart />
+                      </Flyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Pose" />
       </DockPanel>

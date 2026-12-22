@@ -250,6 +250,8 @@ public sealed partial class PageEditorViewModel
     {
         InsertTextCommand.NotifyCanExecuteChanged();
         SetBackgroundCommand.NotifyCanExecuteChanged();
+        UseKeptBackgroundCommand.NotifyCanExecuteChanged();
+        NotifyCanKeepBackground();
         NotifyPictureCommands();
         NotifySpeedLinesCommands();
         NotifyBodyPartCommands();
@@ -410,6 +412,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(SelectedPanelBackground));
         OnPropertyChanged(nameof(BackgroundPreview));
         OnPropertyChanged(nameof(BackgroundName));
+        NotifyCanKeepBackground();
         OnPropertyChanged(nameof(CurrentSpeedLinesStyle));
         OnPropertyChanged(nameof(SpeedLinesColorBrush));
         OnPropertyChanged(nameof(SpeedLinesCount));

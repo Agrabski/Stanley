@@ -18,7 +18,7 @@ public sealed class AssetShareFileTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     // A 1x1 PNG with a tEXt chunk naming whoever made it.
-    private static readonly byte[] PlainPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+    internal static readonly byte[] PlainPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     private const string Drawing = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>""";
 
@@ -55,7 +55,7 @@ public sealed class AssetShareFileTests : IDisposable
 
     // ---------------------------------------------------------------- making a file and changing it
 
-    private static List<(string Path, byte[] Bytes)> Entries(byte[] file)
+    internal static List<(string Path, byte[] Bytes)> Entries(byte[] file)
     {
         using var zip = new ZipArchive(new MemoryStream(file));
         return zip.Entries.Select(e =>
@@ -67,7 +67,7 @@ public sealed class AssetShareFileTests : IDisposable
         }).ToList();
     }
 
-    private static byte[] Zip(IEnumerable<(string Path, byte[] Bytes)> entries, Action<ZipArchiveEntry>? each = null)
+    internal static byte[] Zip(IEnumerable<(string Path, byte[] Bytes)> entries, Action<ZipArchiveEntry>? each = null)
     {
         using var output = new MemoryStream();
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -99,7 +99,7 @@ public sealed class AssetShareFileTests : IDisposable
         return Zip(entries);
     }
 
-    private static void Refused(byte[] file, string reason)
+    internal static void Refused(byte[] file, string reason)
     {
         var refusal = Assert.Throws<ShareFileException>(() => AssetShareFile.Unpack(file));
         Assert.Contains(reason, refusal.Reason, StringComparison.Ordinal);
@@ -307,12 +307,6 @@ public sealed class AssetShareFileTests : IDisposable
     }
 
     [Theory]
-    [InlineData("backgrounds/nebula0001-nebula/background.json")]
-    [InlineData("stickers/hat0000001-hat/sticker.json")]
-    public void Kinds_that_are_planned_but_not_shared_yet_are_from_a_newer_version(string path) =>
-        Assert.Equal(ShareFileException.NewerMessage, Assert.Throws<ShareFileException>(() => AssetShareFile.Unpack(With(path, "{}"))).Message);
-
-    [Theory]
     [InlineData("{}")]
     [InlineData("{\"format\": 0}")]
     [InlineData("{\"format\": \"1\"}")]
@@ -443,21 +437,21 @@ public sealed class AssetShareFileTests : IDisposable
         var crew = Crew();
         var replaceAlice = new HashSet<AssetPackMember> { crew.Members.First() };
 
-        Assert.ThrowsAny<IOException>(() => assets.SaveTogether(crew.Characters, crew.Groups, crew.Shapes, crew.Pack, replaceAlice));
+        Assert.ThrowsAny<IOException>(() => assets.SaveTogether(crew, replaceAlice));
         Assert.Equal(before, Everything());
         Assert.Empty(assets.ListObjectGroups());
 
         File.Delete(Path.Combine(_root, "shapes"));
         // Something that's there and wasn't said to be replaced isn't.
-        Assert.Throws<IOException>(() => assets.SaveTogether(crew.Characters, crew.Groups, crew.Shapes, crew.Pack, new HashSet<AssetPackMember>()));
+        Assert.Throws<IOException>(() => assets.SaveTogether(crew, new HashSet<AssetPackMember>()));
         Assert.Equal("Old Alice", Assert.Single(assets.ListCharacters()).Name);
         Assert.Empty(assets.ListObjectGroups());
 
-        assets.SaveTogether(crew.Characters, crew.Groups, crew.Shapes, crew.Pack, replaceAlice);
+        assets.SaveTogether(crew, replaceAlice);
         Assert.Equal("Alice", Assert.Single(assets.ListCharacters()).Name);
         Assert.EndsWith("-old-alice", Assert.Single(Directory.EnumerateDirectories(Path.Combine(_root, "characters"))), StringComparison.Ordinal); // folders keep their names
         Assert.Single(assets.ListObjectGroups());
-        Assert.Single(assets.ListShapes());
+        Assert.Single(assets.Shapes.List());
         Assert.Equal(3, Assert.Single(assets.ListPacks()).Members.Count);
         Assert.Equal(["characters", "objects", "packs", "shapes"], Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName).Order());
     }

@@ -67,14 +67,10 @@ internal sealed class CharacterStore(string rootDirectory)
         {
             foreach (var stickerDir in Directory.EnumerateDirectories(stickersDir))
             {
-                var json = Path.Combine(stickerDir, ProjectPaths.StickerFileName);
-                if (!File.Exists(json))
+                if (!File.Exists(Path.Combine(stickerDir, ProjectPaths.StickerFileName)))
                     continue;
-                var sticker = ProjectJson.Read<Sticker>(json).Normalized();
-                var files = Directory.EnumerateFiles(stickerDir, "*", SearchOption.AllDirectories)
-                    .Where(f => !string.Equals(Path.GetFullPath(f), Path.GetFullPath(json), StringComparison.Ordinal))
-                    .ToDictionary(f => Path.GetRelativePath(stickerDir, f).Replace('\\', '/'), ArtFileIO.ReadArtFile, StringComparer.Ordinal);
-                stickers[sticker.Id] = new StickerAsset(sticker, files);
+                var asset = StickerFolder.Read(stickerDir);
+                stickers[asset.Id] = asset;
             }
         }
 
@@ -87,12 +83,7 @@ internal sealed class CharacterStore(string rootDirectory)
         var stickersDir = Path.Combine(characterDir, ProjectPaths.StickersDirName);
         Directory.CreateDirectory(stickersDir);
         foreach (var asset in wardrobe.Stickers.Values)
-        {
-            var stickerDir = ProjectPaths.ResolveOrCreateEntityDir(stickersDir, asset.Id, asset.Sticker.Name);
-            var json = Path.Combine(stickerDir, ProjectPaths.StickerFileName);
-            ProjectJson.Write(json, asset.Sticker);
-            ArtFileIO.WriteFiles(stickerDir, asset.Files, keep: json);
-        }
+            StickerFolder.Write(ProjectPaths.ResolveOrCreateEntityDir(stickersDir, asset.Id, asset.Sticker.Name), asset);
         foreach (var stale in Directory.EnumerateDirectories(stickersDir)
                      .Where(d => !StickerId.TryParse(ProjectPaths.EntityIdPart(Path.GetFileName(d)), null, out var id) || !wardrobe.Stickers.ContainsKey(id))
                      .ToList())
