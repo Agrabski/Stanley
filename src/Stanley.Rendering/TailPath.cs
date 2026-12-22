@@ -11,6 +11,8 @@ public static class TailPath
     {
         if (tail.Kind == TailKind.ThoughtDots)
             return ThoughtDotsPath(tail, shape);
+        if (tail.Kind == TailKind.Lightning || (tail.Kind != TailKind.JaggedTriangle && !HasPlainOutline(shape)))
+            return ProfilePath(tail, shape, baseHalfWidth, tail.Kind == TailKind.Lightning ? BoltProfile : TaperProfile);
         if (tail.Bend != 0 && tail.Kind != TailKind.JaggedTriangle)
             return CurvedPath(tail, shape, UniformSpread(shape));
 
@@ -87,6 +89,115 @@ public static class TailPath
             builder.LineTo(AnchorRingPath.ToSk(absorbed[i]));
         builder.Close();
         return builder.Detach();
+    }
+
+    /// <summary>
+    /// Whether the outline is one the classic tails were made for: an oval's few smooth anchors,
+    /// where a fixed fraction of the ring is a sensible base for a tail. A box (all corners) or a
+    /// ring of many anchors (a wavering outline) isn't - the same fraction is a third of a box's
+    /// side, or a sliver of one wave - so those get <see cref="ProfilePath"/>, which measures the
+    /// base in real distance.
+    /// </summary>
+    private static bool HasPlainOutline(BubbleShape shape) =>
+        shape.Anchors.Count <= 8 && shape.Anchors.Any(a => a.HandleKind == AnchorHandleKind.Smooth);
+
+    /// <summary>How wide a profiled tail's base is, in half widths: about what an oval's tail comes to at a new bubble's size.</summary>
+    private const double ProfileWidth = 1.6;
+
+    /// <summary>A plain tail's edges: straight in from the base to the tip. Each point is how far along the centre line, and how far out across it as a fraction of the base's half width.</summary>
+    private static readonly (double Along, double Across)[] TaperProfile = [(0, 1), (1, 0)];
+
+    /// <summary>
+    /// A lightning bolt's two edges, as seen walking from the bubble to the tip with "out" on the
+    /// right: a broad stroke leaning one way, a step back across, then a second stroke to the
+    /// point. The left edge is the same list mirrored and taken at the other stroke's ends.
+    /// </summary>
+    private static readonly (double Along, double Across)[] BoltProfile = [(0, 1), (0.54, 1.4), (0.42, 0.3), (1, 0)];
+    private static readonly (double Along, double Across)[] BoltProfileLeft = [(0, -1), (0.58, -0.3), (0.46, -1.4), (1, 0)];
+
+    /// <summary>
+    /// A tail drawn from a profile along its centre line (<see cref="BubbleTail.PointOn"/>, so a
+    /// bent tail needs nothing more), its width measured square across that line. The base is
+    /// the two points of the outline <paramref name="baseHalfWidth"/> either side of where the
+    /// tail leaves it, and the polygon closes through the bubble's middle - inside the outline,
+    /// whatever teeth or waves lie between the two - so the union has no gap and no sliver.
+    /// </summary>
+    private static SKPath ProfilePath(BubbleTail tail, BubbleShape shape, float baseHalfWidth, (double Along, double Across)[] profile)
+    {
+        var from = AnchorRing.PointAt(shape.Anchors, tail.AttachmentT);
+        var box = AnchorRing.BoundingBox(shape.Anchors);
+        // No wider than the bubble can carry: a third of its smaller side.
+        var half = Math.Min(baseHalfWidth * ProfileWidth, Math.Min(box.Width, box.Height) / 3);
+        var before = AnchorRing.PointAt(shape.Anchors, OutlineStep(shape, tail.AttachmentT, -1, half));
+        var after = AnchorRing.PointAt(shape.Anchors, OutlineStep(shape, tail.AttachmentT, 1, half));
+        var control = tail.Control(from);
+
+        Point2D Across(double t)
+        {
+            var along = new Point2D(
+                (1 - t) * (control.X - from.X) + t * (tail.Target.X - control.X),
+                (1 - t) * (control.Y - from.Y) + t * (tail.Target.Y - control.Y));
+            var length = Length(along);
+            return length < 0.0001 ? new Point2D(0, 0) : new Point2D(-along.Y / length * half, along.X / length * half);
+        }
+
+        // Which of the outline's two base points is on the profile's "out" side.
+        var square = Across(0);
+        var afterIsOut = square.X * (after.X - from.X) + square.Y * (after.Y - from.Y) >= 0;
+        var (outBase, inBase) = afterIsOut ? (after, before) : (before, after);
+        var right = profile;
+        var left = ReferenceEquals(profile, BoltProfile) ? BoltProfileLeft : [.. profile.Select(p => (p.Along, -p.Across))];
+
+        SKPoint At((double Along, double Across) p, Point2D basePoint)
+        {
+            if (p.Along <= 0)
+                return AnchorRingPath.ToSk(basePoint);
+            // A bent tail's edges curve with it: the centre line is sampled, the profile laid across it.
+            var on = tail.PointOn(from, p.Along);
+            var across = Across(p.Along);
+            return new SKPoint((float)(on.X + across.X * p.Across), (float)(on.Y + across.Y * p.Across));
+        }
+
+        using var builder = new SKPathBuilder();
+        builder.MoveTo(new SKPoint((float)box.MidX, (float)box.MidY));
+        foreach (var p in Sampled(left, tail.Bend != 0))
+            builder.LineTo(At(p, inBase));
+        foreach (var p in Sampled(right, tail.Bend != 0).Reverse())
+            builder.LineTo(At(p, outBase));
+        builder.Close();
+        return builder.Detach();
+    }
+
+    /// <summary>The profile as it is for a straight tail; for a bent one, with points added along each stretch so its edges follow the curve.</summary>
+    private static IEnumerable<(double Along, double Across)> Sampled((double Along, double Across)[] profile, bool curved)
+    {
+        const int Steps = 12;
+        yield return profile[0];
+        for (var i = 1; i < profile.Length; i++)
+        {
+            var (a, b) = (profile[i - 1], profile[i]);
+            for (var k = 1; k <= (curved ? Steps : 1); k++)
+            {
+                var u = (double)k / (curved ? Steps : 1);
+                yield return (a.Along + (b.Along - a.Along) * u, a.Across + (b.Across - a.Across) * u);
+            }
+        }
+    }
+
+    /// <summary>The position on the outline <paramref name="distance"/> away from <paramref name="t"/> (straight-line), walking forwards or backwards along it.</summary>
+    private static double OutlineStep(BubbleShape shape, double t, int direction, double distance)
+    {
+        const int Samples = 720;
+        var from = AnchorRing.PointAt(shape.Anchors, t);
+        // Never more than a quarter of the way round: a tiny bubble has no point that far off.
+        for (var i = 1; i <= Samples / 4; i++)
+        {
+            var at = t + direction * (double)i / Samples;
+            var p = AnchorRing.PointAt(shape.Anchors, at);
+            if (Length(new Point2D(p.X - from.X, p.Y - from.Y)) >= distance)
+                return at;
+        }
+        return t + direction * 0.25;
     }
 
     /// <summary>Radius of each thought dot as a fraction of the bubble's diagonal, biggest nearest the bubble (same look as <see cref="ThoughtTrailRenderer"/>, a little larger since a bubble is smaller than a panel).</summary>

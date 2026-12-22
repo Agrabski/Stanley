@@ -367,7 +367,7 @@ public sealed class LayersViewModel : Tool
         {
             case StackKind.Bubble:
                 var bubble = panel.Bubbles[item.Index];
-                return new LayerRow(LayerRowKind.Bubble, panelId, item.Index, LayerLabels.BubbleName(bubble.Style), LayerLabels.Preview(bubble.Text),
+                return new LayerRow(LayerRowKind.Bubble, panelId, item.Index, LayerLabels.BubbleName(bubble.Style) + (ProjectModel.Bubbles.BubbleJoins.IsJoined(panel.Bubbles, item.Index) ? ", joined" : ""), LayerLabels.Preview(bubble.Text),
                     LayerLabels.BubbleIcon(bubble.Style));
             case StackKind.Character:
                 var instance = panel.CharacterInstances[item.Index];

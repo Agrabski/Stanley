@@ -39,6 +39,14 @@
                     CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}" ToolTip.Tip="Sound effect - big, bold and outlined">
               <PathIcon Data="{StaticResource ShoutIcon}" />
             </Button>
+            <Button Name="BoomKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
+                    CommandParameter="{x:Static editing:TextStylePreset.Boom}" ToolTip.Tip="Boom - a sound effect arched like a rainbow, heavy and red">
+              <PathIcon Data="{StaticResource ArchedTextIcon}" />
+            </Button>
+            <Button Name="ZapKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
+                    CommandParameter="{x:Static editing:TextStylePreset.Zap}" ToolTip.Tip="Zap - a sound effect that sags and slants, thin-edged and electric">
+              <PathIcon Data="{StaticResource BoltIcon}" />
+            </Button>
           </StackPanel>
         </DockPanel>
         <Button Name="EditElementTextButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
@@ -76,6 +84,14 @@
                                WeightCommand="{Binding SetTextOutlineWeightCommand}"
                                CurrentWeight="{Binding CurrentTextStyle.OutlineWidthMm}"
                                ToolTip.Tip="Text Outline - an outline round every letter, as for a sound effect: colour and weight" />
+        <DockPanel Classes="propertyRow">
+          <TextBlock Classes="propertyLabel" Text="Bend" />
+          <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
+                     For="{Binding #TextBendSlider}" Display="{Binding TextBend, StringFormat='{}{0:0}'}" />
+          <Slider Name="TextBendSlider" Minimum="-100" Maximum="100" Value="{Binding TextBend}"
+                  local:DragGesture.Target="{Binding}"
+                  ToolTip.Tip="Arch the lettering like a rainbow (right) or let it sag (left); the middle is straight. Or drag the orange dot on the text" />
+        </DockPanel>
       </StackPanel>
     </Border>
 

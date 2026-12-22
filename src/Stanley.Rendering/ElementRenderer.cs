@@ -217,6 +217,11 @@ public static class ElementRenderer
                 IsAntialias = true
             }
             : null;
+        if (text.Style.Bend != 0)
+        {
+            BentText.Draw(canvas, lines, font, text.Style.Color is null ? null : paint, outline, area, startY, text.Style.Align, text.Style.Bend);
+            return;
+        }
         for (var i = 0; i < lines.Count; i++)
         {
             var y = startY + font.Spacing * i;

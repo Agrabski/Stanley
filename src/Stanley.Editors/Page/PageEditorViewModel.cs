@@ -155,6 +155,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         InitializeFaceCommands();
         InitializeClipboardCommands();
         InitializeMyAssetsCommands();
+        InitializeBubbleStyles();
     }
 
     // A ribbon slider (the Speed Lines tab's "Lines" and "Thickness") is a drag gesture too,
@@ -287,7 +288,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         }
 
         var bounds = PanelBounds(panelId);
-        var index = CreateBubble(panelId, new Point2D(bounds.MidX, bounds.Top + bounds.Height * 0.3));
+        var index = CreateBubble(panelId, NewBubbleCentre(bounds));
         if (index >= 0)
             RequestTextEdit(panelId, index);
     }
@@ -1050,6 +1051,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(IsShoutStyle));
         OnPropertyChanged(nameof(IsWhisperStyle));
         OnPropertyChanged(nameof(IsThoughtStyle));
+        RaiseBubbleStylesChanged();
         RaiseFontChanged();
     }
 
@@ -1646,11 +1648,12 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             return -1;
 
         var panelBounds = Bounds(panel);
+        var (defaultWidth, defaultHeight) = NewBubbleSize;
         var rect = bounds ?? new Rect2D(
-            center.X - DefaultBubbleWidthMm / 2,
-            center.Y - DefaultBubbleHeightMm / 2,
-            Math.Min(DefaultBubbleWidthMm, panelBounds.Width),
-            Math.Min(DefaultBubbleHeightMm, panelBounds.Height));
+            center.X - defaultWidth / 2,
+            center.Y - defaultHeight / 2,
+            Math.Min(defaultWidth, panelBounds.Width),
+            Math.Min(defaultHeight, panelBounds.Height));
 
         var created = BubbleEditing.Create(rect, _newBubbleStyle);
         if (!created.IsValid)
@@ -1667,7 +1670,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             var free = BubbleEditing.OutOfTheWay(at, panel.Bubbles.Select(b => AnchorRing.BoundingBox(b.Shape.Anchors)).ToList(), panelBounds);
             bubble = BubbleEditing.Move(bubble, free.Left - at.Left, free.Top - at.Top).Value;
         }
-        bubble = WithDefaultTail(bubble, panelBounds);
+        if (BubbleStylePresets.StartsWithTail(bubble.Style))
+            bubble = WithDefaultTail(bubble, panelBounds);
         var index = panel.Bubbles.Count;
         Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(p with { Bubbles = [.. p.Bubbles, bubble] })));
         if (Working.Panels[panelId].Bubbles.Count <= index)
@@ -1820,7 +1824,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         Apply(EditPanel(Working, panelId, p =>
             bubbleIndex < 0 || bubbleIndex >= p.Bubbles.Count
                 ? EditResult<Panel>.Failure("No such bubble.")
-                : EditResult<Panel>.Success(p with { Bubbles = p.Bubbles.Where((_, i) => i != bubbleIndex).ToList() })));
+                : EditResult<Panel>.Success(p with { Bubbles = BubbleJoining.Without(p.Bubbles, [bubbleIndex]) })));
         if (Equals(_selectedPanelId, panelId) && _selectedBubbleIndex == bubbleIndex)
             Select(panelId);
     }
@@ -1889,7 +1893,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
 
         Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(p with
         {
-            Bubbles = p.Bubbles.Where((_, i) => !bubbleIndices.Contains(i)).ToList(),
+            Bubbles = BubbleJoining.Without(p.Bubbles, bubbleIndices),
             CharacterInstances = p.CharacterInstances.Where((_, i) => !characterIndices.Contains(i)).ToList(),
             Elements = p.Elements.Where((_, i) => !elementIndices.Contains(i)).ToList()
         })));

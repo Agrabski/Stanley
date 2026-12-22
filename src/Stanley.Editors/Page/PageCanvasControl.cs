@@ -365,7 +365,8 @@ public sealed class PageCanvasControl : Control
             _freeformPanel is { } freeformPanel && _viewModel.Working.Panels.ContainsKey(freeformPanel) ? _viewModel.PanelBounds(freeformPanel) : null,
             _drag == DragKind.None ? _freeformPointer : null,
             _viewModel.CurrentTailIndex,
-            _viewModel.CanRotate)));
+            _viewModel.CanRotate,
+            _editingText is null ? _viewModel.TextBendHandle : null)));
     }
 
     /// <summary>The Freeform tool's shape so far, in the current pen - closed (and filled) when the pointer is on the first point, where a click closes it.</summary>
@@ -398,6 +399,7 @@ public sealed class PageCanvasControl : Control
         TailTarget,
         TailBase,
         TailBend,
+        TextBend,
         TrailTarget,
         TrailBase,
         BubbleHandle,
@@ -503,6 +505,9 @@ public sealed class PageCanvasControl : Control
         // A shape whose points are being edited has its points to grab instead of a box to resize.
         if (vm.SelectedElement is { } element && vm.SelectedPanelId is { } elementPanel && element.Id != _editingText && !vm.IsEditingPoints)
         {
+            // Before the box's own handles: a text bent as far as it goes has its dot near one of them.
+            if (vm.TextBendHandle is { } textBend && Dist(textBend, p) <= tol)
+                return new Hit(HitKind.TextBend, elementPanel, ElementIndex: vm.SelectedElementIndex);
             if (vm.LimbElementHandles is [var limbTip, var limbJoint])
             {
                 if (Dist(limbTip, p) <= tol)
@@ -1174,6 +1179,11 @@ public sealed class PageCanvasControl : Control
                 StartDrag(e, DragKind.ResizeElement);
                 break;
 
+            case HitKind.TextBend:
+                vm.BeginBendText(hit.PanelId!.Value, hit.ElementIndex);
+                StartDrag(e, DragKind.BendText);
+                break;
+
             case HitKind.RotateHandle:
                 _dragStartFrame = vm.SelectedFrame!.Value;
                 vm.BeginRotate();
@@ -1422,6 +1432,10 @@ public sealed class PageCanvasControl : Control
                 _viewModel.UpdateResizeElement(_dragPanelId!.Value, _dragElementIndex, MoveEdges(_dragStartFrame.Rect, _dragEdges, inFrame.X, inFrame.Y));
                 break;
 
+            case DragKind.BendText when _dragMoved:
+                _viewModel.UpdateBendText(_dragPanelId!.Value, _dragElementIndex, page);
+                break;
+
             case DragKind.Rotate when _dragMoved:
                 // By as much as the pointer has gone round the middle, from wherever on the handle it was grabbed.
                 var middle = _dragStartFrame.Centre;
@@ -1550,7 +1564,7 @@ public sealed class PageCanvasControl : Control
                 or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
                 or DragKind.PoseLimbElementTip or DragKind.PoseLimbElementJoint
-                or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup
+                or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup or DragKind.BendText
                 or DragKind.MovePoint or DragKind.MoveHandle or DragKind.InsertPoint:
                 vm.EndGesture(commit);
                 if (kind == DragKind.InsertPoint && commit && !_dragMoved)
@@ -1842,6 +1856,10 @@ public sealed class PageCanvasControl : Control
             items.Add(group);
             if (vm.UngroupSelectionCommand.CanExecute(null))
                 items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
+            if (vm.JoinBubblesLabel == "Join")
+                items.Add(Item("Join bubbles", () => vm.JoinBubblesCommand.Execute(null)));
+            if (vm.SeparateBubblesCommand.CanExecute(null))
+                items.Add(Item("Separate bubbles", () => vm.SeparateBubblesCommand.Execute(null)));
             if (vm is { CanKeepAll: true, Packs: { } packs })
                 items.Add(new MenuItem { Header = $"{vm.KeepAllText} in My Assets", ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepSelection(vm, into)) });
             return items;
@@ -1854,10 +1872,18 @@ public sealed class PageCanvasControl : Control
             items.AddRange(ClipboardItems(vm));
             items.Add(Item("Edit text", () => _viewModel!.RequestTextEdit(bubblePanel, index), "Enter"));
             var styles = new MenuItem { Header = "Style" };
-            styles.ItemsSource = Enum.GetValues<BubbleStylePreset>()
-                .Select(style => Item(style.ToString(), () => vm.SetBubbleStyle(bubblePanel, index, style)))
+            styles.ItemsSource = vm.BubbleStyleChoices
+                .Select(choice =>
+                {
+                    var item = Item(choice.Name, () => vm.SetBubbleStyle(bubblePanel, index, choice.Style));
+                    ToolTip.SetTip(item, choice.Description);
+                    return item;
+                })
                 .ToList();
             items.Add(styles);
+            items.Add(Item(vm.JoinBubblesLabel == "Join" ? "Join bubbles" : "Add joined bubble", () => vm.JoinBubblesCommand.Execute(null)));
+            if (vm.SeparateBubblesCommand.CanExecute(null))
+                items.Add(Item("Separate from joined bubbles", () => vm.SeparateBubblesCommand.Execute(null)));
             items.Add(new Separator());
             items.Add(Item("Add tail", () => vm.AddBubbleTail(bubblePanel, index)));
             if (hit.Kind is HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend)
@@ -1887,6 +1913,10 @@ public sealed class PageCanvasControl : Control
                     Header = "Kind",
                     ItemsSource = vm.TextPresetChoices.Select(choice => Item(choice.Name, () => vm.ApplyTextPresetCommand.Execute(choice.Preset))).ToList()
                 });
+                if (vm.CurrentTextStyle.Bend != 0)
+                    items.Add(Item("Straighten", () => vm.TextBend = 0));
+                else
+                    items.Add(Item("Arch", () => vm.TextBend = 36));
                 items.Add(Item("Bigger letters", () => vm.BiggerTextCommand.Execute(null)));
                 items.Add(Item("Smaller letters", () => vm.SmallerTextCommand.Execute(null)));
                 var style = vm.CurrentTextStyle;
@@ -2330,7 +2360,7 @@ public sealed class PageCanvasControl : Control
         else
             type = hit.Kind switch
             {
-                HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TrailTarget or HitKind.TrailBase
+                HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TextBend or HitKind.TrailTarget or HitKind.TrailBase
                     or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle
                     or HitKind.LimbElementTip or HitKind.LimbElementJoint => StandardCursorType.Hand,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
@@ -2449,6 +2479,7 @@ public sealed class PageCanvasControl : Control
         MoveTailTarget,
         SlideTailAttachment,
         BendTail,
+        BendText,
         MoveTrailTarget,
         SlideTrailAttachment,
         DragGutter,

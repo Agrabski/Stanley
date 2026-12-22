@@ -18,7 +18,7 @@
         <TextBlock Classes="inspectorHint" Text="How the next bubble you add looks."
                    IsVisible="{Binding !IsBubbleContext}" />
         <DockPanel>
-          <TextBlock DockPanel.Dock="Right" Classes="propertyLabel" Width="NaN" Text="{Binding CurrentBubbleStyle}" />
+          <TextBlock Name="BubbleStyleName" DockPanel.Dock="Right" Classes="propertyLabel" Width="NaN" Text="{Binding CurrentBubbleStyleName}" />
           <StackPanel Classes="iconRow">
             <RadioButton Name="SpeechStyleButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
                          IsChecked="{Binding IsSpeechStyle}" ToolTip.Tip="Rounded speech bubble">
@@ -38,6 +38,33 @@
             </RadioButton>
           </StackPanel>
         </DockPanel>
+        <!-- The styles past the first four (docs/bubble-styles.md): a row of their own, the same radio buttons. -->
+        <StackPanel Classes="iconRow">
+          <RadioButton Name="RadioStyleButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
+                       IsChecked="{Binding IsRadioStyle}"
+                       ToolTip.Tip="Radio bubble - a voice from a phone, a radio or a robot, with a lightning-bolt tail">
+            <PathIcon Data="{StaticResource RadioBubbleIcon}" />
+          </RadioButton>
+          <RadioButton Name="CaptionStyleButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
+                       IsChecked="{Binding IsCaptionStyle}"
+                       ToolTip.Tip="Caption box - narration, with no tail until you add one">
+            <PathIcon Data="{StaticResource CaptionIcon}" />
+          </RadioButton>
+          <RadioButton Name="BurstStyleButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
+                       IsChecked="{Binding IsBurstStyle}" ToolTip.Tip="Burst - an explosion of a shout">
+            <PathIcon Data="{StaticResource BurstIcon}" />
+          </RadioButton>
+          <RadioButton Name="WobblyStyleButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
+                       IsChecked="{Binding IsWobblyStyle}" ToolTip.Tip="Wobbly bubble - a weak, ill or frightened voice">
+            <PathIcon Data="{StaticResource WobblyIcon}" />
+          </RadioButton>
+        </StackPanel>
+        <local:ColorMenuButton Name="BubbleFillButton" Label="Fill" IsVisible="{Binding IsBubbleContext}"
+                               Icon="{StaticResource ShapeFillIcon}" DefaultColor="#fff4c2"
+                               Command="{Binding SetBubbleFillCommand}" NoneLabel="Automatic"
+                               MoreLabel="More Fill Colors…"
+                               CurrentColor="{Binding CurrentBubbleFill}"
+                               ToolTip.Tip="Fill - the colour inside the bubble. Automatic is its style's own: white, or a caption's pale yellow" />
         <Button Name="EditTextButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                 IsVisible="{Binding IsBubbleContext}" Command="{Binding EditTextCommand}"
                 ToolTip.Tip="Edit the bubble's text - or double-click the bubble" local:Shortcut.Keys="Enter">
@@ -76,6 +103,22 @@
                       ToolTip.Tip="Curve the tail round to the speaker - or drag the small orange dot in its middle">
           Curved
         </ToggleButton>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="inspectorSection" IsVisible="{Binding IsBubbleContext}">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="sectionHeader" Text="Joined bubbles" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+          <Button Name="JoinBubblesButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
+                  Command="{Binding JoinBubblesCommand}" Content="{Binding JoinBubblesLabel}"
+                  ToolTip.Tip="{Binding JoinBubblesTip}" />
+          <Button Name="SeparateBubblesButton" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
+                  Command="{Binding SeparateBubblesCommand}" ToolTip.ShowOnDisabled="True"
+                  ToolTip.Tip="Take this bubble out of the ones it's joined to - it stays where it is">
+            Separate
+          </Button>
+        </Grid>
       </StackPanel>
     </Border>
 

@@ -40,4 +40,20 @@ public sealed record Bubble(
 {
     /// <summary>The usual dialogue size: bubble lettering's size unless one is chosen.</summary>
     public const double DefaultFontSizePt = 10;
+
+    /// <summary>
+    /// The colour inside the outline; null (absent from files) is the style's own -
+    /// <see cref="BubbleStylePresets.DefaultFill"/>: white, or a caption's pale yellow.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ColorValue? Fill { get; init; }
+
+    /// <summary>
+    /// The bubble in the same panel this one is joined to by a short neck, the two drawn as one
+    /// outline - one speaker pausing between two thoughts (docs/bubble-styles.md §4). Null
+    /// (absent from files) for a bubble on its own; an id no bubble in the panel has is ignored.
+    /// See <see cref="BubbleJoins"/>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BubbleId? JoinedTo { get; init; }
 }

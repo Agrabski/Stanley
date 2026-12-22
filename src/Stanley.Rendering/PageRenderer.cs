@@ -126,9 +126,8 @@ public static class PageRenderer
                             PanelStack.Division(order, item.Index) is { } division ? new FigurePiece(division, item.Part) : null);
                         break;
                     case StackKind.Bubble:
-                        var bubble = panel.Bubbles[item.Index];
-                        BubbleRenderer.Draw(onto, fields is null ? bubble : bubble with { Text = fields.Fill(bubble.Text) },
-                            SKColors.White, SKColors.Black, BubbleStrokeMm, FontSizeMm, TailBaseHalfWidthMm);
+                        BubbleRenderer.DrawInPanel(onto, fields is null ? panel.Bubbles : [.. panel.Bubbles.Select(b => b with { Text = fields.Fill(b.Text) })],
+                            item.Index, SKColors.Black, BubbleStrokeMm, FontSizeMm, TailBaseHalfWidthMm);
                         break;
                 }
             }

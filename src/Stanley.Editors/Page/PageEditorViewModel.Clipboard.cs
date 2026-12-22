@@ -462,6 +462,13 @@ public sealed partial class PageEditorViewModel
         }
         if (copies.Count == 0)
             return false;
+        // Bubbles copied together stay joined as their originals are, to each other rather than to those.
+        if (ofBubbles.Count > 1)
+        {
+            var rejoined = BubbleJoining.Rejoined(ofBubbles.Select(i => bubbles[i]).ToList(), bubbles.Skip(panel.Bubbles.Count).ToList());
+            bubbles.RemoveRange(panel.Bubbles.Count, rejoined.Count);
+            bubbles.AddRange(rejoined);
+        }
 
         var originalPrimary = PrimaryItem;
         var originalExtras = _extraSelection.ToList();
