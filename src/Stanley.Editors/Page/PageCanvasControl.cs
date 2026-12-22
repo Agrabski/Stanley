@@ -109,6 +109,8 @@ public sealed class PageCanvasControl : Control
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
+        if (AssetSharing.DroppedFile(e.DataTransfer) != null)
+            return; // the window's: it opens in My Assets wherever it's dropped
         var vm = _viewModel;
         var page = ControlToPage(e.GetPosition(this));
         e.DragEffects = vm != null && PanelAt(page) != null
@@ -120,7 +122,7 @@ public sealed class PageCanvasControl : Control
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
-        if (_viewModel is not { } vm)
+        if (_viewModel is not { } vm || AssetSharing.DroppedFile(e.DataTransfer) != null)
             return;
         var page = ControlToPage(e.GetPosition(this));
 

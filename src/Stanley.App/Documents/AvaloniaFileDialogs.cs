@@ -39,6 +39,17 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
         return file?.TryGetLocalPath();
     }
 
+    public async Task<string?> PickOpenFileAsync(string title, string extension, string fileTypeName)
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(fileTypeName) { Patterns = [$"*.{extension}"] }]
+        });
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
     public async Task<SaveChangesChoice> AskSaveChangesAsync(string documentTitle)
     {
         var dialog = new Window

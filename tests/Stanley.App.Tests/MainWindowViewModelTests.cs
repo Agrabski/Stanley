@@ -24,6 +24,7 @@ public sealed class FakeFileDialogs : IFileDialogs
         return PickFolderAsync(title);
     }
 
+    public Task<string?> PickOpenFileAsync(string title, string extension, string fileTypeName) => Task.FromResult<string?>(null);
     public Task<string?> PickExportFileAsync(string title, string suggestedFileName, string extension, string fileTypeName) =>
         Task.FromResult(ExportPath);
 

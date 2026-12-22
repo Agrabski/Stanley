@@ -53,7 +53,7 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
 
     private PackChoice? ChoiceOf(AssetPack pack)
     {
-        var (people, groups) = In(pack);
+        var (people, groups) = In(pack.Members);
         var total = people.Count + groups.Count;
         if (total == 0)
             return null;
@@ -71,12 +71,12 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
             new RelayCommand(() => AddAll(pack.Id), () => newPeople.Count > 0 || newGroups.Count > 0 && canPlace));
     }
 
-    private (IReadOnlyList<CharacterDefinition> Characters, IReadOnlyList<ObjectGroup> Groups) In(AssetPack pack)
+    private (IReadOnlyList<CharacterDefinition> Characters, IReadOnlyList<ObjectGroup> Groups) In(IReadOnlyList<AssetPackMember> members)
     {
-        var people = pack.Members.Where(m => m.Kind == AssetKind.Character)
+        var people = members.Where(m => m.Kind == AssetKind.Character)
             .Select(m => library.Kept(CharacterId.FromValue(m.Id))?.Character).OfType<CharacterDefinition>()
             .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var groups = pack.Members.Where(m => m.Kind == AssetKind.ObjectGroup)
+        var groups = members.Where(m => m.Kind == AssetKind.ObjectGroup)
             .Select(m => library.Kept(ObjectGroupId.FromValue(m.Id))?.Group).OfType<ObjectGroup>()
             .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         return (people, groups);
@@ -100,15 +100,23 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
     {
         if (library.Packs().FirstOrDefault(p => p.Id == id) is not { } pack)
             return;
-        var (people, groups) = In(pack);
+        AddAll(pack.Name, pack.Members);
+    }
+
+    /// <summary>The same for any things in My Assets - what just came from a shared file.</summary>
+    /// <param name="name">What they're called together, in the undo step and the note.</param>
+    /// <returns>How many went in; the comic has the others already, or no panel to put a group in.</returns>
+    public int AddAll(string name, IReadOnlyList<AssetPackMember> members)
+    {
+        var (people, groups) = In(members);
         people = people.Where(c => !HasCharacter(c.Id)).ToList();
         groups = groups.Where(g => !HasGroup(g.Id)).ToList();
         if (people.Count + groups.Count == 0)
-            return;
+            return 0;
 
         var page = Page;
         var placed = 0;
-        using (history.Group($"Add \"{pack.Name}\"", groups.Count > 0 ? page : characters))
+        using (history.Group($"Add \"{name}\"", groups.Count > 0 ? page : characters))
         {
             foreach (var character in people)
                 characters.AddFromGallery(new CharacterChoice(character, FromOtherComic: false));
@@ -119,8 +127,9 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
             }
         }
         if (people.Count + placed > 0)
-            library.Announce($"{pack.Name} added to this comic", undo: null); // the comic's own Undo does that
+            library.Announce($"{name} added to this comic", undo: null); // the comic's own Undo does that
         Refresh();
+        return people.Count + placed;
     }
 
     // ---------------------------------------------------------------- keeping several things as a pack

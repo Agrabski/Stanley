@@ -141,6 +141,13 @@ public partial class Backstage : UserControl
     }
 
     /// <summary>A tile's right-click menu: Add to pack lists the packs there are now.</summary>
+    /// <summary>A tile's Share…: it, or - like dragging one - all that are picked if it's one of them.</summary>
+    private async void ShareAssetClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: MyAssetTile tile } && MyAssets is { } page)
+            await page.ShareAsync(page.MembersAt(tile));
+    }
+
     private void AssetMenuOpened(object? sender, RoutedEventArgs e)
     {
         if (sender is not ContextMenu { DataContext: MyAssetTile tile } menu || MyAssets is not { } page

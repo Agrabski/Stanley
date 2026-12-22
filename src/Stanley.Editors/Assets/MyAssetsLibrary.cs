@@ -2,6 +2,7 @@ using System.Text.Json;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Sharing;
 using Stanley.ProjectModel.Storage;
 
 namespace Stanley.Editors;
@@ -303,6 +304,38 @@ public sealed class MyAssetsLibrary
     {
         _store.SaveShape(shape);
         RaiseChanged();
+    }
+
+    // ---------------------------------------------------------------- shared files
+
+    /// <summary>Whether there's something with this id in the folder, even if it can't be read.</summary>
+    internal bool IsTaken(AssetPackMember member) => _store.Has(member);
+
+    /// <summary>What a shared file with <paramref name="members"/> would hold, as they are here now - and the pack, if one is shared; what isn't there (any more) is left out.</summary>
+    public SharedAssets ToShare(IEnumerable<AssetPackMember> members, AssetPack? pack = null)
+    {
+        var wanted = members.Distinct().ToList();
+        return new SharedAssets(
+            wanted.Where(m => m.Kind == AssetKind.Character).Select(m => Kept(CharacterId.FromValue(m.Id))?.Character).OfType<CharacterDefinition>().ToList(),
+            wanted.Where(m => m.Kind == AssetKind.ObjectGroup).Select(m => Kept(ObjectGroupId.FromValue(m.Id))?.Group).OfType<ObjectGroup>().ToList(),
+            wanted.Where(m => m.Kind == AssetKind.Shape).Select(m => ShapesQuietly().FirstOrDefault(s => s.Id.Value == m.Id)).OfType<ShapeAsset>().ToList(),
+            pack);
+    }
+
+    /// <summary>Saves what came from a shared file, and its pack: everything, or - when this throws - nothing (<see cref="MyAssets.SaveTogether"/>).</summary>
+    internal void SaveShared(SharedAssets assets, IReadOnlySet<AssetPackMember> replacing)
+    {
+        try
+        {
+            _store.SaveTogether(
+                assets.Characters.Select(c => c with { MyAssetsVersion = AssetFingerprint.CharacterFingerprint(c) }).ToList(),
+                assets.Groups.Select(g => g with { MyAssetsVersion = AssetFingerprint.ObjectGroupFingerprint(g) }).ToList(),
+                assets.Shapes, assets.Pack, replacing);
+        }
+        finally
+        {
+            RaiseChanged();
+        }
     }
 
     // ---------------------------------------------------------------- packs
