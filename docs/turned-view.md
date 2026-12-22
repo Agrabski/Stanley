@@ -64,6 +64,12 @@ what's on the near side stretched. How big a push depends on what it is:
 
 - `PosePresetDefinition` takes optional `Turned` goals. Without them the front's are used, which
   suit most; Walk, Run, Sit and Point have their own, close to the side view's.
+- In a stride the near leg steps forwards, over the far one: the near hip is behind on the page. With hips
+  close together for the legs' length nobody sees where they cross; short legs far apart (most shape
+  characters, a chibi, a child) made an X. So where they would cross further than a quarter of the way
+  down, `PosePresets.GoalsFor` has the far leg step forwards instead (`PoseGoals.OtherLegFirst`), as long
+  a stride; the arms stay, clear of the body. Only presets do this: a kept pose, or a side-on stride of one's own turned
+  partly, keeps the leg that was forwards in front, and may cross on such a body.
 - `CharacterPosing.Turn`: a gallery preset becomes the same preset in the new view. A pose of one's
   own, to or from turned, goes through `TurnPartly`: every hand and foot keeps its height and its
   direction, nearer in where the body is narrower, elbows and knees keep their bend, a lean shows

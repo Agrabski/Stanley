@@ -95,6 +95,38 @@ public class ModularPosingTests
             }
     }
 
+    public static TheoryData<PosePreset, string> Strides()
+    {
+        var data = new TheoryData<PosePreset, string>();
+        foreach (var preset in new[] { PosePreset.Walk, PosePreset.Run })
+        {
+            foreach (var creature in CreaturePresets.All)
+                data.Add(preset, creature.Name);
+            foreach (var body in Enum.GetValues<BodyPreset>())
+                data.Add(preset, body.ToString());
+        }
+        return data;
+    }
+
+    /// <summary>Partly turned, a stride's legs may cross up by the hips but no lower: with short legs far apart they made an X.</summary>
+    [Theory]
+    [MemberData(nameof(Strides))]
+    public void Striding_partly_turned_doesnt_cross_the_legs_below_the_hips(PosePreset preset, string who)
+    {
+        var character = CreaturePresets.Get(who) is { } creature
+            ? CharacterDefinition.Create(who) with { Modules = creature.Body }
+            : CharacterDefinition.Create(who, BodyPresets.Shape(Enum.Parse<BodyPreset>(who)));
+
+        var posed = PosePresets.Apply(character, Placed(character, ViewAngle.ThreeQuarter), PosePresets.Get(preset));
+
+        var legs = CharacterPosing.Figure(character, posed).Regions;
+        double NearAhead(double t) => legs.RightLeg.At(t).Point.X - legs.LeftLeg.At(t).Point.X;
+        for (var t = 0.3; t < 1; t += 0.05)
+            Assert.True(NearAhead(t) * NearAhead(1) > 0, $"they cross {t:0.00} of the way down");
+        // And it's still the gallery's pose, turned back and forth like any other.
+        Assert.Equal((PosePresets.Get(preset), false), PosePresets.Recognize(character, posed));
+    }
+
     [Fact]
     public void Running_from_the_front_a_narrow_figures_arms_stay_on_their_own_sides()
     {

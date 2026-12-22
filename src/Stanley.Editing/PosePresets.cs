@@ -37,6 +37,19 @@ public sealed record LimbGoal(Limb Limb, double Out, double Down, bool Tucked = 
 public sealed record PoseGoals(double Lean, double HeadTilt, Point2D HipsShift, IReadOnlyList<LimbGoal> Goals)
 {
     public static PoseGoals None { get; } = new(0, 0, default, []);
+
+    /// <summary>
+    /// The same pose partly turned, with the legs' parts swapped: what the near leg did the far one
+    /// does, going the same way across the page ("out" is the other way for it, and so is which side of
+    /// the leg is its outside), <paramref name="reach"/> times as far, with the knee bent as much. The arms stay as they are: the near one
+    /// swung forwards would lie across the chest, and the far one swung back be lost behind it.
+    /// </summary>
+    internal PoseGoals OtherLegFirst(double reach)
+    {
+        LimbGoal Swapped(LimbGoal g, Limb other) =>
+            new(other, -g.Out * reach, Math.Sqrt(g.Down * g.Down + g.Out * g.Out * (1 - reach * reach)), !g.Tucked);
+        return this with { Goals = Goals.Select(g => g.Limb switch { Limb.LeftLeg => Swapped(g, Limb.RightLeg), Limb.RightLeg => Swapped(g, Limb.LeftLeg), _ => g }).ToList() };
+    }
 }
 
 /// <summary>
@@ -57,6 +70,9 @@ public sealed record PosePresetDefinition(
     PoseGoals Side,
     PoseGoals? Turned = null)
 {
+    /// <summary>One a gallery no longer gives (<see cref="PosePresets.Former"/>).</summary>
+    public bool IsFormer { get; init; }
+
     /// <summary>A preset that looks the same from the front and the side (limb goals are "out" and "down" in either).</summary>
     public PosePresetDefinition(PosePreset preset, string name, ViewAngle? view, PoseGoals both)
         : this(preset, name, view, both, both)
@@ -147,7 +163,9 @@ public static class PosePresets
             new PoseGoals(14, -5, new Point2D(0, 0.03),
                 [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),
             new PoseGoals(9, -4, new Point2D(0, 0.03),
-                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])),
+                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])) { IsFormer = true },
+        // Only for legs it crossed: the other leg goes first there now (GoalsFor).
+        Get(PosePreset.Walk) with { IsFormer = true },
     ];
 
     public static PosePresetDefinition Get(PosePreset preset) => All.First(p => p.Preset == preset);
@@ -164,7 +182,7 @@ public static class PosePresets
     public static CharacterInstance Apply(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset, ViewAngle view)
     {
         var side = view == ViewAngle.Profile;
-        var goals = preset.In(view);
+        var goals = GoalsFor(character, instance, preset, view);
         var standing = CharacterPosing.ResetPose(instance) with { Pose = instance.Pose with { ViewAngle = view, BoneRotations = [], HipsShift = null } };
         // Where the feet stand at rest - where ungoaled feet stay planted.
         var planted = new[] { Limb.LeftLeg, Limb.RightLeg }.ToDictionary(leg => leg, leg => CharacterPosing.EndPoint(character, standing, leg));
@@ -198,6 +216,34 @@ public static class PosePresets
             posed = CharacterPosing.Reach(character, posed, limb, target, Bend(character, posed, limb, side, target, goal.Tucked));
         }
         return posed;
+    }
+
+    /// <summary>How far down the legs (a fraction of their length) a partly turned stride may cross them: under this it's up by the hips, where nobody sees it.</summary>
+    private const double CrossesUnseen = 0.25;
+
+    /// <summary>
+    /// The preset's goals for <paramref name="view"/>, with the other leg first where the one it
+    /// steps out with would cross the legs. Partly turned, the near leg is the one behind on the
+    /// page, so stepping forwards with it takes it over the far one: with hips as narrow for the
+    /// legs' length as most people's that's just a stride, but short legs far apart (a body built from
+    /// shapes, a chibi) come out as an X. The far leg going forwards never meets the near one.
+    /// </summary>
+    private static PoseGoals GoalsFor(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset, ViewAngle view)
+    {
+        var goals = preset.In(view);
+        if (view != ViewAngle.ThreeQuarter || preset.IsFormer
+            || goals.Goals.FirstOrDefault(g => g.Limb == Limb.LeftLeg) is not { Out: < 0 } far || goals.Goals.FirstOrDefault(g => g.Limb == Limb.RightLeg) is not { Out: < 0 } near)
+            return goals; // no stride
+        var standing = CharacterPosing.ResetPose(instance with { Pose = instance.Pose with { ViewAngle = view } });
+        var (farHip, farLength) = CharacterPosing.LimbFrame(character, standing, Limb.LeftLeg);
+        var (nearHip, nearLength) = CharacterPosing.LimbFrame(character, standing, Limb.RightLeg);
+        // How far the feet go past each other; the legs meet as far down as the hips' gap is of that.
+        var past = -(far.Out * farLength + near.Out * nearLength);
+        var gap = farHip.X - nearHip.X;
+        if (gap <= past * CrossesUnseen)
+            return goals;
+        // The hips' gap is part of the stride now, not taken off it: it comes out as long as it was meant (on legs very far apart, half as long still).
+        return goals.OtherLegFirst(Math.Max(1 - gap / past, 0.5));
     }
 
     /// <summary>
