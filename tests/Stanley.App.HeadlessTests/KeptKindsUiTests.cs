@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -10,6 +11,7 @@ using Stanley.App.Documents;
 using Stanley.Editors;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using Stanley.ProjectModel.Issues;
 
 namespace Stanley.App.HeadlessTests;
 
@@ -178,6 +180,71 @@ public sealed class KeptKindsUiTests : IDisposable
         LookTabTests.Snapshot(window, "kinds-pattern-worn-" + Name(layout, dark));
 
         ShowsOnMyAssets(window, "MyAssetsPatternsChip", "kinds-pattern-page-" + Name(layout, dark));
+        window.Close();
+    }
+
+    private const string Beach = """
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100"><rect width="160" height="60" fill="#8fd3f4"/><circle cx="125" cy="22" r="12" fill="#ffd54f"/><rect y="55" width="160" height="20" fill="#2f80c2"/><path d="M0 75 Q50 62 160 78 L160 100 L0 100 Z" fill="#f2d7a0"/></svg>
+        """;
+
+    private static DropDownButton BackgroundButton(MainWindow window, InterfaceLayout layout)
+    {
+        var editor = window.Editor;
+        editor.Select(editor.Working.PanelOrder[0]);
+        Dispatcher.UIThread.RunJobs();
+        if (layout == InterfaceLayout.Ribbon)
+        {
+            var ribbon = In<PageEditorRibbon>(window).Single();
+            ribbon.TabControl.SelectedItem = ribbon.TabControl.Items.OfType<TabItem>().Single(t => t.Name == "PanelTab");
+            Dispatcher.UIThread.RunJobs();
+        }
+        return Named<DropDownButton>(window, "PanelBackgroundButton");
+    }
+
+    [Theory]
+    [InlineData(InterfaceLayout.Canvas, false)]
+    [InlineData(InterfaceLayout.Canvas, true)]
+    [InlineData(InterfaceLayout.Ribbon, false)]
+    public void A_background_is_kept_from_the_picker_and_offered_there_in_the_next_comic(InterfaceLayout layout, bool dark)
+    {
+        var window = Open(layout, dark);
+        var button = BackgroundButton(window, layout);
+        var picker = (BackgroundPicker)Open(button);
+        Assert.DoesNotContain(In<Control>(picker), c => c.Name is "KeptBackgrounds" or "KeepBackgroundButton" && c.IsEffectivelyVisible); // nothing new to see
+        var panel = window.Editor.Working.PanelOrder[0];
+        Assert.True(window.Editor.ImportPicture(new PictureImportRequest(panel, AsBackground: true), "beach.svg", ArtFile.Svg(Beach)));
+        Dispatcher.UIThread.RunJobs();
+        var keep = Named<Button>(picker, "KeepBackgroundButton");
+        LookTabTests.Snapshot(window, "kinds-background-keep-" + Name(layout, dark));
+        Click(keep);
+        var kept = Assert.Single(_library.Backgrounds.All());
+        Assert.False(keep.IsEffectivelyVisible);
+        LookTabTests.Snapshot(window, "kinds-background-kept-" + Name(layout, dark));
+        button.Flyout!.Hide();
+        window.Close();
+
+        window = Open(layout, dark);
+        button = BackgroundButton(window, layout);
+        picker = (BackgroundPicker)Open(button);
+        Click(Assert.Single(In<Button>(Named<WrapPanel>(picker, "KeptBackgrounds"))));
+        panel = window.Editor.Working.PanelOrder[0];
+        Assert.Equal(kept.Background, window.Editor.Working.Panels[panel].Background);
+        Assert.Equal(Beach, window.Editor.PictureSnapshot.Values.Single().Text);
+        button.Flyout!.Hide();
+        Dispatcher.UIThread.RunJobs();
+
+        // Right-click › Background has them too, with Keep only for one that isn't kept.
+        var bounds = window.Editor.PanelBounds(panel);
+        List<MenuItem> Menu() => ((IEnumerable<object>)In<PageCanvasControl>(window).Single().ContextMenuItems(new Point2D(bounds.MidX, bounds.MidY)).OfType<MenuItem>().Single(i => i.Header as string is "Background").ItemsSource!).OfType<MenuItem>().ToList();
+        Assert.Equal("Background", Menu()[^1].Header);
+        window.Editor.SetPanelBackground(panel, new ColorBackground(ColorValue.FromHex("#123456")));
+        Menu().Single(i => i.Header as string is "Keep in My Assets").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(2, _library.Backgrounds.All().Count);
+        Menu().Single(i => i.Header as string is "Background").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(kept.Background, window.Editor.Working.Panels[panel].Background);
+
+        _library.Backgrounds.Remove(_library.Backgrounds.All()[^1].Id);
+        ShowsOnMyAssets(window, "MyAssetsBackgroundsChip", "kinds-background-page-" + Name(layout, dark));
         window.Close();
     }
 }

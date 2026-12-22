@@ -101,8 +101,21 @@ public static class AssetFingerprint
         {
             ["group.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(group with { MyAssetsVersion = null }))
         };
-        foreach (var (name, art) in group.ArtFiles)
+        AddArt(files, group.ArtFiles);
+        return Compute(files);
+    }
+
+    private static void AddArt(Dictionary<string, byte[]> files, IReadOnlyDictionary<string, ArtFile> pictures)
+    {
+        foreach (var (name, art) in pictures)
             files[$"art/{name}"] = CanonicalBytes(art);
+    }
+
+    /// <summary>A kept background: <c>background.json</c> and its picture.</summary>
+    public static string BackgroundFingerprint(BackgroundAsset background)
+    {
+        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["background.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(background)) };
+        AddArt(files, background.ArtFiles);
         return Compute(files);
     }
 }

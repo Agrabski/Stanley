@@ -40,7 +40,7 @@ public static class AssetShareFile
     private const int MaxStickerParts = 100;
 
     /// <summary>Kinds the plan has a folder for (§7.2) but this version doesn't share yet.</summary>
-    private static readonly string[] LaterFolders = [ProjectPaths.BackgroundsDirName, ProjectPaths.PosesDirName];
+    private static readonly string[] LaterFolders = [ProjectPaths.PosesDirName];
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -94,6 +94,13 @@ public static class AssetShareFile
             var dir = $"{ProjectPaths.PatternsDirName}/{ShareFileNames.Folder(pattern.Id.Value, pattern.Name)}";
             Json($"{dir}/{ProjectPaths.PatternFileName}", pattern);
             entries[$"{dir}/{pattern.TileFileName}"] = pattern.Tile.ToBytes();
+        }
+        foreach (var background in assets.Backgrounds.Select(SharedForm.Of))
+        {
+            var dir = $"{ProjectPaths.BackgroundsDirName}/{ShareFileNames.Folder(background.Id.Value, background.Name)}";
+            Json($"{dir}/{ProjectPaths.BackgroundFileName}", background);
+            foreach (var (name, art) in background.ArtFiles)
+                entries[$"{dir}/{ProjectPaths.ArtDirName}/{name}"] = art.ToBytes();
         }
         if (assets.Pack is { } pack)
         {
@@ -229,7 +236,7 @@ public static class AssetShareFile
                 later = true;
             else if (path != ManifestFileName && !(parts.Length > 1
                          && parts[0] is ProjectPaths.CharactersDirName or ProjectPaths.ObjectsDirName or ProjectPaths.ShapesDirName or ProjectPaths.PacksDirName or ProjectPaths.StickersDirName
-                             or ProjectPaths.PatternsDirName))
+                             or ProjectPaths.PatternsDirName or ProjectPaths.BackgroundsDirName))
                 throw ShareFileException.Damaged("unknown folder");
         }
         if (later)
@@ -274,10 +281,11 @@ public static class AssetShareFile
             var shapes = Files(ProjectPaths.ShapesDirName).Select(f => Shape(f.Id, f.Path)).ToList();
             var stickers = Folders(ProjectPaths.StickersDirName).Select(f => OwnSticker(f.Id, f.Path)).ToList();
             var patterns = Folders(ProjectPaths.PatternsDirName).Select(f => Pattern(f.Id, f.Path)).ToList();
+            var backgrounds = Folders(ProjectPaths.BackgroundsDirName).Select(f => Background(f.Id, f.Path)).ToList();
             var packs = Files(ProjectPaths.PacksDirName).Select(f => Pack(f.Id, f.Path)).ToList();
             if (_unused.Count > 0)
                 throw ShareFileException.Damaged("something that belongs to nothing");
-            var assets = new SharedAssets(characters, groups, shapes, packs.FirstOrDefault()) { Stickers = stickers, Patterns = patterns };
+            var assets = new SharedAssets(characters, groups, shapes, packs.FirstOrDefault()) { Stickers = stickers, Patterns = patterns, Backgrounds = backgrounds };
             if (assets.Count == 0)
                 throw ShareFileException.Damaged("nothing in it");
             if (packs.Count > 1)
@@ -375,8 +383,12 @@ public static class AssetShareFile
                 throw ShareFileException.Damaged("empty group");
             foreach (var child in group.Children)
                 CheckElement(child);
-            // Named after their content, all of them: a comic knows its pictures by name, and one of somebody else's mustn't pass for one of its own.
-            var wanted = group.Children.SelectMany(PanelElements.ArtFileNames).ToHashSet(StringComparer.Ordinal);
+            return group with { MyAssetsVersion = null, ArtFiles = Pictures(dir, group.Children.SelectMany(PanelElements.ArtFileNames).ToHashSet(StringComparer.Ordinal)) };
+        }
+
+        /// <summary>Named after their content, all of them: a comic knows its pictures by name, and one of somebody else's mustn't pass for one of its own.</summary>
+        private Dictionary<string, ArtFile> Pictures(string dir, HashSet<string> wanted)
+        {
             if (!wanted.All(IssueArt.IsValidName))
                 throw ShareFileException.Damaged("picture with a bad name");
             var art = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
@@ -389,7 +401,22 @@ public static class AssetShareFile
                     throw ShareFileException.Damaged("picture that isn't the one its name says");
                 art[name] = file;
             }
-            return group with { MyAssetsVersion = null, ArtFiles = art };
+            return art;
+        }
+
+        private BackgroundAsset Background(string id, string dir)
+        {
+            var asset = Json<BackgroundAsset>($"{dir}/{ProjectPaths.BackgroundFileName}");
+            Same(id, asset.Id.Value);
+            Name(asset.Name);
+            HashSet<string> wanted = asset.Background switch
+            {
+                ColorBackground or GradientBackground => [],
+                InlineBackground picture => new(StringComparer.Ordinal) { picture.ArtFileName },
+                _ => throw ShareFileException.Damaged("background from a comic that isn't here")
+            };
+            var art = Pictures(dir, wanted);
+            return art.Count == wanted.Count ? asset with { ArtFiles = art } : throw ShareFileException.Damaged("background without its picture");
         }
 
         private static void CheckElement(PanelElement element)

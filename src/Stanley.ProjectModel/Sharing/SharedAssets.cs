@@ -14,6 +14,7 @@ public sealed record SharedAssets(
 {
     public IReadOnlyList<StickerAsset> Stickers { get; init; } = [];
     public IReadOnlyList<PatternAsset> Patterns { get; init; } = [];
+    public IReadOnlyList<BackgroundAsset> Backgrounds { get; init; } = [];
 
     public int Count => Members.Count();
 
@@ -24,7 +25,8 @@ public sealed record SharedAssets(
         .. Groups.Select(g => new AssetPackMember(AssetKind.ObjectGroup, g.Id.Value)),
         .. Shapes.Select(s => new AssetPackMember(AssetKind.Shape, s.Id.Value)),
         .. Stickers.Select(s => new AssetPackMember(AssetKind.Sticker, s.Id.Value)),
-        .. Patterns.Select(p => new AssetPackMember(AssetKind.Pattern, p.Id.Value))
+        .. Patterns.Select(p => new AssetPackMember(AssetKind.Pattern, p.Id.Value)),
+        .. Backgrounds.Select(b => new AssetPackMember(AssetKind.Background, b.Id.Value))
     ];
 }
 
@@ -64,15 +66,7 @@ public static class SharedForm
     /// <summary>A cleaned picture gets the name its new content has (<see cref="IssueArt.NameFor"/>), so a name never stands for two different pictures.</summary>
     public static ObjectGroup Of(ObjectGroup group)
     {
-        var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        var art = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
-        foreach (var name in group.Children.SelectMany(PanelElements.ArtFileNames).Distinct())
-        {
-            if (!group.ArtFiles.TryGetValue(name, out var file) || !IssueArt.IsValidName(name))
-                continue;
-            var clean = SharedArt.Clean(file);
-            art[names[name] = IssueArt.NameFor(clean, Path.GetExtension(name))] = clean;
-        }
+        var (names, art) = CleanPictures(group.Children.SelectMany(PanelElements.ArtFileNames), group.ArtFiles);
 
         PanelElement Renamed(PanelElement element) => element switch
         {
@@ -81,6 +75,28 @@ public static class SharedForm
             _ => element
         };
         return group with { MyAssetsVersion = null, Children = group.Children.Select(Renamed).ToList(), ArtFiles = art };
+    }
+
+    private static (Dictionary<string, string> Names, Dictionary<string, ArtFile> Art) CleanPictures(IEnumerable<string> used, IReadOnlyDictionary<string, ArtFile> files)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        var art = new Dictionary<string, ArtFile>(StringComparer.Ordinal);
+        foreach (var name in used.Distinct())
+        {
+            if (!files.TryGetValue(name, out var file) || !IssueArt.IsValidName(name))
+                continue;
+            var clean = SharedArt.Clean(file);
+            art[names[name] = IssueArt.NameFor(clean, Path.GetExtension(name))] = clean;
+        }
+        return (names, art);
+    }
+
+    public static BackgroundAsset Of(BackgroundAsset asset)
+    {
+        if (asset.Background is not InlineBackground picture)
+            return asset with { ArtFiles = new Dictionary<string, ArtFile>() };
+        var (names, art) = CleanPictures([picture.ArtFileName], asset.ArtFiles);
+        return asset with { Background = new InlineBackground(names.GetValueOrDefault(picture.ArtFileName, picture.ArtFileName)), ArtFiles = art };
     }
 
     public static ShapeAsset Of(ShapeAsset shape) => shape with { Shape = shape.Shape with { Source = null, MyAssetsVersion = null } };
@@ -92,6 +108,8 @@ public static class SharedForm
     public static string Fingerprint(ObjectGroup group) => AssetFingerprint.ObjectGroupFingerprint(Of(group));
 
     public static string Fingerprint(StickerAsset asset) => AssetFingerprint.StickerFingerprint(Of(asset));
+
+    public static string Fingerprint(BackgroundAsset background) => AssetFingerprint.BackgroundFingerprint(Of(background));
 
     public static string Fingerprint(PatternAsset pattern) => AssetFingerprint.PatternFingerprint(Of(pattern));
 

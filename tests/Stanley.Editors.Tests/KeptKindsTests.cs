@@ -4,6 +4,7 @@ using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Sharing;
 using Stanley.StickerLibrary;
@@ -315,5 +316,78 @@ public sealed class KeptKindsTests : IDisposable
         Refused(One(ArtFile.Png([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3])), "picture that can't be read");
         Refused(One(ArtFile.Svg(Stars.Replace("0 0 10 10", "0 0 1e30 1e30", StringComparison.Ordinal))), "drawing that can't be read");
         AssetSharing.Write(Path.Combine(_root, "thin.stpack"), One(ArtFile.Svg(Stars.Replace("0 0 10 10", "0 0 1000000 0.001", StringComparison.Ordinal))), "1.0"); // odd, but drawn at once
+    }
+
+    // ---------------------------------------------------------------- backgrounds
+
+    private static (PageEditorViewModel Page, PanelId Panel) Selected(EditorSession session)
+    {
+        var page = session.Navigator.CurrentPage.Editor;
+        var panel = page.Working.PanelOrder[0];
+        page.Select(panel);
+        return (page, panel);
+    }
+
+    [Fact]
+    public void A_picture_background_goes_into_another_comic_with_its_picture()
+    {
+        var (page, panel) = Selected(Comic());
+        Assert.Empty(page.KeptBackgrounds);
+        Assert.False(page.KeepBackgroundCommand.CanExecute(null)); // paper
+        page.SetBackgroundCommand.Execute(page.BackgroundChoices.First(b => b.Background is GradientBackground));
+        Assert.False(page.CanKeepBackground); // every comic has that one
+        Assert.True(page.ImportPicture(new PictureImportRequest(panel, AsBackground: true), "sun.svg", ArtFile.Svg(Logo)));
+        Assert.True(page.CanKeepBackground);
+        page.KeepBackgroundCommand.Execute(null);
+        Assert.False(page.CanKeepBackground);
+        Assert.Equal("Background saved to My Assets", Assert.Single(_notes).Text);
+
+        var session = Comic();
+        var (other, target) = Selected(session);
+        var kept = Assert.Single(other.KeptBackgrounds);
+        Assert.Empty(other.PictureSnapshot);
+        other.UseKeptBackgroundCommand.Execute(kept);
+        var name = Assert.IsType<InlineBackground>(other.Working.Panels[target].Background).ArtFileName;
+        Assert.Equal(Logo, other.PictureSnapshot[name].Text);
+        Assert.False(other.CanKeepBackground);
+        session.Workspace.History.Undo();
+        Assert.Null(other.Working.Panels[target].Background);
+
+        _notes[0].Undo!();
+        Assert.Empty(other.KeptBackgrounds);
+        Assert.True(page.CanKeepBackground);
+    }
+
+    [Fact]
+    public void A_colour_of_your_own_is_kept_too_and_named_packed_and_shared()
+    {
+        var (page, panel) = Selected(Comic());
+        page.SetPanelBackground(panel, new ColorBackground(ColorValue.FromHex("#123456")));
+        Assert.True(page.KeepBackgroundInMyAssets(panel));
+        page.SetPanelBackground(panel, new GradientBackground(ColorValue.FromHex("#123456"), ColorValue.FromHex("#654321")));
+        Assert.True(page.KeepBackgroundInMyAssets(panel));
+        Assert.False(page.KeepBackgroundInMyAssets(panel)); // once is enough
+
+        var assets = new MyAssetsPageViewModel(_mine) { IsBackgrounds = true };
+        Assert.Equal(["Background", "Background 2"], assets.Tiles.Select(t => t.Name));
+        Assert.Equal("Backgrounds (2)", assets.BackgroundsText);
+        assets.Tiles[0].Name = "Night";
+        var night = assets.Tiles.Single(t => t.Name == "Night");
+        _mine.NewPack("Skies", assets.Tiles.Select(t => t.Member).ToList(), out _);
+        Assert.Equal(["Background 2", "Night"], Sent([.. assets.Tiles.Select(t => t.Member)]).Backgrounds.All().Select(b => b.Name));
+
+        assets.RemoveCommand.Execute(night);
+        assets.ConfirmRemoveCommand.Execute(null);
+        Assert.Single(page.KeptBackgrounds);
+        Assert.Single(Assert.Single(_mine.Packs()).Members);
+    }
+
+    [Fact]
+    public void A_background_picture_that_cannot_be_read_is_not_let_in()
+    {
+        var broken = ArtFile.Png([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]);
+        var name = ProjectModel.Storage.IssueArt.NameFor(broken, "png");
+        Refused(new SharedAssets([], [], []) { Backgrounds = [new BackgroundAsset(BackgroundId.New(), "Odd", new InlineBackground(name)) { ArtFiles = new Dictionary<string, ArtFile> { [name] = broken } }] },
+            "picture that can't be read");
     }
 }

@@ -31,6 +31,7 @@ public sealed class MyAssets
         Shapes = Files<ShapeAssetId, ShapeAsset>(AssetKind.Shape, ProjectPaths.ShapesDirName, s => s.Id, s => s.Name);
         Stickers = Folders(AssetKind.Sticker, ProjectPaths.StickersDirName, ProjectPaths.StickerFileName, StickerFolder.Read, StickerFolder.Write, s => s.Id, s => s.Sticker.Name);
         Patterns = Folders(AssetKind.Pattern, ProjectPaths.PatternsDirName, ProjectPaths.PatternFileName, PatternFolder.Read, PatternFolder.Write, p => p.Id, p => p.Name);
+        Backgrounds = Folders(AssetKind.Background, ProjectPaths.BackgroundsDirName, ProjectPaths.BackgroundFileName, BackgroundFolder.Read, BackgroundFolder.Write, b => b.Id, b => b.Name);
     }
 
     private string PacksDir => Path.Combine(RootDirectory, ProjectPaths.PacksDirName);
@@ -71,6 +72,9 @@ public sealed class MyAssets
 
     /// <summary>Kept patterns and textures for clothes: <c>patterns/</c>, each a folder with its tile.</summary>
     public AssetStore<PatternAssetId, PatternAsset> Patterns { get; }
+
+    /// <summary>Kept panel backgrounds: <c>backgrounds/</c>, each a folder with its picture if it has one.</summary>
+    public AssetStore<BackgroundId, BackgroundAsset> Backgrounds { get; }
 
     /// <summary>A kind whose assets are a folder each, holding <paramref name="json"/> and art.</summary>
     private AssetStore<TId, T> Folders<TId, T>(AssetKind kind, string dir, string json, Func<string, T> read, Action<string, T> write, Func<T, TId> id, Func<T, string> name)
@@ -126,6 +130,7 @@ public sealed class MyAssets
         AssetKind.Shape => Shapes.Find(ShapeAssetId.FromValue(member.Id)),
         AssetKind.Sticker => Stickers.Find(StickerId.FromValue(member.Id)),
         AssetKind.Pattern => Patterns.Find(PatternAssetId.FromValue(member.Id)),
+        AssetKind.Background => Backgrounds.Find(BackgroundId.FromValue(member.Id)),
         _ => null
     };
 
@@ -207,6 +212,8 @@ public sealed class MyAssets
             Stickers.Save(sticker);
         foreach (var pattern in assets.Patterns)
             Patterns.Save(pattern);
+        foreach (var background in assets.Backgrounds)
+            Backgrounds.Save(background);
     }
 
     private static void Discard(string folder)

@@ -2,6 +2,7 @@ using System.Text;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Sharing;
 using Stanley.ProjectModel.Storage;
@@ -28,9 +29,18 @@ public sealed class SharedKindsTests : IDisposable
 
     private static PatternAsset Weave() => new(PatternAssetId.FromValue("weave00001"), "Weave", IsTexture: true) { Tile = ArtFile.Png(PlainPng) };
 
+    private static BackgroundAsset Beach()
+    {
+        var picture = ArtFile.Png(PlainPng);
+        var name = IssueArt.NameFor(picture, "png");
+        return new BackgroundAsset(BackgroundId.FromValue("beach00001"), "Beach", new InlineBackground(name)) { ArtFiles = new Dictionary<string, ArtFile> { [name] = picture } };
+    }
+
+    private static BackgroundAsset Dusk() => new(BackgroundId.FromValue("dusk000001"), "Dusk", new GradientBackground(ColorValue.FromHex("#221144"), ColorValue.FromHex("#ff8866")));
+
     private static SharedAssets All()
     {
-        var all = new SharedAssets([], [], []) { Stickers = [Badge()], Patterns = [Stars(), Weave()] };
+        var all = new SharedAssets([], [], []) { Stickers = [Badge()], Patterns = [Stars(), Weave()], Backgrounds = [Beach(), Dusk()] };
         return all with { Pack = new AssetPack(AssetPackId.FromValue("mixed00001"), "Mixed", all.Members.ToList()) };
     }
 
@@ -64,7 +74,7 @@ public sealed class SharedKindsTests : IDisposable
 
         var assets = new MyAssets(_root);
         assets.SaveTogether(back, new HashSet<AssetPackMember>());
-        var kept = new SharedAssets([], [], []) { Stickers = assets.Stickers.List(), Patterns = assets.Patterns.List() };
+        var kept = new SharedAssets([], [], []) { Stickers = assets.Stickers.List(), Patterns = assets.Patterns.List(), Backgrounds = assets.Backgrounds.List() };
         Assert.Equal(Prints(all), Prints(kept));
         Assert.All(all.Members, m => Assert.True(assets.Has(m)));
         Assert.Equal(all.Members, Assert.Single(assets.ListPacks()).Members);
@@ -73,7 +83,7 @@ public sealed class SharedKindsTests : IDisposable
         Assert.Empty(assets.Stickers.List());
         Assert.DoesNotContain(new AssetPackMember(AssetKind.Sticker, "badge00001"), Assert.Single(assets.ListPacks()).Members);
 
-        static string[] Prints(SharedAssets assets) => [.. assets.Stickers.Select(SharedForm.Fingerprint), .. assets.Patterns.Select(SharedForm.Fingerprint)];
+        static string[] Prints(SharedAssets assets) => [.. assets.Stickers.Select(SharedForm.Fingerprint), .. assets.Patterns.Select(SharedForm.Fingerprint), .. assets.Backgrounds.Select(SharedForm.Fingerprint)];
     }
 
     [Fact]
@@ -85,6 +95,22 @@ public sealed class SharedKindsTests : IDisposable
         var dir = Assert.Single(Directory.GetDirectories(Path.Combine(_root, "patterns")));
         Assert.Equal(["pattern.json", "tile.png"], Directory.GetFiles(dir).Select(Path.GetFileName).Order());
         Assert.Equal(["{", "\"id\": \"stars00001\",", "\"name\": \"Night sky\"", "}"], File.ReadAllLines(Path.Combine(dir, "pattern.json")).Select(l => l.Trim()));
+    }
+
+    [Fact]
+    public void A_background_is_kept_from_a_panel_with_just_its_own_picture()
+    {
+        var beach = Beach();
+        var comic = new Dictionary<string, ArtFile>(beach.ArtFiles) { ["other.png"] = ArtFile.Png([1]) };
+        Assert.Equal(beach.ArtFiles.Keys, BackgroundAsset.From(beach.Id, "Beach", beach.Background, comic)!.ArtFiles.Keys);
+        Assert.Null(BackgroundAsset.From(beach.Id, "Gone", new InlineBackground("missing.png"), comic));
+        Assert.Null(BackgroundAsset.From(beach.Id, "Paper", null, comic));
+
+        var assets = new MyAssets(_root);
+        assets.Backgrounds.Save(beach);
+        assets.Backgrounds.Save(Dusk());
+        assets.Backgrounds.Save(beach with { Background = Dusk().Background, ArtFiles = new Dictionary<string, ArtFile>() });
+        Assert.Equal(["background.json", "background.json"], Directory.GetFiles(Path.Combine(_root, "backgrounds"), "*", SearchOption.AllDirectories).Select(Path.GetFileName)); // its picture went with it
     }
 
     // ---------------------------------------------------------------- hostile files
@@ -102,6 +128,11 @@ public sealed class SharedKindsTests : IDisposable
     [InlineData("patterns/stars00001-stars/tile.exe", "isn't one tile")]
     [InlineData("patterns/other00001-other/tile.png", "something missing")]
     [InlineData("patterns/tile.png", "file where a folder belongs")]
+    [InlineData("backgrounds/dusk000001-dusk/art/0123456789abcdef.png", "picture nothing uses")]
+    [InlineData("backgrounds/beach00001-beach/art/0123456789abcdef.png", "picture nothing uses")]
+    [InlineData("backgrounds/beach00001-beach/revisions/day.json", "belongs to nothing")]
+    [InlineData("backgrounds/other00001-other/art/0123456789abcdef.png", "something missing")]
+    [InlineData("backgrounds/loose.json", "file where a folder belongs")]
     public void An_entry_that_does_not_belong_refuses_the_whole_file(string path, string reason) => Refused(With(path, PlainPng), reason);
 
     [Fact]
@@ -126,6 +157,25 @@ public sealed class SharedKindsTests : IDisposable
         Refused(Changed("weave/tile.png", _ => "<svg/>"), "picture that isn't one");
         Refused(Without("stars/tile.svg"), "isn't one tile");
         Refused(Without("weave/pattern.json"), "something missing");
+    }
+
+    [Fact]
+    public void A_hostile_background_is_refused()
+    {
+        var picture = Beach().ArtFiles.Keys.Single();
+        Refused(Changed("dusk/background.json", s => s.Replace("dusk000001", "dusk000002", StringComparison.Ordinal)), "named after another id");
+        Refused(Changed("beach/background.json", s => s.Replace(picture, "../../../secret.png", StringComparison.Ordinal)), "picture with a bad name");
+        Refused(Changed("beach/background.json", s => s.Replace(picture, "0123456789abcdef.png", StringComparison.Ordinal)), "picture nothing uses");
+        Refused(Changed("dusk/background.json", s => s.Replace("#221144", "url(http://x)", StringComparison.Ordinal)), "");
+        Refused(Changed("dusk/background.json", s => s.Replace("\"gradient\"", "\"hologram\"", StringComparison.Ordinal)), "");
+        Refused(Without(picture), "background without its picture");
+        var library = new LibraryBackground(BackgroundId.FromValue("place00001"), BackgroundRevisionId.FromValue("day0000001"), new BackgroundCrop(0, 0, 1, 1));
+        Refused(AssetShareFile.Pack(All() with { Backgrounds = [Dusk() with { Background = library }] }, "1.0"), "from a comic that isn't here");
+        // A picture under the name of another one would pass for it in a comic that has that one.
+        var entries = Entries(Packed());
+        var at = entries.FindIndex(e => e.Path.EndsWith(picture, StringComparison.Ordinal));
+        entries[at] = (entries[at].Path, [.. PlainPng, 0]);
+        Refused(Zip(entries), "");
     }
 
     [Fact]

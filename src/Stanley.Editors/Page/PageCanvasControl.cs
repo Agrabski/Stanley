@@ -2249,6 +2249,12 @@ public sealed class PageCanvasControl : Control
             items.Add(new Separator());
             items.Add(Item("Picture…", () => vm.RequestPictureImport(panelId, asBackground: true)));
         }
+        var canKeep = vm.CanKeepBackgroundOf(panelId);
+        if (canKeep || vm.KeptBackgrounds.Count > 0)
+            items.Add(new Separator());
+        items.AddRange(vm.KeptBackgrounds.Select(kept => Item(kept.Name, () => vm.UseKeptBackground(panelId, kept))));
+        if (canKeep)
+            items.Add(Item("Keep in My Assets", () => vm.KeepBackgroundInMyAssets(panelId)));
         return new MenuItem { Header = "Background", ItemsSource = items };
     }
 

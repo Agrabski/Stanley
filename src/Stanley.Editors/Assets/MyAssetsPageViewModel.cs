@@ -15,7 +15,8 @@ public enum MyAssetsFilter
     Characters,
     Shapes,
     Stickers,
-    Patterns
+    Patterns,
+    Backgrounds
 }
 
 /// <summary>One tile on File › My Assets: something kept, of any kind.</summary>
@@ -158,7 +159,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public string FolderText => _library.RootDirectory;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsStickers), nameof(IsPatterns))]
+    [NotifyPropertyChangedFor(nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsStickers), nameof(IsPatterns), nameof(IsBackgrounds))]
     public partial MyAssetsFilter Filter { get; set; }
 
     public bool IsAll { get => IsShowing(MyAssetsFilter.All); set { if (value) Show(MyAssetsFilter.All); } }
@@ -167,6 +168,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public bool IsShapes { get => IsShowing(MyAssetsFilter.Shapes); set { if (value) Show(MyAssetsFilter.Shapes); } }
 
     public bool IsPatterns { get => IsShowing(MyAssetsFilter.Patterns); set { if (value) Show(MyAssetsFilter.Patterns); } }
+    public bool IsBackgrounds { get => IsShowing(MyAssetsFilter.Backgrounds); set { if (value) Show(MyAssetsFilter.Backgrounds); } }
     public bool IsStickers { get => IsShowing(MyAssetsFilter.Stickers); set { if (value) Show(MyAssetsFilter.Stickers); } }
 
     private bool IsShowing(MyAssetsFilter filter) => OpenPack is null && Filter == filter;
@@ -188,6 +190,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         MyAssetsFilter.Shapes => Of(AssetKind.Shape),
         MyAssetsFilter.Stickers => Of(AssetKind.Sticker),
         MyAssetsFilter.Patterns => Of(AssetKind.Pattern),
+        MyAssetsFilter.Backgrounds => Of(AssetKind.Background),
         _ => _all
     };
 
@@ -203,6 +206,8 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
     public string StickersText => $"Stickers ({Of(AssetKind.Sticker).Count})";
     public bool HasPatterns => Of(AssetKind.Pattern).Count > 0;
     public string PatternsText => $"Patterns ({Of(AssetKind.Pattern).Count})";
+    public bool HasBackgrounds => Of(AssetKind.Background).Count > 0;
+    public string BackgroundsText => $"Backgrounds ({Of(AssetKind.Background).Count})";
 
     /// <summary>Nothing kept yet at all: the page explains how things get here instead of showing a grid.</summary>
     public bool IsEmpty => _all.Count == 0;
@@ -262,7 +267,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
             PendingRemoval = null;
         if (PendingPackDeletion is { } deleting)
             PendingPackDeletion = _packs.FirstOrDefault(p => p.Id == deleting.Id);
-        if (Filter == MyAssetsFilter.Stickers && !HasStickers || Filter == MyAssetsFilter.Patterns && !HasPatterns)
+        if (Filter == MyAssetsFilter.Stickers && !HasStickers || Filter == MyAssetsFilter.Patterns && !HasPatterns || Filter == MyAssetsFilter.Backgrounds && !HasBackgrounds)
             Filter = MyAssetsFilter.All; // its chip is gone with the last one
         // The same pack and the same picks as before, as far as they're still there.
         _selected.IntersectWith(_all.Select(t => t.Member));
@@ -280,7 +285,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ObjectGroupsText));
         OnPropertyChanged(nameof(CharactersText));
         OnPropertyChanged(nameof(ShapesText));
-        foreach (var kind in new[] { nameof(HasStickers), nameof(StickersText), nameof(HasPatterns), nameof(PatternsText) })
+        foreach (var kind in new[] { nameof(HasStickers), nameof(StickersText), nameof(HasPatterns), nameof(PatternsText), nameof(HasBackgrounds), nameof(BackgroundsText) })
             OnPropertyChanged(kind);
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsFilteredEmpty));
@@ -343,7 +348,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
 
     /// <summary>The pack whose things the grid shows; null under a kind chip.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOpenPack), nameof(PickHint), nameof(OpenPackName), nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsStickers), nameof(IsPatterns))]
+    [NotifyPropertyChangedFor(nameof(HasOpenPack), nameof(PickHint), nameof(OpenPackName), nameof(IsAll), nameof(IsObjectGroups), nameof(IsCharacters), nameof(IsShapes), nameof(IsStickers), nameof(IsPatterns), nameof(IsBackgrounds))]
     public partial MyAssetPack? OpenPack { get; set; }
 
     public bool HasOpenPack => OpenPack != null;

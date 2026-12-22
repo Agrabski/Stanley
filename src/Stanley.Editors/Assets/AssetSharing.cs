@@ -81,7 +81,7 @@ public static class AssetSharing
             foreach (var art in assets.Characters.SelectMany(c => c.Wardrobe.Tiles.Values)
                          .Concat(assets.Characters.SelectMany(c => c.Wardrobe.Stickers.Values).Concat(assets.Stickers).SelectMany(s => s.Files.Values))
                          .Concat(assets.Patterns.Select(p => p.Tile))
-                         .Concat(assets.Groups.SelectMany(g => g.ArtFiles.Values)))
+                         .Concat(assets.Groups.SelectMany(g => g.ArtFiles.Values)).Concat(assets.Backgrounds.SelectMany(b => b.ArtFiles.Values)))
                 CheckArt(art, ref pixels);
             using var bitmap = new SKBitmap(120, 160);
             using var canvas = new SKCanvas(bitmap);
@@ -91,6 +91,8 @@ public static class AssetSharing
                 TryDrawing(canvas, sticker);
             foreach (var pattern in assets.Patterns)
                 TryDrawing(canvas, pattern);
+            foreach (var background in assets.Backgrounds)
+                PageRenderer.DrawBackground(canvas, background.Background, new Rect2D(0, 0, 120, 160)); // without its picture, which was looked at already
             foreach (var group in assets.Groups)
                 TryDrawing(canvas, group);
         }

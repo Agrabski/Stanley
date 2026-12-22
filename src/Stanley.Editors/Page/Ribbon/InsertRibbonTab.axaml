@@ -356,7 +356,9 @@
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft">
                       <local:BackgroundPicker Command="{Binding SetBackgroundCommand}"
-                                              PictureCommand="{Binding BackgroundPictureCommand}" />
+                                              PictureCommand="{Binding BackgroundPictureCommand}"
+                                              Kept="{Binding KeptBackgrounds}" KeptCommand="{Binding UseKeptBackgroundCommand}"
+                                              KeepCommand="{Binding KeepBackgroundCommand}" CanKeep="{Binding CanKeepBackground}" />
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>

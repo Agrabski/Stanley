@@ -54,7 +54,9 @@
               <!-- Opening leftwards, over the page: the inspector is at the window's right edge. -->
               <Flyout Placement="BottomEdgeAlignedRight">
                 <local:BackgroundPicker Command="{Binding SetBackgroundCommand}"
-                                        PictureCommand="{Binding BackgroundPictureCommand}" />
+                                        PictureCommand="{Binding BackgroundPictureCommand}"
+                                        Kept="{Binding KeptBackgrounds}" KeptCommand="{Binding UseKeptBackgroundCommand}"
+                                        KeepCommand="{Binding KeepBackgroundCommand}" CanKeep="{Binding CanKeepBackground}" />
               </Flyout>
             </DropDownButton.Flyout>
           </DropDownButton>

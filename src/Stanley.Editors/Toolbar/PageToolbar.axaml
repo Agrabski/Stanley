@@ -412,7 +412,9 @@
               <TextBlock Classes="insertHint" Text="{Binding InsertBackgroundTip}" MaxWidth="350" HorizontalAlignment="Left" />
               <local:BackgroundPicker Name="InsertBackgroundPicker" IsEnabled="{Binding HasSelectedPanel}"
                                       Command="{Binding SetBackgroundCommand}"
-                                      PictureCommand="{Binding BackgroundPictureCommand}" />
+                                      PictureCommand="{Binding BackgroundPictureCommand}"
+                                      Kept="{Binding KeptBackgrounds}" KeptCommand="{Binding UseKeptBackgroundCommand}"
+                                      KeepCommand="{Binding KeepBackgroundCommand}" CanKeep="{Binding CanKeepBackground}" />
             </StackPanel>
 
             <!-- Scenery (docs/generators.md): plants and buildings drawn by Stanley - what a tile shows is what lands in the panel. -->
