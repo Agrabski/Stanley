@@ -11,19 +11,78 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="SplitColumnsButton" Classes="tool" Command="{Binding SplitColumnsCommand}"
-                      ToolTip.Tip="Split this panel into two side-by-side panels">
+                      ToolTip.Tip="{Binding SplitColumnsTip}" ToolTip.ShowOnDisabled="True">
                   <StackPanel>
                       <PathIcon Data="{StaticResource ColumnsIcon}" /><TextBlock Text="Columns" />
                   </StackPanel>
               </Button>
               <Button Name="SplitRowsButton" Classes="tool" Command="{Binding SplitRowsCommand}"
-                      ToolTip.Tip="Split this panel into two stacked panels">
+                      ToolTip.Tip="{Binding SplitRowsTip}" ToolTip.ShowOnDisabled="True">
                   <StackPanel>
                       <PathIcon Data="{StaticResource RowsIcon}" /><TextBlock Text="Rows" />
                   </StackPanel>
               </Button>
+              <Button Name="SplitSlantedColumnsButton" Classes="tool" Command="{Binding SplitSlantedColumnsCommand}"
+                      ToolTip.Tip="{Binding SplitSlantedColumnsTip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource SlantedColumnsIcon}" /><TextBlock Text="Slanted" />
+                  </StackPanel>
+              </Button>
+              <Button Name="SplitSlantedRowsButton" Classes="tool" Command="{Binding SplitSlantedRowsCommand}"
+                      ToolTip.Tip="{Binding SplitSlantedRowsTip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource SlantedRowsIcon}" /><TextBlock Text="Slanted" />
+                  </StackPanel>
+              </Button>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Split" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+      <!-- A thought cloud keeps its shape: nothing here applies to it (docs/panel-shapes.md). -->
+      <DockPanel Classes="group" IsVisible="{Binding !IsSelectedPanelCloud}">
+          <StackPanel Orientation="Horizontal">
+              <DropDownButton Name="PanelShapeButton" Classes="tool" IsEnabled="{Binding CanSetPanelShape}"
+                              ToolTip.Tip="Shape - make this panel a circle, a rounded box, a burst…; Rectangle brings it back">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource PanelShapeIcon}" />
+                      <TextBlock Text="{Binding PanelShapeName}" TextTrimming="CharacterEllipsis" MaxWidth="64" />
+                  </StackPanel>
+                  <DropDownButton.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <local:PanelShapePicker Width="240" />
+                      </Flyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
+              <ToggleButton Name="EditOutlineButton" Classes="tool" IsChecked="{Binding IsEditingOutline}"
+                            IsEnabled="{Binding CanEditOutline}"
+                            ToolTip.Tip="{Binding EditOutlineTip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="Edit Outline" />
+                  </StackPanel>
+              </ToggleButton>
+              <StackPanel Spacing="1" VerticalAlignment="Center" IsVisible="{Binding IsEditingOutline}">
+                  <RadioButton Name="OutlineSmoothPointButton" Classes="small" GroupName="OutlinePointKind"
+                               Theme="{StaticResource {x:Type ToggleButton}}"
+                               IsChecked="{Binding IsSelectedPointSmooth}" IsEnabled="{Binding HasSelectedPoint}"
+                               ToolTip.Tip="Smooth point - the outline curves through it"
+                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      Smooth
+                  </RadioButton>
+                  <RadioButton Name="OutlineCornerPointButton" Classes="small" GroupName="OutlinePointKind"
+                               Theme="{StaticResource {x:Type ToggleButton}}"
+                               IsChecked="{Binding IsSelectedPointCorner}" IsEnabled="{Binding HasSelectedPoint}"
+                               ToolTip.Tip="Corner point - the outline turns sharply there"
+                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      Corner
+                  </RadioButton>
+                  <Button Name="OutlineDeletePointButton" Classes="small" Command="{Binding DeletePointCommand}"
+                          ToolTip.Tip="Delete the selected point" local:Shortcut.Keys="Del"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      Delete point
+                  </Button>
+              </StackPanel>
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="Shape" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">

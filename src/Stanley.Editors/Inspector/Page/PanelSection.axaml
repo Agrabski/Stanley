@@ -1,5 +1,5 @@
 <!--
-  The selected panel: split, background, fill and border - the ribbon's Panel tab
+  The selected panel: split, shape and outline (docs/panel-shapes.md), background, fill and border - the ribbon's Panel tab
   (PanelRibbonTab.axaml), bound to the same view-model members.
   Part of the canvas layout's inspector (docs/ui-shell.md §6).
 -->
@@ -17,15 +17,63 @@
           <TextBlock Classes="propertyLabel" Text="Split" />
           <StackPanel Classes="iconRow">
             <Button Name="SplitColumnsButton" Classes="iconButton" Command="{Binding SplitColumnsCommand}"
-                    ToolTip.Tip="Split this panel into two side-by-side panels">
+                    ToolTip.Tip="{Binding SplitColumnsTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Split side by side">
               <PathIcon Data="{StaticResource ColumnsIcon}" />
             </Button>
             <Button Name="SplitRowsButton" Classes="iconButton" Command="{Binding SplitRowsCommand}"
-                    ToolTip.Tip="Split this panel into two stacked panels">
+                    ToolTip.Tip="{Binding SplitRowsTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Split top and bottom">
               <PathIcon Data="{StaticResource RowsIcon}" />
+            </Button>
+            <Button Name="SplitSlantedColumnsButton" Classes="iconButton" Command="{Binding SplitSlantedColumnsCommand}"
+                    ToolTip.Tip="{Binding SplitSlantedColumnsTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Split side by side, slanted">
+              <PathIcon Data="{StaticResource SlantedColumnsIcon}" />
+            </Button>
+            <Button Name="SplitSlantedRowsButton" Classes="iconButton" Command="{Binding SplitSlantedRowsCommand}"
+                    ToolTip.Tip="{Binding SplitSlantedRowsTip}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="Split top and bottom, slanted">
+              <PathIcon Data="{StaticResource SlantedRowsIcon}" />
             </Button>
           </StackPanel>
         </DockPanel>
+        <DockPanel Classes="propertyRow" IsVisible="{Binding !IsSelectedPanelCloud}">
+          <TextBlock Classes="propertyLabel" Text="Shape" VerticalAlignment="Center" />
+          <!-- Named under the gallery: a slanted half and an outline drawn by hand are shapes it has no button for. -->
+          <StackPanel Spacing="2">
+            <local:PanelShapePicker Name="PanelShapes" />
+            <TextBlock Name="PanelShapeNameText" Classes="inspectorHint" Text="{Binding PanelShapeName}" />
+          </StackPanel>
+        </DockPanel>
+        <DockPanel Classes="propertyRow" IsVisible="{Binding !IsSelectedPanelCloud}">
+          <TextBlock Classes="propertyLabel" Text="Outline" />
+          <ToggleButton Name="EditOutlineButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        IsChecked="{Binding IsEditingOutline}" IsEnabled="{Binding CanEditOutline}"
+                        ToolTip.Tip="{Binding EditOutlineTip}" ToolTip.ShowOnDisabled="True">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource EditPointsIcon}" />
+              <TextBlock Text="Edit Outline" VerticalAlignment="Center" />
+            </StackPanel>
+          </ToggleButton>
+        </DockPanel>
+        <!-- What a point of the outline can do, only while it's being edited. -->
+        <Grid Name="OutlinePointTools" ColumnDefinitions="76,*" IsVisible="{Binding IsEditingOutline}">
+          <UniformGrid Grid.Column="1" Columns="3" ColumnSpacing="4">
+            <RadioButton Name="OutlineSmoothPointButton" Classes="inspectorButton"
+                         Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                         IsChecked="{Binding IsSelectedPointSmooth}" IsEnabled="{Binding HasSelectedPoint}"
+                         ToolTip.Tip="Smooth point - the outline curves through it">
+              Smooth
+            </RadioButton>
+            <RadioButton Name="OutlineCornerPointButton" Classes="inspectorButton"
+                         Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
+                         IsChecked="{Binding IsSelectedPointCorner}" IsEnabled="{Binding HasSelectedPoint}"
+                         ToolTip.Tip="Corner point - the outline turns sharply there">
+              Corner
+            </RadioButton>
+            <Button Name="OutlineDeletePointButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding DeletePointCommand}"
+                    ToolTip.Tip="Delete the selected point" local:Shortcut.Keys="Del">
+              Delete
+            </Button>
+          </UniformGrid>
+        </Grid>
         <Grid ColumnDefinitions="*" ColumnSpacing="6">
           <Button Name="PanelAddBubbleButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
                   Command="{Binding AddBubbleCommand}" ToolTip.Tip="Add a bubble to this panel and start typing">

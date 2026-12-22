@@ -83,6 +83,9 @@
     <StreamGeometry x:Key="DeleteIcon">M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 18,19 V7 H6 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 Z</StreamGeometry>
     <StreamGeometry x:Key="ColumnsIcon">M2,3 H11 V21 H2 Z M13,3 H22 V21 H13 Z</StreamGeometry>
     <StreamGeometry x:Key="RowsIcon">M3,2 H21 V11 H3 Z M3,13 H21 V22 H3 Z</StreamGeometry>
+    <StreamGeometry x:Key="SlantedColumnsIcon">M2,3 H13 L9,21 H2 Z M15.2,3 H22 V21 H11.2 Z</StreamGeometry>
+    <StreamGeometry x:Key="SlantedRowsIcon">M3,2 H21 V9 L3,13 Z M3,15.2 L21,11.2 V22 H3 Z</StreamGeometry>
+    <StreamGeometry x:Key="PanelShapeIcon">F0 M2,12 A10,8 0 1 0 22,12 A10,8 0 1 0 2,12 Z M4,12 A8,6 0 1 1 20,12 A8,6 0 1 1 4,12 Z</StreamGeometry>
     <StreamGeometry x:Key="UndoIcon">M12.5,8 C9.9,8 7.5,9 5.6,10.6 L2,7 V16 H11 L7.4,12.4 C8.8,11.2 10.5,10.5 12.5,10.5 C16,10.5 19,12.8 20.1,16 L22.5,15.2 C21.1,11 17.2,8 12.5,8 Z</StreamGeometry>
     <StreamGeometry x:Key="RedoIcon">M18.4,10.6 C16.5,9 14.1,8 11.5,8 C6.8,8 2.9,11 1.5,15.2 L3.9,16 C5,12.8 8,10.5 11.5,10.5 C13.5,10.5 15.2,11.2 16.6,12.4 L13,16 H22 V7 Z</StreamGeometry>
     <StreamGeometry x:Key="SaveIcon">M17,3 H5 C3.9,3 3,3.9 3,5 V19 C3,20.1 3.9,21 5,21 H19 C20.1,21 21,20.1 21,19 V7 Z M12,19 C10.3,19 9,17.7 9,16 C9,14.3 10.3,13 12,13 C13.7,13 15,14.3 15,16 C15,17.7 13.7,19 12,19 Z M15,9 H5 V5 H15 Z</StreamGeometry>

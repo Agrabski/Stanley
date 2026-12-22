@@ -74,8 +74,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         PropertyChanged += OnSelfPropertyChanged;
 
         DeleteSelectionCommand = new RelayCommand(DeleteSelection, () => HasSelectedBubble || HasSelectedCharacter || HasSelectedElement || (HasSelectedPanel && !Working.LayoutLocked));
-        SplitColumnsCommand = new RelayCommand(() => SplitSelected(BoundaryOrientation.Vertical), () => HasSelectedPanel && !Working.LayoutLocked && !IsSelectedPanelCloud);
-        SplitRowsCommand = new RelayCommand(() => SplitSelected(BoundaryOrientation.Horizontal), () => HasSelectedPanel && !Working.LayoutLocked && !IsSelectedPanelCloud);
+        SplitColumnsCommand = new RelayCommand(() => SplitSelected(BoundaryOrientation.Vertical), () => CanSplitSelectedPanel);
+        SplitRowsCommand = new RelayCommand(() => SplitSelected(BoundaryOrientation.Horizontal), () => CanSplitSelectedPanel);
         AddBubbleCommand = new RelayCommand(AddBubbleToSelectedPanel, () => Working.PanelOrder.Count > 0);
         EditTextCommand = new RelayCommand(() =>
         {
@@ -1498,7 +1498,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             Panel panel;
             if (i < existing.Count)
             {
-                var resized = PanelLayoutEditing.Resize(gridPanels[existing[i]], rect, PageBounds);
+                // A slanted half is straightened into its cell; every other shape keeps its own (docs/panel-shapes.md).
+                var resized = PanelLayoutEditing.Resize(PanelShapeEditing.Straightened(gridPanels[existing[i]]), rect, PageBounds);
                 if (!resized.IsValid)
                 {
                     Apply(EditResult<PageDocument>.Failure(resized.Error!));
