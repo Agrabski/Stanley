@@ -17,6 +17,13 @@ public static class CharacterRig
             ? ModularRig.Build(modules, angle, pose)
             : BodyRig.Build(character.Body, angle, character.Skeleton, pose);
 
+    /// <summary>
+    /// Whether the character's head can be seen from another side than its body
+    /// (<see cref="PoseData.HeadView"/>): it has one, on a body. One built from shapes may be all
+    /// head, or wear its face on its torso - then there's nothing to turn it against, and a head view does nothing.
+    /// </summary>
+    public static bool CanTurnHead(CharacterDefinition character) => character.Modules is null or { Head: not null, Torso: not null };
+
     /// <summary>The character's bare body's bounding box in figure space (no stickers).</summary>
     public static Rect2D Extent(CharacterDefinition character, ViewAngle angle = ViewAngle.Front, PoseData? pose = null) =>
         Build(character, angle, pose).Extent;

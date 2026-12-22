@@ -54,6 +54,15 @@
                       <PathIcon Data="{StaticResource FlipIcon}" /><TextBlock Text="Flip" />
                   </StackPanel>
               </Button>
+              <DropDownButton Name="HeadButton" Classes="small" VerticalAlignment="Center" IsVisible="{Binding CanTurnSelectedHead}"
+                              ToolTip.Tip="Where the head looks - at the reader, say, while the body is side on">
+                  <TextBlock Text="Head" />
+                  <DropDownButton.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <local:HeadLook />
+                      </Flyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="View" />
       </DockPanel>

@@ -46,6 +46,15 @@ public sealed record BodyFigure(
     IReadOnlySet<FigurePart>? Absent = null,
     FigureParts? Parts = null)
 {
+    /// <summary>The head's own view (<see cref="PoseData.HeadView"/>), or null when it's seen as the body is - always, for one built from shapes that is all head or has none (<see cref="CharacterRig.CanTurnHead"/>).</summary>
+    public HeadView? HeadView { get; init; }
+
+    /// <summary>The view <paramref name="region"/> is drawn in, and so which art goes on it: the head's own, else the body's (<see cref="Angle"/>).</summary>
+    public ViewAngle AngleOf(BodyRegion region) => region == BodyRegion.Head && HeadView is { } head ? head.Angle : Angle;
+
+    /// <summary>Whether <paramref name="region"/> faces -x, the other way than the body: only ever a head looking back.</summary>
+    public bool IsMirrored(BodyRegion region) => region == BodyRegion.Head && HeadView?.IsMirrored() == true;
+
     /// <summary>The parts taken out of the body, back to front, null standing for the rest of the body (<see cref="Divided"/>); null for a figure in one piece.</summary>
     public IReadOnlyList<BodyPart?>? Order { get; private init; }
 
@@ -218,7 +227,8 @@ public static class BodyRig
     /// bend the back joint by joint (<see cref="SpineJoints"/>) and the upper body curves
     /// with them; <see cref="HumanoidBone.Neck"/> and <see cref="HumanoidBone.Head"/> bend the
     /// neck and tilt the head; limb rotations turn the arms and legs (<see cref="ApplyPose"/>).
-    /// Degrees, clockwise on the page, each relative to its parent. Null stands at rest.
+    /// Degrees, clockwise on the page, each relative to its parent. <see cref="PoseData.HeadView"/>
+    /// draws the head from another side than the body. Null stands at rest.
     /// </param>
     public static BodyFigure Build(BodyShape body, ViewAngle angle, Skeleton? overrides = null, PoseData? pose = null)
     {
@@ -582,8 +592,9 @@ public static class BodyRig
         var limbs = new List<BodyCapsule> { neck };
         var headPoint = At(HumanoidBone.Head);
         var headTurn = trunk.HeadAngle;
-        var head = new BodyEllipse(Offset(headPoint, Rotate(new Point2D(turned ? m.Head * 0.03 : 0, -m.Head / 2), headTurn)), m.Head * 0.42 * (1 + 0.1 * build), m.Head / 2, headTurn);
-        var blobs = new List<BodyEllipse> { head };
+        var headShapes = HeadAt(m, headPoint, headTurn, turned ? ViewAngle.ThreeQuarter : ViewAngle.Front, pose?.HeadView);
+        var head = headShapes[0];
+        var blobs = new List<BodyEllipse>(headShapes);
 
         var arms = new Dictionary<Side, LimbFrame>();
         var legs = new Dictionary<Side, LimbFrame>();
@@ -628,7 +639,7 @@ public static class BodyRig
             new(FigureLayerKind.RightLeg, null, [legs[Side.Right].Upper, legs[Side.Right].Lower], [feet[Side.Right]], legSeams),
             // The torso covers the tops of the thighs; at the hips its ink stops where it lies over them.
             new(FigureLayerKind.Torso, torso, [neck], [], both.Select(s => Seam(At(s.UpperLeg), m.Thigh * 1.5)).ToList()),
-            new(FigureLayerKind.Head, null, [], [head], [Seam(headPoint, m.NeckHalf * 1.2)]),
+            new(FigureLayerKind.Head, null, [], headShapes, [Seam(headPoint, m.NeckHalf * 1.2)]),
             new(FigureLayerKind.LeftArm, null, [arms[Side.Left].Upper, arms[Side.Left].Lower], [hands[Side.Left]], [Seam(At(Side.Left.UpperArm), m.ArmTop * 1.4)]),
             new(FigureLayerKind.RightArm, null, [arms[Side.Right].Upper, arms[Side.Right].Lower], [hands[Side.Right]], [Seam(At(Side.Right.UpperArm), m.ArmTop * 1.4)]),
             FigureLayer.Empty(FigureLayerKind.Front),
@@ -640,7 +651,7 @@ public static class BodyRig
             legs[Side.Left], legs[Side.Right], feet[Side.Left], feet[Side.Right]);
 
         return new BodyFigure(turned ? ViewAngle.ThreeQuarter : ViewAngle.Front, rest, baseLayout, layout, torso, limbs, blobs, [], [], ExtentOf(torso, [limbs], [blobs]), layers, regions,
-            Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.2, m.Thigh)));
+            Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.2, m.Thigh))) { HeadView = pose?.HeadView };
     }
 
     // ---------------------------------------------------------------- side (profile)
@@ -720,14 +731,11 @@ public static class BodyRig
 
         var headPoint = At(HumanoidBone.Head);
         var headTurn = trunk.HeadAngle;
-        var headCenter = Offset(headPoint, Rotate(new Point2D(m.Head * 0.04, -m.Head / 2), headTurn));
-        var headRx = m.Head * 0.47 * (1 + 0.08 * build);
+        var headShapes = HeadAt(m, headPoint, headTurn, ViewAngle.Profile, pose?.HeadView);
+        var head = headShapes[0];
         var neck = new BodyCapsule(headPoint, At(HumanoidBone.Neck), m.NeckHalf * 1.05, m.NeckHalf * 1.05);
         var limbs = new List<BodyCapsule> { neck };
-        var head = new BodyEllipse(headCenter, headRx, m.Head / 2, headTurn);
-        // The nose: the one detail that says which way a flat side view is facing.
-        var nose = new BodyEllipse(Offset(headCenter, Rotate(new Point2D(headRx * 0.93, m.Head * 0.07), headTurn)), m.Head * 0.09, m.Head * 0.07, headTurn);
-        var blobs = new List<BodyEllipse> { head, nose };
+        var blobs = new List<BodyEllipse>(headShapes);
         var nearLimbs = new List<BodyCapsule>();
         var nearBlobs = new List<BodyEllipse>();
 
@@ -761,7 +769,7 @@ public static class BodyRig
             FigureLayer.Empty(FigureLayerKind.Back),
             new(FigureLayerKind.FarArm, null, [arms[far].Upper, arms[far].Lower], [hands[far]], []),
             new(FigureLayerKind.Body, torso, [neck, legs[far].Upper, legs[far].Lower, legs[nearSide].Upper, legs[nearSide].Lower], [feet[far]], []),
-            new(FigureLayerKind.Head, null, [], [head, nose], [Seam(headPoint, m.NeckHalf * 1.25)]),
+            new(FigureLayerKind.Head, null, [], headShapes, [Seam(headPoint, m.NeckHalf * 1.25)]),
             new(FigureLayerKind.NearFoot, null, [], [feet[nearSide]], []),
             new(FigureLayerKind.NearArm, null, [arms[nearSide].Upper, arms[nearSide].Lower], [hands[nearSide]], [Seam(At(nearSide.UpperArm), m.ArmTop * 1.4)]),
             FigureLayer.Empty(FigureLayerKind.Front),
@@ -776,7 +784,27 @@ public static class BodyRig
                 new FigureLayer(FigureLayerKind.Body, torso, [neck], [], []),
                 new FigureLayer(FigureLayerKind.LeftLeg, null, [legs[far].Upper, legs[far].Lower], [feet[far]], []),
                 new FigureLayer(FigureLayerKind.RightLeg, null, [legs[nearSide].Upper, legs[nearSide].Lower], [feet[nearSide]], []),
-                new FigureLayer(FigureLayerKind.RightLeg, null, [legs[nearSide].Upper, legs[nearSide].Lower], [], []))));
+                new FigureLayer(FigureLayerKind.RightLeg, null, [legs[nearSide].Upper, legs[nearSide].Lower], [], [])))) { HeadView = pose?.HeadView };
+    }
+
+    /// <summary>
+    /// The head as the view it's seen in draws it, the ellipse first: deeper than it's wide, and
+    /// with a nose, side on. <paramref name="own"/> is its own view (null: as the body's,
+    /// <paramref name="body"/>); it sits on the body's neck whichever that is, and turns about it.
+    /// </summary>
+    private static List<BodyEllipse> HeadAt(Measures m, Point2D chin, double tilt, ViewAngle body, HeadView? own)
+    {
+        var view = own?.Angle ?? body;
+        var ahead = own?.IsMirrored() == true ? -1 : 1;
+        var side = view == ViewAngle.Profile;
+        var forward = view switch { ViewAngle.Profile => 0.04, ViewAngle.ThreeQuarter => 0.03, _ => 0 };
+        var center = Offset(chin, Rotate(new Point2D(ahead * m.Head * forward, -m.Head / 2), tilt));
+        var rx = side ? m.Head * 0.47 * (1 + 0.08 * m.Build) : m.Head * 0.42 * (1 + 0.1 * m.Build);
+        var shapes = new List<BodyEllipse> { new(center, rx, m.Head / 2, tilt) };
+        // The nose: the one detail that says which way a flat side view is facing.
+        if (side)
+            shapes.Add(new BodyEllipse(Offset(center, Rotate(new Point2D(ahead * rx * 0.93, m.Head * 0.07), tilt)), m.Head * 0.09, m.Head * 0.07, tilt));
+        return shapes;
     }
 
     private static readonly IReadOnlyList<BodyPart> AllParts = Enum.GetValues<BodyPart>();

@@ -2011,6 +2011,14 @@ public sealed class PageCanvasControl : Control
                     items.Add(Item($"{name} view", () => vm.SetCharacterView(characterPanel, index, view), shortcut: $"{name}View"));
             }
             items.Add(Item(!front ? "Face the other way" : "Flip", () => vm.FlipCharacter(characterPanel, index)));
+            if (vm.CanTurnSelectedHead)
+            {
+                var head = new MenuItem { Header = "Head" };
+                head.ItemsSource = new[] { Item((vm.IsHeadWithBody ? "✓ " : "") + "With the body", () => vm.TurnHead(characterPanel, index, null)) }
+                    .Concat(vm.HeadChoices.Select(choice => Item((choice.IsCurrent ? "✓ " : "") + choice.Name, () => vm.TurnHead(characterPanel, index, choice.Direction))))
+                    .ToList();
+                items.Add(head);
+            }
             items.Add(Item("Bigger", () => vm.ScaleCharacter(characterPanel, index, 1.1)));
             items.Add(Item("Smaller", () => vm.ScaleCharacter(characterPanel, index, 1 / 1.1)));
             if (vm.SelectedCharacterHasOddScale)

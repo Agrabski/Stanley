@@ -175,6 +175,46 @@ public sealed class CharacterEditingTests : IDisposable
     }
 
     [Fact]
+    public void A_head_looks_at_the_reader_from_a_body_side_on_in_one_undo_step_shows_in_the_galleries_and_is_saved()
+    {
+        var (session, page, left, _) = NewSession();
+        page.InsertCharacter(Add(session, "A", BodyPresets.Shape(BodyPreset.Adult)).Id, left);
+        page.IsSelectedCharacterSide = true;
+        CharacterInstance Placed() => page.Working.Panels[left].CharacterInstances[0];
+        Assert.True(page.CanTurnSelectedHead);
+        Assert.True(page.IsHeadWithBody);
+        var raised = new List<string?>();
+        page.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        page.HeadChoices.Single(c => c.Direction == HeadDirection.Reader).Pick.Execute(null);
+
+        var front = new HeadView(ViewAngle.Front);
+        Assert.Equal(front, Placed().Pose.HeadView);
+        Assert.Equal(ViewAngle.Profile, Placed().Pose.ViewAngle);
+        Assert.False(page.IsHeadWithBody);
+        Assert.Equal(HeadDirection.Reader, page.HeadChoices.Single(c => c.IsCurrent).Direction);
+        Assert.Contains(nameof(page.HeadChoices), raised);
+        Assert.Contains(nameof(page.PoseChoices), raised);
+        Assert.Contains(nameof(page.ExpressionChoices), raised);
+        Assert.All(page.PoseChoices, c => Assert.Equal(front, c.Pose.HeadView));
+        Assert.All(page.ExpressionChoices, c => Assert.Equal(front, c.Pose.HeadView));
+
+        var saved = ComicProject.CreateNew().SaveAs(_root, session.Navigator.Snapshot(), null, session.Characters.Snapshot());
+        Assert.Equal(front, ComicProject.Open(saved).Pages[0].Document.Panels.Values.SelectMany(p => p.CharacterInstances).Single().Pose.HeadView);
+
+        page.DuplicateCommand.Execute(null);
+        Assert.All(page.Working.Panels[left].CharacterInstances, c => Assert.Equal(front, c.Pose.HeadView));
+        session.Workspace.History.Undo();
+        page.SelectCharacter(left, 0);
+        page.HeadChoices[3].Pick.Execute(null);
+        session.Workspace.History.Undo();
+        Assert.Equal(front, Placed().Pose.HeadView);
+        session.Workspace.History.Undo();
+        Assert.Null(Placed().Pose.HeadView);
+        Assert.True(page.IsHeadWithBody);
+    }
+
+    [Fact]
     public void Dragging_a_hand_poses_the_arm_in_one_undo_step_moves_its_bounds_and_is_saved()
     {
         var (session, page, left, _) = NewSession();

@@ -66,6 +66,10 @@
           Face the other way
         </Button>
       </Grid>
+      <DockPanel Classes="propertyRow" IsVisible="{Binding CanTurnSelectedHead}">
+        <TextBlock Classes="propertyLabel" Text="Head" VerticalAlignment="Top" Margin="0,6,0,0" />
+        <local:HeadLook Name="HeadLook" />
+      </DockPanel>
 
       <DockPanel Classes="propertyRow">
         <TextBlock Classes="propertyLabel" Text="Pose" />

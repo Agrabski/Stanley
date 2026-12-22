@@ -2123,7 +2123,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     // ---------------------------------------------------------------- posing (drag a hand or foot)
 
     private int _bendSign = 1;
-    private (CharacterId, ViewAngle) _poseChoicesKey;
+    private (CharacterId, ViewAngle, ProjectModel.Poses.HeadView?) _poseChoicesKey;
     private string _expressionChoicesKey = "";
 
     /// <summary>
@@ -2347,7 +2347,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             if (SelectedCharacter is not { } instance || SelectedPanelView is not { } character)
                 return [];
             var current = ExpressionPresets.Of(instance.Pose);
-            var standing = new ProjectModel.Poses.PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>());
+            var standing = new ProjectModel.Poses.PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>(), HeadView: instance.Pose.HeadView);
             var splitEyes = SelectedCharacterDefinition is { } definition && LookEditing.IsEyesSplit(definition);
             return ExpressionPresets.All
                 .Select(p => new ExpressionPresetChoice(p, character, ExpressionPresets.Apply(standing, p, splitEyes), p == current))
@@ -2370,7 +2370,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             if (SelectedCharacter is not { } instance || !CharacterSnapshot.TryGetValue(instance.CharacterId, out var character))
                 return [];
             var standing = new CharacterInstance(character.Id, new CharacterPlacement(default, 1, false), null,
-                new ProjectModel.Poses.PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>()), null);
+                new ProjectModel.Poses.PoseData(instance.Pose.ViewAngle, [], new SortedDictionary<string, string>(), HeadView: instance.Pose.HeadView), null);
             return PosePresets.All
                 .Select(p => new PosePresetChoice(p, character, PosePresets.Apply(character, standing, p).Pose))
                 .ToList();
@@ -2429,14 +2429,14 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(SelectedCharacterIsPosed));
         ResetPoseCommand.NotifyCanExecuteChanged();
         MirrorPoseCommand.NotifyCanExecuteChanged();
-        var key = SelectedCharacter is { } selected ? (selected.CharacterId, selected.Pose.ViewAngle) : default;
+        var key = SelectedCharacter is { } selected ? (selected.CharacterId, selected.Pose.ViewAngle, selected.Pose.HeadView) : default;
         if (!Equals(key, _poseChoicesKey))
         {
             _poseChoicesKey = key;
             OnPropertyChanged(nameof(PoseChoices));
         }
         var expressionKey = SelectedCharacter is { } face
-            ? $"{face.CharacterId}:{face.Pose.ViewAngle}:{string.Join(";", (face.Pose.Expression ?? []).Select(e => e.Key + "=" + e.Value))}"
+            ? $"{face.CharacterId}:{face.Pose.ViewAngle}:{face.Pose.HeadView}:{face.Placement.Mirrored}:{string.Join(";", (face.Pose.Expression ?? []).Select(e => e.Key + "=" + e.Value))}"
             : "";
         RaiseLookChoicesChanged();
         if (expressionKey != _expressionChoicesKey)
@@ -2448,6 +2448,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(IsSelectedCharacterFront));
         OnPropertyChanged(nameof(IsSelectedCharacterTurned));
         OnPropertyChanged(nameof(IsSelectedCharacterSide));
+        OnPropertyChanged(nameof(IsHeadWithBody));
     }
 
     public void DeleteCharacter(PanelId panelId, int index)
