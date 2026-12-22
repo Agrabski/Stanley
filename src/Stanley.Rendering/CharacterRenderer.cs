@@ -425,7 +425,7 @@ public sealed class FigureRenderer : ICharacterRenderer
         var lifted = division ?? [null];
         var body = lifted.ToList().IndexOf(null);
         List<BodyPart?> order = [.. lifted.Take(body), .. usual.Where(p => p is null || !lifted.Contains(p)), .. lifted.Skip(body + 1)];
-        return Drawing(character, angle, pose, overrides, revision, order).PartAt(placement.ToFigure(pagePoint));
+        return Drawing(character, angle, pose, overrides, revision, order, IsWholeFarArmInFront(division)).PartAt(placement.ToFigure(pagePoint));
     }
 
     public Rect2D Extent(CharacterDefinition character, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
@@ -454,13 +454,24 @@ public sealed class FigureRenderer : ICharacterRenderer
 
     /// <summary>The character's drawing in figure space, from the cache or built now - with limbs taken out of it if <paramref name="division"/> says so (<see cref="BodyFigure.Divided"/>).</summary>
     public FigureDrawing Drawing(CharacterDefinition character, ViewAngle angle = ViewAngle.Front, PoseData? pose = null,
-        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null)
+        CharacterInstanceOverrides? overrides = null, CharacterRevisionId? revision = null, IReadOnlyList<BodyPart?>? division = null) =>
+        Drawing(character, angle, pose, overrides, revision, division, IsWholeFarArmInFront(division));
+
+    /// <summary>
+    /// Whether the far arm was put in front of things by hand: then all of it is, shoulder too. Tucked behind
+    /// the torso (<see cref="BodyFigure.IsFarShoulderBehind"/>), it would end in mid-air on a box held to the chest.
+    /// </summary>
+    private static bool IsWholeFarArmInFront(IReadOnlyList<BodyPart?>? division) =>
+        division?.SkipWhile(p => p is not null).Contains(BodyPart.LeftArm) == true;
+
+    private FigureDrawing Drawing(CharacterDefinition character, ViewAngle angle, PoseData? pose, CharacterInstanceOverrides? overrides, CharacterRevisionId? revision,
+        IReadOnlyList<BodyPart?>? division, bool wholeFarArm)
     {
         var look = revision is { } id && character.Revisions.TryGetValue(id, out var r) ? r : null;
         var key = angle + ":" + pose?.HeadView + ":" + pose?.HipsShift + ":" + string.Join(";", (pose?.BoneRotations ?? []).Select(b => $"{b.Bone}={b.Degrees:R}"))
             + ":" + string.Join(";", (pose?.Expression ?? []).Select(e => e.Key + "=" + e.Value))
             + ":" + CharacterLooks.CacheKey(look, overrides)
-            + (division is null ? "" : ":" + string.Join(",", division.Select(part => part?.ToString() ?? "body")));
+            + (division is null ? "" : ":" + string.Join(",", division.Select(part => part?.ToString() ?? "body")) + (wholeFarArm ? "!" : ""));
         lock (_lock)
         {
             var cache = _drawings.GetValue(character, _ => []);
@@ -469,6 +480,8 @@ public sealed class FigureRenderer : ICharacterRenderer
             if (cache.Count >= MaxPosesPerCharacter)
                 cache.Clear();
             var figure = CharacterRig.Build(character, angle, pose).Divided(division);
+            if (wholeFarArm)
+                figure = figure with { IsFarShoulderBehind = false };
             return cache[key] = Build(character, figure, CharacterLooks.Resolve(character, look, overrides), pose);
         }
     }
@@ -549,17 +562,26 @@ public sealed class FigureRenderer : ICharacterRenderer
             }
             return SeamMask(layer, own);
         }
+        // Partly turned with the far hand on the body: the shoulder stays behind the torso as painted, clothes and all.
+        var torso = figure.IsFarShoulderBehind ? FigureGeometry.Empty() : null;
         foreach (var layer in figure.Layers)
         {
+            using var hidden = layer.Kind == FigureLayerKind.LeftArm && torso is { IsEmpty: false } ? HiddenUpperArm(figure, stickers, torso, height) : null;
             var isFarArm = layer.Kind == FigureLayerKind.LeftArm && figure.IsFarArmBehind;
             var painted = FigureGeometry.Empty();
             if (layer.HasBody)
             {
                 // One item per colour, each inked on its own outline: where two colours meet
                 // in a layer there's a line, while the seams still hide the joints.
-                var seams = Mask(layer, null, below);
-                foreach (var (slot, path) in FigureGeometry.LayerFills(layer))
+                var seams = hidden is null ? Mask(layer, null, below) : null;
+                foreach (var (slot, whole) in FigureGeometry.LayerFills(layer))
                 {
+                    var path = whole;
+                    if (hidden is not null)
+                    {
+                        path = FigureGeometry.Combine(whole, hidden, SKPathOp.Difference);
+                        whole.Dispose();
+                    }
                     var fill = slot == CharacterDefinition.SkinSlot ? skin : FigureGeometry.ToSk(look.Color(slot, skinColor));
                     items.Add(new ShapeItem(path, fill, seams));
                     painted = FigureGeometry.Union(painted, FigureGeometry.Copy(path));
@@ -579,7 +601,8 @@ public sealed class FigureRenderer : ICharacterRenderer
             }
             for (var i = 0; i < stickers.Count; i++)
             {
-                var mask = Mask(layer, look.Stickers[i].Asset.Id, belowOwn[i]);
+                // An arm coming out from behind the torso joins nothing there: the torso's edge runs across it.
+                var mask = hidden is null ? Mask(layer, look.Stickers[i].Asset.Id, belowOwn[i]) : null;
                 var tops = stickers[i].Tops.Where(t => t.Layer == layer.Kind).Select(t => t.Top).ToList();
                 var rims = tops.Count > 0 && mask is not null && layer.Joints is not { Count: > 0 } && !LegInFront(layer)
                     ? new SeamRims(layer, tops, FigureGeometry.Copy(belowOwn[i]))
@@ -587,7 +610,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                 using var clothes = ClothesCoverage(stickers, i, layer.Kind);
                 using var hair = HairCoverage(look.Stickers, stickers, i, layer.Kind);
                 var own = FigureGeometry.Empty();
-                foreach (var item in StickerItems(look.Stickers[i], stickers[i], layer.Kind, look, bodySkin, clothes, hair, mask, rims, height, tiles))
+                foreach (var item in StickerItems(look.Stickers[i], stickers[i], layer.Kind, look, bodySkin, clothes, hair, mask, rims, height, tiles, hidden))
                 {
                     items.Add(item);
                     own = FigureGeometry.Union(own, FigureGeometry.Copy(item.Area));
@@ -598,6 +621,8 @@ public sealed class FigureRenderer : ICharacterRenderer
                 else
                     belowOwn[i] = FigureGeometry.Union(belowOwn[i], own);
             }
+            if (torso is not null && layer.Kind == FigureLayerKind.Torso)
+                torso = FigureGeometry.Union(torso, FigureGeometry.Copy(painted));
             if (isFarArm)
                 farArm = FigureGeometry.Union(farArm, painted);
             else
@@ -606,12 +631,33 @@ public sealed class FigureRenderer : ICharacterRenderer
                 parts.Add(figure.PartOf(layer.Kind));
         }
         bodySkin.Dispose();
+        torso?.Dispose();
         foreach (var own in belowOwn)
             own.Dispose();
         var outline = FigureGeometry.Union(below, farArm);
         foreach (var lining in linings)
             outline = FigureGeometry.Union(outline, FigureGeometry.Copy(lining));
         return new FigureDrawing(items, outline, parts);
+    }
+
+    /// <summary>
+    /// What the torso hides of a far arm whose hand is over it (<see cref="BodyFigure.IsFarShoulderBehind"/>): the
+    /// upper arm where it's over <paramref name="torso"/>, but none of the forearm and hand. Taken out of the arm
+    /// rather than clipped, so what's left is inked all the way round. The caller disposes it.
+    /// </summary>
+    private static SKPath HiddenUpperArm(BodyFigure figure, List<StickerGeometry> stickers, SKPath torso, double height)
+    {
+        var (upper, lower) = (figure.Regions.LeftArm.Upper, figure.Regions.LeftArm.Lower);
+        var hand = figure.Regions.LeftHand;
+        var sleeve = stickers.Max(s => (double?)s.Eases.GetValueOrDefault(BodyRegion.Arm)) * height ?? 0;
+        // Wider than the arm, so nothing of a full sleeve or a shape's own bulge is left lying on the chest.
+        const double room = 1.3;
+        using var shoulder = FigureGeometry.Capsule(upper with { FromRadius = upper.FromRadius * room + sleeve, ToRadius = upper.ToRadius * room + sleeve });
+        using var over = FigureGeometry.Combine(shoulder, torso, SKPathOp.Intersect);
+        using var forearm = FigureGeometry.Union(
+            FigureGeometry.Capsule(lower with { FromRadius = lower.FromRadius + sleeve, ToRadius = lower.ToRadius + sleeve }),
+            FigureGeometry.Oval(hand with { RadiusX = hand.RadiusX * room, RadiusY = hand.RadiusY * room }));
+        return FigureGeometry.Combine(over, forearm, SKPathOp.Difference);
     }
 
     /// <summary>What <paramref name="owner"/> (null: the skin) has painted that nothing painted since covers. The caller disposes it.</summary>
@@ -814,9 +860,9 @@ public sealed class FigureRenderer : ICharacterRenderer
         _ => null
     };
 
-    /// <summary>What one worn sticker paints in one layer: its covers merged per colour slot, then its drawn and typed parts - minus its cuts, clipped as asked.</summary>
+    /// <summary>What one worn sticker paints in one layer: its covers merged per colour slot, then its drawn and typed parts - minus its cuts and what's <paramref name="hidden"/> behind the torso, clipped as asked.</summary>
     private static IEnumerable<FigureItem> StickerItems(WornSticker worn, StickerGeometry geometry, FigureLayerKind layer,
-        CharacterLook look, SKPath bodySkin, SKPath clothes, SKPath hair, SKPath? mask, SeamRims? rims, double height, Func<string, ArtFile?> tiles)
+        CharacterLook look, SKPath bodySkin, SKPath clothes, SKPath hair, SKPath? mask, SeamRims? rims, double height, Func<string, ArtFile?> tiles, SKPath? hidden = null)
     {
         var here = geometry.Covers.Where(p => p.Piece.Layer == layer).ToList();
         var art = geometry.Art.Where(a => a.Layer == layer).ToList();
@@ -824,7 +870,7 @@ public sealed class FigureRenderer : ICharacterRenderer
         if (here.Count == 0 && art.Count == 0 && text.Count == 0)
             yield break;
         var sticker = worn.Asset.Sticker;
-        var cuts = FigureGeometry.Empty();
+        var cuts = hidden is null ? FigureGeometry.Empty() : FigureGeometry.Copy(hidden);
         foreach (var (_, piece) in here.Where(p => p.Part.Blend == PartBlend.Cut))
             cuts = FigureGeometry.Union(cuts, FigureGeometry.Copy(piece.Path));
         foreach (var piece in art.Where(a => a.Part.Blend == PartBlend.Cut))

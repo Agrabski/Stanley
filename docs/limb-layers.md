@@ -41,8 +41,9 @@ one shape with the torso - the same shapes sorted by leg (`SideLegs`).
   that part alone - as a plain seam, a hand held behind the back rubbed out the hem of the
   shirt it was behind. A leg behind is a plain seam (that's how the front view always was).
 - The far arm of a side or turned view gets none when it's behind: it always was, with the back's
-  outline between them. (Turned, a pose that brings its hand in over the body puts it in front:
-  `docs/turned-view.md` §2.)
+  outline between them. (Turned, a pose that brings its hand in over the body puts it in front,
+  its shoulder still tucked behind the torso: `docs/turned-view.md` §2. An arm lifted *in front* by hand
+  comes whole, shoulder too, or it would end in mid-air on whatever's held to the chest.)
 - A leg lifted *in front* of what's worn over it (trousers under a shirt) joins only what
   still shows of its own layer (`FigureRenderer.Showing`), or its top would have no outline.
 - A body of separate pieces (`ModularBody.Separate`) has no joints, and a head is only a

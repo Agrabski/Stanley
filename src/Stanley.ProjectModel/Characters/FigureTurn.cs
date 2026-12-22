@@ -125,6 +125,18 @@ public static class FigureTurn
             if (x * x + y * y < 1)
                 return true;
         }
+        return IsInside(torso, at);
+    }
+
+    /// <summary>
+    /// Whether only the forearm and hand of a far arm in front (<see cref="FarArmInFront"/>) lie over
+    /// the body, the upper arm coming out from behind it: a hand on a hip, the elbow out to the side.
+    /// With the elbow over the body too, the whole arm has been brought round in front.
+    /// </summary>
+    public static bool FarShoulderBehind(IReadOnlyList<Point2D> torso, Point2D elbow) => torso.Count > 0 && !IsInside(torso, elbow);
+
+    private static bool IsInside(IReadOnlyList<Point2D> torso, Point2D at)
+    {
         var inside = false;
         for (var i = 0; i < torso.Count; i++)
         {

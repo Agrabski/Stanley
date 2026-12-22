@@ -108,6 +108,9 @@ public sealed record BodyFigure(
     public bool IsFarArmBehind => Angle == ViewAngle.ThreeQuarter
         && Layers.TakeWhile(l => l.Kind != FigureLayerKind.Torso).Any(l => l.Kind == FigureLayerKind.LeftArm);
 
+    /// <summary>Whether the far arm's hand is over the body and its shoulder is not: the renderer leaves out what of the upper arm the torso hides (<see cref="FigureTurn.FarShoulderBehind"/>).</summary>
+    public bool IsFarShoulderBehind { get; init; }
+
     /// <summary>A front view's layers with the left arm moved behind the body, its outline whole - the back's line runs between them, as with the side view's far arm.</summary>
     internal static List<FigureLayer> FarArmBehind(List<FigureLayer> layers)
     {
@@ -652,14 +655,15 @@ public static class BodyRig
             new(FigureLayerKind.RightArm, null, [arms[Side.Right].Upper, arms[Side.Right].Lower], [hands[Side.Right]], [Seam(At(Side.Right.UpperArm), m.ArmTop * 1.4)]),
             FigureLayer.Empty(FigureLayerKind.Front),
         };
-        if (turned && !FigureTurn.FarArmInFront(torso, head, At(Side.Left.LowerArm), hands[Side.Left]))
+        var farArmInFront = turned && FigureTurn.FarArmInFront(torso, head, At(Side.Left.LowerArm), hands[Side.Left]);
+        if (turned && !farArmInFront)
             layers = BodyFigure.FarArmBehind(layers);
         var regions = new FigureRegions(head, neck, new TorsoFrame(restTorso, trunk.Bend),
             arms[Side.Left], arms[Side.Right], hands[Side.Left], hands[Side.Right],
             legs[Side.Left], legs[Side.Right], feet[Side.Left], feet[Side.Right]);
 
         return new BodyFigure(turned ? ViewAngle.ThreeQuarter : ViewAngle.Front, rest, baseLayout, layout, torso, limbs, blobs, [], [], ExtentOf(torso, [limbs], [blobs]), layers, regions,
-            Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.2, m.Thigh))) { HeadView = pose?.HeadView };
+            Parts: new FigureParts(AllParts, Joints(m, headPoint, At, m.NeckHalf * 1.2, m.Thigh))) { HeadView = pose?.HeadView, IsFarShoulderBehind = farArmInFront && FigureTurn.FarShoulderBehind(torso, At(Side.Left.LowerArm)) };
     }
 
     // ---------------------------------------------------------------- side (profile)

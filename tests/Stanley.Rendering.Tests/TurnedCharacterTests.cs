@@ -172,4 +172,38 @@ public class TurnedCharacterTests
         Assert.Equal(BodyPart.LeftArm, At(new Point2D(regions.LeftHand.Center.X + regions.LeftHand.RadiusX * 0.6, regions.LeftHand.Center.Y)));
         Assert.Null(At(regions.LeftArm.Upper.From)); // behind the shoulder: the body
     }
+
+    private static readonly PoseData HandOnHip = new(ViewAngle.ThreeQuarter, [new(HumanoidBone.LeftUpperArm, -40), new(HumanoidBone.LeftLowerArm, 95)], []);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("top/t-shirt")]
+    [InlineData("outer/zip-jacket")]
+    public void With_its_hand_on_the_hip_the_far_arm_comes_out_from_behind_the_shoulder(string? worn)
+    {
+        var character = worn is null ? CharacterDefinition.Create("A") : Wearing(Item(worn));
+        var figure = CharacterRig.Build(character, ViewAngle.ThreeQuarter, HandOnHip);
+        Assert.False(figure.IsFarArmBehind);
+        Assert.True(figure.IsFarShoulderBehind);
+        BodyPart? At(Point2D p) => CharacterRenderers.Default.PartAt(character, Placement, new Point2D(p.X * 1000, p.Y * 1000), ViewAngle.ThreeQuarter, HandOnHip);
+
+        var (upper, hand) = (figure.Regions.LeftArm.Upper, figure.Regions.LeftHand.Center);
+        Assert.Null(At(new Point2D(upper.From.X - upper.FromRadius * 0.5, upper.From.Y))); // the chest, not the shoulder on it
+        Assert.Equal(BodyPart.LeftArm, At(upper.To)); // the elbow, out to the side
+        Assert.Equal(BodyPart.LeftArm, At(hand)); // and the hand, over the body
+        // Put in front by hand, the whole arm is.
+        var shoulder = new Point2D((upper.From.X - upper.FromRadius * 0.5) * 1000, upper.From.Y * 1000);
+        Assert.Equal(BodyPart.LeftArm, CharacterRenderers.Default.PartAt(character, Placement, shoulder, ViewAngle.ThreeQuarter, HandOnHip, division: [null, BodyPart.LeftArm]));
+    }
+
+    [Fact]
+    public void An_arm_brought_right_round_in_front_keeps_its_shoulder_there()
+    {
+        // The elbow over the body too.
+        var torso = CharacterRig.Build(CharacterDefinition.Create("A"), ViewAngle.ThreeQuarter).Torso;
+        Assert.False(FigureTurn.FarShoulderBehind(torso, new Point2D(torso.Average(p => p.X), torso.Average(p => p.Y))));
+        Assert.True(FigureTurn.FarShoulderBehind(torso, new Point2D(torso.Max(p => p.X) + 0.05, torso.Average(p => p.Y))));
+        // Nor is anything left out from the front, whatever the arm does.
+        Assert.False(CharacterRig.Build(CharacterDefinition.Create("A"), ViewAngle.Front, HandOnHip with { ViewAngle = ViewAngle.Front }).IsFarShoulderBehind);
+    }
 }

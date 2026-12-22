@@ -31,7 +31,10 @@ public static class LimbRenderer
         var (x, y) = ((float)point.X, (float)point.Y);
         if (path.Contains(x, y))
             return true;
-        using var paint = Ink((float)(2 * tolerance + (limb.Style.Stroke is null ? 0 : limb.Style.StrokeWidthMm)));
+        var width = 2 * tolerance + (limb.Style.Stroke is null ? 0 : limb.Style.StrokeWidthMm);
+        if (width <= 0)
+            return false; // no outline to hit, and Skia makes no path of a line with no width
+        using var paint = Ink((float)width);
         using var band = paint.GetFillPath(path);
         return band.Contains(x, y);
     }

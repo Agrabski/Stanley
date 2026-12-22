@@ -456,6 +456,7 @@ public static class ModularRig
         FigureLayer Layer(FigureLayerKind kind, Items items, IReadOnlyList<BodyEllipse> seams, params FigureShape?[] shapes) =>
             new(kind, null, items.Capsules, items.Ellipses, seams, Shapes(shapes).Concat(items.Shapes).ToList());
 
+        var farShoulderBehind = false;
         List<FigureLayer> layers;
         if (profile)
         {
@@ -488,9 +489,14 @@ public static class ModularRig
                 Layer(FigureLayerKind.RightArm, Items.Join(right.Arm.Bones, right.Arm.End), ArmSeam(right.Arm, Side.Right)),
                 FigureLayer.Empty(FigureLayerKind.Front),
             ];
-            if (turned && hasTrunk && !FigureTurn.FarArmInFront(assembly.Torso is null ? [] : torsoFrame.RestOutline.Select(trunk.Upper).ToList(),
-                    assembly.Head is null ? null : headBlob, At(Side.Left.LowerArm), left.Arm.EndRegion))
-                layers = BodyFigure.FarArmBehind(layers);
+            if (turned && hasTrunk)
+            {
+                IReadOnlyList<Point2D> trunkOutline = assembly.Torso is null ? [] : torsoFrame.RestOutline.Select(trunk.Upper).ToList();
+                if (FigureTurn.FarArmInFront(trunkOutline, assembly.Head is null ? null : headBlob, At(Side.Left.LowerArm), left.Arm.EndRegion))
+                    farShoulderBehind = left.Arm.Present && FigureTurn.FarShoulderBehind(trunkOutline, At(Side.Left.LowerArm));
+                else
+                    layers = BodyFigure.FarArmBehind(layers);
+            }
         }
 
         var regions = new FigureRegions(face, new BodyCapsule(At(HumanoidBone.Head), At(HumanoidBone.Neck), Degenerate, Degenerate), torsoFrame,
@@ -532,7 +538,7 @@ public static class ModularRig
         IReadOnlyList<Point2D> torsoOutline = torsoShape is null ? [] : torsoFrame.RestOutline.Select(trunk.Upper).ToList();
         var figure = new BodyFigure(rest.Angle, rest, baseLayout, layout,
             torsoOutline, limbs, blobs, nearLimbs, nearBlobs,
-            extent ?? new Rect2D(At(HumanoidBone.Hips).X, At(HumanoidBone.Hips).Y, 0, 0), layers, regions, absent, parts);
+            extent ?? new Rect2D(At(HumanoidBone.Hips).X, At(HumanoidBone.Hips).Y, 0, 0), layers, regions, absent, parts) { IsFarShoulderBehind = farShoulderBehind };
         return (figure, extent is not null);
     }
 

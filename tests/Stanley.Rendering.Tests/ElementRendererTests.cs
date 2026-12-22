@@ -120,6 +120,24 @@ public class ElementRendererTests
     }
 
     [Fact]
+    public void Hit_testing_a_thing_with_no_outline_at_the_very_point_finds_its_inside_and_nothing_beside_it()
+    {
+        var plain = new ShapeStyle(null, Red, 0.5);
+        PanelElement[] things =
+        [
+            new ShapeElement(ElementId.New(), ElementLayer.Foreground, PanelShapes.Rectangle(new Rect2D(20, 20, 40, 40)).Anchors, Closed: true, plain),
+            new SolidElement(ElementId.New(), ElementLayer.Foreground, new Rect2D(20, 20, 40, 40), SolidKind.Box, SolidView.AboveRight, plain),
+            new SolidElement(ElementId.New(), ElementLayer.Foreground, new Rect2D(20, 20, 40, 40), SolidKind.Box, SolidView.AboveRight, plain with { Stroke = Black }),
+            new LimbElement(ElementId.New(), ElementLayer.Foreground, LimbPart.Arm, new(40, 10), new(40, 40), new(40, 70), new LimbForm(LimbStyle.Tube, 8), plain)
+        ];
+        foreach (var thing in things)
+        {
+            Assert.True(ElementRenderer.Hits(thing, new Point2D(40, 40), 0), thing.GetType().Name);
+            Assert.False(ElementRenderer.Hits(thing, new Point2D(90, 40), 0), thing.GetType().Name);
+        }
+    }
+
+    [Fact]
     public void Hit_testing_finds_filled_shapes_inside_but_unfilled_ones_only_on_their_outline()
     {
         var filled = Box(new Rect2D(20, 20, 40, 40), Red, ElementLayer.Background);
