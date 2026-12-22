@@ -390,4 +390,88 @@ public sealed class KeptKindsTests : IDisposable
         Refused(new SharedAssets([], [], []) { Backgrounds = [new BackgroundAsset(BackgroundId.New(), "Odd", new InlineBackground(name)) { ArtFiles = new Dictionary<string, ArtFile> { [name] = broken } }] },
             "picture that can't be read");
     }
+
+    // ---------------------------------------------------------------- poses
+
+    private static (PageEditorViewModel Page, PanelId Panel) WithCharacter(EditorSession session, string name, BodyPreset body = BodyPreset.Adult)
+    {
+        session.Characters.NewCharacterCommand.Execute(null);
+        var character = session.Characters.Items.Last();
+        character.Editor.Name = name;
+        character.Editor.ApplyPresetCommand.Execute(character.Editor.Presets.Single(c => c.Preset == body));
+        var (page, panel) = Selected(session);
+        Assert.Equal(0, page.InsertCharacter(character.Id, panel));
+        return (page, panel);
+    }
+
+    private static CharacterInstance Placed(PageEditorViewModel page, PanelId panel) => page.Working.Panels[panel].CharacterInstances[0];
+
+    [Fact]
+    public void A_pose_is_kept_whole_and_anyone_in_any_comic_can_take_it()
+    {
+        var (page, panel) = WithCharacter(Comic(), "Bob");
+        Assert.False(page.ShowsKeptPoses);
+        page.ApplyPosePreset(panel, 0, PosePresets.Get(PosePreset.Crouch));
+        Assert.False(page.ShowsKeptPoses); // everyone has that one
+        page.TurnHead(panel, 0, HeadDirection.Left);
+        page.ApplyExpression(panel, 0, ExpressionPresets.All.First(e => e.Mouth == "grin"));
+        Assert.True(page.CanKeepPose);
+        page.KeepPoseCommand.Execute(null);
+        Assert.False(page.CanKeepPose);
+        Assert.Equal("Bob's pose saved to My Assets", Assert.Single(_notes).Text);
+        var pose = Placed(page, panel).Pose;
+        Assert.NotNull(pose.HeadView);
+
+        var session = Comic();
+        var (other, target) = WithCharacter(session, "Kim", BodyPreset.Child);
+        var before = Placed(other, target);
+        var choice = Assert.Single(other.KeptPoseChoices);
+        other.ApplyKeptPoseCommand.Execute(choice);
+        var taken = Placed(other, target);
+        Assert.Equal((pose.ViewAngle, pose.HeadView, "grin"), (taken.Pose.ViewAngle, taken.Pose.HeadView, taken.Pose.Expression["mouth"]));
+        Assert.Equal(pose.BoneRotations, taken.Pose.BoneRotations);
+        Assert.Equal(before.Placement, taken.Placement);
+        Assert.False(other.CanKeepPose); // it's the kept one
+        session.Workspace.History.Undo();
+        Assert.Equal(before, Placed(other, target));
+
+        _notes[0].Undo!();
+        Assert.False(other.ShowsKeptPoses);
+        Assert.True(page.CanKeepPose);
+    }
+
+    [Fact]
+    public void A_pose_is_named_packed_and_shared_and_still_looks_where_it_looked()
+    {
+        var (page, panel) = WithCharacter(Comic(), "Bob");
+        page.TurnHead(panel, 0, HeadDirection.PartlyRight);
+        Assert.True(page.KeepPoseInMyAssets(panel, 0));
+        Assert.False(page.KeepPoseInMyAssets(panel, 0)); // once is enough
+
+        var assets = new MyAssetsPageViewModel(_mine) { IsPoses = true };
+        Assert.Equal("Poses (1)", assets.PosesText);
+        var tile = Assert.Single(assets.Tiles);
+        tile.Name = "Over the shoulder";
+        tile = Assert.Single(assets.Tiles);
+        _mine.NewPack("Looks", [tile.Member], out _);
+        var sent = Assert.Single(Sent(tile.Member).Poses.All());
+        Assert.Equal("Over the shoulder", sent.Name);
+        Assert.Equal(Placed(page, panel).Pose.HeadView, sent.Data.HeadView);
+
+        assets.RemoveCommand.Execute(tile);
+        assets.ConfirmRemoveCommand.Execute(null);
+        Assert.False(page.HasKeptPoses);
+        Assert.False(assets.HasPoses);
+    }
+
+    [Fact]
+    public void Dragging_a_limb_offers_to_keep_the_pose_only_once_it_is_let_go()
+    {
+        var (page, panel) = WithCharacter(Comic(), "Bob");
+        page.BeginPoseLimb(panel, 0, Limb.RightArm);
+        page.UpdatePoseLimb(panel, 0, Limb.RightArm, new Point2D(0, 0));
+        Assert.False(page.CanKeepPose);
+        page.CommitGesture();
+        Assert.True(page.CanKeepPose);
+    }
 }

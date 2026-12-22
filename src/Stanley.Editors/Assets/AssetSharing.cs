@@ -7,6 +7,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
 using Stanley.Rendering;
 
@@ -93,6 +94,8 @@ public static class AssetSharing
                 TryDrawing(canvas, pattern);
             foreach (var background in assets.Backgrounds)
                 PageRenderer.DrawBackground(canvas, background.Background, new Rect2D(0, 0, 120, 160)); // without its picture, which was looked at already
+            foreach (var pose in assets.Poses)
+                TryDrawing(canvas, pose);
             foreach (var group in assets.Groups)
                 TryDrawing(canvas, group);
         }
@@ -141,6 +144,15 @@ public static class AssetSharing
         var worn = new AssetPreview(Sticker: sticker).Figure!;
         foreach (var variant in sticker.Sticker.Variants.Distinct())
             TryDrawing(canvas, worn with { StickerVariants = new() { [sticker.Id] = variant } });
+    }
+
+    private static void TryDrawing(SKCanvas canvas, Pose kept)
+    {
+        var preview = new AssetPreview(Pose: kept);
+        var (character, pose) = (preview.Figure!, preview.FigurePose!);
+        var extent = CharacterRenderers.Default.Extent(character, pose.ViewAngle, pose);
+        CheckBox(extent);
+        CharacterRenderers.Default.Draw(canvas, character, new CharacterPlacement(new Point2D(60, 150), 140 / Math.Max(extent.Height, 0.1), Mirrored: false), 1, pose.ViewAngle, pose);
     }
 
     private static void TryDrawing(SKCanvas canvas, PatternAsset pattern)

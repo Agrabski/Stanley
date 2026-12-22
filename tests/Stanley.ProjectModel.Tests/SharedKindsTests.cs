@@ -4,6 +4,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
 using Stanley.ProjectModel.Storage;
 using static Stanley.ProjectModel.Tests.AssetShareFileTests;
@@ -38,9 +39,14 @@ public sealed class SharedKindsTests : IDisposable
 
     private static BackgroundAsset Dusk() => new(BackgroundId.FromValue("dusk000001"), "Dusk", new GradientBackground(ColorValue.FromHex("#221144"), ColorValue.FromHex("#ff8866")));
 
+    private static Pose Bow() => new(PoseId.FromValue("bow0000001"), "Bow", new PoseData(ViewAngle.Profile, [new(HumanoidBone.Spine, 40), new(HumanoidBone.Head, 12.5)],
+        new SortedDictionary<string, string> { ["eyes"] = "closed" }, new Point2D(-0.05, 0.02), new HeadView(ViewAngle.ThreeQuarter, Flipped: true)));
+
+    private static Pose Jump() => new(PoseId.FromValue("jump000001"), "Jump", new PoseData(ViewAngle.Front, [], [], new Point2D(0, -0.2)), Lift: 0.2);
+
     private static SharedAssets All()
     {
-        var all = new SharedAssets([], [], []) { Stickers = [Badge()], Patterns = [Stars(), Weave()], Backgrounds = [Beach(), Dusk()] };
+        var all = new SharedAssets([], [], []) { Stickers = [Badge()], Patterns = [Stars(), Weave()], Backgrounds = [Beach(), Dusk()], Poses = [Bow(), Jump()] };
         return all with { Pack = new AssetPack(AssetPackId.FromValue("mixed00001"), "Mixed", all.Members.ToList()) };
     }
 
@@ -74,7 +80,7 @@ public sealed class SharedKindsTests : IDisposable
 
         var assets = new MyAssets(_root);
         assets.SaveTogether(back, new HashSet<AssetPackMember>());
-        var kept = new SharedAssets([], [], []) { Stickers = assets.Stickers.List(), Patterns = assets.Patterns.List(), Backgrounds = assets.Backgrounds.List() };
+        var kept = new SharedAssets([], [], []) { Stickers = assets.Stickers.List(), Patterns = assets.Patterns.List(), Backgrounds = assets.Backgrounds.List(), Poses = assets.Poses.List() };
         Assert.Equal(Prints(all), Prints(kept));
         Assert.All(all.Members, m => Assert.True(assets.Has(m)));
         Assert.Equal(all.Members, Assert.Single(assets.ListPacks()).Members);
@@ -83,7 +89,7 @@ public sealed class SharedKindsTests : IDisposable
         Assert.Empty(assets.Stickers.List());
         Assert.DoesNotContain(new AssetPackMember(AssetKind.Sticker, "badge00001"), Assert.Single(assets.ListPacks()).Members);
 
-        static string[] Prints(SharedAssets assets) => [.. assets.Stickers.Select(SharedForm.Fingerprint), .. assets.Patterns.Select(SharedForm.Fingerprint), .. assets.Backgrounds.Select(SharedForm.Fingerprint)];
+        static string[] Prints(SharedAssets assets) => [.. assets.Stickers.Select(SharedForm.Fingerprint), .. assets.Patterns.Select(SharedForm.Fingerprint), .. assets.Backgrounds.Select(SharedForm.Fingerprint), .. assets.Poses.Select(SharedForm.Fingerprint)];
     }
 
     [Fact]
@@ -133,6 +139,12 @@ public sealed class SharedKindsTests : IDisposable
     [InlineData("backgrounds/beach00001-beach/revisions/day.json", "belongs to nothing")]
     [InlineData("backgrounds/other00001-other/art/0123456789abcdef.png", "something missing")]
     [InlineData("backgrounds/loose.json", "file where a folder belongs")]
+    [InlineData("poses/bow0000001-again.json", "two things with one id")]
+    [InlineData("poses/BOW0000002-bow.json", "without a plain id")]
+    [InlineData("poses/bow0000002-bow/pose.json", "file where a folder belongs")]
+    [InlineData("poses/bow0000002-bow.png", "file where a folder belongs")]
+    [InlineData("poses/bow0000002-bow.json", "")]
+    [InlineData("props/lamp000001-lamp.json", "unknown folder")]
     public void An_entry_that_does_not_belong_refuses_the_whole_file(string path, string reason) => Refused(With(path, PlainPng), reason);
 
     [Fact]
@@ -176,6 +188,44 @@ public sealed class SharedKindsTests : IDisposable
         var at = entries.FindIndex(e => e.Path.EndsWith(picture, StringComparison.Ordinal));
         entries[at] = (entries[at].Path, [.. PlainPng, 0]);
         Refused(Zip(entries), "");
+    }
+
+    [Theory]
+    [InlineData("\"spine\"", "\"head\"", "pose of no body")] // the same bone twice
+    [InlineData("\"spine\"", "4000", "pose of no body")]
+    [InlineData("\"spine\"", "\"tentacle\"", "")]
+    [InlineData("\"degrees\": 40", "\"degrees\": 40000", "pose of no body")]
+    [InlineData("\"degrees\": 40", "\"degrees\": 4e300", "number out of range")]
+    [InlineData("\"viewAngle\": \"profile\"", "\"viewAngle\": 77", "pose of no body")]
+    [InlineData("\"angle\": \"threeQuarter\"", "\"angle\": 77", "pose of no body")]
+    [InlineData("\"x\": -0.05", "\"x\": -500", "pose far off the page")]
+    [InlineData("\"name\": \"Bow\"", "\"name\": \"Bow\", \"lift\": 9999", "pose far off the page")]
+    [InlineData("\"closed\"", "\"clo\\nsed\"", "name that isn't one")]
+    [InlineData("\"closed\"", "null", "null in JSON")]
+    [InlineData("bow0000001", "bow0000002", "named after another id")]
+    public void A_hostile_pose_is_refused(string from, string to, string reason) => Refused(Changed("bow.json", s =>
+    {
+        Assert.Contains(from, s, StringComparison.Ordinal);
+        return s.Replace(from, to, StringComparison.Ordinal);
+    }), reason);
+
+    [Fact]
+    public void A_face_without_end_or_a_pose_without_bones_is_refused()
+    {
+        var faces = new SortedDictionary<string, string>(Enumerable.Range(0, 101).ToDictionary(i => $"s{i}", _ => "x"));
+        Refused(AssetShareFile.Pack(All() with { Poses = [Bow() with { Data = Bow().Data with { Expression = faces } }] }, "1.0"), "face without end");
+        Refused(Changed("bow.json", _ => """{ "id": "bow0000001", "name": "Bow" }"""), "");
+        Refused(Changed("bow.json", _ => """{ "id": "bow0000001", "name": "Bow", "data": { "viewAngle": "front" } }"""), "");
+    }
+
+    [Fact]
+    public void A_shared_pose_still_looks_where_it_looked()
+    {
+        var bow = AssetShareFile.Unpack(Packed()).Poses.Single(p => p.Name == "Bow");
+        Assert.Equal(new HeadView(ViewAngle.ThreeQuarter, Flipped: true), bow.Data.HeadView);
+        Assert.Equal(("closed", 40d), (bow.Data.Expression["eyes"], bow.Data.BoneRotations[0].Degrees));
+        new MyAssets(_root).Poses.Save(bow);
+        Assert.Equal(bow.Data.HeadView, Assert.Single(new MyAssets(_root).Poses.List()).Data.HeadView);
     }
 
     [Fact]

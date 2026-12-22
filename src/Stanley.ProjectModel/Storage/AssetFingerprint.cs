@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Serialization;
 
 namespace Stanley.ProjectModel.Storage;
@@ -110,6 +111,9 @@ public static class AssetFingerprint
         foreach (var (name, art) in pictures)
             files[$"art/{name}"] = CanonicalBytes(art);
     }
+
+    public static string PoseFingerprint(Pose pose) =>
+        Compute(new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["pose.json"] = Encoding.UTF8.GetBytes(ProjectJson.Serialize(pose)) });
 
     /// <summary>A kept background: <c>background.json</c> and its picture.</summary>
     public static string BackgroundFingerprint(BackgroundAsset background)

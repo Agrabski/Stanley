@@ -307,11 +307,6 @@ public sealed class AssetShareFileTests : IDisposable
     }
 
     [Theory]
-    [InlineData("poses/wave000001-wave.json")]
-    public void Kinds_that_are_planned_but_not_shared_yet_are_from_a_newer_version(string path) =>
-        Assert.Equal(ShareFileException.NewerMessage, Assert.Throws<ShareFileException>(() => AssetShareFile.Unpack(With(path, "{}"))).Message);
-
-    [Theory]
     [InlineData("{}")]
     [InlineData("{\"format\": 0}")]
     [InlineData("{\"format\": \"1\"}")]

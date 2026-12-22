@@ -1,6 +1,7 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Serialization;
 using Stanley.ProjectModel.Sharing;
 
@@ -32,6 +33,7 @@ public sealed class MyAssets
         Stickers = Folders(AssetKind.Sticker, ProjectPaths.StickersDirName, ProjectPaths.StickerFileName, StickerFolder.Read, StickerFolder.Write, s => s.Id, s => s.Sticker.Name);
         Patterns = Folders(AssetKind.Pattern, ProjectPaths.PatternsDirName, ProjectPaths.PatternFileName, PatternFolder.Read, PatternFolder.Write, p => p.Id, p => p.Name);
         Backgrounds = Folders(AssetKind.Background, ProjectPaths.BackgroundsDirName, ProjectPaths.BackgroundFileName, BackgroundFolder.Read, BackgroundFolder.Write, b => b.Id, b => b.Name);
+        Poses = Files<PoseId, Pose>(AssetKind.Pose, ProjectPaths.PosesDirName, p => p.Id, p => p.Name);
     }
 
     private string PacksDir => Path.Combine(RootDirectory, ProjectPaths.PacksDirName);
@@ -75,6 +77,9 @@ public sealed class MyAssets
 
     /// <summary>Kept panel backgrounds: <c>backgrounds/</c>, each a folder with its picture if it has one.</summary>
     public AssetStore<BackgroundId, BackgroundAsset> Backgrounds { get; }
+
+    /// <summary>Kept poses: <c>poses/</c>, one file each.</summary>
+    public AssetStore<PoseId, Pose> Poses { get; }
 
     /// <summary>A kind whose assets are a folder each, holding <paramref name="json"/> and art.</summary>
     private AssetStore<TId, T> Folders<TId, T>(AssetKind kind, string dir, string json, Func<string, T> read, Action<string, T> write, Func<T, TId> id, Func<T, string> name)
@@ -131,6 +136,7 @@ public sealed class MyAssets
         AssetKind.Sticker => Stickers.Find(StickerId.FromValue(member.Id)),
         AssetKind.Pattern => Patterns.Find(PatternAssetId.FromValue(member.Id)),
         AssetKind.Background => Backgrounds.Find(BackgroundId.FromValue(member.Id)),
+        AssetKind.Pose => Poses.Find(PoseId.FromValue(member.Id)),
         _ => null
     };
 
@@ -214,6 +220,8 @@ public sealed class MyAssets
             Patterns.Save(pattern);
         foreach (var background in assets.Backgrounds)
             Backgrounds.Save(background);
+        foreach (var pose in assets.Poses)
+            Poses.Save(pose);
     }
 
     private static void Discard(string folder)

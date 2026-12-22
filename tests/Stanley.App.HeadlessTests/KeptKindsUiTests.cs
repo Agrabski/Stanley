@@ -8,9 +8,11 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Stanley.App.Documents;
+using Stanley.Editing;
 using Stanley.Editors;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 
 namespace Stanley.App.HeadlessTests;
@@ -245,6 +247,83 @@ public sealed class KeptKindsUiTests : IDisposable
 
         _library.Backgrounds.Remove(_library.Backgrounds.All()[^1].Id);
         ShowsOnMyAssets(window, "MyAssetsBackgroundsChip", "kinds-background-page-" + Name(layout, dark));
+        window.Close();
+    }
+
+    private static PanelId Posing(MainWindow window, InterfaceLayout layout)
+    {
+        var character = window.ViewModel.Characters!.CreateCharacter();
+        var editor = window.Editor;
+        var panel = editor.Working.PanelOrder[0];
+        editor.InsertCharacter(character.Id, panel);
+        Dispatcher.UIThread.RunJobs();
+        if (layout == InterfaceLayout.Ribbon)
+        {
+            var ribbon = In<PageEditorRibbon>(window).Single();
+            ribbon.TabControl.SelectedItem = ribbon.TabControl.Items.OfType<TabItem>().Single(t => t.Name == "CharacterTab");
+            Dispatcher.UIThread.RunJobs();
+        }
+        return panel;
+    }
+
+    [Theory]
+    [InlineData(InterfaceLayout.Canvas, false)]
+    [InlineData(InterfaceLayout.Canvas, true)]
+    [InlineData(InterfaceLayout.Ribbon, false)]
+    public void A_pose_is_kept_by_the_ready_made_ones_and_offered_there_to_everyone(InterfaceLayout layout, bool dark)
+    {
+        var name = layout == InterfaceLayout.Canvas ? "PoseGalleryButton" : "KeptPosesButton";
+        var window = Open(layout, dark);
+        var panel = Posing(window, layout);
+        var editor = window.Editor;
+        editor.ApplyPosePreset(panel, 0, PosePresets.Get(PosePreset.Run));
+        Dispatcher.UIThread.RunJobs();
+        if (layout == InterfaceLayout.Ribbon)
+            Assert.DoesNotContain(In<Button>(window), b => b.Name == name && b.IsEffectivelyVisible); // nothing new to see
+        else
+        {
+            var gallery = Named<DropDownButton>(window, name);
+            Assert.DoesNotContain(In<Control>(Open(gallery)), c => c is KeptPosesPart && c.IsEffectivelyVisible);
+            gallery.Flyout!.Hide();
+        }
+
+        editor.TurnHead(panel, 0, HeadDirection.Left);
+        Dispatcher.UIThread.RunJobs();
+        var button = Named<DropDownButton>(window, name);
+        var content = Open(button);
+        var keep = Named<Button>(content, "KeepPoseButton");
+        LookTabTests.Snapshot(window, "kinds-pose-keep-" + Name(layout, dark));
+        Click(keep);
+        var kept = Assert.Single(_library.Poses.All());
+        Assert.NotNull(kept.Data.HeadView);
+        Assert.False(keep.IsEffectivelyVisible);
+        button.Flyout!.Hide();
+        window.Close();
+
+        window = Open(layout, dark);
+        panel = Posing(window, layout);
+        editor = window.Editor;
+        button = Named<DropDownButton>(window, name);
+        content = Open(button);
+        LookTabTests.Snapshot(window, "kinds-pose-gallery-" + Name(layout, dark));
+        Click(Assert.Single(In<Button>(Named<ItemsControl>(content, "KeptPoses"))));
+        Assert.False(button.Flyout!.IsOpen); // like a ready-made one
+        var posed = editor.Working.Panels[panel].CharacterInstances[0];
+        Assert.Equal((kept.Data.ViewAngle, kept.Data.HeadView), (posed.Pose.ViewAngle, posed.Pose.HeadView));
+        LookTabTests.Snapshot(window, "kinds-pose-taken-" + Name(layout, dark));
+
+        // Right-click › Pose has them too, with Keep only for one that isn't kept.
+        var bounds = editor.CharacterBounds(posed);
+        List<MenuItem> Menu() => ((IEnumerable<object>)In<PageCanvasControl>(window).Single().ContextMenuItems(new Point2D(bounds.MidX, bounds.MidY)).OfType<MenuItem>().Single(i => i.Header as string is "Pose").ItemsSource!).OfType<MenuItem>().ToList();
+        Assert.Equal(kept.Name, Menu()[^1].Header);
+        editor.TurnHead(panel, 0, HeadDirection.Right);
+        Menu().Single(i => i.Header as string is "Keep in My Assets").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(2, _library.Poses.All().Count);
+        Menu().Single(i => i.Header as string == kept.Name).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(kept.Data.HeadView, editor.Working.Panels[panel].CharacterInstances[0].Pose.HeadView);
+
+        _library.Poses.Remove(_library.Poses.All().Single(p => p.Id != kept.Id).Id);
+        ShowsOnMyAssets(window, "MyAssetsPosesChip", "kinds-pose-page-" + Name(layout, dark));
         window.Close();
     }
 }

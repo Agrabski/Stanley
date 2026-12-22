@@ -2,6 +2,7 @@ using System.Text.Json;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
 using Stanley.ProjectModel.Storage;
 
@@ -27,12 +28,14 @@ public sealed class MyAssetsLibrary
         Stickers = new(() => _store.Stickers, s => s.Id, s => s.Sticker.Name, (s, name) => s with { Sticker = s.Sticker with { Name = name } }, RaiseChanged);
         Patterns = new(() => _store.Patterns, p => p.Id, p => p.Name, (p, name) => p with { Name = name }, RaiseChanged);
         Backgrounds = new(() => _store.Backgrounds, b => b.Id, b => b.Name, (b, name) => b with { Name = name }, RaiseChanged);
+        Poses = new(() => _store.Poses, p => p.Id, p => p.Name, (p, name) => p with { Name = name }, RaiseChanged);
         _simple = new()
         {
             [AssetKind.Shape] = KeptShapes,
             [AssetKind.Sticker] = Stickers,
             [AssetKind.Pattern] = Patterns,
-            [AssetKind.Background] = Backgrounds
+            [AssetKind.Background] = Backgrounds,
+            [AssetKind.Pose] = Poses
         };
     }
 
@@ -47,6 +50,9 @@ public sealed class MyAssetsLibrary
 
     /// <summary>Kept panel backgrounds, for every Background picker.</summary>
     public KeptKind<BackgroundId, BackgroundAsset> Backgrounds { get; }
+
+    /// <summary>Kept poses, for the pose galleries.</summary>
+    public KeptKind<PoseId, Pose> Poses { get; }
 
     /// <summary>The folder My Assets lives in.</summary>
     public string RootDirectory => _store.RootDirectory;
@@ -322,7 +328,7 @@ public sealed class MyAssetsLibrary
     }
 
     /// <summary>Everything kept, for File › My Assets: object groups, then characters, then the simple kinds, each by name. Throws if My Assets can't be read.</summary>
-    public SharedAssets Everything() => new(Characters(), ObjectGroups(), Shapes()) { Stickers = Stickers.All(), Patterns = Patterns.All(), Backgrounds = Backgrounds.All() };
+    public SharedAssets Everything() => new(Characters(), ObjectGroups(), Shapes()) { Stickers = Stickers.All(), Patterns = Patterns.All(), Backgrounds = Backgrounds.All(), Poses = Poses.All() };
 
     // ---------------------------------------------------------------- shared files
 
@@ -341,7 +347,8 @@ public sealed class MyAssetsLibrary
         {
             Stickers = Wanted(AssetKind.Sticker, Stickers, StickerId.FromValue),
             Patterns = Wanted(AssetKind.Pattern, Patterns, PatternAssetId.FromValue),
-            Backgrounds = Wanted(AssetKind.Background, Backgrounds, BackgroundId.FromValue)
+            Backgrounds = Wanted(AssetKind.Background, Backgrounds, BackgroundId.FromValue),
+            Poses = Wanted(AssetKind.Pose, Poses, PoseId.FromValue)
         };
 
         List<T> Wanted<TId, T>(AssetKind kind, KeptKind<TId, T> kept, Func<string, TId> id) where TId : struct, IStrongId<TId> where T : class =>

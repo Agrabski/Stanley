@@ -1,6 +1,7 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Storage;
 
 namespace Stanley.ProjectModel.Sharing;
@@ -15,6 +16,7 @@ public sealed record SharedAssets(
     public IReadOnlyList<StickerAsset> Stickers { get; init; } = [];
     public IReadOnlyList<PatternAsset> Patterns { get; init; } = [];
     public IReadOnlyList<BackgroundAsset> Backgrounds { get; init; } = [];
+    public IReadOnlyList<Pose> Poses { get; init; } = [];
 
     public int Count => Members.Count();
 
@@ -26,7 +28,8 @@ public sealed record SharedAssets(
         .. Shapes.Select(s => new AssetPackMember(AssetKind.Shape, s.Id.Value)),
         .. Stickers.Select(s => new AssetPackMember(AssetKind.Sticker, s.Id.Value)),
         .. Patterns.Select(p => new AssetPackMember(AssetKind.Pattern, p.Id.Value)),
-        .. Backgrounds.Select(b => new AssetPackMember(AssetKind.Background, b.Id.Value))
+        .. Backgrounds.Select(b => new AssetPackMember(AssetKind.Background, b.Id.Value)),
+        .. Poses.Select(p => new AssetPackMember(AssetKind.Pose, p.Id.Value))
     ];
 }
 
@@ -108,6 +111,8 @@ public static class SharedForm
     public static string Fingerprint(ObjectGroup group) => AssetFingerprint.ObjectGroupFingerprint(Of(group));
 
     public static string Fingerprint(StickerAsset asset) => AssetFingerprint.StickerFingerprint(Of(asset));
+
+    public static string Fingerprint(Pose pose) => AssetFingerprint.PoseFingerprint(pose);
 
     public static string Fingerprint(BackgroundAsset background) => AssetFingerprint.BackgroundFingerprint(Of(background));
 

@@ -106,6 +106,7 @@ public sealed partial class PageEditorViewModel
             {
                 RefreshSelectedGroup();
                 NotifyKeepAll();
+                RefreshCanKeepPose();
             }
         };
         SelectionChanged += RefreshSelectedGroup;
@@ -116,6 +117,7 @@ public sealed partial class PageEditorViewModel
             if (asset != null && _selectedPanelId is { } panelId)
                 UseKeptBackground(panelId, asset);
         }, _ => HasSelectedPanel);
+        InitializeKeptPoseCommands();
         InsertObjectGroupCommand = new RelayCommand<ObjectGroup?>(group =>
         {
             if (group != null)
@@ -139,6 +141,8 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(HasMyAssetsObjectGroups));
         OnPropertyChanged(nameof(HasNothingToInsertFromMyAssets));
         OnPropertyChanged(nameof(KeptBackgrounds));
+        RefreshCanKeepPose();
+        RaiseKeptPosesChanged();
         NotifyMyAssetsCommands();
         RefreshSelectedGroup();
     }
