@@ -100,17 +100,18 @@ public sealed partial class PageEditorViewModel
         if (HasMultiSelection && SelectedItemsInPanel(panel) is { Count: > 1 } items)
         {
             // Each kind in the panel's own order, so the copies stack the way the originals did.
-            List<T> Of<T>(SelectionKind kind, IReadOnlyList<T> list) =>
-                items.Where(item => item.Kind == kind).Select(item => item.Index).Order().Select(index => list[index]).ToList();
+            List<int> Indexes(SelectionKind kind) => items.Where(item => item.Kind == kind).Select(item => item.Index).Order().ToList();
+            List<T> Of<T>(SelectionKind kind, IReadOnlyList<T> list) => Indexes(kind).Select(index => list[index]).ToList();
             return new SelectionClipping(panelId, bounds, Of(SelectionKind.Bubble, panel.Bubbles),
-                Of(SelectionKind.Character, panel.CharacterInstances), Of(SelectionKind.Element, panel.Elements));
+                Of(SelectionKind.Character, panel.CharacterInstances), Of(SelectionKind.Element, panel.Elements),
+                PanelStackEditing.OrderAmong(panel, Indexes(SelectionKind.Bubble), Indexes(SelectionKind.Character), Indexes(SelectionKind.Element)));
         }
         if (SelectedBubble is { } bubble)
             return new BubbleClipping(panelId, bounds, bubble);
         if (SelectedElement is { } element)
             return new ElementClipping(panelId, bounds, element);
         if (SelectedCharacter is { } character)
-            return new CharacterClipping(panelId, bounds, character);
+            return new CharacterClipping(panelId, bounds, character, PanelStackEditing.OrderAmong(panel, [], [_selectedCharacterIndex], []));
         return Working.LayoutLocked ? null : new PanelClipping(panelId, bounds, panel);
     }
 
@@ -195,7 +196,7 @@ public sealed partial class PageEditorViewModel
                     SelectElement(panelId, index);
                     return true;
                 }
-            case CharacterClipping { Character: var original }:
+            case CharacterClipping { Character: var original, Stack: var limbs }:
                 {
                     if (!IsInThisComic(original))
                     {
@@ -209,7 +210,8 @@ public sealed partial class PageEditorViewModel
                     instance = CharacterPlacementEditing.Move(instance, spot.X - box.X, 0);
                     instance = CharacterPlacementEditing.KeepReachable(instance, InstanceExtent(instance), bounds);
                     var index = panel.CharacterInstances.Count;
-                    Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(p with { CharacterInstances = [.. p.CharacterInstances, instance] })));
+                    Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(
+                        PanelStackEditing.CopiesStacked(p with { CharacterInstances = [.. p.CharacterInstances, instance] }, limbs, p.Bubbles.Count, index, p.Elements.Count))));
                     if (Working.Panels[panelId].CharacterInstances.Count <= index)
                         return false;
                     SelectCharacter(panelId, index);
@@ -225,14 +227,16 @@ public sealed partial class PageEditorViewModel
     /// together afterwards. Each is brought in as a lone one would be (<c>Refit</c>), then all of
     /// them are moved by the one offset that gets them out of the way of what's already there, so
     /// they stay where they were relative to each other - a bubble's tails with it. They're added
-    /// at the end of their lists in the order they had, with no stacking of their own to carry over
-    /// (<see cref="PanelStack"/> places what it doesn't name). A character this comic doesn't have
+    /// at the end of their lists in the order they had, and <see cref="PanelStack"/> places them - unless
+    /// a character among them has limbs lifted out, when they're stacked as they were. A character this comic doesn't have
     /// is left behind, with a note, and if that's all there was, nothing is pasted.
     /// </summary>
     private bool PutBackSelection(SelectionClipping clipping, IReadOnlyDictionary<string, ArtFile> pictures, PanelId panelId, Panel panel)
     {
         var here = clipping.Characters.Where(IsInThisComic).ToList();
         var left = clipping.Characters.Count - here.Count;
+        // How they were stacked only means something if they're all here.
+        var stack = left > 0 ? null : clipping.Stack;
         if (left > 0 && clipping.Bubbles.Count + clipping.Elements.Count + here.Count == 0)
         {
             Apply(EditResult<PageDocument>.Failure(left == 1
@@ -262,12 +266,12 @@ public sealed partial class PageEditorViewModel
         elements = elements.Select(e => ElementEditing.KeepReachable(ElementEditing.Move(e, dx, dy), bounds)).ToList();
 
         var (firstBubble, firstCharacter, firstElement) = (panel.Bubbles.Count, panel.CharacterInstances.Count, panel.Elements.Count);
-        Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(p with
+        Apply(EditPanel(Working, panelId, p => EditResult<Panel>.Success(PanelStackEditing.CopiesStacked(p with
         {
             Bubbles = [.. p.Bubbles, .. bubbles],
             CharacterInstances = [.. p.CharacterInstances, .. characters],
             Elements = [.. p.Elements, .. elements]
-        })));
+        }, stack, firstBubble, firstCharacter, firstElement))));
         var pasted = Working.Panels[panelId];
         if (pasted.Bubbles.Count != firstBubble + bubbles.Count || pasted.CharacterInstances.Count != firstCharacter + characters.Count
             || pasted.Elements.Count != firstElement + elements.Count)
@@ -394,7 +398,10 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>Alt+drag on a character: <see cref="BeginDuplicateBubble"/> for a placed character; move it with <see cref="UpdateMoveCharacter"/> (it snaps onto the original's floor).</summary>
     public int BeginDuplicateCharacter(PanelId panelId, int index) =>
-        BeginDuplicate(panelId, index, p => index < p.CharacterInstances.Count ? p with { CharacterInstances = [.. p.CharacterInstances, Clippings.Copy(p.CharacterInstances[index])] } : null,
+        BeginDuplicate(panelId, index, p => index < p.CharacterInstances.Count
+                ? PanelStackEditing.CopiesStacked(p with { CharacterInstances = [.. p.CharacterInstances, Clippings.Copy(p.CharacterInstances[index])] },
+                    PanelStackEditing.OrderAmong(p, [], [index], []), p.Bubbles.Count, p.CharacterInstances.Count, p.Elements.Count)
+                : null,
             p => p.CharacterInstances.Count - 1, i => SelectCharacter(panelId, i), () => SelectCharacter(panelId, index));
 
     /// <summary>Alt+drag on a panel: a copy of it and all it holds, on top of the other panels; move it with <see cref="UpdateMovePanel"/>. Returns the copy's id, or null (a locked layout).</summary>
@@ -428,6 +435,8 @@ public sealed partial class PageEditorViewModel
         var characters = panel.CharacterInstances.ToList();
         var elements = panel.Elements.ToList();
         var copies = new List<SelectedItem>();
+        // Which original each copy is of, in the order they're added, so they can be stacked as those are.
+        var (ofBubbles, ofCharacters, ofElements) = (new List<int>(), new List<int>(), new List<int>());
         // What was grouped together is copied as a group of its own, not into the original's.
         var relinker = new Clippings.Relinker();
         foreach (var item in AllSelected())
@@ -436,14 +445,17 @@ public sealed partial class PageEditorViewModel
             {
                 case SelectionKind.Bubble when item.Index >= 0 && item.Index < bubbles.Count:
                     bubbles.Add(Clippings.Copy(bubbles[item.Index]) with { Link = relinker.For(bubbles[item.Index].Link) });
+                    ofBubbles.Add(item.Index);
                     copies.Add(new SelectedItem(SelectionKind.Bubble, bubbles.Count - 1));
                     break;
                 case SelectionKind.Character when item.Index >= 0 && item.Index < characters.Count:
                     characters.Add(Clippings.Copy(characters[item.Index]) with { Link = relinker.For(characters[item.Index].Link) });
+                    ofCharacters.Add(item.Index);
                     copies.Add(new SelectedItem(SelectionKind.Character, characters.Count - 1));
                     break;
                 case SelectionKind.Element when item.Index >= 0 && item.Index < elements.Count:
                     elements.Add(Clippings.Copy(elements[item.Index]) with { Link = relinker.For(elements[item.Index].Link) });
+                    ofElements.Add(item.Index);
                     copies.Add(new SelectedItem(SelectionKind.Element, elements.Count - 1));
                     break;
             }
@@ -453,7 +465,8 @@ public sealed partial class PageEditorViewModel
 
         var originalPrimary = PrimaryItem;
         var originalExtras = _extraSelection.ToList();
-        var withCopies = panel with { Bubbles = bubbles, CharacterInstances = characters, Elements = elements };
+        var withCopies = PanelStackEditing.CopiesStacked(panel with { Bubbles = bubbles, CharacterInstances = characters, Elements = elements },
+            PanelStackEditing.OrderAmong(panel, ofBubbles, ofCharacters, ofElements), panel.Bubbles.Count, panel.CharacterInstances.Count, panel.Elements.Count);
         StartDuplicate(Committed with { Panels = new Dictionary<PanelId, Panel>(Committed.Panels) { [panelId] = withCopies } },
             () => RestoreSelection(originalPrimary, originalExtras));
 

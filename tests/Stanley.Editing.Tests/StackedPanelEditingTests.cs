@@ -97,4 +97,17 @@ public class StackedPanelEditingTests
         Assert.Null(result.Value.First.Stack);
         Assert.Null(result.Value.Second.Stack);
     }
+
+    [Fact]
+    public void Copying_or_splitting_a_panel_keeps_the_limbs_lifted_out_of_its_characters()
+    {
+        var (character, shape) = (NamedCharacterAt(40), Blob(new Rect2D(30, 40, 20, 20)));
+        var panel = PanelOf(new Rect2D(0, 0, 200, 100), [character], [], [shape]) with
+        {
+            Stack = [PanelStack.Token(character)!, PanelStack.Token(shape), PanelStack.Token(character, BodyPart.RightArm)!]
+        };
+
+        Assert.Equal(PanelStack.Order(panel), PanelStack.Order(Clippings.Copy(panel)));
+        Assert.Equal(PanelStack.Order(panel), PanelStack.Order(PanelLayoutEditing.Split(panel, BoundaryOrientation.Vertical, 0.5).Value.First));
+    }
 }

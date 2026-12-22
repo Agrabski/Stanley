@@ -141,7 +141,11 @@ overlapping things and move them forward or back (or all the way) with its butto
 **dragging a row** up or down, past each other whatever they are; selecting there and on
 the page follow each other. A panel arranged that way keeps its own
 `Panel.Stack` (written only then; `PanelStack.Order` is what the renderer, picking and the
-pane all walk), and its To front / To back mean the front / back of the whole stack. A bubble with several tails rings the one **Remove tail** takes off - the newest until
+pane all walk), and its To front / To back mean the front / back of the whole stack. **One arm
+(leg, head) can go in front of or behind things on its own** (#22, docs/limb-layers.md: a box
+between two hands, a hug): Behind / With body / In front per arm in the inspector's Character
+section, right-click on the limb, or its own row in the Layers pane; a lifted limb is just a
+`c:<id>/rightArm` token in `Panel.Stack`. A bubble with several tails rings the one **Remove tail** takes off - the newest until
 you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`) - and can be
 **curved** (Bubble › Curved tail, or drag the small dot in its middle; `BubbleTail.Bend`,
 docs/bubble-tails.md). A bubble's

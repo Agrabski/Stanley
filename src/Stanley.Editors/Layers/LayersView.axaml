@@ -2,7 +2,8 @@
   The Layers pane (docked right of the editors): the current page's panels and what each
   holds, from the front to the back as it's drawn. Click a row to select it on the page; the
   highlight follows what's selected there too. Drag a bubble, character or drawing up or down
-  to put it in front of or behind the others in its panel. Like the page navigator it's not an editor -
+  to put it in front of or behind the others in its panel; an arm lifted out of a character is a row of
+  its own. Like the page navigator it's not an editor -
   the ribbon keeps showing whatever is being edited. Rows highlight themselves
   (LayerRow.IsSelected) rather than through a list box's selection, since Shift+click can
   select several layers at once.
@@ -12,6 +13,10 @@
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.LayersView"
              x:DataType="local:LayersViewModel">
+    <UserControl.Resources>
+        <!-- An arrow turning back. -->
+        <StreamGeometry x:Key="PutBackIcon">M9,3 V8 H14 A5,5 0 0 1 14,18 H7 V21 H14 A8,8 0 0 0 14,5 H9 Z M10,1 V12 L3,6.5 Z</StreamGeometry>
+    </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Border.layerRow">
             <Setter Property="Background" Value="Transparent" />
@@ -95,6 +100,11 @@
                                     </Button>
                                     <PathIcon DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
                                               Data="{Binding IconKey, Converter={x:Static local:IconKeyConverter.Instance}}" />
+                                    <!-- A limb with a layer of its own goes back to being part of its character. -->
+                                    <Button Name="PutLimbBackButton" Classes="expander" DockPanel.Dock="Right" IsVisible="{Binding IsLimb}"
+                                            Command="{Binding PutBackCommand}" Focusable="False" ToolTip.Tip="Put back - drawn with the rest of the body again">
+                                        <PathIcon Data="{StaticResource PutBackIcon}" Width="12" Height="12" />
+                                    </Button>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Classes="name" Text="{Binding Label}" TextTrimming="CharacterEllipsis"
                                                    FontWeight="{Binding LabelWeight}" />

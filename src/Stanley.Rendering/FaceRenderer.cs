@@ -40,7 +40,7 @@ public static class FaceRenderer
         foreach (var item in Drawing(face).Items)
         {
             if (item.Owner is not null) // everything but the skin
-                item.Draw(canvas, ink);
+                item.Draw(canvas, ink, between: null);
         }
         canvas.Restore();
     }

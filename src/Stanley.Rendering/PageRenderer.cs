@@ -99,19 +99,35 @@ public static class PageRenderer
             canvas.ClipPath(path, antialias: true);
             var panelBounds = AnchorRing.BoundingBox(panel.Shape.Anchors);
             DrawBackground(canvas, panel.Background, panelBounds, pictures);
-            foreach (var item in PanelStack.Order(panel))
+            var order = PanelStack.Order(panel);
+            for (var slot = 0; slot < order.Count; slot++)
+            {
+                var item = order[slot];
+                if (item.Kind == StackKind.Character && PanelStack.Division(order, item.Index) is { } division)
+                {
+                    CharacterRenderers.DrawInstance(canvas, panel.CharacterInstances[item.Index], characters, CharacterStrokeMm, issueLooks,
+                        new FigurePiece(division, item.Part), Between(order, slot) is { Count: > 0 } between ? c => between.ForEach(other => DrawItem(c, other)) : null);
+                }
+                else
+                {
+                    DrawItem(canvas, item);
+                }
+            }
+
+            void DrawItem(SKCanvas onto, StackItem item)
             {
                 switch (item.Kind)
                 {
                     case StackKind.Element:
-                        DrawElement(canvas, panel.Elements[item.Index], panelBounds, hideText, pictures, fields);
+                        DrawElement(onto, panel.Elements[item.Index], panelBounds, hideText, pictures, fields);
                         break;
                     case StackKind.Character:
-                        CharacterRenderers.DrawInstance(canvas, panel.CharacterInstances[item.Index], characters, CharacterStrokeMm, issueLooks);
+                        CharacterRenderers.DrawInstance(onto, panel.CharacterInstances[item.Index], characters, CharacterStrokeMm, issueLooks,
+                            PanelStack.Division(order, item.Index) is { } division ? new FigurePiece(division, item.Part) : null);
                         break;
                     case StackKind.Bubble:
                         var bubble = panel.Bubbles[item.Index];
-                        BubbleRenderer.Draw(canvas, fields is null ? bubble : bubble with { Text = fields.Fill(bubble.Text) },
+                        BubbleRenderer.Draw(onto, fields is null ? bubble : bubble with { Text = fields.Fill(bubble.Text) },
                             SKColors.White, SKColors.Black, BubbleStrokeMm, FontSizeMm, TailBaseHalfWidthMm);
                         break;
                 }
@@ -141,6 +157,26 @@ public static class PageRenderer
                 canvas.DrawPath(path, border);
             }
         }
+    }
+
+    /// <summary>
+    /// What lies between one piece of a character split up in the stack and what it's joined to
+    /// behind it (docs/limb-layers.md): for a limb in front of its body, everything over the body;
+    /// for the body, everything over its rearmost lifted limb. Its own other limbs don't count.
+    /// </summary>
+    private static List<StackItem> Between(IReadOnlyList<StackItem> order, int slot)
+    {
+        var item = order[slot];
+        var from = slot;
+        for (var i = 0; i < slot; i++)
+        {
+            if (order[i].SameCharacter(item) && (item.Part is null || order[i].Part is null))
+            {
+                from = i;
+                break;
+            }
+        }
+        return order.Skip(from + 1).Take(Math.Max(slot - from - 1, 0)).Where(other => !other.SameCharacter(item)).ToList();
     }
 
     private static void DrawElement(SKCanvas canvas, PanelElement element, Rect2D panelBounds, ElementId? hideText, IReadOnlyDictionary<string, ArtFile>? pictures, TextFields? fields)

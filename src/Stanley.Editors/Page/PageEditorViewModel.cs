@@ -1990,6 +1990,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         OnPropertyChanged(nameof(PoseChoices));
         RaiseFaceChoicesChanged();
         RaiseLookChoicesChanged();
+        RefreshLimbRows();
         NotifyCommands();
     }
 
@@ -2416,6 +2417,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
 
     private void RaiseCharacterViewChanged()
     {
+        RefreshLimbRows();
         OnPropertyChanged(nameof(SelectedCharacterIsPosed));
         ResetPoseCommand.NotifyCanExecuteChanged();
         MirrorPoseCommand.NotifyCanExecuteChanged();

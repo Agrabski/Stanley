@@ -1,4 +1,5 @@
 using Stanley.Editing.Abstractions;
+using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 
@@ -28,13 +29,33 @@ public enum StackMove
 /// </summary>
 public static class PanelStackEditing
 {
-    /// <summary>Moves <paramref name="item"/> within the panel's stack as it's drawn now, whatever kind of thing its neighbours are. Arranging a panel for the first time writes its <see cref="Panel.Stack"/>.</summary>
+    /// <summary>
+    /// Moves <paramref name="item"/> within the panel's stack as it's drawn now, whatever kind of thing its neighbours are.
+    /// Arranging a panel for the first time writes its <see cref="Panel.Stack"/>. A character with limbs lifted out of it
+    /// stays one thing: a step is past the next thing that isn't its own, and all the way takes every piece of it along.
+    /// </summary>
     public static EditResult<Panel> Move(Panel panel, StackItem item, StackMove move)
     {
         var order = PanelStack.Order(panel).ToList();
         var at = order.IndexOf(item);
         if (at < 0)
             return EditResult<Panel>.Failure("No such layer.");
+
+        if (item is { Kind: StackKind.Character, IsWhole: true } && PanelStack.Division(order, item.Index) is not null)
+        {
+            if (move is StackMove.ToFront or StackMove.ToBack)
+            {
+                var own = order.Where(item.SameCharacter).ToList();
+                var others = order.Where(other => !item.SameCharacter(other)).ToList();
+                List<StackItem> moved = move == StackMove.ToFront ? [.. others, .. own] : [.. own, .. others];
+                return EditResult<Panel>.Success(moved.SequenceEqual(order) ? panel : Arranged(panel, moved));
+            }
+            var step = move == StackMove.Forward ? 1 : -1;
+            var next = at + step;
+            while (next >= 0 && next < order.Count && order[next].SameCharacter(item))
+                next += step;
+            return next < 0 || next >= order.Count ? EditResult<Panel>.Success(panel) : MoveTo(panel, order, at, next);
+        }
 
         var to = move switch
         {
@@ -49,7 +70,8 @@ public static class PanelStackEditing
     /// <summary>
     /// Puts <paramref name="item"/> at <paramref name="slot"/> of the panel's stack as it's drawn now
     /// (0 is the back, one less than the number of layers the front; anything past either end is
-    /// that end) - where a layer dragged in the Layers pane is dropped. The others keep their order.
+    /// that end) - where a layer dragged in the Layers pane is dropped. The others keep their order, but
+    /// a character never passes its own limbs: one lifted in front of it stays in front, one behind it behind.
     /// </summary>
     public static EditResult<Panel> MoveTo(Panel panel, StackItem item, int slot)
     {
@@ -65,9 +87,101 @@ public static class PanelStackEditing
             return EditResult<Panel>.Success(panel);
 
         var item = order[at];
+        var inFront = order.Skip(at + 1).Where(item.SameCharacter).ToList();
+        var behind = order.Take(at).Where(item.SameCharacter).ToList();
+        var before = order.ToList();
         order.RemoveAt(at);
         order.Insert(to, item);
-        return EditResult<Panel>.Success(Arranged(panel, order));
+        if (item.IsWhole)
+        {
+            var passedInFront = inFront.Where(limb => order.IndexOf(limb) < order.IndexOf(item)).ToList();
+            var passedBehind = behind.Where(limb => order.IndexOf(limb) > order.IndexOf(item)).ToList();
+            order.RemoveAll(limb => passedInFront.Contains(limb) || passedBehind.Contains(limb));
+            order.InsertRange(order.IndexOf(item) + 1, passedInFront);
+            order.InsertRange(order.IndexOf(item), passedBehind);
+        }
+        return EditResult<Panel>.Success(order.SequenceEqual(before) ? panel : Arranged(panel, order));
+    }
+
+    /// <summary>
+    /// Puts one limb of a character - lifting it out if it isn't already - in front of all of
+    /// <paramref name="others"/> and of the character's own body, or behind them all
+    /// (docs/limb-layers.md): one arm over a box and the other under it. Everything else keeps its order.
+    /// </summary>
+    public static EditResult<Panel> PlaceLimb(Panel panel, int character, BodyPart part, IReadOnlyCollection<StackItem> others, bool inFront) =>
+        PlaceLimbBy(panel, character, part, [.. others, new StackItem(StackKind.Character, character)], inFront);
+
+    /// <summary>Puts one limb just in front of, or just behind, one other thing (all of <paramref name="other"/>: a character and its limbs, say), wherever that is to its own body - lifting it out if it isn't already.</summary>
+    public static EditResult<Panel> PlaceLimbNextTo(Panel panel, int character, BodyPart part, IReadOnlyCollection<StackItem> other, bool inFront) =>
+        PlaceLimbBy(panel, character, part, other, inFront);
+
+    private static EditResult<Panel> PlaceLimbBy(Panel panel, int character, BodyPart part, IReadOnlyCollection<StackItem> others, bool inFront)
+    {
+        if (character < 0 || character >= panel.CharacterInstances.Count)
+            return EditResult<Panel>.Failure("No such character.");
+        var limb = new StackItem(StackKind.Character, character, part);
+        var before = PanelStack.Order(panel);
+        var order = before.Where(item => item != limb).ToList();
+        var slots = others.Where(other => other != limb).Select(other => order.IndexOf(other)).Where(slot => slot >= 0).ToList();
+        if (slots.Count == 0)
+            return EditResult<Panel>.Failure("No such layer.");
+        order.Insert(inFront ? slots.Max() + 1 : slots.Min(), limb);
+        return EditResult<Panel>.Success(order.SequenceEqual(before) ? panel : Arranged(panel, order));
+    }
+
+    /// <summary>
+    /// Joins a lifted limb on to its body again. When that leaves nothing arranged by hand - the
+    /// order is the usual one - the panel goes back to having no <see cref="Panel.Stack"/> at all.
+    /// </summary>
+    public static EditResult<Panel> PutLimbBack(Panel panel, int character, BodyPart part)
+    {
+        var before = PanelStack.Order(panel);
+        var order = before.Where(item => item != new StackItem(StackKind.Character, character, part)).ToList();
+        if (order.Count == before.Count)
+            return EditResult<Panel>.Success(panel);
+        var joined = Arranged(panel, order);
+        return EditResult<Panel>.Success(order.SequenceEqual(PanelStack.Order(joined with { Stack = null })) ? joined with { Stack = null } : joined);
+    }
+
+    /// <summary>
+    /// How some of a panel's things are stacked among themselves, for a copy of them to be stacked
+    /// the same: their order, each numbered by its place in the three lists given (which hold the
+    /// things' own indexes). Null when none of them has a limb lifted out, which needs no saying -
+    /// copies are added in their lists' order.
+    /// </summary>
+    public static IReadOnlyList<StackItem>? OrderAmong(Panel panel, IReadOnlyList<int> bubbles, IReadOnlyList<int> characters, IReadOnlyList<int> elements)
+    {
+        var order = new List<StackItem>();
+        foreach (var item in PanelStack.Order(panel))
+        {
+            var from = item.Kind switch { StackKind.Bubble => bubbles, StackKind.Character => characters, _ => elements };
+            for (var i = 0; i < from.Count; i++)
+            {
+                if (from[i] == item.Index)
+                    order.Add(item with { Index = i });
+            }
+        }
+        return order.Any(item => !item.IsWhole) ? order : null;
+    }
+
+    /// <summary>
+    /// <paramref name="panel"/>, whose lists have just had copies added from the given places on,
+    /// with the copies stacked as <paramref name="among"/> says (<see cref="OrderAmong"/>): in front
+    /// of everything that was there but the bubbles over it. Unchanged for a null <paramref name="among"/>.
+    /// </summary>
+    public static Panel CopiesStacked(Panel panel, IReadOnlyList<StackItem>? among, int firstBubble, int firstCharacter, int firstElement)
+    {
+        if (among is null)
+            return panel;
+        var copies = among.Select(item => item with { Index = item.Index + First(item.Kind) }).ToList();
+        var order = PanelStack.Order(panel).Where(item => item.Index < First(item.Kind)).ToList();
+        var top = order.Count;
+        while (top > 0 && order[top - 1].Kind == StackKind.Bubble)
+            top--;
+        order.InsertRange(top, copies);
+        return Arranged(panel, order);
+
+        int First(StackKind kind) => kind switch { StackKind.Bubble => firstBubble, StackKind.Character => firstCharacter, _ => firstElement };
     }
 
     /// <summary>
@@ -97,13 +211,14 @@ public static class PanelStackEditing
     /// <see cref="Panel.Stack"/>, and each drawing's front-of-the-characters flag
     /// (<see cref="PanelElement.Layer"/>) brought in line with where it now sits - in front if
     /// it's above every character, behind if it's below every one, as it was if it's between two.
+    /// Bodies are what count there: a box between a body and its lifted arm is in front of the character.
     /// </summary>
     public static Panel Arranged(Panel panel, IReadOnlyList<StackItem> order)
     {
         var named = NamedUniquely(panel);
         var tokens = order.Select(item => PanelStack.Token(named, item)!).ToList();
 
-        var characterSlots = order.Select((item, slot) => (item, slot)).Where(x => x.item.Kind == StackKind.Character).Select(x => x.slot).ToList();
+        var characterSlots = order.Select((item, slot) => (item, slot)).Where(x => x.item is { Kind: StackKind.Character, IsWhole: true }).Select(x => x.slot).ToList();
         var elements = named.Elements;
         if (characterSlots.Count > 0)
         {

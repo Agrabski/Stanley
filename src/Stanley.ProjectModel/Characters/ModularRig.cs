@@ -467,6 +467,29 @@ public static class ModularRig
             left.Arm.Frame, right.Arm.Frame, left.Arm.EndRegion, right.Arm.EndRegion,
             left.Leg.Frame, right.Leg.Frame, left.Leg.EndRegion, right.Leg.EndRegion);
 
+        // What can be taken out of the body: each limb there is, and the head if it isn't itself what everything hangs from.
+        var available = new List<BodyPart>();
+        var joints = new Dictionary<BodyPart, BodyEllipse>();
+        void Offer(BodyPart part, bool present, IReadOnlyList<BodyEllipse> joint)
+        {
+            if (!present || !hasTrunk)
+                return;
+            available.Add(part);
+            if (joint.Count > 0)
+                joints[part] = joint[0];
+        }
+        IReadOnlyList<BodyEllipse> HipSeam(Side side) => joined ? [Disc(At(side.UpperLeg), legRadius * 1.5)] : [];
+        Offer(BodyPart.Head, assembly.Head is not null && assembly.Torso is not null, headSeams);
+        Offer(BodyPart.LeftArm, left.Arm.Present, ArmSeam(left.Arm, Side.Left));
+        Offer(BodyPart.RightArm, right.Arm.Present, ArmSeam(right.Arm, Side.Right));
+        Offer(BodyPart.LeftLeg, left.Leg.Present, HipSeam(Side.Left));
+        Offer(BodyPart.RightLeg, right.Leg.Present, HipSeam(Side.Right));
+        var parts = new FigureParts(available, joints, !profile ? null : new SideLegs(
+            Layer(FigureLayerKind.Body, Items.None, [], torsoShape),
+            Layer(FigureLayerKind.LeftLeg, Items.Join(left.Leg.Bones, left.Leg.End), []),
+            Layer(FigureLayerKind.RightLeg, Items.Join(right.Leg.Bones, right.Leg.End), []),
+            Layer(FigureLayerKind.RightLeg, right.Leg.Bones, [])));
+
         var near = profile ? right.Arm : null;
         var limbs = new[] { left.Arm, right.Arm, left.Leg, right.Leg }.Where(l => l.Present && !ReferenceEquals(l, near)).SelectMany(l => new[] { l.Frame.Upper, l.Frame.Lower }).ToList();
         var nearLimbs = near is { Present: true } ? new List<BodyCapsule> { near.Frame.Upper, near.Frame.Lower } : [];
@@ -479,7 +502,7 @@ public static class ModularRig
         IReadOnlyList<Point2D> torsoOutline = torsoShape is null ? [] : torsoFrame.RestOutline.Select(trunk.Upper).ToList();
         var figure = new BodyFigure(profile ? ViewAngle.Profile : ViewAngle.Front, rest, baseLayout, layout,
             torsoOutline, limbs, blobs, nearLimbs, nearBlobs,
-            extent ?? new Rect2D(At(HumanoidBone.Hips).X, At(HumanoidBone.Hips).Y, 0, 0), layers, regions, absent);
+            extent ?? new Rect2D(At(HumanoidBone.Hips).X, At(HumanoidBone.Hips).Y, 0, 0), layers, regions, absent, parts);
         return (figure, extent is not null);
     }
 

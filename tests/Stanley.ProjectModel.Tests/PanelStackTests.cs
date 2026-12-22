@@ -185,5 +185,48 @@ public class PanelStackTests
         Assert.Equal([AtBubble(0)], PanelStack.Order(panel));
         Assert.Null(new Panel(PanelId.New(), PanelShapes.Rectangle(Bounds), null, [], [], Stack: []).Stack);
     }
-}
 
+    private static StackItem LimbOf(int i, BodyPart part) => new(StackKind.Character, i, part);
+
+    [Fact]
+    public void A_limb_the_stack_names_is_an_item_of_its_own_and_the_rest_of_the_character_another()
+    {
+        var (anna, ben, box) = (NamedCharacter(), NamedCharacter(), Shape(ElementLayer.Foreground));
+        var panel = Stacked(PanelOf([anna, ben], [], box),
+            PanelStack.Token(ben, BodyPart.LeftArm), PanelStack.Token(anna), PanelStack.Token(box), PanelStack.Token(ben), PanelStack.Token(anna, BodyPart.RightArm));
+
+        var order = PanelStack.Order(panel);
+
+        Assert.Equal([LimbOf(1, BodyPart.LeftArm), AtChar(0), AtElement(0), AtChar(1), LimbOf(0, BodyPart.RightArm)], order);
+        Assert.Equal([null, BodyPart.RightArm], PanelStack.Division(order, 0)!);
+        Assert.Equal([BodyPart.LeftArm, null], PanelStack.Division(order, 1)!);
+        Assert.Equal("c:" + anna.Id!.Value.Value + "/rightArm", PanelStack.Token(panel, order[^1]));
+    }
+
+    [Fact]
+    public void A_character_no_limb_of_which_is_named_is_in_one_piece()
+    {
+        var panel = PanelOf([NamedCharacter(), NamedCharacter()], []);
+
+        Assert.All(PanelStack.Order(panel), item => Assert.True(item.IsWhole));
+        Assert.Null(PanelStack.Division(PanelStack.Order(panel), 0));
+    }
+
+    [Fact]
+    public void The_limbs_of_a_character_that_is_gone_or_that_no_body_has_are_skipped()
+    {
+        var anna = NamedCharacter();
+        var panel = Stacked(PanelOf([anna], []), PanelStack.Token(NamedCharacter(), BodyPart.RightArm), PanelStack.Token(anna) + "/tail", PanelStack.Token(anna));
+
+        Assert.Equal([AtChar(0)], PanelStack.Order(panel));
+    }
+
+    [Fact]
+    public void Something_new_lands_in_front_of_an_arm_that_reaches_over_what_it_goes_in_front_of()
+    {
+        var (anna, box) = (NamedCharacter(), Shape(ElementLayer.Foreground));
+        var panel = Stacked(PanelOf([anna], [Bubble()], box), PanelStack.Token(anna), PanelStack.Token(box), PanelStack.Token(anna, BodyPart.RightArm));
+
+        Assert.Equal([AtChar(0), AtElement(0), LimbOf(0, BodyPart.RightArm), AtBubble(0)], PanelStack.Order(panel));
+    }
+}

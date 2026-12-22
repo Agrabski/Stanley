@@ -92,6 +92,9 @@ For a `SelectionClipping` (`PutBackSelection`) the same steps, but together:
   original is untouched. A link that only one copied item carries is dropped: a group
   of one is no group (Alt+drag doesn't bother, since selecting one member always
   selects the whole group, so it can't happen from the editor).
+- **A character with a limb lifted out of it** (docs/limb-layers.md) is the exception to the
+  next point: the clipping's `Stack` says how the copied things were stacked among themselves,
+  and the copies are stacked the same, so a copy of someone holding a box holds it too.
 - **Stacking needs no upkeep.** `PanelStack.Order` is read forgivingly (see
   `docs/layers-panel.md` §3.3): a copy has a new bubble/element id and a character
   without one, so the panel's `Stack` doesn't name it, and it lands just in front of
