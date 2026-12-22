@@ -75,7 +75,7 @@
           <WrapPanel Name="StripTiles" />
 
           <TextBlock Classes="backstageSubheading" Text="Webcomics" />
-          <TextBlock Text="Made to read on screen: File › Export › PNG gives each page at the size shown, ready to post." Opacity="0.7" Margin="0,0,0,12" TextWrapping="Wrap" />
+          <TextBlock Text="Made to read on screen: File › Export gives each page as a picture at the size shown, or all of them as one long strip, ready to post." Opacity="0.7" Margin="0,0,0,12" TextWrapping="Wrap" />
           <WrapPanel Name="WebcomicTiles" />
         </StackPanel>
 
@@ -195,23 +195,79 @@
                      Opacity="0.7" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
         </StackPanel>
 
-        <!-- Export -->
+        <!-- Export (docs/export.md): what, which pages, how sharp - starting as "the whole comic as a PDF", so the button alone is enough. -->
         <StackPanel IsVisible="{Binding IsExportPage}">
           <TextBlock Classes="backstageHeading" Text="Export" />
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <Button Name="ExportPdfButton" Classes="tile" Command="{Binding ExportPdfCommand}" Width="180" Height="110">
-              <StackPanel Spacing="6">
-                <TextBlock Text="PDF" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                <TextBlock Text="Every page, vector, at print size. For printers and sharing." TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Opacity="0.75" />
-              </StackPanel>
-            </Button>
-            <Button Name="ExportPngButton" Classes="tile" Command="{Binding ExportPngCommand}" Width="180" Height="110">
-              <StackPanel Spacing="6">
-                <TextBlock Text="PNG" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                <TextBlock Text="{Binding PngExportText}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Opacity="0.75" />
-              </StackPanel>
-            </Button>
+
+          <TextBlock Classes="backstageSubheading" Text="What" Margin="0,0,0,8" />
+          <ListBox Name="ExportKindList" ItemsSource="{Binding ExportKinds}" SelectedItem="{Binding SelectedExportKind}" SelectionMode="Single,AlwaysSelected"
+                   Background="Transparent" HorizontalAlignment="Left" AutomationProperties.Name="What to export" IsEnabled="{Binding !IsExporting}">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="app:ExportKindChoice">
+                <StackPanel Width="170" Height="92" Spacing="6" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Hint}">
+                  <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Opacity="0.75" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <TextBlock Classes="backstageSubheading" Text="Pages" />
+          <StackPanel Orientation="Horizontal" Spacing="18" IsEnabled="{Binding !IsExporting}">
+            <RadioButton Name="ExportAllPagesButton" GroupName="ExportPages" IsChecked="{Binding ExportAllPages}" Content="{Binding ExportAllPagesText}" />
+            <RadioButton Name="ExportCurrentPageButton" GroupName="ExportPages" IsChecked="{Binding ExportCurrentPage}" Content="{Binding ExportCurrentPageText}"
+                         ToolTip.Tip="Only the page you were working on" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <RadioButton Name="ExportPageRangeButton" GroupName="ExportPages" IsChecked="{Binding ExportPageRange}" Content="Pages" />
+              <TextBox Name="ExportRangeBox" Text="{Binding ExportRangeText}" PlaceholderText="1-3, 7" Width="130" VerticalAlignment="Center"
+                       AutomationProperties.Name="Pages to export" ToolTip.Tip="Page numbers and ranges, with commas between: 1-3, 7. &quot;5-&quot; is page 5 to the end." />
+            </StackPanel>
           </StackPanel>
+
+          <StackPanel IsVisible="{Binding ExportMakesPictures}" IsEnabled="{Binding !IsExporting}">
+            <TextBlock Classes="backstageSubheading" Text="Quality" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ComboBox Name="ExportQualityBox" ItemsSource="{Binding ExportQualities}" SelectedItem="{Binding SelectedExportQuality}" MinWidth="230"
+                        AutomationProperties.Name="Quality" ToolTip.Tip="How many pixels the pictures get. Print for anything going on paper; Web or Screen for smaller files.">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="app:ExportQualityChoice">
+                    <TextBlock><Run Text="{Binding Name}" /><Run Text="  -  " Foreground="Gray" /><Run Text="{Binding Hint}" Foreground="Gray" /></TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="Picture type" VerticalAlignment="Center" Margin="16,0,0,0" />
+              <ComboBox Name="ExportImageFormatBox" ItemsSource="{Binding ExportImageFormats}" SelectedItem="{Binding SelectedExportImageFormat}" MinWidth="200"
+                        AutomationProperties.Name="Picture type" ToolTip.Tip="PNG keeps every pixel exact. JPEG and WebP make much smaller files.">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="app:ExportImageChoice">
+                    <TextBlock><Run Text="{Binding Name}" /><Run Text="  -  " Foreground="Gray" /><Run Text="{Binding Hint}" Foreground="Gray" /></TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </StackPanel>
+
+          <TextBlock Name="ExportSummaryText" Text="{Binding ExportSummary}" IsVisible="{Binding !IsExportSummaryProblem}" Opacity="0.8"
+                     TextWrapping="Wrap" Margin="0,24,0,12" />
+          <TextBlock Name="ExportProblemText" Classes="message problem" Text="{Binding ExportSummary}" IsVisible="{Binding IsExportSummaryProblem}"
+                     TextWrapping="Wrap" Margin="0,24,0,12" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Name="ExportButton" Classes="accent" Command="{Binding ExportCommand}" Padding="22,10" MinWidth="130" HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Choose where it goes, and export">
+              <TextBlock Text="Export…" FontSize="15" />
+            </Button>
+            <StackPanel Name="ExportProgressPanel" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsExporting}" VerticalAlignment="Center">
+              <ProgressBar Name="ExportProgressBar" Minimum="0" Maximum="1" Value="{Binding ExportProgress}" Width="220" Height="6" VerticalAlignment="Center"
+                           AutomationProperties.Name="Export progress" />
+              <TextBlock Name="ExportProgressText" Text="{Binding ExportProgressText}" VerticalAlignment="Center" />
+              <Button Name="CancelExportButton" Content="Cancel" Command="{Binding CancelExportCommand}" ToolTip.Tip="Stop exporting" />
+            </StackPanel>
+          </StackPanel>
+          <TextBlock Text="You can keep working while a long export runs: it exports the comic as it was when you pressed Export." IsVisible="{Binding IsExporting}"
+                     Opacity="0.7" Margin="0,10,0,0" TextWrapping="Wrap" />
         </StackPanel>
 
         <!-- My Assets (docs/asset-packs.md §6.2): everything kept, with kind chips. Keeping happens where the thing is. -->

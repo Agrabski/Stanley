@@ -175,7 +175,7 @@ dock layout, open flyouts or focus while the app runs.
 `TitleBar` and `RibbonBar` out of `ShellDock` and puts in:
 
 - `Canvas/CanvasTopBar` (Stanley.App, 44px, `Border.canvasBar`): the main menu
-  (`MainMenuButton`'s `MenuFlyout`: New, Open, Save, Save As, Export ▸, Edit ▸, View ▸,
+  (`MainMenuButton`'s `MenuFlyout`: New, Open, Save, Save As, Export ▸ (two quick ones and the way to File › Export, docs/export.md §3), Edit ▸, View ▸,
   Info, My Assets, Options, Close - the File view's pages through `OpenBackstageCommand`
   with a `BackstagePage`; Edit and View act on `MainWindowViewModel.Editor`, the page being
   edited, and are off while a character editor is active - `CanvasTopBar.IsPageEditor` on
