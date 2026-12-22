@@ -87,6 +87,19 @@ public sealed class DrawYourOwnTests
     }
 
     [Fact]
+    public void Drawing_with_the_stage_partly_turned_draws_the_front_which_the_turned_view_is_made_from()
+    {
+        var (_, editor, art) = NewCharacter();
+        editor.IsTurnedPreview = true;
+
+        editor.Gallery(StickerSlots.Hair).Draw!.Execute(StickerSlots.Hair);
+        editor.EditSelectedArtCommand.Execute(null);
+
+        Assert.All(art.Opened, opened => Assert.Contains("data-stanley-view=\"front\"", opened.Text));
+        Assert.Equal(["variants/default/front.svg"], editor.SelectedSticker!.Files.Keys);
+    }
+
+    [Fact]
     public void Draw_your_own_and_Import_put_theirs_on_over_what_the_slot_holds()
     {
         var (_, editor, _) = NewCharacter();

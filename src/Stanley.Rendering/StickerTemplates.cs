@@ -78,9 +78,12 @@ public static class StickerTemplates
         {
             // Where hair pieces meet: draw to these and any piece fits any other.
             svg.Append("  <g id=\"joins\" inkscape:groupmode=\"layer\" inkscape:label=\"joins\" sodipodi:insensitive=\"true\" data-stanley-guide=\"true\" opacity=\"0.6\">\n");
+            // Partly turned, they're the front view's, turned as front art would be.
+            var turn = RegionMapping.Warp(template, BodyRegion.Head, LimbSide.Left, null);
+            Point2D Place(Point2D p) => view == ViewAngle.ThreeQuarter && turn(p) is var to ? new Point2D(to.X * RegionMapping.TemplateUnits, to.Y * RegionMapping.TemplateUnits) : p;
             foreach (var join in HairJoins.For(view))
             {
-                var points = string.Join(" ", join.Points.Select(p => $"{N((float)p.X)},{N((float)p.Y)}"));
+                var points = string.Join(" ", join.Points.Select(Place).Select(p => $"{N((float)p.X)},{N((float)p.Y)}"));
                 svg.Append($"    <polyline id=\"join-{join.Name}\" points=\"{points}\" fill=\"none\" stroke=\"#d0308a\" stroke-width=\"1\" stroke-dasharray=\"4 3\"/>\n");
             }
             svg.Append("  </g>\n");

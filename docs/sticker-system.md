@@ -23,8 +23,7 @@ breakpoint variants. Since then the POC has built the following:
 - a body **generated from five sliders** (Height, Weight, Muscle, Head size, Shape).
   Torso width, belly, hips and limb thickness all change continuously.
 - **posing by IK**: elbows and knees bend, the spine leans and the hips drop.
-- **front and side views** generated from the same numbers, with three-quarter still
-  to come.
+- **front, turned (three-quarter) and side views** generated from the same numbers.
 
 Rigid per-bone art breaks for anything that covers the body. For example, a shirt has
 to cover a torso whose outline depends on three sliders, and a sleeve has to bend at
@@ -44,7 +43,7 @@ and glasses work well as drawn art.
      to 40% of the way to the wrist, 1% loose, in the `top` colour". It is the same
      capsules and torso outline the mannequin is built from, clipped and slightly
      enlarged. It follows every slider, every pose and every view (including
-     three-quarter, once the rig generates it) with no art at all.
+     three-quarter) with no art at all.
      **Clothing is covers by default.**
    - An **art** part is an SVG (or PNG) drawn over a *template* of a body region. It
      is mapped onto the character's actual region, either rigidly (**Pin**) or bent
@@ -338,6 +337,8 @@ Conventions that hold whichever reader is behind the adapter:
 Files are named `variants/<variant>/<view>.svg` (`front`, `three-quarter`,
 `profile`). A missing view falls back to the nearest drawn view: three-quarter
 falls back to front, then profile; profile falls back to three-quarter, then front.
+Front art standing in for three-quarter is turned to fit (`docs/turned-view.md` §3), so a
+sticker needs none of its own.
 It always draws something, and the Look tab marks the sticker "no side view" so the
 gap is visible instead of silent. The starter library ships front and profile art
 for every drawn sticker.
@@ -850,8 +851,7 @@ art pipeline at all. Slice 4 is the first that needs SVG.
 ## 16. Later
 
 Build breakpoints (§7), PNG tint masks and warped rasters, fabrics that bend with
-the outline (Warp) or stay fixed to the page (a printed-paper look), three-quarter art (covers
-get it free once the rig does), per-part z overrides, arms behind the body, "turn
+the outline (Warp) or stay fixed to the page (a printed-paper look), per-part z overrides, arms behind the body, "turn
 around" as distinct from mirror, gaze (the VRM `LeftEye`/`RightEye` bones moving the
 pupils), a talking mouth when a bubble's tail points at the character (after
 character-bound tails), a length slider per hair piece and hair that reacts to a pose
@@ -1164,7 +1164,7 @@ any harder: one Hair button, a gallery of hairstyles, one Hair colour.
   shapes and falls back to a union of rasterised regions (512 cells across) when one is
   missing - otherwise a streak's `clip: hair` found no hair to show on.
 - **Later**: a length slider per piece (a vertical stretch of Back and Sides from the crown),
-  hair that reacts to a pose (wind, a tilt's gravity), three-quarter art, and keeping a
+  hair that reacts to a pose (wind, a tilt's gravity), and keeping a
   whole hairdo - pieces, styles and colours - in My Assets as one item (`asset-packs.md`).
 
 ## 23. A colour for one sticker (#127)

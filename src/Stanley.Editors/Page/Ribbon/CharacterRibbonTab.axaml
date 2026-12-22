@@ -30,6 +30,15 @@
                       <PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="Front" />
                   </StackPanel>
               </RadioButton>
+              <RadioButton Name="TurnedViewButton" Classes="tool" GroupName="CharacterView"
+                           Theme="{StaticResource {x:Type ToggleButton}}"
+                           IsChecked="{Binding IsSelectedCharacterTurned}"
+                           ToolTip.Tip="Partly turned, both eyes showing - Flip to face the other way"
+                           local:Shortcut.For="TurnedView">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource TurnedViewIcon}" /><TextBlock Text="Turned" />
+                  </StackPanel>
+              </RadioButton>
               <RadioButton Name="SideViewButton" Classes="tool" GroupName="CharacterView"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsSelectedCharacterSide}"

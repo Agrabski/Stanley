@@ -30,6 +30,10 @@
                  IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="Look at the character from the front">
       <PathIcon Data="{StaticResource CharacterIcon}" />
     </RadioButton>
+    <RadioButton Name="TurnedPreviewButton" Classes="barTool" GroupName="CanvasCharacterView" Theme="{StaticResource {x:Type ToggleButton}}"
+                 IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="Look at the character partly turned, between the front and the side">
+      <PathIcon Data="{StaticResource TurnedViewIcon}" />
+    </RadioButton>
     <RadioButton Name="SidePreviewButton" Classes="barTool" GroupName="CanvasCharacterView" Theme="{StaticResource {x:Type ToggleButton}}"
                  IsChecked="{Binding IsSidePreview}" ToolTip.Tip="Look at the character from the side - the same body, seen side on">
       <PathIcon Data="{StaticResource SideViewIcon}" />

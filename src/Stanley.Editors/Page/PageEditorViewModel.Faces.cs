@@ -128,7 +128,7 @@ public sealed partial class PageEditorViewModel
                 SetExpressionVariant(panelId, index, slot, added);
             }
         }
-        var view = instance.Pose.ViewAngle == ViewAngle.Profile ? ViewAngle.Profile : ViewAngle.Front;
+        var view = asset.ViewToDraw(variant, instance.Pose.ViewAngle);
         ShowNotice(_catalog.DrawVariant(instance.CharacterId, asset.Id, variant, view, this));
     }
 

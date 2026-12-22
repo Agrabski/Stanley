@@ -66,6 +66,10 @@ public class LimbLayerRenderingTests
     [InlineData(true, ViewAngle.Profile, "RightArm")]
     [InlineData(false, ViewAngle.Profile, "LeftArm", true)]
     [InlineData(true, ViewAngle.Profile, "LeftArm", true)]
+    [InlineData(false, ViewAngle.ThreeQuarter, "RightArm")]
+    [InlineData(true, ViewAngle.ThreeQuarter, "RightArm")]
+    [InlineData(false, ViewAngle.ThreeQuarter, "LeftArm", true)]
+    [InlineData(true, ViewAngle.ThreeQuarter, "LeftArm", true)]
     public void An_arm_lifted_with_nothing_in_between_looks_just_as_it_did(bool fromShapes, ViewAngle view, string arm, bool behind = false)
     {
         var character = Character(fromShapes);

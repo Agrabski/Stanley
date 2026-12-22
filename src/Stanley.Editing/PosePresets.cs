@@ -45,14 +45,17 @@ public sealed record PoseGoals(double Lean, double HeadTilt, Point2D HipsShift, 
 /// each view has its own <see cref="PoseGoals"/>. <paramref name="View"/> is the view the
 /// preset turns the character to, if it needs one (walking reads side on). Applying one
 /// solves the goals with the same inverse kinematics as dragging, so the result is
-/// ordinary pose data the user can keep adjusting.
+/// ordinary pose data the user can keep adjusting. <paramref name="Turned"/> is the partly
+/// turned view's own, for a pose that goes somewhere (a step, a seat); in it "out" is still
+/// away from the middle, so forwards is negative for the near (right) limbs.
 /// </summary>
 public sealed record PosePresetDefinition(
     PosePreset Preset,
     string Name,
     ViewAngle? View,
     PoseGoals Front,
-    PoseGoals Side)
+    PoseGoals Side,
+    PoseGoals? Turned = null)
 {
     /// <summary>A preset that looks the same from the front and the side (limb goals are "out" and "down" in either).</summary>
     public PosePresetDefinition(PosePreset preset, string name, ViewAngle? view, PoseGoals both)
@@ -60,8 +63,16 @@ public sealed record PosePresetDefinition(
     {
     }
 
-    /// <summary>The goals for <paramref name="view"/> (a three-quarter view draws as the front).</summary>
-    public PoseGoals In(ViewAngle view) => view == ViewAngle.Profile ? Side : Front;
+    /// <summary>The goals for <paramref name="view"/>; partly turned, the front's unless the preset goes somewhere (<see cref="Turned"/>).</summary>
+    public PoseGoals In(ViewAngle view) => view switch
+    {
+        ViewAngle.Profile => Side,
+        ViewAngle.ThreeQuarter => Turned ?? Front,
+        _ => Front
+    };
+
+    /// <summary>The view the preset is given in to a character now seen from <paramref name="current"/>: every one reads partly turned, so that's kept.</summary>
+    public ViewAngle ViewFor(ViewAngle current) => current == ViewAngle.ThreeQuarter ? current : View ?? current;
 }
 
 /// <summary>The same enum-plus-static-lookup shape as <c>BodyPresets</c>.</summary>
@@ -79,7 +90,9 @@ public static class PosePresets
             new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.45, -0.85), new(Limb.LeftArm, 0.45, -0.85)]),
             // Both arms up in front of the face, a little apart so the far one shows; leaning back, looking up.
             new PoseGoals(-4, -10, default, [new(Limb.RightArm, 0.35, -0.85), new(Limb.LeftArm, 0.15, -0.92)])),
-        new(PosePreset.Point, "Point", null, new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)])),
+        new(PosePreset.Point, "Point", null, new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)]), new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)]),
+            // The way the body faces, so with the far arm.
+            new PoseGoals(0, 0, default, [new(Limb.LeftArm, 0.98, -0.12)])),
         new(PosePreset.HandsOnHips, "Hands on hips", ViewAngle.Front,
             new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.05, 0.62), new(Limb.LeftArm, 0.05, 0.62)]),
             // The hands at the hip, the elbows back.
@@ -99,17 +112,24 @@ public static class PosePresets
             // Mid-step: one foot just off the floor, the arms swinging a little.
             new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.06, 0.95), new(Limb.RightArm, 0.18, 0.9), new(Limb.LeftArm, 0.3, 0.95)]),
             new PoseGoals(3, 0, new Point2D(0, 0.012),
-                [new(Limb.RightLeg, 0.3, 0.95), new(Limb.LeftLeg, -0.28, 0.95), new(Limb.RightArm, -0.3, 0.93), new(Limb.LeftArm, 0.32, 0.92)])),
+                [new(Limb.RightLeg, 0.3, 0.95), new(Limb.LeftLeg, -0.28, 0.95), new(Limb.RightArm, -0.3, 0.93), new(Limb.LeftArm, 0.32, 0.92)]),
+            new PoseGoals(2, 0, new Point2D(0, 0.012),
+                [new(Limb.RightLeg, -0.36, 0.95, Tucked: true), new(Limb.LeftLeg, -0.4, 0.94), new(Limb.RightArm, 0.2, 0.94), new(Limb.LeftArm, 0.3, 0.92)])),
         new(PosePreset.Run, "Run", ViewAngle.Profile,
             // A knee up, one arm pumping (elbow down, hand up), the other swung back and out.
             new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.2, 0.62), new(Limb.RightArm, 0.28, 0.2, Tucked: true), new(Limb.LeftArm, 0.42, 0.75)]),
             new PoseGoals(14, -5, new Point2D(0, 0.03),
-                [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)])),
+                [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),
+            new PoseGoals(9, -4, new Point2D(0, 0.03),
+                [new(Limb.RightLeg, -0.36, 0.58, Tucked: true), new(Limb.LeftLeg, -0.42, 0.74), new(Limb.RightArm, -0.62, 0.2), new(Limb.LeftArm, -0.42, 0.45, Tucked: true)])),
         new(PosePreset.Sit, "Sit", ViewAngle.Profile,
             // Seated with the knees apart, the shins straight down to the floor, the hands on the knees.
             new PoseGoals(0, 0, new Point2D(0, 0.12), [new(Limb.RightLeg, 0.36, 0.9), new(Limb.LeftLeg, 0.36, 0.9), new(Limb.RightArm, 0.22, 0.82), new(Limb.LeftArm, 0.22, 0.82)]),
             new PoseGoals(-4, 0, new Point2D(-0.03, 0.24),
-                [new(Limb.RightLeg, 0.62, 0.5), new(Limb.LeftLeg, 0.58, 0.52), new(Limb.RightArm, 0.55, 0.55), new(Limb.LeftArm, 0.5, 0.58)])),
+                [new(Limb.RightLeg, 0.62, 0.5), new(Limb.LeftLeg, 0.58, 0.52), new(Limb.RightArm, 0.55, 0.55), new(Limb.LeftArm, 0.5, 0.58)]),
+            // Sitting the way the body faces, the thighs short of the side view's length.
+            new PoseGoals(-2, 0, new Point2D(-0.02, 0.23),
+                [new(Limb.RightLeg, -0.48, 0.52, Tucked: true), new(Limb.LeftLeg, 0.44, 0.52), new(Limb.RightArm, -0.4, 0.6), new(Limb.LeftArm, 0.4, 0.66, Tucked: true)])),
     ];
 
     public static PosePresetDefinition Get(PosePreset preset) => All.First(p => p.Preset == preset);
@@ -120,7 +140,7 @@ public static class PosePresets
     /// faces. Replaces the whole pose.
     /// </summary>
     public static CharacterInstance Apply(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset) =>
-        Apply(character, instance, preset, preset.View ?? instance.Pose.ViewAngle);
+        Apply(character, instance, preset, preset.ViewFor(instance.Pose.ViewAngle));
 
     /// <summary><paramref name="instance"/> posed as <paramref name="preset"/> is seen in <paramref name="view"/> - whatever view the preset would pick.</summary>
     public static CharacterInstance Apply(CharacterDefinition character, CharacterInstance instance, PosePresetDefinition preset, ViewAngle view)
@@ -198,6 +218,8 @@ public static class PosePresets
     {
         if (instance.Pose.ViewAngle == ViewAngle.Profile)
             return 1;
+        if (instance.Pose.ViewAngle == ViewAngle.ThreeQuarter)
+            return limb is Limb.LeftArm or Limb.LeftLeg ? 1 : -1; // whichever way a leaning trunk carries the shoulder over the narrow hips
         var (root, _) = CharacterPosing.LimbFrame(character, instance, limb);
         var hips = CharacterPosing.Joint(CharacterPosing.Figure(character, instance).BaseLayout, ProjectModel.Geometry.HumanoidBone.Hips).X;
         var sign = Math.Sign(root.X - hips);
@@ -215,13 +237,14 @@ public static class PosePresets
             return CharacterPosing.IsLeg(limb) ? 1 : -1;
 
         var hips = CharacterPosing.Joint(CharacterPosing.Figure(character, instance).BaseLayout, ProjectModel.Geometry.HumanoidBone.Hips).X;
+        var outward = instance.Pose.ViewAngle == ViewAngle.ThreeQuarter ? Outward(character, instance, limb) : (int?)null;
         var (middleBone, best, bestOut) = (CharacterPosing.Chain(limb).Middle, 1, double.MinValue);
         foreach (var sign in new[] { 1, -1 })
         {
             var tried = CharacterPosing.Reach(character, instance, limb, target, sign);
             var middle = CharacterPosing.Joint(CharacterPosing.Figure(character, tried).Layout, middleBone);
             var root = CharacterPosing.Joint(CharacterPosing.Figure(character, tried).BaseLayout, CharacterPosing.Chain(limb).Root);
-            var outness = (middle.X - hips) * Math.Sign(root.X - hips) * (tucked ? -1 : 1);
+            var outness = (middle.X - hips) * (outward ?? Math.Sign(root.X - hips)) * (tucked ? -1 : 1);
             if (outness > bestOut)
                 (best, bestOut) = (sign, outness);
         }
