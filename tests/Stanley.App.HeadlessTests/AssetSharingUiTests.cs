@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -221,6 +222,60 @@ public sealed class AssetSharingUiTests : IDisposable
         Until(() => page.IsImporting);
         Assert.False(page.CanAddToComic);
         window.Close();
+    }
+
+    /// <summary>A double-click (docs/asset-packs.md §10.4): the file is there before the window is.</summary>
+    [Fact]
+    public void A_file_Stanley_is_started_with_waits_for_the_window_and_the_users_yes()
+    {
+        WriteCrewAndDrift();
+        var settings = new AppSettings(null) { InterfaceLayout = InterfaceLayout.Canvas };
+        var window = new MainWindow(new MainWindowViewModel(CanvasLayoutHarness.NoFileDialogs(), new RecentProjects(null), settings: settings, myAssets: _library));
+        var page = window.ViewModel.MyAssetsPage!;
+
+        window.OpenShareFile(SharedFile);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(window.ViewModel.IsBackstageOpen);
+
+        window.Show();
+        Until(() => page.IsImporting);
+        Assert.True(window.ViewModel.IsBackstageOpen && window.ViewModel.IsMyAssetsPage);
+        Assert.Equal("Add 3 to My Assets", Named<Button>(window.BackstageControl, "AddImportButton").Content);
+        Assert.Equal(["Alice"], _library.Characters().Select(c => c.Name)); // nothing yet
+        LookTabTests.Snapshot(window, "import-double-clicked");
+        window.Close();
+    }
+
+    [Fact]
+    public void A_file_opened_while_Stanley_runs_is_shown_and_one_thats_gone_says_so()
+    {
+        WriteCrew();
+        var window = CanvasLayoutHarness.Open(_library);
+        var page = window.ViewModel.MyAssetsPage!;
+        window.WindowState = WindowState.Minimized;
+
+        window.OpenShareFile(Path.Combine(_folder, "Gone.stpack"));
+        Until(() => page.Problem != null);
+        Assert.StartsWith("Couldn't open Gone.stpack", page.Problem);
+        Assert.True(Named<TextBlock>(window.BackstageControl, "MyAssetsProblemText").IsEffectivelyVisible);
+        Assert.NotEqual(WindowState.Minimized, window.WindowState);
+
+        // As macOS says it.
+        Assert.Equal(SharedFile, AssetSharing.OpenedFile(new FileActivatedEventArgs([Item(_folder), Item(SharedFile)])));
+        Assert.Null(AssetSharing.OpenedFile(new FileActivatedEventArgs([Item(_folder)])));
+        Assert.Null(AssetSharing.OpenedFile(new ActivatedEventArgs(ActivationKind.Reopen)));
+        window.OpenShareFile(SharedFile);
+        Until(() => page.IsImporting);
+        window.Close();
+
+        IStorageItem Item(string path)
+        {
+            async Task<IStorageItem?> Find() =>
+                Directory.Exists(path) ? await window.StorageProvider.TryGetFolderFromPathAsync(path) : await window.StorageProvider.TryGetFileFromPathAsync(path);
+            var item = Find();
+            Until(() => item.IsCompleted);
+            return item.GetAwaiter().GetResult()!;
+        }
     }
 
     [Fact]

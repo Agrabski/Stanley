@@ -1,3 +1,4 @@
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using SkiaSharp;
@@ -25,6 +26,10 @@ public static class AssetSharing
     /// <summary>The <c>.stpack</c> file among what's being dragged - the first, if there are more - or null.</summary>
     public static string? DroppedFile(IDataTransfer data) =>
         data.Contains(DataFormat.File) ? data.TryGetFiles()?.Select(f => f.TryGetLocalPath()).FirstOrDefault(p => p != null && AssetShareFile.HasExtension(p)) : null;
+
+    /// <summary>The <c>.stpack</c> file the system asked to open - macOS says so with an event - or null.</summary>
+    public static string? OpenedFile(ActivatedEventArgs activation) =>
+        (activation as FileActivatedEventArgs)?.Files.Select(f => f.TryGetLocalPath()).FirstOrDefault(p => p != null && AssetShareFile.HasExtension(p));
 
     /// <summary>Reads a shared file. A <see cref="ShareFileException"/> if there's anything wrong with it; what file reading throws if it can't be read at all.</summary>
     public static SharedAssets Read(string path) => Open(AssetShareFile.ReadFile(path));
