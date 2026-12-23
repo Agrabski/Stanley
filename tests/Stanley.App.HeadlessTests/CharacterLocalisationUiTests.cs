@@ -26,7 +26,7 @@ public sealed class CharacterLocalisationUiTests
         Dispatcher.UIThread.RunJobs();
         Directory.CreateDirectory(folder);
         using var frame = window.CaptureRenderedFrame();
-        frame?.Save(Path.Combine(folder, name + ".png"));
+        frame?.Save(Path.Combine(folder, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 
     private static CharacterEditorViewModel NewCharacter(MainWindow window, bool fromShapes = false)
