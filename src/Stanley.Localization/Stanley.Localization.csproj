@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The UI's language (docs/localisation.md). No dependencies, so every project can reference it. -->
+
+  <!-- One catalogue per area of the code, so two people translating different areas never edit the same file.
+       A new file under Languages/<language>/ is picked up by itself. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Languages\**\*.json" LogicalName="Stanley.Languages/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

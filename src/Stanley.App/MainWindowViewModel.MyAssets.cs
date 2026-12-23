@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.App.Diagnostics;
 using Stanley.Editors;
 using Stanley.ProjectModel.Sharing;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App;
 
@@ -61,14 +62,14 @@ public sealed partial class MainWindowViewModel
 
     // ---------------------------------------------------------------- shared files (docs/asset-packs.md §10.3)
 
-    private const string ShareFileTypeName = "Stanley assets";
+    private static string ShareFileTypeName => T("Stanley assets");
 
     private void InitializeAssetSharing()
     {
         if (MyAssetsPage is not { } page)
             return;
-        page.PickFileToSave = name => _dialogs.PickExportFileAsync("Share from My Assets", name, AssetShareFile.Extension, ShareFileTypeName);
-        page.PickFileToOpen = () => _dialogs.PickOpenFileAsync("Add from file", AssetShareFile.Extension, ShareFileTypeName);
+        page.PickFileToSave = name => _dialogs.PickExportFileAsync(T("Share from My Assets"), name, AssetShareFile.Extension, ShareFileTypeName);
+        page.PickFileToOpen = () => _dialogs.PickOpenFileAsync(T("Add from file"), AssetShareFile.Extension, ShareFileTypeName);
         if (_launcher is { } launcher)
             page.ShowInFolder = path => launcher.ShowInFolderAsync(path);
         page.StanleyVersion = AppVersion.Current;
@@ -126,7 +127,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error("Couldn't undo a write to My Assets.", e);
-            ShowProblem($"Couldn't undo that in My Assets: {e.Message}");
+            ShowProblem(T("Couldn't undo that in My Assets: {0}", e.Message));
         }
     }
 

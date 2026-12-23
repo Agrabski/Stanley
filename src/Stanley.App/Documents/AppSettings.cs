@@ -81,6 +81,15 @@ public sealed class AppSettings
         set => Set(nameof(InterfaceLayout), value.ToString());
     }
 
+    /// <summary>File &gt; Options &gt; Language: the UI's language as its code (<c>en</c>, <c>pl</c> - Stanley.Localization's
+    /// <c>Languages</c>), or null to follow the operating system's. Applies the next time Stanley starts (docs/localisation.md §4).
+    /// One this version doesn't have reads as null.</summary>
+    public string? Language
+    {
+        get => _values.TryGetValue(nameof(Language), out var value) && Stanley.Localization.Languages.IsKnown(value) ? value : null;
+        set => Set(nameof(Language), value ?? "");
+    }
+
     /// <summary>File &gt; Options &gt; Updates: check automatically on startup. Off by default - Stanley
     /// doesn't reach out to GitHub on its own until the user opts in.</summary>
     public bool AutoCheckForUpdates

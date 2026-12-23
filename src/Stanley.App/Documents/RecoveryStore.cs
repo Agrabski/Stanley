@@ -3,14 +3,15 @@ using Stanley.App.Diagnostics;
 using Stanley.Editors;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App.Documents;
 
 /// <summary>Unsaved work left behind by a Stanley session that didn't shut down properly.</summary>
 public sealed record RecoveredComic(string SessionDirectory, string SnapshotDirectory, string Title, string? OriginalLocation, DateTime SavedAt)
 {
-    public string LocationText => OriginalLocation ?? "Never saved";
-    public string SavedAtText => SavedAt.ToString("g", CultureInfo.CurrentCulture);
+    public string LocationText => OriginalLocation ?? T("Never saved");
+    public string SavedAtText => ShortDateTime(SavedAt);
 }
 
 /// <summary>

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Stanley.Editors;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App.Documents;
 
@@ -76,7 +77,7 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
             Spacing = 18,
             Children =
             {
-                new TextBlock { Text = $"Want to save your changes to \"{documentTitle}\"?", FontSize = 15, MaxWidth = 420, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = T("Want to save your changes to \"{0}\"?", documentTitle), FontSize = 15, MaxWidth = 420, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
@@ -84,9 +85,9 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
                     Spacing = 8,
                     Children =
                     {
-                        MakeButton("Save", SaveChangesChoice.Save, isDefault: true),
-                        MakeButton("Don't Save", SaveChangesChoice.DontSave),
-                        MakeButton("Cancel", SaveChangesChoice.Cancel, isCancel: true)
+                        MakeButton(T("Save"), SaveChangesChoice.Save, isDefault: true),
+                        MakeButton(T("Don't Save"), SaveChangesChoice.DontSave),
+                        MakeButton(T("Cancel"), SaveChangesChoice.Cancel, isCancel: true)
                     }
                 }
             }
@@ -127,7 +128,7 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
             Spacing = 18,
             Children =
             {
-                new TextBlock { Text = $"Delete {caption}? Its pages, panels and pictures go with it - this can't be undone.", FontSize = 15, MaxWidth = 420, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = T("Delete {0}? Its pages, panels and pictures go with it - this can't be undone.", caption), FontSize = 15, MaxWidth = 420, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
@@ -135,8 +136,8 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
                     Spacing = 8,
                     Children =
                     {
-                        MakeButton("Delete", true, isDanger: true),
-                        MakeButton("Cancel", false, isDefault: true, isCancel: true)
+                        MakeButton(T("Delete"), true, isDanger: true),
+                        MakeButton(T("Cancel"), false, isDefault: true, isCancel: true)
                     }
                 }
             }
@@ -168,7 +169,7 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
         var content = new StackPanel { Margin = new Avalonia.Thickness(24), Spacing = 18 };
         content.Children.Add(new TextBlock
         {
-            Text = $"Version {version} of Stanley is available.",
+            Text = T("Version {0} of Stanley is available.", version),
             FontSize = 15,
             MaxWidth = 420,
             TextWrapping = Avalonia.Media.TextWrapping.Wrap
@@ -182,8 +183,8 @@ public sealed class AvaloniaFileDialogs(Window owner) : IFileDialogs
             Spacing = 8,
             Children =
             {
-                MakeButton("Update Now", true, isDefault: true),
-                MakeButton("Later", false, isCancel: true)
+                MakeButton(T("Update Now"), true, isDefault: true),
+                MakeButton(T("Later"), false, isCancel: true)
             }
         });
         dialog.Content = content;
