@@ -83,9 +83,12 @@ MyComic/
   over an installed one, so a newer version of the font on one computer can't reflow the page.
 - **Avalonia's text** (the inline editor, the font box's previews) has its own font manager:
   `LetteringFontCollection` feeds it bytes - one collection for the bundled fonts
-  (`fonts:Stanley#Comic Neue`), one per opened comic (`fonts:StanleyComic<n>#…`, the last one
-  removed). `LetteringFonts.AvaloniaFamily` is the one place that maps a comic's family name to
-  an Avalonia `FontFamily`; Avalonia knows a comic's font only by the font's own name.
+  (`fonts:Stanley#Comic Neue`), one per set of comic font files (`fonts:StanleyComic<hash>#…`,
+  shared by every comic or issue with the same files, and **never removed** - §6).
+  `LetteringFonts.AvaloniaFamily` is the one place that maps a comic's family name to an
+  Avalonia `FontFamily`; Avalonia knows a comic's font only by the font's own name. It hands
+  out a family from our collections only after `FontManager.TryGetGlyphTypeface` has made a
+  typeface for it (`Shown`), and Inter otherwise.
 - **Never deleted**: only the open issue is looked at, and another issue may use the font. To
   drop one from a comic, delete its folder.
 - **Git**: a new project's `.gitattributes` marks `*.ttf`, `*.otf`, `*.ttc` as `binary` and
@@ -113,6 +116,19 @@ starts with the font's name; its tooltip has the whole of it.
 
 ## 6. Gotchas and what's left
 
+- **Never `RemoveFontCollection`, and never give Avalonia an unproved `fonts:` family.** For a
+  family in a keyed collection Avalonia doesn't fall back: `Typeface.GlyphTypeface` throws
+  "Could not create glyphTypeface" out of the layout or render pass of whatever `TextBlock`
+  shows it, and every later pass in the process fails with it. The first version removed the
+  last comic's collection when the next comic loaded, while a font box's previews (and, in the
+  tests, earlier windows nobody closed) were still set in it - 141 headless tests fell over
+  after the first one that opened a comic with fonts. Hence the collections kept for the
+  process's life and `Shown`. The font box's rows (`Choices`, `BoxItems`) are rebuilt on every
+  `ComicFonts.Use`, also for a comic with no fonts.
+- Headless tests share one process and never close their windows, so anything static about
+  fonts outlives a test: `LetteringFontsUiTests` puts it back in `Dispose` (`ComicFonts.Use(null)`),
+  and every new `MainWindow` loads its comic through `ComicFonts.Use` anyway. Run the **whole**
+  headless project after touching fonts - a class on its own doesn't show a leak.
 - **Never dispose a typeface `SKFontManager.MatchFamily` gave you.** SkiaSharp hands out one
   managed object per face; `Lettering` caches and draws with the same one, and text silently
   stops drawing.

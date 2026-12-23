@@ -379,7 +379,8 @@ foot (green dots) and the arm or leg follows: two-bone inverse kinematics
 at the target when not). The result is stored as ordinary `PoseData.BoneRotations`
 (root and middle bone of the limb, degrees relative to the parent, measured from
 the rest layout), so a pose survives body edits and could later move between
-characters or into a pose library. The elbow/knee bend side is fixed for a drag;
+characters or into a pose library. The elbow/knee bend side is fixed for a drag
+(while it's bent - see "Bending at the elbow" below);
 in side view knees bend forward and elbows back. One drag = one undo step; Reset
 pose on the Character tab.
 
@@ -391,6 +392,40 @@ layout must do the same, or grabbing a bent arm's hand flips the elbow inside-ou
 the spot. A preset's bend (`PosePresets.Bend`) avoids the question by trying both
 signs through `Reach`. The test that catches it grabs every hand and foot of every
 preset without moving it and checks the joint stays put.
+
+**Bending at the elbow (#188).** Three things made an arm hard to bend, in every view and
+on both rigs (the report was a shape character, turned):
+
+- *A straight limb has no bend side, and one sign for all of them is wrong for half.* A
+  hanging arm is dead straight on a shape body and all but on the mannequin, so the sign
+  fell back to +1 - elbow out for the left arm, **in across the chest for the right** (the
+  near one when turned). `CharacterPosing.NaturalBend` now picks it as a body would, *for
+  the target*: elbows and knees out from the front; turned, knees forward, the near elbow
+  back, the far one ahead; side on as ever. It has to look at the target because "out" is +1
+  with the hand below the shoulder and -1 with it above.
+- *A drag goes through `CharacterPosing.Drag`, not `Reach`*, with the bend from
+  `GrabbedBend`: a bent limb keeps its side for the whole drag (#76), a straight one (within
+  1 degree - a reach to full length leaves a fraction of one, never none) has 0, takes the natural
+  side when the pointer first comes within reach and keeps it, and is straight again
+  whenever it's pulled to its full length. So an elbow the wrong way round is put right by
+  pulling the hand out and back. `BendSign` still answers +1/-1 for code that needs a sign
+  (the hips' planted feet go through `BendInPlace`).
+- *The elbow's dot swung the whole arm rigid* (`Swing`, now Shift+drag), so pulling it could
+  never bend anything and a bad bend stayed bad. `Bend` swings the upper bone to the pointer
+  and **aims the lower one at where the hand or foot was when the drag began**: the hand
+  stays about there (exactly, when the joint is a forearm from it), the limb bends at the
+  joint, and dragged across the shoulder-to-hand line it bends the other way. Side on, where
+  there's only one way to bend, it goes straight instead of over.
+- *Dots are held where they're pressed.* `BeginPoseLimb`/`BeginPoseBend` take the press
+  point and the drag adds the offset to the dot's middle: the hit radius is 9 px, the hand is
+  drawn past the wrist the dot is on, so every grab used to jump the wrist outwards and
+  straighten the arm a little.
+
+None of it touches stored poses: `PoseData.BoneRotations` mean what they meant, presets
+still choose their bend with `PosePresets.Bend`, and `Solve` is unchanged - don't make an
+out-of-reach `Solve` exactly straight, a preset's rotations would shift by a fraction of a
+degree and `PosePresets.Recognize` (0.05 degrees) would stop knowing poses saved before.
+A free arm or leg (`LimbEditing`, docs/faces-and-limbs.md) still swings whole by its elbow.
 
 **Whole-body movement and pose presets (added next).** Hollow rings on the hips,
 chest and head: dragging the hips moves the body with both feet pinned (legs

@@ -64,7 +64,7 @@ last issue can't go) and switched from File › Info or the title bar's issue sw
 (saving the one you leave, as opening another comic does) — see "Documents" below.
 Characters exist as a
 **POC** (sliders + a generated flat mannequin, front, turned or side view, placed on
-panels, posed by dragging hands/feet/hips/chest/head or from a preset gallery —
+panels, posed by dragging hands/feet/hips/chest/head (an elbow or knee dot bends the limb there, Shift+drag swings it whole - `CharacterPosing.Drag`/`Bend`, #188) or from a preset gallery —
 see "Characters (POC, implemented)" below) and dressed with **stickers** (hair,
 faces, clothes, prints — symbols and your own text, emoji too — and accessories;
 see "Stickers (implemented)" below and docs/sticker-system.md §19), in any colour
