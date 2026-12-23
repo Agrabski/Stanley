@@ -8,11 +8,13 @@ namespace Stanley.Rendering;
 /// greedy word wrap. SkiaSharp-only measurement - no Avalonia text stack here - so the
 /// canvas, thumbnails and exports all wrap a line at exactly the same word.
 /// <para>
-/// Fonts come from two places: the ones Stanley ships with (<see cref="AddBundledFace"/> -
-/// the app registers them at startup, one of them as the default lettering font, and
-/// they look the same on every computer) and every family installed on this computer
-/// (<see cref="SystemFamilies"/>). A family that's neither - a comic made on another
-/// computer - draws in <see cref="DefaultFamily"/>, keeping its name for when it's there.
+/// Fonts come from three places (docs/lettering-fonts.md): the ones Stanley ships with
+/// (<see cref="AddBundledFace"/> - the app registers them at startup, one of them as the
+/// default lettering font, and they look the same on every computer), the ones the open
+/// comic carries in its <c>fonts/</c> folder (<see cref="SetComicFaces"/>) and every family
+/// installed on this computer (<see cref="SystemFamilies"/>) - looked for in that order, so
+/// a comic's own copy of a font wins over whatever version is installed. A family that's
+/// none of them draws in <see cref="DefaultFamily"/>, keeping its name for when it's there.
 /// </para>
 /// </summary>
 public static class Lettering
@@ -20,6 +22,8 @@ public static class Lettering
     private static readonly Lock Gate = new();
     private static readonly Dictionary<string, List<SKTypeface>> Bundled = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<string> BundledOrder = [];
+    private static Dictionary<string, List<SKTypeface>> _comic = new(StringComparer.OrdinalIgnoreCase);
+    private static List<string> _comicOrder = [];
     private static readonly Dictionary<(string Family, bool Bold, bool Italic), SKTypeface> Typefaces = new();
     private static string? _defaultBundled;
     private static IReadOnlyList<string>? _systemFamilies;
@@ -53,6 +57,64 @@ public static class Lettering
             _systemFamilySet = null;
         }
         return true;
+    }
+
+    /// <summary>
+    /// Replaces the fonts the open comic carries with it (its <c>fonts/</c> folder): each family
+    /// name with its faces - every weight and slant there is; drawing picks the closest. An
+    /// empty list (a comic with none, or no comic) forgets the last comic's.
+    /// </summary>
+    public static void SetComicFaces(IEnumerable<KeyValuePair<string, SKTypeface>> faces)
+    {
+        var comic = new Dictionary<string, List<SKTypeface>>(StringComparer.OrdinalIgnoreCase);
+        var order = new List<string>();
+        foreach (var (family, face) in faces)
+        {
+            if (string.IsNullOrWhiteSpace(family))
+                continue;
+            if (!comic.TryGetValue(family, out var list))
+            {
+                comic[family] = list = [];
+                order.Add(family);
+            }
+            list.Add(face);
+        }
+
+        lock (Gate)
+        {
+            if (comic.Count == 0 && _comic.Count == 0)
+                return;
+            _comic = comic;
+            _comicOrder = order;
+            Typefaces.Clear();
+        }
+    }
+
+    /// <summary>The families the open comic carries with it that Stanley doesn't ship itself, by name.</summary>
+    public static IReadOnlyList<string> ComicFamilies
+    {
+        get { lock (Gate) return _comicOrder.Where(f => !Bundled.ContainsKey(f)).Order(StringComparer.OrdinalIgnoreCase).ToList(); }
+    }
+
+    /// <summary>True when <paramref name="family"/> is drawn from the open comic's own copy of the font.</summary>
+    public static bool IsFromComic(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family))
+            return false;
+        lock (Gate)
+            return !Bundled.ContainsKey(family) && _comic.ContainsKey(family);
+    }
+
+    /// <summary>True when <paramref name="family"/> is installed on this computer (whether or not the comic has it too); a font Stanley ships with never counts.</summary>
+    public static bool IsInstalled(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family))
+            return false;
+        lock (Gate)
+        {
+            _systemFamilies ??= LoadSystemFamilies();
+            return _systemFamilySet!.Contains(family);
+        }
     }
 
     /// <summary>The fonts Stanley ships with, in the order they were added.</summary>
@@ -96,14 +158,14 @@ public static class Lettering
         return listed.Values.Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>True when <paramref name="family"/> draws as itself here: null (the default), a bundled font or an installed one.</summary>
+    /// <summary>True when <paramref name="family"/> draws as itself here: null (the default), a bundled font, one the open comic carries or an installed one.</summary>
     public static bool IsAvailable(string? family)
     {
         if (string.IsNullOrWhiteSpace(family))
             return true;
         lock (Gate)
         {
-            if (Bundled.ContainsKey(family))
+            if (Bundled.ContainsKey(family) || _comic.ContainsKey(family))
                 return true;
             _systemFamilies ??= LoadSystemFamilies();
             return _systemFamilySet!.Contains(family);
@@ -162,7 +224,7 @@ public static class Lettering
     {
         if (family.Length == 0)
             family = _defaultBundled ?? string.Empty;
-        if (family.Length > 0 && Bundled.TryGetValue(family, out var faces))
+        if (family.Length > 0 && (Bundled.TryGetValue(family, out var faces) || _comic.TryGetValue(family, out faces)))
             return Closest(faces, bold, italic);
 
         var style = new SKFontStyle(bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,

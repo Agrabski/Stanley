@@ -49,6 +49,9 @@ public sealed partial class PageEditorViewModel
     /// <summary>Every font the box offers: Stanley's own first, then the ones on this computer.</summary>
     public IReadOnlyList<FontChoice> FontChoices => LetteringFonts.Choices;
 
+    /// <summary>What the font box lists: <see cref="FontChoices"/> under headings - "Comes with Stanley", "In this comic", "On this computer".</summary>
+    public IReadOnlyList<FontBoxItem> FontBoxItems => LetteringFonts.BoxItems;
+
     /// <summary>The typeface (null: the default lettering font).</summary>
     public string? CurrentFontFamily
     {
@@ -77,8 +80,8 @@ public sealed partial class PageEditorViewModel
 
     public string FontTip =>
         CurrentFontFamily is { } family && !Lettering.IsAvailable(family)
-            ? $"Font - {family} isn't on this computer, so it's shown in {Lettering.DefaultFamily}; install it and it comes back."
-            : "Font - for the selected bubble or text, and what you add next";
+            ? $"Font - {family} isn't on this computer or kept with the comic, so it's shown in {Lettering.DefaultFamily}; install it and it comes back."
+            : "Font - for the selected bubble or text, and what you add next. The ones that come with Stanley look the same on every computer; one from this computer is copied into the comic when you save.";
 
     /// <summary>The letters' size in points, as the font size box shows it (as in Word).</summary>
     public double TextSizePt => CurrentLettering.SizePt;

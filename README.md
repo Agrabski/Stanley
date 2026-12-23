@@ -34,6 +34,11 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   geometry fixed while panels stay selectable.
 - **Speech bubbles.** Word-wrapped bubble text that grows the bubble to fit
   instead of shrinking the letters, with tails and standard bubble styles.
+- **Comic lettering fonts.** Seven comic fonts come with Stanley (dialogue,
+  handwriting, shouting, sound effects, titles, typewriter, horror - all with
+  Polish letters), and a comic keeps a copy of any other font it uses (where the
+  font allows copies), so it
+  looks the same on every computer.
 - **Characters.** Posable mannequin characters (front or side view) built from
   sliders, posed by dragging hands/feet/hips/chest/head or from a preset pose
   gallery, with independently shaped, coloured and expressive eyes.
@@ -107,3 +112,5 @@ come later behind the same interfaces.
 ## Licence
 
 Stanley is released under the [GNU Affero General Public License v3.0](LICENSE).
+The fonts it ships with are under the SIL Open Font License 1.1 or the Apache
+License 2.0; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

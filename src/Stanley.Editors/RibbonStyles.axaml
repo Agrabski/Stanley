@@ -360,13 +360,26 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="MaxDropDownHeight" Value="380" />
     <Setter Property="ItemTemplate">
-      <DataTemplate x:DataType="local:FontChoice">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Right" Text="{Binding Note}" FontSize="10" Opacity="0.6" Margin="8,0,0,0" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding Name}" FontFamily="{Binding Preview}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        </DockPanel>
-      </DataTemplate>
+      <local:FontBoxTemplate>
+        <local:FontBoxTemplate.Font>
+          <DataTemplate x:DataType="local:FontChoice">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Note}" FontSize="10" Opacity="0.6" Margin="8,0,0,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding Name}" FontFamily="{Binding Preview}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+          </DataTemplate>
+        </local:FontBoxTemplate.Font>
+        <!-- Where the fonts under it come from (docs/lettering-fonts.md): a heading, which can't be picked. -->
+        <local:FontBoxTemplate.Heading>
+          <DataTemplate x:DataType="local:FontHeading">
+            <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Tip}" FontSize="10" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" />
+          </DataTemplate>
+        </local:FontBoxTemplate.Heading>
+      </local:FontBoxTemplate>
     </Setter>
+  </Style>
+  <Style Selector="ComboBox.fontBox ComboBoxItem" x:DataType="local:FontBoxItem">
+    <Setter Property="IsEnabled" Value="{Binding !IsHeading}" />
   </Style>
   <!-- The note after File › Export (and anything like it): a card over the corner of the page, above the status bar. -->
   <Style Selector="Border.toast">

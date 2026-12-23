@@ -9,6 +9,11 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.152.1" />
   </ItemGroup>
 
+  <!-- The lettering fonts Stanley ships with, each beside its licence (docs/lettering-fonts.md; OFL-1.1 or Apache-2.0 only). BundledFonts reads them. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\**\*.ttf;Fonts\**\*.txt" LogicalName="Stanley.Fonts/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Stanley.ProjectModel\Stanley.ProjectModel.csproj" />
     <!-- A face on its own (docs/faces-and-limbs.md) names its features' designs in the library rather than carrying their art. -->
