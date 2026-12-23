@@ -110,6 +110,10 @@ what's on the near side stretched. How big a push depends on what it is:
 - Hair on the far side is a copy of the near side's, squeezed.
 - Shapes with nothing but a front outline (a horn on one side) only get narrower.
 - The nose is the front's: the head has no profile bump.
+- Nothing about a cover or a print is the turned view's own: a sleeve's or trouser leg's hem (#189,
+  docs/sticker-system.md §4.1) and the cost of dragging a print (#190, its §19.1) were reported on a turned
+  character built from shapes, where they show most - thick limbs, and the drawing with the most pieces to
+  build - but were the same from the front and on a slider body, and are fixed and tested for all of them.
 
 ## 6. Tests
 
