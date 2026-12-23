@@ -608,6 +608,11 @@ shapes*, then grow the editor in 5.
   shared by ribbon and inspector through `ModuleShapeDropdown`. The head/torso dropdown lists
   the part's own kind by category, then the other kind's shapes.
 - Not built yet: the rotation handle (the Rotate slider covers it), Edit Points, Edit sockets.
+- **A shape body's drawing costs two to three times a slider body's to build** (more layers, a fill per
+  colour, limbs of several pieces: `FigureRenderer.Build` took about 50 ms against 20 in a Debug build), and
+  more again partly turned. Anything that changes the character on every pointer move shows it first here:
+  keep the stage's own redraw cheap (docs/sticker-system.md §19.1) and leave galleries of the character out
+  of a drag (`CreatureChoices`, `RaiseArtDragged`).
 
 ### 14.7 Your own shapes (slice 8)
 
