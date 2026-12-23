@@ -497,6 +497,50 @@ public class CharacterTests
         Assert.True(window.Workspace.History.CanUndo);
     }
 
+    /// <summary>#188: a dot caught off its middle stays under the pointer where it was caught, so the hand doesn't jump (and the arm straighten) with every grab; and an elbow pulled bends the arm.</summary>
+    [Fact]
+    public void A_hand_dot_caught_off_its_middle_doesnt_jump_and_a_pulled_elbow_bends_the_arm()
+    {
+        var (window, characters) = Open();
+        var created = characters.CreateCharacter();
+        characters.EditCharacter(created.Id, "Build from shapes", c => c with { Modules = StickerLibrary.CreaturePresets.Default }, null);
+        var page = window.Editor;
+        var panelId = page.Working.PanelOrder[0];
+        page.InsertCharacter(created.Id, panelId); // selected
+        page.SetCharacterView(panelId, 0, ProjectModel.Geometry.ViewAngle.ThreeQuarter);
+        Dispatcher.UIThread.RunJobs();
+        var canvas = Single<PageCanvasControl>(window);
+        const Editing.Limb arm = Editing.Limb.RightArm;
+        ProjectModel.Geometry.Point2D Hand() => page.LimbHandles(page.Working.Panels[panelId].CharacterInstances[0]).Single(h => h.Limb == arm).Point;
+        ProjectModel.Geometry.Point2D Elbow() => page.BendHandles(page.Working.Panels[panelId].CharacterInstances[0]).Single(h => h.Limb == arm).Point;
+        Point ToWindow(ProjectModel.Geometry.Point2D p) => canvas.TranslatePoint(canvas.PageToControl(p), window)!.Value;
+        static double Dist(ProjectModel.Geometry.Point2D a, ProjectModel.Geometry.Point2D b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+        var mm = Dist(canvas.ControlToPage(new Point(0, 0)), canvas.ControlToPage(new Point(1, 0))); // one pixel, in page mm
+        var rest = Hand();
+
+        // Caught five pixels below its middle - the far side from the shoulder - and moved one pixel, three times over.
+        for (var grab = 0; grab < 3; grab++)
+        {
+            var at = ToWindow(Hand()) + new Vector(0, 5);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseMove(at + new Vector(1, 0));
+            window.MouseUp(at + new Vector(1, 0), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.True(Dist(rest, Hand()) < 4.5 * mm, $"the hand went {Dist(rest, Hand()) / mm:F1} pixels for three of the pointer's");
+
+        var (hand, elbow) = (Hand(), Elbow());
+        var pull = ToWindow(elbow);
+        window.MouseDown(pull, MouseButton.Left);
+        window.MouseMove(pull + new Vector(-30, 0));
+        window.MouseUp(pull + new Vector(-30, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Elbow().X < elbow.X - 10 * mm, "the elbow went out with the pointer");
+        Assert.True(Dist(hand, Hand()) < 0.5 * Dist(elbow, Elbow()), "the hand stayed about where it was: the arm bent at the elbow");
+        Assert.True(window.Workspace.History.CanUndo);
+    }
+
     [Fact]
     public void The_pose_gallery_on_the_Character_tab_poses_the_selected_character()
     {
