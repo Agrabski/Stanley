@@ -27,7 +27,7 @@ public static class LetteringFonts
     private static readonly FontFamily InterFamily = new("fonts:Inter#Inter");
     private static readonly Uri BundledKey = new("fonts:Stanley");
     private static Uri? _comicKey;
-    private static int _comicCollections;
+    private static readonly Dictionary<string, Uri> ComicCollections = new(StringComparer.Ordinal); // by what's in them; never taken back from Avalonia
     private static IReadOnlyList<FontBoxItem>? _boxItems;
     private static readonly Lock Gate = new();
     private static bool _installed;
@@ -64,8 +64,16 @@ public static class LetteringFonts
 
     /// <summary>
     /// Follows the fonts the open comic carries (<see cref="ComicFonts.Use"/>, which has just given
-    /// them to <see cref="Lettering"/>): the font box lists them, and Avalonia's text gets them
-    /// too - in a collection of this comic's own, so the last comic's go with it.
+    /// them to <see cref="Lettering"/>): the font box lists them (its rows are made afresh, also
+    /// when the comic has none), and Avalonia's text gets them too, in a collection of that
+    /// comic's own.
+    /// <para>
+    /// A collection given to Avalonia is <b>never taken back</b> (docs/lettering-fonts.md §6):
+    /// text set in one of its fonts - a font box's previews, the inline editor, anything in a
+    /// window still open - throws out of its next layout pass once the collection is gone
+    /// ("Could not create glyphTypeface"), and takes the window with it. The same files (the
+    /// same comic opened again, its next issue) share one collection, so they don't pile up.
+    /// </para>
     /// </summary>
     internal static void UseComicFonts(IReadOnlyList<byte[]> files)
     {
@@ -73,39 +81,76 @@ public static class LetteringFonts
         {
             _choices = null;
             _boxItems = null;
+            _comicKey = null;
         }
-        if (Application.Current is null)
-            return; // no Avalonia text to tell (the command line, unit tests)
+        if (Application.Current is null || files.Count == 0)
+            return; // no Avalonia text to tell (the command line, unit tests), or nothing to tell it
         try
         {
-            if (_comicKey is { } old)
-                FontManager.Current.RemoveFontCollection(old);
-            _comicKey = null;
-            if (files.Count == 0)
-                return;
-            var key = new Uri($"fonts:StanleyComic{++_comicCollections}");
-            FontManager.Current.AddFontCollection(new LetteringFontCollection(key, files));
-            _comicKey = key;
+            using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            foreach (var file in files)
+                hash.AppendData(System.Security.Cryptography.SHA256.HashData(file));
+            var content = Convert.ToHexString(hash.GetHashAndReset());
+
+            Uri? key;
+            lock (Gate)
+                ComicCollections.TryGetValue(content, out key);
+            if (key is null)
+            {
+                key = new Uri($"fonts:StanleyComic{content[..16]}");
+                FontManager.Current.AddFontCollection(new LetteringFontCollection(key, files));
+            }
+            lock (Gate)
+            {
+                ComicCollections[content] = key;
+                _comicKey = key;
+            }
         }
         catch (Exception)
         {
-            // The page still draws in them (SkiaSharp has them); only the inline editor and the previews fall back.
-            _comicKey = null;
+            // The page still draws in them (SkiaSharp has them); the inline editor and the previews fall back (Shown).
         }
     }
 
-    /// <summary>What <paramref name="family"/> is drawn in on the page (itself, or the default when this computer lacks it), as an Avalonia font family.</summary>
+    /// <summary>What <paramref name="family"/> is drawn in on the page (itself, or the default when this computer lacks it), as an Avalonia font family - one Avalonia can make text in, always (<see cref="Shown"/>).</summary>
     public static FontFamily AvaloniaFamily(string? family)
     {
         var drawn = Lettering.Resolve(family);
         if (string.Equals(drawn, Inter, StringComparison.OrdinalIgnoreCase) && Lettering.IsBundled(Inter))
             return InterFamily;
         if (BundledFonts.Find(drawn) is { } bundled && Lettering.IsBundled(drawn))
-            return new FontFamily($"{BundledKey}#{bundled.Name}");
-        // Avalonia knows a comic's font by the name the font gives itself, whatever its folder is called.
-        if (Lettering.IsFromComic(drawn) && _comicKey is { } comic)
-            return new FontFamily($"{comic}#{Lettering.Typeface(drawn).FamilyName}");
-        return new FontFamily(drawn);
+            return Shown(new FontFamily($"{BundledKey}#{bundled.Name}"));
+        if (Lettering.IsFromComic(drawn))
+        {
+            Uri? comic;
+            lock (Gate)
+                comic = _comicKey;
+            // Avalonia knows a comic's font by the name the font gives itself, whatever its folder is called.
+            return comic is null ? InterFamily : Shown(new FontFamily($"{comic}#{Lettering.Typeface(drawn).FamilyName}"));
+        }
+        return new FontFamily(drawn); // the computer's own: Avalonia falls back by itself for a name it doesn't know
+    }
+
+    /// <summary>
+    /// <paramref name="family"/> if Avalonia can really make text in it, the default lettering
+    /// font if not. A family in one of our own collections that Avalonia can't make a glyph
+    /// typeface for doesn't fall back: it throws from the layout pass of whatever shows it. So
+    /// none is handed out unproved - a font file Avalonia couldn't read where SkiaSharp could, a
+    /// collection that never got registered. Without an Avalonia application there's no text to
+    /// break, and the family is only a name.
+    /// </summary>
+    private static FontFamily Shown(FontFamily family)
+    {
+        if (Application.Current is null)
+            return family;
+        try
+        {
+            return FontManager.Current.TryGetGlyphTypeface(new Typeface(family), out _) ? family : InterFamily;
+        }
+        catch (Exception)
+        {
+            return InterFamily;
+        }
     }
 
     /// <summary>Every font the font box offers: the bundled ones first, then the open comic's own, then the computer's, by name.</summary>

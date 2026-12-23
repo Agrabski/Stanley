@@ -89,9 +89,11 @@ public static class CharacterPosing
     /// <summary>
     /// Which way the elbow or knee bends, as <see cref="Reach"/> takes it: +1 or -1 for the
     /// side of the root-to-end line the middle joint is on now (in figure space), so reaching
-    /// for where the hand or foot already is leaves the joint where it is. Read once when a
-    /// drag starts and held for the whole drag, so the joint never snaps inside-out as the
-    /// limb passes straight. In a side view it's anatomical - knees bend forward, elbows back.
+    /// for where the hand or foot already is leaves the joint where it is. Held for as long as
+    /// the limb stays bent, so the joint never snaps inside-out. In a side view it's
+    /// anatomical - knees bend forward, elbows back - and a straight limb, which has no side,
+    /// bends the way a body does (<see cref="NaturalBend"/>, for where its end is). A limb all but
+    /// straight still has a side here; a drag goes by <see cref="GrabbedBend"/>, which hasn't.
     /// </summary>
     public static int BendSign(CharacterDefinition character, CharacterInstance instance, Limb limb)
     {
@@ -102,13 +104,65 @@ public static class CharacterPosing
         // the joint on the line's negative side - so the sign is the opposite of Side's (#76:
         // read as Side, the elbow jumped inside-out the moment a hand was grabbed).
         var figure = Figure(character, instance);
+        var sign = BentSide(figure, limb);
+        return sign != 0 ? sign : NaturalBend(character, instance, limb, instance.Placement.ToPage(Joint(figure.Layout, Chain(limb).End)));
+    }
+
+    /// <summary>The bend the limb has as posed, as <see cref="Reach"/> takes it; 0 dead straight.</summary>
+    private static int BentSide(BodyFigure figure, Limb limb)
+    {
         var (root, middle, end) = Chain(limb);
-        var sign = Side(Joint(figure.Layout, root), Joint(figure.Layout, end), Joint(figure.Layout, middle));
-        if (sign != 0)
-            return -sign;
-        // Dead straight: bend the way the limb does at rest.
-        sign = Side(Joint(figure.BaseLayout, root), Joint(figure.BaseLayout, end), Joint(figure.BaseLayout, middle));
-        return sign != 0 ? -sign : 1;
+        return -Side(Joint(figure.Layout, root), Joint(figure.Layout, end), Joint(figure.Layout, middle));
+    }
+
+    /// <summary>
+    /// The bend a hand or foot is grabbed with, for <see cref="Drag"/>: <see cref="BendSign"/>
+    /// of a bent limb, or 0 for a straight one - which has no side yet, and takes the natural
+    /// one for wherever it's first bent.
+    /// </summary>
+    public static int GrabbedBend(CharacterDefinition character, CharacterInstance instance, Limb limb) =>
+        IsStraight(Figure(character, instance), limb) ? 0 : BendSign(character, instance, limb);
+
+    /// <summary><see cref="GrabbedBend"/> for an end that stays where it is (a planted foot): a straight limb bends the natural way for there.</summary>
+    private static int BendInPlace(CharacterDefinition character, CharacterInstance instance, Limb limb) =>
+        GrabbedBend(character, instance, limb) is not 0 and var bend ? bend : NaturalBend(character, instance, limb, EndPoint(character, instance, limb));
+
+    /// <summary>
+    /// Which way a straight limb bends when its hand or foot is brought in to
+    /// <paramref name="pageTarget"/>, as a body would: side on, knees forward and elbows back;
+    /// from the front, elbows and knees out from the body; partly turned, knees forward (the
+    /// feet point that way), the near elbow back and the far one out ahead. It depends on
+    /// where the hand goes: an elbow that's out with the hand by the hip is out with the hand
+    /// by the ear too, which is the other turn of the joint (#188: one sign whatever the
+    /// target folded one arm of every character in across its own chest).
+    /// </summary>
+    public static int NaturalBend(CharacterDefinition character, CharacterInstance instance, Limb limb, Point2D pageTarget)
+    {
+        var view = instance.Pose.ViewAngle;
+        if (view == ViewAngle.Profile)
+            return IsLeg(limb) ? 1 : -1;
+        var outward = view == ViewAngle.ThreeQuarter && IsLeg(limb) ? 1 : PosePresets.Outward(character, instance, limb);
+        var root = LimbFrame(character, instance, limb).Root;
+        var target = instance.Placement.ToFigure(pageTarget);
+        // Of Solve's two answers, +1's joint is the one further to +x when the target is below the root.
+        if (Math.Abs(target.Y - root.Y) > 1e-9)
+            return target.Y > root.Y ? outward : -outward;
+        // Level with the shoulder or hip, neither is further out: an elbow hangs under the arm, a knee comes up.
+        var hanging = target.X > root.X ? -1 : 1;
+        return IsLeg(limb) ? -hanging : hanging;
+    }
+
+    /// <summary>How little a limb may be bent (degrees off straight) and still count as straight: more than a reach to its full length leaves (rounding, and the hair it stops short by), too little to see.</summary>
+    private const double StraightWithin = 1;
+
+    /// <summary>Whether the limb is straight as posed: its elbow or knee is on no side, so the next bend may be to either.</summary>
+    private static bool IsStraight(BodyFigure figure, Limb limb)
+    {
+        var (root, middle, end) = Chain(limb);
+        var (r, m, e) = (Joint(figure.Layout, root), Joint(figure.Layout, middle), Joint(figure.Layout, end));
+        if (Distance(r, m) < 1e-9 || Distance(m, e) < 1e-9)
+            return true;
+        return Math.Abs(Wrap(AngleOf(m, e) - AngleOf(r, m))) < StraightWithin;
     }
 
     /// <summary>
@@ -124,13 +178,61 @@ public static class CharacterPosing
     }
 
     /// <summary>
+    /// A hand or foot dragged to <paramref name="pageTarget"/> from <paramref name="start"/>
+    /// (the drag's starting pose): <see cref="Reach"/>, bending the way <paramref name="bend"/>
+    /// says - <see cref="GrabbedBend"/> when the drag starts, then whatever this left there.
+    /// A bent limb keeps its side for the whole drag. One that's straight (0) takes the natural
+    /// side for the target the moment it's in reach (<see cref="NaturalBend"/>) and keeps that;
+    /// pulled out to its full length it's straight again, so an elbow bent the wrong way is put
+    /// right by pulling the hand out and bringing it back.
+    /// </summary>
+    public static CharacterInstance Drag(CharacterDefinition character, CharacterInstance start, Limb limb, Point2D pageTarget, ref int bend)
+    {
+        var (root, length) = LimbFrame(character, start, limb);
+        if (Distance(root, start.Placement.ToFigure(pageTarget)) >= length)
+            bend = 0;
+        else if (bend == 0)
+            bend = NaturalBend(character, start, limb, pageTarget);
+        return Reach(character, start, limb, pageTarget, bend);
+    }
+
+    /// <summary>
     /// Drags the limb's elbow or knee handle: the upper arm or thigh swings about the
     /// shoulder or hip so the joint follows <paramref name="pageTarget"/> (landing on it
-    /// when it's at the bone's length, pointing at it otherwise - the same reach-towards
-    /// behaviour as a hand/foot drag, one bone shorter). The forearm or shin keeps its bend,
-    /// so the hand or foot rides along. Only the limb's upper rotation changes.
+    /// when it's at the bone's length, pointing at it otherwise), and the forearm or shin
+    /// goes on pointing at where the hand or foot was in <paramref name="start"/> (the drag's
+    /// starting pose) - so the hand stays about where it is and the limb bends at the joint,
+    /// either way, as the joint is pulled across (#188: pulling the elbow of a straight arm
+    /// bends it, and an elbow bent the wrong way is dragged over to the right one). The hand
+    /// is exactly where it was whenever the joint is a forearm's length from it.
+    /// <see cref="Swing"/> is the other way to drag it.
     /// </summary>
-    public static CharacterInstance Bend(CharacterDefinition character, CharacterInstance instance, Limb limb, Point2D pageTarget)
+    public static CharacterInstance Bend(CharacterDefinition character, CharacterInstance start, Limb limb, Point2D pageTarget)
+    {
+        var swung = Swing(character, start, limb, pageTarget);
+        if (ReferenceEquals(swung, start))
+            return start;
+        var (_, middle, end) = Chain(limb);
+        var before = Figure(character, start).Layout;
+        var after = Figure(character, swung).Layout;
+        var (joint, held, wanted) = (Joint(after, middle), Joint(after, end), Joint(before, end));
+        var forearm = Distance(joint, held);
+        if (forearm < 1e-9 || Distance(joint, wanted) < forearm * 1e-3)
+            return swung; // no forearm to aim, or the joint is on the very spot the hand was: no direction to it
+        var (upper, lower) = (Rotation(swung, Chain(limb).Root), Rotation(swung, middle));
+        var aimed = WithLimb(swung, limb, upper, Wrap(lower + AngleOf(joint, wanted) - AngleOf(joint, held)));
+        // Side on there's one way a knee or an elbow bends: pulled over to the other, the limb goes straight and no further.
+        if (start.Pose.ViewAngle == ViewAngle.Profile && !IsStraight(Figure(character, aimed), limb) && BentSide(Figure(character, aimed), limb) != BendSign(character, aimed, limb))
+            return WithLimb(swung, limb, upper, Wrap(lower + AngleOf(Joint(after, Chain(limb).Root), joint) - AngleOf(joint, held)));
+        return aimed;
+    }
+
+    /// <summary>
+    /// The whole limb swung about its shoulder or hip so the elbow or knee follows
+    /// <paramref name="pageTarget"/>: the forearm or shin keeps its bend and the hand or foot
+    /// rides along (Shift+drag on the joint's handle). Only the limb's upper rotation changes.
+    /// </summary>
+    public static CharacterInstance Swing(CharacterDefinition character, CharacterInstance instance, Limb limb, Point2D pageTarget)
     {
         var reference = Figure(character, instance).BaseLayout;
         var (root, middle, _) = Chain(limb);
@@ -139,9 +241,11 @@ public static class CharacterPosing
         var target = instance.Placement.ToFigure(pageTarget);
         if (Distance(s, e0) < 1e-9 || Distance(s, target) < 1e-9)
             return instance;
-        var lower = instance.Pose.BoneRotations.FirstOrDefault(r => r.Bone == middle)?.Degrees ?? 0;
-        return WithLimb(instance, limb, Wrap(AngleOf(s, target) - AngleOf(s, e0)), lower);
+        return WithLimb(instance, limb, Wrap(AngleOf(s, target) - AngleOf(s, e0)), Rotation(instance, middle));
     }
+
+    private static double Rotation(CharacterInstance instance, HumanoidBone bone) =>
+        instance.Pose.BoneRotations.FirstOrDefault(r => r.Bone == bone)?.Degrees ?? 0;
 
     /// <summary>
     /// Moves the hips by <paramref name="pageDelta"/> from where they are in
@@ -164,7 +268,7 @@ public static class CharacterPosing
             Math.Clamp(from.Y + delta.Y, Math.Min(BodyRig.HipsDragRise, from.Y), Math.Min(range.Bottom, MaxHipsDrop(character, start))));
 
         var pins = new[] { Limb.LeftLeg, Limb.RightLeg }
-            .Select(leg => (Leg: leg, Foot: EndPoint(character, start, leg), Bend: BendSign(character, start, leg)))
+            .Select(leg => (Leg: leg, Foot: EndPoint(character, start, leg), Bend: BendInPlace(character, start, leg)))
             .ToList();
         var moved = start with { Pose = start.Pose with { HipsShift = shift } };
         foreach (var (leg, foot, bend) in pins)

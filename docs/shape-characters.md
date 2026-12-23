@@ -270,6 +270,12 @@ head (character-authoring-poc.md §10).
   rest fit a stubby-legged blob as they fit an adult. The #76 test (grab every hand and
   foot of every preset without moving it; the joint stays put) runs on every shipped
   creature preset as well.
+- A shape body's arms and legs are **dead straight at rest** (`Chain` lays the three joints
+  on one line; the mannequin's are within a degree), so they have no bend side to keep:
+  the first bend is `CharacterPosing.NaturalBend`'s. Never give them a fixed sign - +1 for
+  both arms folded one of them in across the chest (#188, "Bending at the elbow" in
+  character-authoring-poc.md §10; `ElbowBendingTests` runs every limb of both rigs in all
+  three views).
 
 ## 8. Library
 
