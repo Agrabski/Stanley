@@ -65,7 +65,8 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
 - **Self-updating.** Built-in update checking and installing on a Stable or
   Nightly channel.
 - **Git-friendly project format.** Comics are saved as plain folders/files
-  suitable for version control, not an opaque binary blob.
+  suitable for version control, not an opaque binary blob. A comic made with
+  a newer Stanley opens to look at, and is never saved over by an older one.
 - **Command-line interface.** The same `stanley` executable also works from
   the terminal (`stanley init`, `stanley issue add`, `stanley issue list`,
   `stanley assets import`) for scripting and automation.

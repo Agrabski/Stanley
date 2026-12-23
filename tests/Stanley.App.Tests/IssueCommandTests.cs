@@ -221,4 +221,78 @@ public class IssueCommandTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    // ---------------------------------------------------------------- a comic from a newer Stanley (docs/project-format.md)
+
+    private static void MakeNewer(string folder)
+    {
+        var path = Path.Combine(folder, "stanley.json");
+        var json = File.ReadAllText(path);
+        File.WriteAllText(path, "{\n  \"formatVersion\": 99,\n  \"somethingNew\": true," + json[(json.IndexOf('{') + 1)..]);
+    }
+
+    private static Dictionary<string, string> FilesIn(string folder) =>
+        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetRelativePath(folder, f), f => Convert.ToHexString(File.ReadAllBytes(f)));
+
+    private static (int ExitCode, string Output, string Error) RunWithErrors(params string[] args)
+    {
+        var original = Console.Error;
+        using var writer = new StringWriter();
+        Console.SetError(writer);
+        try
+        {
+            var (exitCode, output) = Run(args);
+            return (exitCode, output, writer.ToString());
+        }
+        finally
+        {
+            Console.SetError(original);
+        }
+    }
+
+    [Fact]
+    public void Add_and_remove_refuse_a_comic_from_a_newer_Stanley_and_leave_it_as_it_is()
+    {
+        var path = InitProject("newer");
+        Run("add", path);
+        var (_, second) = Run("add", path);
+        MakeNewer(path);
+        var before = FilesIn(path);
+
+        var add = RunWithErrors("add", path);
+        var remove = RunWithErrors("remove", path, second.Trim());
+
+        Assert.Equal(1, add.ExitCode);
+        Assert.Equal("", add.Output);
+        Assert.Contains("newer Stanley", add.Error, StringComparison.Ordinal);
+        Assert.Equal(1, remove.ExitCode);
+        Assert.Contains("newer Stanley", remove.Error, StringComparison.Ordinal);
+        Assert.Equal(before, FilesIn(path));
+    }
+
+    [Fact]
+    public void List_still_lists_a_comic_from_a_newer_Stanley_with_a_warning()
+    {
+        var path = InitProject("newer-list");
+        var (_, id) = Run("add", path);
+        MakeNewer(path);
+
+        var list = RunWithErrors("list", path);
+
+        Assert.Equal(0, list.ExitCode);
+        Assert.Contains(id.Trim(), list.Output, StringComparison.Ordinal);
+        Assert.Contains("newer Stanley", list.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Init_with_force_starts_afresh_over_a_comic_from_a_newer_Stanley()
+    {
+        var path = InitProject("newer-init");
+        MakeNewer(path);
+
+        var exitCode = InitCommand.Build().Parse([path, "--force", "--title", "Fresh"]).Invoke();
+
+        Assert.Equal(0, exitCode);
+        Assert.False(new ProjectRepository(path).IsNewerFormat);
+    }
 }

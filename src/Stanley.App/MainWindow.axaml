@@ -193,6 +193,12 @@
             </StackPanel>
         </Border>
 
+        <!-- For as long as a comic from a newer Stanley is open (docs/project-format.md): why nothing done to it can be saved. -->
+        <Border Name="NewerStanleyNotice" Classes="toast" IsVisible="{Binding NeedsNewerStanley}" HorizontalAlignment="Center"
+                VerticalAlignment="Bottom" Margin="20,0,20,40" BorderBrush="#C0392B">
+            <TextBlock Name="NewerStanleyNoticeText" Text="{Binding NewerStanleyNotice}" TextWrapping="Wrap" MaxWidth="520" />
+        </Border>
+
         <app:Backstage Name="BackstageView" IsVisible="{Binding IsBackstageOpen}" />
     </Grid>
 </Window>

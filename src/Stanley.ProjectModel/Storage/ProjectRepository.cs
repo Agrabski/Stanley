@@ -53,13 +53,43 @@ public sealed class ProjectRepository
             "*.jpg filter=lfs diff=lfs merge=lfs -text\n" +
             "*.psd filter=lfs diff=lfs merge=lfs -text\n");
 
+        // A new comic takes the folder over, whatever version was there (`stanley init --force`).
+        repository._writable = true;
         repository.SaveManifest(new SeriesManifest(title, defaultPageTrim, [], format));
         return repository;
     }
 
     public SeriesManifest LoadManifest() => ProjectJson.Read<SeriesManifest>(ManifestPath);
 
-    public void SaveManifest(SeriesManifest manifest) => ProjectJson.Write(ManifestPath, manifest);
+    /// <summary>Writes <c>stanley.json</c>, as the version of the format this build writes (<see cref="ProjectFormat.Stamp"/>) whatever <paramref name="manifest"/> says.</summary>
+    public void SaveManifest(SeriesManifest manifest)
+    {
+        EnsureWritable();
+        ProjectJson.Write(ManifestPath, manifest with { FormatVersion = ProjectFormat.Stamp });
+    }
+
+    /// <summary>The version of the project format the comic on disk needs (<see cref="ProjectFormat"/>), read from its manifest alone; the first if there's no manifest yet.</summary>
+    public int FormatVersion => File.Exists(ManifestPath) ? ProjectFormat.ReadVersion(ManifestPath) : ProjectFormat.First;
+
+    /// <summary>Whether the comic is from a later version of the format than this build knows, so it can be read (if it can) but not written.</summary>
+    public bool IsNewerFormat => ProjectFormat.IsNewer(FormatVersion);
+
+    // Looked up once: a repository is made for one open, save or command, not kept.
+    private bool _writable;
+
+    /// <summary>
+    /// Throws <see cref="NewerProjectFormatException"/> if the comic is from a later version of
+    /// the format. Everything here that writes or deletes calls it first, since this build would
+    /// write the comic back without whatever it doesn't know (docs/project-format.md).
+    /// </summary>
+    public void EnsureWritable()
+    {
+        if (_writable)
+            return;
+        if (IsNewerFormat)
+            throw new NewerProjectFormatException(ProjectFormat.NewerMessage);
+        _writable = true;
+    }
 
     private string ManifestPath => Path.Combine(RootDirectory, ProjectPaths.ManifestFileName);
 
@@ -76,7 +106,11 @@ public sealed class ProjectRepository
     public IReadOnlyList<CharacterDefinition> ListCharacters() => _characters.List();
 
     /// <summary>Removes a character's whole folder (revisions and stickers too). A no-op if it was never saved.</summary>
-    public void DeleteCharacter(CharacterId id) => _characters.Delete(id);
+    public void DeleteCharacter(CharacterId id)
+    {
+        EnsureWritable();
+        _characters.Delete(id);
+    }
 
     /// <summary>
     /// Writes the character's whole folder: <c>character.json</c>, every sticker in its
@@ -84,11 +118,19 @@ public sealed class ProjectRepository
     /// and its named looks - and removes the stickers, art files, tiles and looks it no
     /// longer has. Files whose content is unchanged aren't rewritten.
     /// </summary>
-    public void SaveCharacter(CharacterDefinition character) => _characters.Save(character);
+    public void SaveCharacter(CharacterDefinition character)
+    {
+        EnsureWritable();
+        _characters.Save(character);
+    }
 
     public CharacterRevision LoadCharacterRevision(CharacterId characterId, CharacterRevisionId revisionId) => _characters.LoadRevision(characterId, revisionId);
 
-    public void SaveCharacterRevision(CharacterRevision revision) => _characters.SaveRevision(revision);
+    public void SaveCharacterRevision(CharacterRevision revision)
+    {
+        EnsureWritable();
+        _characters.SaveRevision(revision);
+    }
 
     private string ObjectsDir => Path.Combine(RootDirectory, ProjectPaths.ObjectsDirName);
 
@@ -99,10 +141,18 @@ public sealed class ProjectRepository
     public IReadOnlyList<ObjectGroup> ListObjectGroups() => _objectGroups.List();
 
     /// <summary>Writes an object group's <c>group.json</c> and its art files, removing art it no longer references.</summary>
-    public void SaveObjectGroup(ObjectGroup group) => _objectGroups.Save(group);
+    public void SaveObjectGroup(ObjectGroup group)
+    {
+        EnsureWritable();
+        _objectGroups.Save(group);
+    }
 
     /// <summary>Removes an object group's whole folder. A no-op if it was never saved. Existing panels keep whatever inline copy they already have.</summary>
-    public void DeleteObjectGroup(ObjectGroupId id) => _objectGroups.Delete(id);
+    public void DeleteObjectGroup(ObjectGroupId id)
+    {
+        EnsureWritable();
+        _objectGroups.Delete(id);
+    }
 
     private string PosesDir => Path.Combine(RootDirectory, ProjectPaths.PosesDirName);
 
@@ -114,6 +164,7 @@ public sealed class ProjectRepository
 
     public void SavePose(Pose pose)
     {
+        EnsureWritable();
         var path = ProjectPaths.ResolveOrCreateEntityFilePath(PosesDir, pose.Id, pose.Name, ProjectPaths.JsonExtension);
         ProjectJson.Write(path, pose);
     }
@@ -128,6 +179,7 @@ public sealed class ProjectRepository
 
     public void SaveProp(Prop prop)
     {
+        EnsureWritable();
         var dir = ProjectPaths.ResolveOrCreateEntityDir(PropsDir, prop.Id, prop.Name);
         Directory.CreateDirectory(Path.Combine(dir, ProjectPaths.VariantsDirName));
         ProjectJson.Write(Path.Combine(dir, ProjectPaths.PropFileName), prop);
@@ -143,6 +195,7 @@ public sealed class ProjectRepository
 
     public void SaveBackground(Background background)
     {
+        EnsureWritable();
         var dir = ProjectPaths.ResolveOrCreateEntityDir(BackgroundsDir, background.Id, background.Name);
         Directory.CreateDirectory(Path.Combine(dir, ProjectPaths.BackdropsDirName));
         Directory.CreateDirectory(Path.Combine(dir, ProjectPaths.RevisionsDirName));
@@ -159,6 +212,7 @@ public sealed class ProjectRepository
 
     public void SaveBackgroundRevision(BackgroundRevision revision)
     {
+        EnsureWritable();
         var dir = Path.Combine(BackgroundDirOrThrow(revision.BackgroundId), ProjectPaths.RevisionsDirName);
         var path = ProjectPaths.ResolveOrCreateEntityFilePath(dir, revision.Id, revision.Name, ProjectPaths.JsonExtension);
         ProjectJson.Write(path, revision);
@@ -174,6 +228,7 @@ public sealed class ProjectRepository
 
     public void SaveIssue(Issue issue)
     {
+        EnsureWritable();
         var dir = ProjectPaths.ResolveOrCreateEntityDir(IssuesDir, issue.Id, DisplayName(issue.Number, issue.Title));
         Directory.CreateDirectory(Path.Combine(dir, ProjectPaths.PagesDirName));
         Directory.CreateDirectory(Path.Combine(dir, ProjectPaths.ArtDirName));
@@ -183,6 +238,7 @@ public sealed class ProjectRepository
     /// <summary>Removes an issue's whole folder (its pages, panels and art). A no-op if it was never saved. The caller removes it from the manifest's <c>IssueIds</c>.</summary>
     public void DeleteIssue(IssueId id)
     {
+        EnsureWritable();
         if (ProjectPaths.FindEntityDir(IssuesDir, id) is { } dir)
             Directory.Delete(dir, recursive: true);
     }
@@ -197,6 +253,7 @@ public sealed class ProjectRepository
 
     public void SavePage(IssueId issueId, Page page)
     {
+        EnsureWritable();
         var dir = ProjectPaths.ResolveOrCreateEntityDir(PagesDir(issueId), page.Id, page.Label ?? "page");
         Directory.CreateDirectory(Path.Combine(dir, ProjectPaths.PanelsDirName));
         ProjectJson.Write(Path.Combine(dir, ProjectPaths.PageFileName), page);
@@ -212,6 +269,7 @@ public sealed class ProjectRepository
 
     public void SavePanel(IssueId issueId, PageId pageId, Panel panel)
     {
+        EnsureWritable();
         var panelsDir = Path.Combine(PageDirOrThrow(issueId, pageId), ProjectPaths.PanelsDirName);
         Directory.CreateDirectory(panelsDir);
         ProjectJson.Write(ProjectPaths.PanelFilePath(panelsDir, panel.Id), panel);
@@ -220,6 +278,7 @@ public sealed class ProjectRepository
     /// <summary>Removes a page's folder (its page.json and all its panels), e.g. after the page was deleted in the editor. A no-op if it was never saved. The caller removes it from its issue's <c>PageIds</c>.</summary>
     public void DeletePage(IssueId issueId, PageId pageId)
     {
+        EnsureWritable();
         if (ProjectPaths.FindEntityDir(PagesDir(issueId), pageId) is { } dir)
             Directory.Delete(dir, recursive: true);
     }
@@ -227,6 +286,7 @@ public sealed class ProjectRepository
     /// <summary>Removes a panel's file, e.g. after the panel was deleted in the editor. A no-op if it was never saved.</summary>
     public void DeletePanel(IssueId issueId, PageId pageId, PanelId panelId)
     {
+        EnsureWritable();
         var path = ProjectPaths.PanelFilePath(Path.Combine(PageDirOrThrow(issueId, pageId), ProjectPaths.PanelsDirName), panelId);
         if (File.Exists(path))
             File.Delete(path);
@@ -246,6 +306,7 @@ public sealed class ProjectRepository
     /// <summary>Writes a picture into the issue's <c>art/</c> folder - unless the same content is already there, so an unchanged save touches nothing.</summary>
     public void SaveIssueArt(IssueId issueId, string name, ArtFile file)
     {
+        EnsureWritable();
         if (!IssueArt.IsValidName(name))
             throw new ArgumentException($"'{name}' isn't a picture file name.", nameof(name));
         var dir = IssueArtDir(issueId);
@@ -259,6 +320,7 @@ public sealed class ProjectRepository
     /// <summary>Removes a picture from the issue's <c>art/</c> folder; a no-op if it isn't there.</summary>
     public void DeleteIssueArt(IssueId issueId, string name)
     {
+        EnsureWritable();
         if (!IssueArt.IsValidName(name))
             return;
         var path = Path.Combine(IssueArtDir(issueId), name);
@@ -283,6 +345,7 @@ public sealed class ProjectRepository
 
     public void SaveTitlePage(Page page)
     {
+        EnsureWritable();
         Directory.CreateDirectory(TitlePagePanelsDir);
         ProjectJson.Write(Path.Combine(TitlePageDir, ProjectPaths.PageFileName), page);
     }
@@ -297,6 +360,7 @@ public sealed class ProjectRepository
 
     public void SaveTitlePagePanel(Panel panel)
     {
+        EnsureWritable();
         Directory.CreateDirectory(TitlePagePanelsDir);
         ProjectJson.Write(ProjectPaths.PanelFilePath(TitlePagePanelsDir, panel.Id), panel);
     }
@@ -304,6 +368,7 @@ public sealed class ProjectRepository
     /// <summary>Removes one of the title page's panel files; a no-op if it isn't there.</summary>
     public void DeleteTitlePagePanel(PanelId panelId)
     {
+        EnsureWritable();
         var path = ProjectPaths.PanelFilePath(TitlePagePanelsDir, panelId);
         if (File.Exists(path))
             File.Delete(path);
@@ -312,6 +377,7 @@ public sealed class ProjectRepository
     /// <summary>Removes the comic's title page - page, panels and pictures; a no-op if it has none.</summary>
     public void DeleteTitlePage()
     {
+        EnsureWritable();
         if (Directory.Exists(TitlePageDir))
             Directory.Delete(TitlePageDir, recursive: true);
     }
@@ -328,6 +394,7 @@ public sealed class ProjectRepository
     /// <summary>Writes a picture the title page uses - unless the same content is already there.</summary>
     public void SaveTitlePageArt(string name, ArtFile file)
     {
+        EnsureWritable();
         if (!IssueArt.IsValidName(name))
             throw new ArgumentException($"'{name}' isn't a picture file name.", nameof(name));
         var path = Path.Combine(TitlePageArtDir, name);
@@ -339,6 +406,7 @@ public sealed class ProjectRepository
 
     public void DeleteTitlePageArt(string name)
     {
+        EnsureWritable();
         if (!IssueArt.IsValidName(name))
             return;
         var path = Path.Combine(TitlePageArtDir, name);

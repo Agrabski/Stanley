@@ -9,6 +9,7 @@ using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.Rendering;
+using Stanley.EditorFramework;
 
 namespace Stanley.Editors;
 
@@ -120,7 +121,9 @@ public sealed class PageCanvasControl : Control
         e.Handled = true;
     }
 
-    private async void OnDrop(object? sender, DragEventArgs e)
+    private void OnDrop(object? sender, DragEventArgs e) => Guarded.Run(() => OnDropAsync(e), "add what was dropped", message => _viewModel?.ShowProblem(message));
+
+    private async Task OnDropAsync(DragEventArgs e)
     {
         if (_viewModel is not { } vm || AssetSharing.DroppedFile(e.DataTransfer) != null)
             return;
