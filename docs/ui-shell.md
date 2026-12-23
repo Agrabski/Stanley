@@ -141,6 +141,9 @@ has a stale "Page 3" in it. Gotchas:
   with `Enum.TryParse` + `Enum.IsDefined` and falls back to a default (`Theme` is the
   pattern). File › Options is in `Backstage.axaml`: radio buttons bound to
   `Is…Theme` flags on `MainWindowViewModel`.
+- **Language** (docs/localisation.md §2) is the layout setting's twin: `AppSettings.Language` (a code, absent
+  for System default), a `LanguageBox` in Options listing `LanguageChoices`, `IsLanguageRestartPending` and the
+  same `RestartCommand`. It's read once, in `Program.RunGui` - never by a test, so tests are in English.
 - The theme is applied live (`ThemeSwitcher`). `App.axaml` loads `FluentTheme`,
   `DockFluentTheme`, the ColorPicker theme and `RibbonStyles.axaml`.
 - Headless UI tests build `new MainWindow(viewModel?)` and reach ribbon controls

@@ -205,6 +205,13 @@ A comic says which **project format version** it needs (`formatVersion` in `stan
 `ProjectFormat`, docs/project-format.md): add a line to `ProjectFormat.Changes` with any change to what's saved
 that an older Stanley would lose on saving, and a comic from a newer Stanley opens to look at but is never
 written to (`ProjectRepository.EnsureWritable`, `ComicProject.NeedsNewerStanley`; the CLI refuses).
+**Every text a user reads goes through the UI's language** (docs/localisation.md): `T("Saved to {0}", path)` in C#
+(`using static Stanley.Localization.Loc;`; `Tn` for counted phrases, `Tc` for a context, `N` to mark one translated elsewhere) and
+`{l:T 'Delete'}` in XAML, the English being the key - then add its Polish to the area's catalogue in
+`src/Stanley.Localization/Languages/pl/` (`app.json`, `editors-page.json`, `editors-characters.json`, `editors-shared.json`, `core.json`).
+A plain literal, a whole sentence, never in a static initializer; ids, saved words, log lines and the CLI stay English.
+File › Options › Language (System default / English / Polski, `AppSettings.Language`) applies at the next start; tests always read English.
+`tests/Stanley.Localization.Tests` holds it all in place and lists the XAML not converted yet (`untranslated-xaml.txt`, which only shrinks).
 **No `async void`**: an event handler that awaits is an `async Task` method run through `Guarded.Run`
 (Stanley.EditorFramework; docs/ui-shell.md §7), which logs what it throws and says so in the view's own problem
 line instead of crashing the app.
@@ -220,6 +227,7 @@ src/Stanley.Editing.Abstractions/ # EditResult only, zero-dependency shared voca
 src/Stanley.Editing/              # pure editing functions (bubble/panel operations), Avalonia-free
 src/Stanley.EditorFramework/      # undo/redo (EditorHistory), gesture lifecycle (EditorViewModel), Dock.Avalonia-coupled
 src/Stanley.Editors/              # concrete editors (PageEditorViewModel, PageEditorView, PageEditorHost)
+src/Stanley.Localization/         # the UI's language: T("...") and the catalogues, zero-dependency (docs/localisation.md)
 src/Stanley.ProjectModel/         # project/data model + JSON persistence, no Avalonia/SkiaSharp dependency
 src/Stanley.Rendering/            # pure SkiaSharp rendering (bubble/panel path-building, text, drawing)
 src/Stanley.App/                  # the `stanley` executable: Avalonia GUI host (window, File view, Documents/) + CLI (Commands/)
@@ -228,6 +236,7 @@ tests/Stanley.App.Tests/           # xunit v3, CLI command unit tests
 tests/Stanley.Editing.Tests/       # xunit v3, editing operation unit tests
 tests/Stanley.EditorFramework.Tests/ # xunit v3, undo/redo + gesture lifecycle unit tests
 tests/Stanley.Editors.Tests/       # xunit v3, concrete editor unit tests
+tests/Stanley.Localization.Tests/  # xunit v3, the UI's language and its guard rails (every text translated)
 tests/Stanley.ProjectModel.Tests/  # xunit v3, id/serialization/repository unit tests
 tests/Stanley.Rendering.Tests/     # xunit v3, rendering unit tests
 ```
@@ -240,6 +249,7 @@ dotnet test --project tests/Stanley.App.Tests/Stanley.App.Tests.csproj
 dotnet test --project tests/Stanley.Editing.Tests/Stanley.Editing.Tests.csproj
 dotnet test --project tests/Stanley.EditorFramework.Tests/Stanley.EditorFramework.Tests.csproj
 dotnet test --project tests/Stanley.Editors.Tests/Stanley.Editors.Tests.csproj
+dotnet test --project tests/Stanley.Localization.Tests/Stanley.Localization.Tests.csproj
 dotnet test --project tests/Stanley.ProjectModel.Tests/Stanley.ProjectModel.Tests.csproj
 dotnet test --project tests/Stanley.Rendering.Tests/Stanley.Rendering.Tests.csproj
 dotnet run --project src/Stanley.App

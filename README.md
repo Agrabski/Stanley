@@ -83,6 +83,10 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   shortcut, like Office's KeyTips.
 - **Self-updating.** Built-in update checking and installing on a Stable or
   Nightly channel.
+- **In your language.** Stanley's window comes up in Polish on a Polish system
+  and in English elsewhere, or in the one picked in File › Options › Language.
+  (The app's own window and File view so far; the editing tools are being
+  translated.)
 - **Git-friendly project format.** Comics are saved as plain folders/files
   suitable for version control, not an opaque binary blob. A comic made with
   a newer Stanley opens to look at, and is never saved over by an older one.
