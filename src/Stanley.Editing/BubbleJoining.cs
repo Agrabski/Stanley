@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -22,7 +23,7 @@ public static class BubbleJoining
     {
         var picked = indices.Distinct().ToList();
         if (picked.Count < 2 || picked.Any(i => i < 0 || i >= bubbles.Count))
-            return EditResult<IReadOnlyList<Bubble>>.Failure("Pick two or more bubbles to join.");
+            return EditResult<IReadOnlyList<Bubble>>.Failure(T("Pick two or more bubbles to join."));
 
         var ordered = picked
             .OrderBy(i => AnchorRing.BoundingBox(bubbles[i].Shape.Anchors).MidY)

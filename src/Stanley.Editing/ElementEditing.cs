@@ -1,6 +1,7 @@
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -50,7 +51,7 @@ public static class ElementEditing
         GroupElement group => ResizeGroup(group, bounds),
         FaceElement face => Widen(FaceEditing.Resize(face, bounds)),
         LimbElement limb => Widen(LimbEditing.Resize(limb, bounds)),
-        _ => EditResult<PanelElement>.Failure("This can't be resized.")
+        _ => EditResult<PanelElement>.Failure(T("This can't be resized."))
     };
 
     /// <summary>
@@ -67,7 +68,7 @@ public static class ElementEditing
     {
         var from = PanelElements.Bounds(group);
         if (from.Width <= 1e-9 || from.Height <= 1e-9)
-            return EditResult<PanelElement>.Failure("This group has no size to resize from.");
+            return EditResult<PanelElement>.Failure(T("This group has no size to resize from."));
 
         var (sx, sy) = (newBounds.Width / from.Width, newBounds.Height / from.Height);
         var resizedChildren = new List<PanelElement>(group.Children.Count);

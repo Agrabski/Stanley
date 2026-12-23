@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -25,12 +26,12 @@ public static class PanelLayoutEditing
     public static EditResult<Panel> Resize(Panel panel, Rect2D newBounds, Rect2D pageBounds)
     {
         if (newBounds.Width < MinPanelSizeMm - 1e-9 || newBounds.Height < MinPanelSizeMm - 1e-9)
-            return EditResult<Panel>.Failure($"A panel must be at least {MinPanelSizeMm}x{MinPanelSizeMm}mm.");
+            return EditResult<Panel>.Failure(T("A panel must be at least {0}x{0}mm.", MinPanelSizeMm));
 
         const double epsilon = 0.01;
         if (newBounds.Left < pageBounds.Left - epsilon || newBounds.Top < pageBounds.Top - epsilon ||
             newBounds.Right > pageBounds.Right + epsilon || newBounds.Bottom > pageBounds.Bottom + epsilon)
-            return EditResult<Panel>.Failure("A panel can't extend past the page.");
+            return EditResult<Panel>.Failure(T("A panel can't extend past the page."));
 
         var contents = PanelContentScale.Between(AnchorRing.BoundingBox(panel.Shape.Anchors), newBounds);
         return EditResult<Panel>.Success(panel with
@@ -68,13 +69,13 @@ public static class PanelLayoutEditing
     public static EditResult<(Panel First, Panel Second)> Split(Panel panel, BoundaryOrientation orientation, double fraction, double gutter = 0)
     {
         if (panel.Kind == PanelKind.Cloud)
-            return EditResult<(Panel, Panel)>.Failure("A thought cloud can't be split.");
+            return EditResult<(Panel, Panel)>.Failure(T("A thought cloud can't be split."));
         // A shape made from its box splits into two of the same; a slant or an outline drawn by hand has no two halves to make.
         if (!PanelShapes.IsGenerated(panel.Kind))
-            return EditResult<(Panel, Panel)>.Failure("This panel's outline can't be split - make it a rectangle first (Panel › Shape).");
+            return EditResult<(Panel, Panel)>.Failure(T("This panel's outline can't be split - make it a rectangle first (Panel › Shape)."));
 
         if (fraction <= 0 || fraction >= 1)
-            return EditResult<(Panel, Panel)>.Failure("Split fraction must be strictly between 0 and 1.");
+            return EditResult<(Panel, Panel)>.Failure(T("Split fraction must be strictly between 0 and 1."));
 
         var bounds = AnchorRing.BoundingBox(panel.Shape.Anchors);
         var halfGutter = gutter / 2;
@@ -94,7 +95,7 @@ public static class PanelLayoutEditing
 
         if (firstBounds.Width < MinPanelSizeMm || firstBounds.Height < MinPanelSizeMm ||
             secondBounds.Width < MinPanelSizeMm || secondBounds.Height < MinPanelSizeMm)
-            return EditResult<(Panel, Panel)>.Failure($"Split would leave a panel under {MinPanelSizeMm}x{MinPanelSizeMm}mm.");
+            return EditResult<(Panel, Panel)>.Failure(T("Split would leave a panel under {0}x{0}mm.", MinPanelSizeMm));
 
         bool InSecond(Bubble b)
         {
@@ -146,7 +147,7 @@ public static class PanelLayoutEditing
         foreach (var id in affected)
         {
             if (!panels.ContainsKey(id))
-                return EditResult<IReadOnlyDictionary<PanelId, Panel>>.Failure($"Unknown panel '{id}'.");
+                return EditResult<IReadOnlyDictionary<PanelId, Panel>>.Failure(T("Unknown panel '{0}'.", id));
         }
 
         var updated = new Dictionary<PanelId, Panel>(panels);
@@ -188,7 +189,7 @@ public static class PanelLayoutEditing
     public static EditResult<IReadOnlyList<Rect2D>> GridLayout(Rect2D pageBounds, PanelGrid grid, IReadOnlyList<int> columnsPerRow)
     {
         if (columnsPerRow.Count == 0 || columnsPerRow.Any(c => c < 1))
-            return EditResult<IReadOnlyList<Rect2D>>.Failure("A layout needs at least one row, each with at least one panel.");
+            return EditResult<IReadOnlyList<Rect2D>>.Failure(T("A layout needs at least one row, each with at least one panel."));
 
         var live = grid.LiveArea(pageBounds);
         var rows = columnsPerRow.Count;
@@ -204,7 +205,7 @@ public static class PanelLayoutEditing
         }
 
         if (rects.Any(r => r.Width < MinPanelSizeMm || r.Height < MinPanelSizeMm))
-            return EditResult<IReadOnlyList<Rect2D>>.Failure($"That layout would leave panels under {MinPanelSizeMm}x{MinPanelSizeMm}mm.");
+            return EditResult<IReadOnlyList<Rect2D>>.Failure(T("That layout would leave panels under {0}x{0}mm.", MinPanelSizeMm));
 
         return EditResult<IReadOnlyList<Rect2D>>.Success(rects);
     }

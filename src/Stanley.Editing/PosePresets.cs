@@ -2,6 +2,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -100,38 +101,38 @@ public static class PosePresets
     // on is drawn from the front by what shows of it: a lifted foot, a knee out, a bent arm.
     public static IReadOnlyList<PosePresetDefinition> All { get; } =
     [
-        new(PosePreset.Stand, "Stand", null, PoseGoals.None),
-        new(PosePreset.Wave, "Wave", null, new PoseGoals(0, -6, default, [new(Limb.RightArm, 0.4, -0.8)])),
-        new(PosePreset.Cheer, "Cheer", ViewAngle.Front,
+        new(PosePreset.Stand, N("Stand"), null, PoseGoals.None),
+        new(PosePreset.Wave, N("Wave"), null, new PoseGoals(0, -6, default, [new(Limb.RightArm, 0.4, -0.8)])),
+        new(PosePreset.Cheer, N("Cheer"), ViewAngle.Front,
             new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.45, -0.85), new(Limb.LeftArm, 0.45, -0.85)]),
             // Both arms up in front of the face, a little apart so the far one shows; leaning back, looking up.
             new PoseGoals(-4, -10, default, [new(Limb.RightArm, 0.35, -0.85), new(Limb.LeftArm, 0.15, -0.92)])),
-        new(PosePreset.Point, "Point", null, new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)]), new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)]),
+        new(PosePreset.Point, N("Point"), null, new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)]), new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.98, -0.12)]),
             // The way the body faces, so with the far arm.
             new PoseGoals(0, 0, default, [new(Limb.LeftArm, 0.98, -0.12)])),
-        new(PosePreset.HandsOnHips, "Hands on hips", ViewAngle.Front,
+        new(PosePreset.HandsOnHips, N("Hands on hips"), ViewAngle.Front,
             new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.05, 0.62), new(Limb.LeftArm, 0.05, 0.62)]),
             // The hands at the hip, the elbows back.
             new PoseGoals(0, 0, default, [new(Limb.RightArm, 0.02, 0.62), new(Limb.LeftArm, 0.06, 0.62)])),
-        new(PosePreset.Shrug, "Shrug", ViewAngle.Front,
+        new(PosePreset.Shrug, N("Shrug"), ViewAngle.Front,
             new PoseGoals(0, 8, default, [new(Limb.RightArm, 0.48, 0.42, Tucked: true), new(Limb.LeftArm, 0.48, 0.42, Tucked: true)]),
             // The elbows at the sides, the forearms forward, palms up.
             new PoseGoals(0, -6, default, [new(Limb.RightArm, 0.5, 0.42), new(Limb.LeftArm, 0.42, 0.45)])),
-        new(PosePreset.Think, "Think", null,
+        new(PosePreset.Think, N("Think"), null,
             // The hand under the chin with the elbow tucked down in front of the chest - bent
             // outwards, the elbow would fold up over the head (#31).
             new PoseGoals(0, 10, default, [new(Limb.RightArm, -0.3, -0.03, Tucked: true), new(Limb.LeftArm, 0.05, 0.55)]),
             // The near hand up at the chin, the far arm across the waist - both in front of the body.
             new PoseGoals(0, 10, default, [new(Limb.RightArm, 0.3, -0.2), new(Limb.LeftArm, 0.3, 0.5)])),
-        new(PosePreset.Crouch, "Crouch", null, new PoseGoals(0, 0, new Point2D(0, 0.13), [new(Limb.RightArm, 0.25, 0.7), new(Limb.LeftArm, 0.25, 0.7)])),
-        new(PosePreset.Walk, "Walk", ViewAngle.Profile,
+        new(PosePreset.Crouch, N("Crouch"), null, new PoseGoals(0, 0, new Point2D(0, 0.13), [new(Limb.RightArm, 0.25, 0.7), new(Limb.LeftArm, 0.25, 0.7)])),
+        new(PosePreset.Walk, N("Walk"), ViewAngle.Profile,
             // Mid-step: one foot just off the floor, the arms swinging a little.
             new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.06, 0.95), new(Limb.RightArm, 0.18, 0.9), new(Limb.LeftArm, 0.3, 0.95)]),
             new PoseGoals(3, 0, new Point2D(0, 0.012),
                 [new(Limb.RightLeg, 0.3, 0.95), new(Limb.LeftLeg, -0.28, 0.95), new(Limb.RightArm, -0.3, 0.93), new(Limb.LeftArm, 0.32, 0.92)]),
             new PoseGoals(2, 0, new Point2D(0, 0.012),
                 [new(Limb.RightLeg, -0.36, 0.95, Tucked: true), new(Limb.LeftLeg, -0.4, 0.94), new(Limb.RightArm, 0.2, 0.94), new(Limb.LeftArm, 0.3, 0.92)])),
-        new(PosePreset.Run, "Run", ViewAngle.Profile,
+        new(PosePreset.Run, N("Run"), ViewAngle.Profile,
             // Coming at the reader: off the floor, one knee up with its shin folded back under, the arms pumping the other way round.
             new PoseGoals(3, -3, new Point2D(0, 0.02), [new(Limb.RightLeg, -0.05, 0.62), new(Limb.LeftLeg, 0.25, 0.93), new(Limb.RightArm, 0.35, 0.5), new(Limb.LeftArm, 0.45, 0.1, Tucked: true)]),
             // The longest stride there is, both feet off the floor: the near leg reaching out in front, the far one
@@ -140,7 +141,7 @@ public static class PosePresets
                 [new(Limb.RightLeg, 0.7, 0.42), new(Limb.LeftLeg, -0.72, 0.62), new(Limb.RightArm, -0.55, 0.35), new(Limb.LeftArm, 0.7, 0.1)]),
             new PoseGoals(12, -6, new Point2D(0, 0.02),
                 [new(Limb.RightLeg, -0.62, 0.42, Tucked: true), new(Limb.LeftLeg, -0.68, 0.64), new(Limb.RightArm, 0.55, 0.35), new(Limb.LeftArm, 0.7, 0.1, Tucked: true)])),
-        new(PosePreset.Sit, "Sit", ViewAngle.Profile,
+        new(PosePreset.Sit, N("Sit"), ViewAngle.Profile,
             // Seated with the knees apart, the shins straight down to the floor, the hands on the knees.
             new PoseGoals(0, 0, new Point2D(0, 0.12), [new(Limb.RightLeg, 0.36, 0.9), new(Limb.LeftLeg, 0.36, 0.9), new(Limb.RightArm, 0.22, 0.82), new(Limb.LeftArm, 0.22, 0.82)]),
             new PoseGoals(-4, 0, new Point2D(-0.03, 0.24),
@@ -158,7 +159,7 @@ public static class PosePresets
     /// </summary>
     public static IReadOnlyList<PosePresetDefinition> Former { get; } =
     [
-        new(PosePreset.Run, "Run", ViewAngle.Profile,
+        new(PosePreset.Run, N("Run"), ViewAngle.Profile,
             new PoseGoals(0, 0, default, [new(Limb.RightLeg, 0.2, 0.62), new(Limb.RightArm, 0.28, 0.2, Tucked: true), new(Limb.LeftArm, 0.42, 0.75)]),
             new PoseGoals(14, -5, new Point2D(0, 0.03),
                 [new(Limb.RightLeg, 0.5, 0.55), new(Limb.LeftLeg, -0.55, 0.72), new(Limb.RightArm, 0.5, 0.15), new(Limb.LeftArm, -0.5, 0.55)]),

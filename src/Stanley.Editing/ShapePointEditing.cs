@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -43,7 +44,7 @@ public static class ShapePointEditing
     public static EditResult<ShapeElement> MovePoint(ShapeElement shape, int index, Point2D to)
     {
         if (!IsPoint(shape, index))
-            return EditResult<ShapeElement>.Failure("No such point.");
+            return EditResult<ShapeElement>.Failure(T("No such point."));
         var a = shape.Anchors[index];
         var (dx, dy) = (to.X - a.Point.X, to.Y - a.Point.Y);
         return EditResult<ShapeElement>.Success(Replace(shape, index, a with
@@ -63,7 +64,7 @@ public static class ShapePointEditing
     public static EditResult<ShapeElement> MoveHandle(ShapeElement shape, int index, HandleSide side, Point2D to, bool independent = false)
     {
         if (!IsPoint(shape, index))
-            return EditResult<ShapeElement>.Failure("No such point.");
+            return EditResult<ShapeElement>.Failure(T("No such point."));
         var a = shape.Anchors[index];
         var moved = side == HandleSide.Out ? a with { OutHandle = to } : a with { InHandle = to };
 
@@ -158,7 +159,7 @@ public static class ShapePointEditing
     public static EditResult<(ShapeElement Shape, int Index)> InsertPoint(ShapeElement shape, int segment, double t)
     {
         if (segment < 0 || segment >= SegmentCount(shape))
-            return EditResult<(ShapeElement, int)>.Failure("No such edge.");
+            return EditResult<(ShapeElement, int)>.Failure(T("No such edge."));
         t = Math.Clamp(t, 1e-3, 1 - 1e-3);
         var n = shape.Anchors.Count;
         var next = (segment + 1) % n;
@@ -190,9 +191,9 @@ public static class ShapePointEditing
     public static EditResult<ShapeElement> DeletePoint(ShapeElement shape, int index)
     {
         if (!IsPoint(shape, index))
-            return EditResult<ShapeElement>.Failure("No such point.");
+            return EditResult<ShapeElement>.Failure(T("No such point."));
         if (shape.Anchors.Count - 1 < MinPoints(shape.Closed))
-            return EditResult<ShapeElement>.Failure(shape.Closed ? "A shape needs at least three points." : "A line needs at least two points.");
+            return EditResult<ShapeElement>.Failure(shape.Closed ? T("A shape needs at least three points.") : T("A line needs at least two points."));
         return EditResult<ShapeElement>.Success(shape with { Anchors = shape.Anchors.Where((_, i) => i != index).ToList() });
     }
 
@@ -205,7 +206,7 @@ public static class ShapePointEditing
     public static EditResult<ShapeElement> SetPointKind(ShapeElement shape, int index, AnchorHandleKind kind)
     {
         if (!IsPoint(shape, index))
-            return EditResult<ShapeElement>.Failure("No such point.");
+            return EditResult<ShapeElement>.Failure(T("No such point."));
         var a = shape.Anchors[index];
         if (kind == AnchorHandleKind.Corner)
             return EditResult<ShapeElement>.Success(Replace(shape, index, AnchorRing.Corner(a.Point)));
@@ -255,7 +256,7 @@ public static class ShapePointEditing
     public static EditResult<ShapeElement> Close(ShapeElement shape)
     {
         if (shape.Closed)
-            return EditResult<ShapeElement>.Failure("The shape is already closed.");
+            return EditResult<ShapeElement>.Failure(T("The shape is already closed."));
         var anchors = shape.Anchors.ToList();
         if (anchors.Count > MinPoints(closed: true) && Distance(anchors[0].Point, anchors[^1].Point) <= HandleEpsilonMm)
         {
@@ -263,7 +264,7 @@ public static class ShapePointEditing
             anchors.RemoveAt(anchors.Count - 1);
         }
         if (anchors.Count < MinPoints(closed: true))
-            return EditResult<ShapeElement>.Failure("A line needs at least three points to close into a shape.");
+            return EditResult<ShapeElement>.Failure(T("A line needs at least three points to close into a shape."));
         return EditResult<ShapeElement>.Success(shape with { Anchors = anchors, Closed = true });
     }
 
@@ -276,9 +277,9 @@ public static class ShapePointEditing
     public static EditResult<(ShapeElement Shape, int Index)> OpenAt(ShapeElement shape, int index)
     {
         if (!shape.Closed)
-            return EditResult<(ShapeElement, int)>.Failure("The shape is already open.");
+            return EditResult<(ShapeElement, int)>.Failure(T("The shape is already open."));
         if (!IsPoint(shape, index))
-            return EditResult<(ShapeElement, int)>.Failure("No such point.");
+            return EditResult<(ShapeElement, int)>.Failure(T("No such point."));
         var n = shape.Anchors.Count;
         var cut = shape.Anchors[index];
         var anchors = new List<ShapeAnchor>(n + 1) { cut with { InHandle = cut.Point, HandleKind = AnchorHandleKind.Corner } };
@@ -306,10 +307,10 @@ public static class ShapePointEditing
         if (closed && anchors.Count < MinPoints(closed: true))
             closed = false;
         if (anchors.Count < MinPoints(closed: false))
-            return EditResult<ShapeElement>.Failure("Click at least two points to draw a line.");
+            return EditResult<ShapeElement>.Failure(T("Click at least two points to draw a line."));
         var box = AnchorRing.BoundingBox(anchors);
         if (Math.Max(box.Width, box.Height) < ShapeEditing.MinSizeMm)
-            return EditResult<ShapeElement>.Failure("Place the points a little further apart.");
+            return EditResult<ShapeElement>.Failure(T("Place the points a little further apart."));
         return EditResult<ShapeElement>.Success(new ShapeElement(ElementId.New(), layer, anchors.ToList(), closed, style));
     }
 

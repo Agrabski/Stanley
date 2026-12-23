@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Serialization;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.ProjectModel.Bubbles;
 
@@ -87,19 +88,30 @@ public static class BubbleStylePresets
     public static IReadOnlyList<BubbleStylePreset> All { get; } = Enum.GetValues<BubbleStylePreset>();
 
     /// <summary>What the galleries call the style.</summary>
-    public static string Name(BubbleStylePreset preset) => preset.ToString();
+    public static string Name(BubbleStylePreset preset) => preset switch
+    {
+        BubbleStylePreset.Speech => T("Speech"),
+        BubbleStylePreset.Shout => T("Shout"),
+        BubbleStylePreset.Whisper => T("Whisper"),
+        BubbleStylePreset.Thought => T("Thought"),
+        BubbleStylePreset.Radio => T("Radio"),
+        BubbleStylePreset.Caption => T("Caption"),
+        BubbleStylePreset.Burst => T("Burst"),
+        BubbleStylePreset.Wobbly => T("Wobbly"),
+        _ => preset.ToString()
+    };
 
     /// <summary>What the style is for, in a line - its tooltip in every gallery.</summary>
     public static string Description(BubbleStylePreset preset) => preset switch
     {
-        BubbleStylePreset.Speech => "Rounded speech bubble",
-        BubbleStylePreset.Shout => "Spiky shout bubble",
-        BubbleStylePreset.Whisper => "Dashed whisper bubble",
-        BubbleStylePreset.Thought => "Cloud-shaped thought bubble",
-        BubbleStylePreset.Radio => "Radio bubble - a voice from a phone, a radio or a robot, with a lightning-bolt tail",
-        BubbleStylePreset.Caption => "Caption box - narration, with no tail until you add one",
-        BubbleStylePreset.Burst => "Burst - an explosion of a shout",
-        BubbleStylePreset.Wobbly => "Wobbly bubble - a weak, ill or frightened voice",
+        BubbleStylePreset.Speech => T("Rounded speech bubble"),
+        BubbleStylePreset.Shout => T("Spiky shout bubble"),
+        BubbleStylePreset.Whisper => T("Dashed whisper bubble"),
+        BubbleStylePreset.Thought => T("Cloud-shaped thought bubble"),
+        BubbleStylePreset.Radio => T("Radio bubble - a voice from a phone, a radio or a robot, with a lightning-bolt tail"),
+        BubbleStylePreset.Caption => T("Caption box - narration, with no tail until you add one"),
+        BubbleStylePreset.Burst => T("Burst - an explosion of a shout"),
+        BubbleStylePreset.Wobbly => T("Wobbly bubble - a weak, ill or frightened voice"),
         _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, null)
     };
 

@@ -4,6 +4,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Storage;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Rendering;
 
@@ -106,22 +107,23 @@ public static class PageImages
     public static void Check(int width, int height, PageImageFormat format, string what)
     {
         if (width < 1 || height < 1)
-            throw new PageImageTooLargeException($"{what} would be less than a pixel across. Choose a higher quality.");
+            throw new PageImageTooLargeException(T("{0} would be less than a pixel across. Choose a higher quality.", what));
         var maxSide = format == PageImageFormat.WebP ? MaxWebPSidePx : MaxSidePx;
         var size = FormattableString.Invariant($"{width} × {height} px");
         if (width > maxSide || height > maxSide)
         {
             throw new PageImageTooLargeException(format == PageImageFormat.WebP
-                ? $"{what} would be {size}, and a WebP picture can't be over {MaxWebPSidePx} px on a side. Choose PNG, fewer pages or a lower quality."
-                : $"{what} would be {size}, too long for one picture (the most is {MaxSidePx} px on a side). Choose fewer pages or a lower quality.");
+                ? T("{0} would be {1}, and a WebP picture can't be over {2} px on a side. Choose PNG, fewer pages or a lower quality.", what, size, MaxWebPSidePx)
+                : T("{0} would be {1}, too long for one picture (the most is {2} px on a side). Choose fewer pages or a lower quality.", what, size, MaxSidePx));
         }
         if ((long)width * height > MaxPixels)
-            throw new PageImageTooLargeException($"{what} would be {size}, too big for one picture. Choose fewer pages or a lower quality.");
+            throw new PageImageTooLargeException(T("{0} would be {1}, too big for one picture. Choose fewer pages or a lower quality.", what, size));
     }
 
     /// <summary>Writes one page as a picture at <paramref name="pixelsPerMm"/>, on white paper.</summary>
-    public static void Write(Stream output, PageImage page, double pixelsPerMm, PageImageFormat format = PageImageFormat.Png, PageArt? art = null, string what = "The page")
+    public static void Write(Stream output, PageImage page, double pixelsPerMm, PageImageFormat format = PageImageFormat.Png, PageArt? art = null, string? what = null)
     {
+        what ??= T("The page");
         var (width, height) = PixelSize(page.Bounds, pixelsPerMm);
         Check(width, height, format, what);
         using var surface = NewSurface(width, height, what);
@@ -141,8 +143,8 @@ public static class PageImages
             throw new ArgumentException("A strip needs at least one page.", nameof(pages));
         var (width, heights) = StripLayout(pages, pixelsPerMm);
         var height = (int)Math.Min(heights.Sum(h => (long)h), int.MaxValue);
-        Check(width, height, format, "The strip");
-        using var surface = NewSurface(width, height, "The strip");
+        Check(width, height, format, T("The strip"));
+        using var surface = NewSurface(width, height, T("The strip"));
         var top = 0;
         for (var i = 0; i < pages.Count; i++)
         {
@@ -158,7 +160,7 @@ public static class PageImages
     private static SKSurface NewSurface(int width, int height, string what)
     {
         var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul))
-            ?? throw new PageImageTooLargeException(FormattableString.Invariant($"{what} would be {width} × {height} px, more than this computer has the memory for. Choose fewer pages or a lower quality."));
+            ?? throw new PageImageTooLargeException(T("{0} would be {1}, more than this computer has the memory for. Choose fewer pages or a lower quality.", what, FormattableString.Invariant($"{width} × {height} px")));
         surface.Canvas.Clear(SKColors.White);
         return surface;
     }
@@ -183,7 +185,7 @@ public static class PageImages
             PageImageFormat.Jpeg => image.Encode(SKEncodedImageFormat.Jpeg, LossyQuality),
             PageImageFormat.WebP => image.Encode(SKEncodedImageFormat.Webp, LossyQuality),
             _ => image.Encode(SKEncodedImageFormat.Png, 100)
-        } ?? throw new IOException($"Couldn't write the picture as {Extension(format).ToUpperInvariant()}.");
+        } ?? throw new IOException(T("Couldn't write the picture as {0}.", Extension(format).ToUpperInvariant()));
         data.SaveTo(output);
     }
 }

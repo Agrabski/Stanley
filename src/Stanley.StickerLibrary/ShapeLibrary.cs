@@ -2,6 +2,7 @@ using System.Globalization;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Serialization;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.StickerLibrary;
 
@@ -101,11 +102,11 @@ public static class ShapeLibrary
     public static LibraryShape? SourceOf(ModuleShape shape) =>
         shape.Source is { } source && source.StartsWith(SourcePrefix, StringComparison.Ordinal) ? Find(source[SourcePrefix.Length..]) : null;
 
-    /// <summary>A file or category name as a user reads it: <c>rounded-square</c> -&gt; "Rounded square".</summary>
+    /// <summary>A file or category name as a user reads it, in the UI's language: <c>rounded-square</c> -&gt; "Rounded square" (catalogue key <c>shape::Rounded square</c>).</summary>
     public static string DisplayName(string name)
     {
         var words = name.Replace('-', ' ');
-        return words.Length == 0 ? words : char.ToUpper(words[0], CultureInfo.InvariantCulture) + words[1..];
+        return words.Length == 0 ? words : Tc("shape", char.ToUpper(words[0], CultureInfo.InvariantCulture) + words[1..]);
     }
 
     private static IReadOnlyList<LibraryShape> Load()

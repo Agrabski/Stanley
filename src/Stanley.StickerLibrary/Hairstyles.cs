@@ -1,5 +1,6 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.StickerLibrary;
 
@@ -24,18 +25,18 @@ public static class Hairstyles
 
     public static IReadOnlyList<Hairstyle> All { get; } =
     [
-        new("Short", [P("hairTop/smooth"), P("hairFringe/wispy"), P("hairBack/nape")], "hair/short"),
-        new("Bob", [P("hairTop/smooth"), P("hairFringe/blunt"), P("hairSides/chin"), P("hairBack/bob")], "hair/bob"),
-        new("Long", [P("hairTop/smooth", "middle"), P("hairSides/long"), P("hairBack/long")], "hair/long"),
-        new("Ponytail", [P("hairTop/smooth"), P("hairFringe/wispy"), P("hairExtras/ponytail")], "hair/ponytail"),
-        new("Curly", [P("hairTop/curly"), P("hairSides/curly"), P("hairBack/curly")], "hair/curly"),
-        new("Bun", [P("hairTop/smooth"), P("hairBack/nape"), P("hairExtras/bun")], "hair/bun"),
-        new("Pixie", [P("hairTop/spiky"), P("hairFringe/choppy"), P("hairBack/nape")]),
-        new("Pigtails", [P("hairTop/smooth", "middle"), P("hairFringe/blunt"), P("hairExtras/pigtails")]),
-        new("Space buns", [P("hairTop/smooth", "middle"), P("hairFringe/wispy"), P("hairExtras/space-buns")]),
-        new("Side-swept", [P("hairTop/smooth", "left"), P("hairFringe/side-swept"), P("hairSides/chin"), P("hairBack/shoulder")]),
-        new("Emo", [P("hairTop/smooth", "left"), P("hairFringe/side-swept"), P("hairSides/choppy"), P("hairBack/shoulder")]),
-        new("Scene", [P("hairTop/teased"), P("hairFringe/side-swept"), P("hairSides/choppy"), P("hairBack/layered")]),
+        new(N("Short"), [P("hairTop/smooth"), P("hairFringe/wispy"), P("hairBack/nape")], "hair/short"),
+        new(N("Bob"), [P("hairTop/smooth"), P("hairFringe/blunt"), P("hairSides/chin"), P("hairBack/bob")], "hair/bob"),
+        new(N("Long"), [P("hairTop/smooth", "middle"), P("hairSides/long"), P("hairBack/long")], "hair/long"),
+        new(N("Ponytail"), [P("hairTop/smooth"), P("hairFringe/wispy"), P("hairExtras/ponytail")], "hair/ponytail"),
+        new(N("Curly"), [P("hairTop/curly"), P("hairSides/curly"), P("hairBack/curly")], "hair/curly"),
+        new(N("Bun"), [P("hairTop/smooth"), P("hairBack/nape"), P("hairExtras/bun")], "hair/bun"),
+        new(N("Pixie"), [P("hairTop/spiky"), P("hairFringe/choppy"), P("hairBack/nape")]),
+        new(N("Pigtails"), [P("hairTop/smooth", "middle"), P("hairFringe/blunt"), P("hairExtras/pigtails")]),
+        new(N("Space buns"), [P("hairTop/smooth", "middle"), P("hairFringe/wispy"), P("hairExtras/space-buns")]),
+        new(N("Side-swept"), [P("hairTop/smooth", "left"), P("hairFringe/side-swept"), P("hairSides/chin"), P("hairBack/shoulder")]),
+        new(N("Emo"), [P("hairTop/smooth", "left"), P("hairFringe/side-swept"), P("hairSides/choppy"), P("hairBack/shoulder")]),
+        new(N("Scene"), [P("hairTop/teased"), P("hairFringe/side-swept"), P("hairSides/choppy"), P("hairBack/layered")]),
     ];
 
     public static Hairstyle? Get(string name) => All.FirstOrDefault(h => h.Name == name);

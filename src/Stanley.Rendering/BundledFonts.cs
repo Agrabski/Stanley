@@ -1,4 +1,5 @@
 using System.Reflection;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Rendering;
 
@@ -32,13 +33,13 @@ public static class BundledFonts
     /// <summary>Every bundled family, in the order the font box lists them.</summary>
     public static IReadOnlyList<Family> Families { get; } =
     [
-        new("Comic Neue", "dialogue", "OFL-1.1", "ComicNeue", "OFL.txt"),
-        new("Patrick Hand", "handwriting", "OFL-1.1", "PatrickHand", "OFL.txt"),
-        new("Bangers", "shouting", "OFL-1.1", "Bangers", "OFL.txt"),
-        new("Luckiest Guy", "sound effects", "Apache-2.0", "LuckiestGuy", "LICENSE.txt"),
-        new("Anton", "titles", "OFL-1.1", "Anton", "OFL.txt"),
-        new("Special Elite", "typewriter", "Apache-2.0", "SpecialElite", "LICENSE.txt"),
-        new("Butcherman", "horror", "OFL-1.1", "Butcherman", "OFL.txt")
+        new("Comic Neue", N("dialogue"), "OFL-1.1", "ComicNeue", "OFL.txt"),
+        new("Patrick Hand", N("handwriting"), "OFL-1.1", "PatrickHand", "OFL.txt"),
+        new("Bangers", N("shouting"), "OFL-1.1", "Bangers", "OFL.txt"),
+        new("Luckiest Guy", N("sound effects"), "Apache-2.0", "LuckiestGuy", "LICENSE.txt"),
+        new("Anton", N("titles"), "OFL-1.1", "Anton", "OFL.txt"),
+        new("Special Elite", N("typewriter"), "Apache-2.0", "SpecialElite", "LICENSE.txt"),
+        new("Butcherman", N("horror"), "OFL-1.1", "Butcherman", "OFL.txt")
     ];
 
     /// <summary>The bundled family called <paramref name="name"/>, or null.</summary>

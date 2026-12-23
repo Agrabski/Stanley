@@ -1,6 +1,7 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -77,31 +78,31 @@ public static class ExpressionPresets
 
     public static IReadOnlyList<ExpressionPresetDefinition> All { get; } =
     [
-        new(ExpressionPreset.Neutral, "Neutral", Neutral, Neutral, Neutral),
-        new(ExpressionPreset.Happy, "Happy", "happy", Neutral, "smile"),
-        new(ExpressionPreset.Laughing, "Laughing", "happy", "raised", "grin"),
-        new(ExpressionPreset.Sad, "Sad", "sad", "sad", "frown"),
-        new(ExpressionPreset.Angry, "Angry", "angry", "angry", "frown"),
-        new(ExpressionPreset.Surprised, "Surprised", "wide", "raised", "o"),
-        new(ExpressionPreset.Scared, "Scared", "wide", "sad", "open"),
+        new(ExpressionPreset.Neutral, N("Neutral"), Neutral, Neutral, Neutral),
+        new(ExpressionPreset.Happy, N("Happy"), "happy", Neutral, "smile"),
+        new(ExpressionPreset.Laughing, N("Laughing"), "happy", "raised", "grin"),
+        new(ExpressionPreset.Sad, N("Sad"), "sad", "sad", "frown"),
+        new(ExpressionPreset.Angry, N("Angry"), "angry", "angry", "frown"),
+        new(ExpressionPreset.Surprised, N("Surprised"), "wide", "raised", "o"),
+        new(ExpressionPreset.Scared, N("Scared"), "wide", "sad", "open"),
         // Embarrassed, or in love (#154): worried brows over a shy smile, and pink cheeks.
-        new(ExpressionPreset.Blushing, "Blushing", Neutral, "sad", "smile", "blush"),
+        new(ExpressionPreset.Blushing, N("Blushing"), Neutral, "sad", "smile", "blush"),
         // One brow up over a flat mouth pulled down at a corner: "hmm". Heavy lids and a smirk
         // with that brow read as a come-on rather than doubt (#153) - that's Seductive.
-        new(ExpressionPreset.Skeptical, "Skeptical", Neutral, "skeptical", "doubtful"),
-        new(ExpressionPreset.Seductive, "Seductive", "halfClosed", "skeptical", "smirk"),
+        new(ExpressionPreset.Skeptical, N("Skeptical"), Neutral, "skeptical", "doubtful"),
+        new(ExpressionPreset.Seductive, N("Seductive"), "halfClosed", "skeptical", "smirk"),
         // A villain's grin (#152): narrowed eyes under brows pulled down to the middle, over a wide
         // toothy grin whose corners curl up to points. Its own mouth, because no other grin
         // looks wicked - Laughing's and Wink's are friendly, and a smirk is only one-sided.
-        new(ExpressionPreset.Sinister, "Sinister", "halfClosed", "angry", "sinister"),
-        new(ExpressionPreset.Wink, "Wink", "wink", "raised", "grin"),
+        new(ExpressionPreset.Sinister, N("Sinister"), "halfClosed", "angry", "sinister"),
+        new(ExpressionPreset.Wink, N("Wink"), "wink", "raised", "grin"),
         // The three emoji with a tongue out (#144): plain, winking, and licking its lips.
-        new(ExpressionPreset.TongueOut, "Tongue out", Neutral, "raised", "open", Tongue: "out"),
-        new(ExpressionPreset.Cheeky, "Cheeky", "wink", "raised", "grin", Tongue: "long"),
-        new(ExpressionPreset.Yummy, "Yummy", "happy", Neutral, "smile", Tongue: "right"),
-        new(ExpressionPreset.Talking, "Talking", Neutral, Neutral, "open"),
-        new(ExpressionPreset.Shouting, "Shouting", "angry", "angry", "shout"),
-        new(ExpressionPreset.Asleep, "Asleep", "closed", Neutral, Neutral),
+        new(ExpressionPreset.TongueOut, N("Tongue out"), Neutral, "raised", "open", Tongue: "out"),
+        new(ExpressionPreset.Cheeky, N("Cheeky"), "wink", "raised", "grin", Tongue: "long"),
+        new(ExpressionPreset.Yummy, N("Yummy"), "happy", Neutral, "smile", Tongue: "right"),
+        new(ExpressionPreset.Talking, N("Talking"), Neutral, Neutral, "open"),
+        new(ExpressionPreset.Shouting, N("Shouting"), "angry", "angry", "shout"),
+        new(ExpressionPreset.Asleep, N("Asleep"), "closed", Neutral, Neutral),
     ];
 
     public static ExpressionPresetDefinition Get(ExpressionPreset preset) => All.Single(p => p.Preset == preset);
@@ -156,8 +157,12 @@ public static class ExpressionPresets
         return pose with { Expression = expression };
     }
 
-    /// <summary>A variant's name for people: "halfClosed" is "Half closed", "myMouth2" "My mouth 2", "o" an "Oh" mouth.</summary>
-    public static string VariantName(string slot, string variant) => (slot, variant) switch
+    /// <summary>
+    /// A variant's name for people, in the UI's language: "halfClosed" is "Half closed", "myMouth2" "My mouth 2", "o" an "Oh" mouth.
+    /// Said of its slot (the catalogue key is <c>eyes::Happy</c>): happy eyes and a happy mouth end differently in Polish.
+    /// One that isn't in the vocabulary - a face of the user's own - reads as it's written.
+    /// </summary>
+    public static string VariantName(string slot, string variant) => Tc(slot, (slot, variant) switch
     {
         (StickerSlots.Eyes, "wide") => "Wide open",
         (StickerSlots.Mouth, "o") => "Oh",
@@ -167,7 +172,7 @@ public static class ExpressionPresets
         (StickerSlots.Ears, AnimalMoods.Down) => "Drooping",
         (StickerSlots.Ears, AnimalMoods.Back) => "Laid back",
         _ => Words(variant),
-    };
+    });
 
     /// <summary>A camel-case key as words: capitalised, a space before each capital or number.</summary>
     private static string Words(string key)

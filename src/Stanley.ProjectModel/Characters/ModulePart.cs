@@ -1,3 +1,5 @@
+using static Stanley.Localization.Loc;
+
 namespace Stanley.ProjectModel.Characters;
 
 /// <summary>One of the four parts a <see cref="ModularBody"/> is built from (docs/shape-characters.md §4).</summary>
@@ -42,9 +44,9 @@ public static class ModuleParts
     /// <summary>The part's name as a user reads it in a sentence: "head", "torso", "arms", "legs".</summary>
     public static string Noun(this ModulePart part) => part switch
     {
-        ModulePart.Head => "head",
-        ModulePart.Torso => "torso",
-        ModulePart.Arms => "arms",
-        _ => "legs"
+        ModulePart.Head => N("head"),
+        ModulePart.Torso => N("torso"),
+        ModulePart.Arms => N("arms"),
+        _ => N("legs")
     };
 }

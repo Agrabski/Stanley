@@ -4,6 +4,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -51,7 +52,7 @@ public static class FaceEditing
         if (old.Width > 0 && old.Height > 0 && Math.Abs(bounds.Width - old.Width) > same && Math.Abs(bounds.Height - old.Height) > same)
             bounds = PictureEditing.KeepShape(old, bounds);
         return bounds.Width < MinSizeMm || bounds.Height < MinSizeMm
-            ? EditResult<FaceElement>.Failure($"A face must be at least {MinSizeMm}x{MinSizeMm}mm.")
+            ? EditResult<FaceElement>.Failure(T("A face must be at least {0}x{0}mm.", MinSizeMm))
             : EditResult<FaceElement>.Success(face with { Bounds = bounds });
     }
 
@@ -95,14 +96,14 @@ public static class FaceEditing
     public static EditResult<FaceElement> SetFeature(FaceElement face, string slot, string? design)
     {
         if (!FaceElement.Slots.Contains(slot))
-            return EditResult<FaceElement>.Failure("That isn't part of a face.");
+            return EditResult<FaceElement>.Failure(T("That isn't part of a face."));
         var features = new SortedDictionary<string, string>(face.Features, StringComparer.Ordinal);
         if (design is not null)
             features[slot] = design;
         else
             features.Remove(slot);
         if (features.Count == 0)
-            return EditResult<FaceElement>.Failure("That's all there is of this face - delete it instead.");
+            return EditResult<FaceElement>.Failure(T("That's all there is of this face - delete it instead."));
         var changed = face with { Features = features };
         // What's gone keeps no expression, or it would come back with it.
         var shown = ExpressionSlots(changed);

@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -44,7 +45,7 @@ public static class ShapeEditing
         for (var i = 1; i < points.Count; i++)
             length += Distance(points[i - 1], points[i]);
         if (points.Count < 2 || length < MinSizeMm)
-            return EditResult<ShapeElement>.Failure("Drag to draw a line.");
+            return EditResult<ShapeElement>.Failure(T("Drag to draw a line."));
 
         var closed = points.Count > 3 && Distance(points[0], points[^1]) <= closeDistanceMm && length > closeDistanceMm * 4;
         if (closed)
@@ -64,17 +65,17 @@ public static class ShapeEditing
     /// <summary>A straight line from <paramref name="from"/> to <paramref name="to"/>.</summary>
     public static EditResult<ShapeElement> Line(Point2D from, Point2D to, ShapeStyle style, ElementLayer layer) =>
         Distance(from, to) < MinSizeMm
-            ? EditResult<ShapeElement>.Failure("Drag to draw a line.")
+            ? EditResult<ShapeElement>.Failure(T("Drag to draw a line."))
             : EditResult<ShapeElement>.Success(new ShapeElement(ElementId.New(), layer, [AnchorRing.Corner(from), AnchorRing.Corner(to)], Closed: false, style));
 
     public static EditResult<ShapeElement> Rectangle(Rect2D bounds, ShapeStyle style, ElementLayer layer) =>
         TooSmall(bounds)
-            ? EditResult<ShapeElement>.Failure($"A shape must be at least {MinSizeMm}x{MinSizeMm}mm.")
+            ? EditResult<ShapeElement>.Failure(T("A shape must be at least {0}x{0}mm.", MinSizeMm))
             : EditResult<ShapeElement>.Success(new ShapeElement(ElementId.New(), layer, AnchorRing.Rectangle(bounds), Closed: true, style));
 
     public static EditResult<ShapeElement> Ellipse(Rect2D bounds, ShapeStyle style, ElementLayer layer) =>
         TooSmall(bounds)
-            ? EditResult<ShapeElement>.Failure($"A shape must be at least {MinSizeMm}x{MinSizeMm}mm.")
+            ? EditResult<ShapeElement>.Failure(T("A shape must be at least {0}x{0}mm.", MinSizeMm))
             : EditResult<ShapeElement>.Success(new ShapeElement(ElementId.New(), layer, AnchorRing.Ellipse(bounds), Closed: true, style));
 
     public static ShapeElement Move(ShapeElement shape, double dx, double dy) =>
@@ -89,7 +90,7 @@ public static class ShapeEditing
     {
         var from = PanelElements.Bounds(shape);
         if ((from.Width >= MinSizeMm && newBounds.Width < MinSizeMm - 1e-9) || (from.Height >= MinSizeMm && newBounds.Height < MinSizeMm - 1e-9))
-            return EditResult<ShapeElement>.Failure($"A shape must be at least {MinSizeMm}x{MinSizeMm}mm.");
+            return EditResult<ShapeElement>.Failure(T("A shape must be at least {0}x{0}mm.", MinSizeMm));
 
         Point2D Map(Point2D p) => new(
             from.Width > 1e-9 ? newBounds.Left + (p.X - from.Left) * newBounds.Width / from.Width : newBounds.Left + (p.X - from.Left),
@@ -103,7 +104,7 @@ public static class ShapeEditing
 
     public static EditResult<ShapeElement> SetStyle(ShapeElement shape, ShapeStyle style) =>
         style.StrokeWidthMm < 0 || style.StrokeWidthMm > MaxStrokeWidthMm
-            ? EditResult<ShapeElement>.Failure($"A line can be at most {MaxStrokeWidthMm}mm thick.")
+            ? EditResult<ShapeElement>.Failure(T("A line can be at most {0}mm thick.", MaxStrokeWidthMm))
             : EditResult<ShapeElement>.Success(shape with { Style = style });
 
     // ---------------------------------------------------------------- freehand fitting

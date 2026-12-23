@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -62,7 +63,7 @@ public static class PanelSlants
     public static EditResult<(Panel First, Panel Second)> Split(Panel panel, BoundaryOrientation orientation, double gutter = 0)
     {
         if (panel.Kind != PanelKind.Rectangle)
-            return EditResult<(Panel, Panel)>.Failure("Only a rectangular panel can be split along a slant - make it a rectangle first (Panel › Shape).");
+            return EditResult<(Panel, Panel)>.Failure(T("Only a rectangular panel can be split along a slant - make it a rectangle first (Panel › Shape)."));
 
         var bounds = AnchorRing.BoundingBox(panel.Shape.Anchors);
         var vertical = orientation == BoundaryOrientation.Vertical;
@@ -195,7 +196,7 @@ public static class PanelSlants
     {
         if (!panels.TryGetValue(slant.First, out var first) || !panels.TryGetValue(slant.Second, out var second)
             || first.Shape.Anchors.Count != 4 || second.Shape.Anchors.Count != 4)
-            return EditResult<IReadOnlyDictionary<PanelId, Panel>>.Failure("That slant is gone.");
+            return EditResult<IReadOnlyDictionary<PanelId, Panel>>.Failure(T("That slant is gone."));
 
         var halves = Halves(first.Shape.Anchors, second.Shape.Anchors, slant.Orientation, start, end, slant.From, slant.To, slant.Gap);
         if (!halves.IsValid)
@@ -251,14 +252,14 @@ public static class PanelSlants
 
         const double tooSmall = 1e-9;
         if (Math.Min(Math.Min(firstStartSide, firstEndSide), Math.Min(secondStartSide, secondEndSide)) < MinSideMm - tooSmall)
-            return EditResult<(PanelShape, PanelShape)>.Failure("A slant can't cut a panel's side shorter than that.");
+            return EditResult<(PanelShape, PanelShape)>.Failure(T("A slant can't cut a panel's side shorter than that."));
 
         var shapes = (First: Shape(first), Second: Shape(second));
         foreach (var shape in new[] { shapes.First, shapes.Second })
         {
             var box = AnchorRing.BoundingBox(shape.Anchors);
             if (box.Width < PanelLayoutEditing.MinPanelSizeMm - tooSmall || box.Height < PanelLayoutEditing.MinPanelSizeMm - tooSmall)
-                return EditResult<(PanelShape, PanelShape)>.Failure($"That would leave a panel under {PanelLayoutEditing.MinPanelSizeMm}x{PanelLayoutEditing.MinPanelSizeMm}mm.");
+                return EditResult<(PanelShape, PanelShape)>.Failure(T("That would leave a panel under {0}x{0}mm.", PanelLayoutEditing.MinPanelSizeMm));
         }
         return EditResult<(PanelShape, PanelShape)>.Success(shapes);
 

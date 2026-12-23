@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -128,7 +129,7 @@ public static class Generators
     internal static EditResult<GroupElement> Resize(GroupElement group, Rect2D bounds)
     {
         if (bounds.Width < MinSizeMm - 1e-9 || bounds.Height < MinSizeMm - 1e-9)
-            return EditResult<GroupElement>.Failure($"This must be at least {MinSizeMm}x{MinSizeMm}mm.");
+            return EditResult<GroupElement>.Failure(T("This must be at least {0}x{0}mm.", MinSizeMm));
         var from = PanelElements.Bounds(group);
         var pen = Sketch.PenMm(bounds.Height) / Sketch.PenMm(from.Height);
         return EditResult<GroupElement>.Success(group with

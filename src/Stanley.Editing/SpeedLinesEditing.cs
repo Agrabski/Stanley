@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -47,15 +48,15 @@ public static class SpeedLinesEditing
     /// <summary>Resizes the focus ellipse (a handle drag) - the lines themselves always reach past the panel, however big or small the clear area gets.</summary>
     public static EditResult<SpeedLinesElement> Resize(SpeedLinesElement speedLines, Rect2D bounds) =>
         bounds.Width < MinFocusSizeMm - 1e-9 || bounds.Height < MinFocusSizeMm - 1e-9
-            ? EditResult<SpeedLinesElement>.Failure($"The clear area must be at least {MinFocusSizeMm}x{MinFocusSizeMm}mm.")
+            ? EditResult<SpeedLinesElement>.Failure(T("The clear area must be at least {0}x{0}mm.", MinFocusSizeMm))
             : EditResult<SpeedLinesElement>.Success(speedLines with { Focus = bounds });
 
     public static EditResult<SpeedLinesElement> SetStyle(SpeedLinesElement speedLines, SpeedLinesStyle style)
     {
         if (style.Count < MinCount || style.Count > MaxCount)
-            return EditResult<SpeedLinesElement>.Failure($"Speed lines must number between {MinCount} and {MaxCount}.");
+            return EditResult<SpeedLinesElement>.Failure(T("Speed lines must number between {0} and {1}.", MinCount, MaxCount));
         if (style.WidthMm < 0 || style.WidthMm > MaxWidthMm)
-            return EditResult<SpeedLinesElement>.Failure($"A speed line can be at most {MaxWidthMm}mm thick.");
+            return EditResult<SpeedLinesElement>.Failure(T("A speed line can be at most {0}mm thick.", MaxWidthMm));
         return EditResult<SpeedLinesElement>.Success(speedLines with { Style = style with { Jitter = Math.Clamp(style.Jitter, 0, 1) } });
     }
 
