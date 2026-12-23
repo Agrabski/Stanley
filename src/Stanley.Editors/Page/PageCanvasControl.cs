@@ -19,7 +19,7 @@ namespace Stanley.Editors;
 /// millimetre-to-screen transform (<see cref="Zoom"/> pixels per mm plus a pan offset),
 /// so every handle and hit radius is a constant size on screen whatever the zoom.
 /// </summary>
-public sealed class PageCanvasControl : Control
+public sealed partial class PageCanvasControl : Control
 {
     /// <summary>Pixels per millimetre at 100% - the page on screen at its real printed size on a standard 96 DPI display.</summary>
     public const double ActualSizeZoom = 96.0 / 25.4;
@@ -417,6 +417,8 @@ public sealed class PageCanvasControl : Control
         RotateHandle,
         PanelCorner,
         Gutter,
+        SlantEnd,
+        SlantBody,
         BubbleBody,
         ElementBody,
         CharacterBody,
@@ -438,7 +440,9 @@ public sealed class PageCanvasControl : Control
         int PointIndex = -1,
         HandleSide Side = HandleSide.Out,
         int Segment = -1,
-        double T = 0);
+        double T = 0,
+        PanelSlant? Slant = null,
+        SlantGrip Grip = SlantGrip.Whole);
 
     /// <summary>
     /// What's under a point, in priority order: while a shape's points are being edited, the
@@ -541,12 +545,16 @@ public sealed class PageCanvasControl : Control
                 return new Hit(HitKind.TrailBase, trailPanel);
         }
 
+        // The dots at the ends of the selected half's slants (docs/panel-shapes.md).
+        if (SlantEndAt(p, tol) is { } slantEnd)
+            return slantEnd;
+
         // A locked layout offers no panel handles, edges or gutters to grab.
         foreach (var id in doc.LayoutLocked ? [] : doc.PanelOrder)
         {
             if (!doc.Panels.TryGetValue(id, out var panel))
                 continue;
-            var edges = HitHandles(AnchorRing.BoundingBox(panel.Shape.Anchors), p, tol, includeMidpoints: false);
+            var edges = PanelCornerAt(panel, p, tol);
             if (edges != RectEdges.None)
                 return new Hit(HitKind.PanelCorner, id, Edges: edges);
         }
@@ -556,6 +564,10 @@ public sealed class PageCanvasControl : Control
         // her feet) - the gutter itself, between the panels, is still there to drag.
         if (StackedAt(p) is { } stacked)
             return stacked;
+
+        // A slanted gutter is a gutter too, and comes first: its two halves' boxes can lie a gutter apart as well.
+        if (SlantBodyAt(p) is { } slantBody)
+            return slantBody;
 
         if (!doc.LayoutLocked && PanelGutters.FindAt(doc.Panels.Values, p, EdgeBandPx / _zoom) is { } gutter)
             return new Hit(HitKind.Gutter, Gutter: gutter);
@@ -567,7 +579,7 @@ public sealed class PageCanvasControl : Control
             if (!doc.Panels.TryGetValue(id, out var panel))
                 continue;
             var bounds = AnchorRing.BoundingBox(panel.Shape.Anchors);
-            if (!Contains(bounds, p))
+            if (!PanelShapeHits.Contains(panel, p))
                 continue;
 
             if (!doc.LayoutLocked)
@@ -577,6 +589,9 @@ public sealed class PageCanvasControl : Control
                 if (bounds.Right - p.X <= band) edges |= RectEdges.Right;
                 if (p.Y - bounds.Top <= band) edges |= RectEdges.Top;
                 if (bounds.Bottom - p.Y <= band) edges |= RectEdges.Bottom;
+                // A panel that isn't a rectangle is resized by its border too, where that runs inside its box.
+                if (edges == RectEdges.None && PanelShapeHits.IsShaped(panel))
+                    edges = PanelShapeHits.BorderEdges(panel, p, band);
                 if (edges != RectEdges.None)
                     return new Hit(HitKind.PanelEdge, id, Edges: edges);
             }
@@ -638,7 +653,7 @@ public sealed class PageCanvasControl : Control
         for (var i = doc.PanelOrder.Count - 1; i >= 0; i--)
         {
             var id = doc.PanelOrder[i];
-            if (!doc.Panels.TryGetValue(id, out var panel) || !Contains(AnchorRing.BoundingBox(panel.Shape.Anchors), p))
+            if (!doc.Panels.TryGetValue(id, out var panel) || !PanelShapeHits.Contains(panel, p))
                 continue;
             var order = ProjectModel.Issues.PanelStack.Order(panel);
             for (var s = order.Count - 1; s >= 0; s--)
@@ -839,7 +854,7 @@ public sealed class PageCanvasControl : Control
         var doc = _viewModel!.Working;
         for (var i = doc.PanelOrder.Count - 1; i >= 0; i--)
         {
-            if (doc.Panels.TryGetValue(doc.PanelOrder[i], out var panel) && Contains(AnchorRing.BoundingBox(panel.Shape.Anchors), p))
+            if (doc.Panels.TryGetValue(doc.PanelOrder[i], out var panel) && PanelShapeHits.Contains(panel, p))
                 return doc.PanelOrder[i];
         }
         return null;
@@ -1057,6 +1072,11 @@ public sealed class PageCanvasControl : Control
                     vm.SelectElement(shapePanel, hit.ElementIndex);
                     vm.IsEditingPoints = true;
                     return;
+                // A double-click on a panel's border edits its outline, as one on a shape edits its points.
+                case HitKind.PanelEdge or HitKind.PanelCorner or HitKind.Gutter or HitKind.SlantBody when BorderPanelAt(page) is { } borderPanel:
+                    vm.Select(borderPanel);
+                    vm.IsEditingOutline = true;
+                    return;
                 case HitKind.PanelBody when hit.PanelId is { } emptyPanel:
                     var index = vm.CreateBubble(emptyPanel, page);
                     if (index >= 0)
@@ -1170,6 +1190,11 @@ public sealed class PageCanvasControl : Control
                 _dragGutter = hit.Gutter;
                 vm.BeginDragBoundary(hit.Gutter!.Drag);
                 StartDrag(e, DragKind.DragGutter);
+                break;
+
+            case HitKind.SlantEnd or HitKind.SlantBody:
+                StartSlantDrag(hit);
+                StartDrag(e, DragKind.DragSlant);
                 break;
 
             case HitKind.BubbleBody:
@@ -1406,6 +1431,10 @@ public sealed class PageCanvasControl : Control
                 _viewModel.UpdateDragBoundary(_dragGutter.Drag, _dragGutter.Position + along, snap);
                 break;
 
+            case DragKind.DragSlant:
+                DragSlant(dx, dy, snap);
+                break;
+
             case DragKind.CreatePanel:
                 _rubberBand = RectFromPoints(_pressPage, page);
                 _viewModel.UpdateCreatePanel(_rubberBand.Value, snap);
@@ -1568,7 +1597,7 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.MoveBubble or DragKind.MovePanel or DragKind.ResizePanel or DragKind.ResizeBubble
-                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
+                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter or DragKind.DragSlant
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
                 or DragKind.PoseLimbElementTip or DragKind.PoseLimbElementJoint
                 or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup or DragKind.BendText
@@ -2179,8 +2208,7 @@ public sealed class PageCanvasControl : Control
             }
             else
             {
-                items.Add(Item("Split side by side", () => vm.SplitPanel(panelId, BoundaryOrientation.Vertical, 0.5)));
-                items.Add(Item("Split top and bottom", () => vm.SplitPanel(panelId, BoundaryOrientation.Horizontal, 0.5)));
+                items.AddRange(PanelShapeMenuItems(vm, panelId));
                 items.Add(new Separator());
             }
             items.Add(Item("Delete panel", () => vm.DeletePanel(panelId), "Del"));
@@ -2380,7 +2408,8 @@ public sealed class PageCanvasControl : Control
             {
                 HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TextBend or HitKind.TrailTarget or HitKind.TrailBase
                     or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle
-                    or HitKind.LimbElementTip or HitKind.LimbElementJoint => StandardCursorType.Hand,
+                    or HitKind.LimbElementTip or HitKind.LimbElementJoint or HitKind.SlantEnd => StandardCursorType.Hand,
+                HitKind.SlantBody => hit.Slant!.Orientation == BoundaryOrientation.Vertical ? StandardCursorType.SizeWestEast : StandardCursorType.SizeNorthSouth,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
                 HitKind.ShapeOutline => StandardCursorType.Cross,
                 HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge => EdgeCursor(hit.Edges),
@@ -2501,6 +2530,7 @@ public sealed class PageCanvasControl : Control
         MoveTrailTarget,
         SlideTrailAttachment,
         DragGutter,
+        DragSlant,
         CreatePanel,
         CreateBubble,
         PendingMoveCharacter,

@@ -24,6 +24,7 @@ public sealed partial class PageEditorViewModel
         DeletePointCommand = new RelayCommand(DeleteSelectedPoint, () => CanDeleteSelectedPoint);
         CloseShapeCommand = new RelayCommand(CloseEditedShape, () => CanCloseShape);
         OpenShapeCommand = new RelayCommand(OpenEditedShapeAtSelectedPoint, () => CanOpenShape);
+        InitializePanelShapeCommands();
     }
 
     private void NotifyPointCommands()
@@ -31,6 +32,7 @@ public sealed partial class PageEditorViewModel
         DeletePointCommand.NotifyCanExecuteChanged();
         CloseShapeCommand.NotifyCanExecuteChanged();
         OpenShapeCommand.NotifyCanExecuteChanged();
+        NotifyPanelShapeCommands();
     }
 
     /// <summary>Shape tab › Delete Point (or Delete on the page): removes the selected point.</summary>
@@ -50,7 +52,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>Shape tab › Edit Points (double-click the shape, or Enter): the selected shape shows its points to drag, add and delete. Selecting anything else - or another tool - ends it.</summary>
     public bool IsEditingPoints
     {
-        get => _editingPointsId is { } id && CanEditPoints && SelectedShape!.Id == id;
+        get => IsEditingOutline || (_editingPointsId is { } id && CanEditPoints && SelectedShape!.Id == id);
         set
         {
             if (value == IsEditingPoints)
@@ -79,6 +81,7 @@ public sealed partial class PageEditorViewModel
 
     public void StopEditingPoints()
     {
+        StopEditingOutline();
         if (_editingPointsId is null)
             return;
         _editingPointsId = null;
@@ -89,6 +92,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>A new selection: point editing ends unless it's still the same one shape, and the ribbon's Edit Points follows what's selected now.</summary>
     private void OnSelectionChangedForPoints()
     {
+        DropStaleOutlineEditing();
         if (_editingPointsId is null)
             RaisePointsChanged();
         else
@@ -98,6 +102,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>Ends point editing once what it was for is gone - another selection, a multi-selection, the shape deleted - and lets go of a point that no longer exists (an undo took it away).</summary>
     private void DropStalePointEditing()
     {
+        DropStaleOutlineEditing();
         if (_editingPointsId is not { } id)
             return;
         if (SelectedShape?.Id != id || HasMultiSelection)
@@ -113,10 +118,13 @@ public sealed partial class PageEditorViewModel
     }
 
     /// <summary>The selected shape with its points where they're seen, however it's turned: what Edit Points shows and works on (<see cref="ElementRotation.Baked"/>).</summary>
-    public ShapeElement? PointShape => SelectedShape is { } shape ? ElementRotation.Baked(shape) : null;
+    public ShapeElement? PointShape => OutlineShape ?? (SelectedShape is { } shape ? ElementRotation.Baked(shape) : null);
+
+    /// <summary>What's being edited, as stored: the selected shape, or the selected panel's outline (Panel › Edit Outline, PageEditorViewModel.PanelShapes.cs).</summary>
+    private ShapeElement? PointSource => OutlineShape ?? SelectedShape;
 
     /// <summary>The selected point of the shape being edited, or -1.</summary>
-    public int SelectedPointIndex => IsEditingPoints && _selectedPointIndex < SelectedShape!.Anchors.Count ? _selectedPointIndex : -1;
+    public int SelectedPointIndex => IsEditingPoints && _selectedPointIndex < PointSource!.Anchors.Count ? _selectedPointIndex : -1;
 
     public bool HasSelectedPoint => SelectedPointIndex >= 0;
 
@@ -127,7 +135,7 @@ public sealed partial class PageEditorViewModel
     {
         if (!IsEditingPoints)
             return;
-        index = index >= 0 && index < SelectedShape!.Anchors.Count ? index : -1;
+        index = index >= 0 && index < PointSource!.Anchors.Count ? index : -1;
         if (index == _selectedPointIndex)
             return;
         _selectedPointIndex = index;
@@ -155,7 +163,7 @@ public sealed partial class PageEditorViewModel
         RaisePointsChanged();
     }
 
-    public bool CanDeleteSelectedPoint => SelectedShape is { } shape && HasSelectedPoint && shape.Anchors.Count > ShapePointEditing.MinPoints(shape.Closed);
+    public bool CanDeleteSelectedPoint => PointSource is { } shape && HasSelectedPoint && shape.Anchors.Count > ShapePointEditing.MinPoints(shape.Closed);
 
     public bool CanCloseShape => IsEditingPoints && SelectedShape is { Closed: false } shape && shape.Anchors.Count >= ShapePointEditing.MinPoints(closed: true);
 
@@ -207,6 +215,17 @@ public sealed partial class PageEditorViewModel
     /// </summary>
     public int BeginInsertPoint(PanelId panelId, int elementIndex, int segment, double t)
     {
+        if (IsEditingOutline)
+        {
+            if (WithOutlinePoint(panelId, segment, t) is not var (withOutlinePoint, outlineIndex))
+                return -1;
+            BeginGesture();
+            _moveBase = withOutlinePoint;
+            _duplicateCancelled = () => SelectPoint(-1);
+            UpdateGesture(EditResult<PageDocument>.Success(withOutlinePoint));
+            SelectPoint(outlineIndex);
+            return outlineIndex;
+        }
         if (!Committed.Panels.TryGetValue(panelId, out var panel) || elementIndex < 0 || elementIndex >= panel.Elements.Count
             || panel.Elements[elementIndex] is not ShapeElement shape || ShapePointEditing.InsertPoint(ElementRotation.Baked(shape), segment, t) is not { IsValid: true } inserted)
             return -1;
@@ -238,7 +257,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>Makes point <paramref name="index"/> of the shape being edited smooth or sharp.</summary>
     public void SetPointKind(int index, AnchorHandleKind kind)
     {
-        if (SelectedShape is not { } shape || index < 0 || index >= shape.Anchors.Count || shape.Anchors[index].HandleKind == AnchorHandleKind.Smooth && kind == AnchorHandleKind.Smooth)
+        if (PointSource is not { } shape || index < 0 || index >= shape.Anchors.Count || shape.Anchors[index].HandleKind == AnchorHandleKind.Smooth && kind == AnchorHandleKind.Smooth)
             return;
         SelectPoint(index);
         ApplyToEditedShape(s => ShapePointEditing.SetPointKind(s, index, kind));
@@ -247,7 +266,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>Double-click on a point: smooth becomes sharp, sharp becomes smooth.</summary>
     public void TogglePointKind(int index)
     {
-        if (SelectedShape is not { } shape || index < 0 || index >= shape.Anchors.Count)
+        if (PointSource is not { } shape || index < 0 || index >= shape.Anchors.Count)
             return;
         SetPointKind(index, shape.Anchors[index].HandleKind == AnchorHandleKind.Smooth ? AnchorHandleKind.Corner : AnchorHandleKind.Smooth);
     }
@@ -302,8 +321,8 @@ public sealed partial class PageEditorViewModel
     }
 
     /// <summary>Edits a shape's points where they're seen: <paramref name="edit"/> gets it with its turn worked in, and the turn is taken back out of the result.</summary>
-    private static EditResult<PageDocument> EditShapeInPanel(PageDocument document, PanelId panelId, int elementIndex, Func<ShapeElement, EditResult<ShapeElement>> edit) =>
-        EditElementInPanel(document, panelId, elementIndex, e =>
+    private EditResult<PageDocument> EditShapeInPanel(PageDocument document, PanelId panelId, int elementIndex, Func<ShapeElement, EditResult<ShapeElement>> edit) =>
+        IsEditingOutline ? EditOutlineOfPanel(document, panelId, edit) : EditElementInPanel(document, panelId, elementIndex, e =>
         {
             if (e is not ShapeElement shape)
                 return EditResult<PanelElement>.Failure("That isn't a shape.");

@@ -7,12 +7,12 @@ using Stanley.ProjectModel.Issues;
 namespace Stanley.Editing;
 
 /// <summary>
-/// Editing operations for a page's panel layout. Scoped to axis-aligned rectangular
-/// panels - the default a panel-layout editor creates and resizes - so a resize always
-/// replaces a panel's shape with a fresh <see cref="PanelShapes.Rectangle"/> at the new
-/// bounds, whatever shape it had before. An arbitrary hand-edited <see cref="PanelShape"/>
-/// is still the escape hatch for panel outlines beyond what this editor covers; it just
-/// isn't draggable through these operations.
+/// Editing operations for a page's panel layout. Everything here works on a panel's box -
+/// the box of its outline's points - whatever its outline is: a resize gives the panel its
+/// outline at the new box (<see cref="PanelShapeEditing.Resized"/>: a fresh
+/// <see cref="PanelShapes.Rectangle"/> for the usual panel, the same shape made again for a
+/// cloud or a gallery shape, a slanted or hand-edited outline following its box -
+/// docs/panel-shapes.md).
 ///
 /// A panel's bubbles, characters and elements belong to it: a move or resize carries them
 /// along as one picture, scaled with the panel (<see cref="PanelContentScale"/>), and keeps
@@ -37,8 +37,9 @@ public static class PanelLayoutEditing
         {
             // A thought cloud regenerates its scallops at the new bounds instead of stretching
             // them into ovals (PanelShapes.Cloud is deterministic, so this is exactly what
-            // drawing a fresh cloud at newBounds would give).
-            Shape = panel.Kind == PanelKind.Cloud ? PanelShapes.Cloud(newBounds) : PanelShapes.Rectangle(newBounds),
+            // drawing a fresh cloud at newBounds would give) - as does every other shape made
+            // from its box; a slanted or hand-edited outline follows it (docs/panel-shapes.md).
+            Shape = PanelShapeEditing.Resized(panel, AnchorRing.BoundingBox(panel.Shape.Anchors), newBounds),
             CharacterInstances = panel.CharacterInstances.Select(c => CharacterPlacementEditing.Scale(c, contents)).ToList(),
             Bubbles = panel.Bubbles.Select(b => BubbleEditing.KeepInside(BubbleEditing.Scale(b, contents), newBounds)).ToList(),
             Elements = panel.Elements.Select(e => ElementEditing.KeepReachable(ElementEditing.Scale(e, contents), newBounds)).ToList(),
@@ -68,6 +69,9 @@ public static class PanelLayoutEditing
     {
         if (panel.Kind == PanelKind.Cloud)
             return EditResult<(Panel, Panel)>.Failure("A thought cloud can't be split.");
+        // A shape made from its box splits into two of the same; a slant or an outline drawn by hand has no two halves to make.
+        if (!PanelShapes.IsGenerated(panel.Kind))
+            return EditResult<(Panel, Panel)>.Failure("This panel's outline can't be split - make it a rectangle first (Panel › Shape).");
 
         if (fraction <= 0 || fraction >= 1)
             return EditResult<(Panel, Panel)>.Failure("Split fraction must be strictly between 0 and 1.");
@@ -111,20 +115,21 @@ public static class PanelLayoutEditing
 
         var first = panel with
         {
-            Shape = PanelShapes.Rectangle(firstBounds),
+            Shape = PanelShapes.For(panel.Kind, firstBounds)!,
             CharacterInstances = panel.CharacterInstances.Where(c => !CharacterInSecond(c)).ToList(),
             Bubbles = panel.Bubbles.Where(b => !InSecond(b)).Select(b => BubbleEditing.KeepInside(b, firstBounds)).ToList(),
             Elements = panel.Elements.Where(e => !ElementInSecond(e)).Select(e => ElementEditing.KeepReachable(e, firstBounds)).ToList()
         };
         var second = new Panel(
             PanelId.New(),
-            PanelShapes.Rectangle(secondBounds),
+            PanelShapes.For(panel.Kind, secondBounds)!,
             Background: panel.Background is ColorBackground or GradientBackground ? panel.Background : null,
             CharacterInstances: panel.CharacterInstances.Where(CharacterInSecond).ToList(),
             Bubbles: panel.Bubbles.Where(InSecond).Select(b => BubbleEditing.KeepInside(b, secondBounds)).ToList(),
             Elements: panel.Elements.Where(ElementInSecond).Select(e => ElementEditing.KeepReachable(e, secondBounds)).ToList(),
             Borderless: panel.Borderless,
             BorderStyle: panel.BorderStyle,
+            Kind: panel.Kind,
             // Whatever moved over keeps its id, so the same list orders it here too; the tokens of what stayed behind are simply ignored.
             Stack: panel.Stack);
         return EditResult<(Panel, Panel)>.Success((first, second));

@@ -197,7 +197,7 @@ cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats ove
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on
 top, and otherwise works like any panel. Its `Panel.Trail` is three shrinking dots
 towards the thinker: dragged by the tip or base, added or removed from the right-click
-menu (`ThoughtCloudEditing`). **Insert › Scenery** draws plants and buildings from a small recipe
+menu (`ThoughtCloudEditing`). **A panel needn't be a rectangle** (docs/panel-shapes.md): Panel › Split › Slanted cuts it along a slanted gutter whose ends drag (`PanelSlants`), Shape makes it a circle, rounded box, diamond, hexagon or burst (Rectangle brings it back) and Edit Outline - or a double-click on its border - edits its outline with the shape point editor (`PanelShapeEditing`, `PanelKind`); all still tile the grid by their box, so pick a panel through `PanelShapeHits.Contains`, never its box. **Insert › Scenery** draws plants and buildings from a small recipe
 (`GroupElement.Recipe`: kind, seed, fullness or floors, width, roof..., colours; docs/generators.md) as an ordinary
 group of shapes, with Shuffle and its settings in the inspector redrawing it in place
 (`Generators`, `PlantSketcher`, `BuildingSketcher`); ungrouped it's plain shapes.
