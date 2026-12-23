@@ -151,8 +151,9 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private static readonly IReadOnlyList<ExportQualityChoice> NamedQualities =
-        ExportQuality.All.Select(q => new ExportQualityChoice(q.ToString(), q.Dpi, q.Hint)).ToList();
+    // Made when asked for, not once for the process: the names are in the UI's language.
+    private static IReadOnlyList<ExportQualityChoice> NamedQualities =>
+        ExportQuality.All.Select(q => new ExportQualityChoice(q.ToString(), q.Dpi, T(q.Hint))).ToList();
 
     private static IReadOnlyList<ExportQualityChoice> QualitiesFor(ComicProject? project) =>
         project?.ExportWidthPx is { } width

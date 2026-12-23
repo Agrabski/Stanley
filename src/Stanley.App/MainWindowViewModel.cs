@@ -593,14 +593,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    public string WindowTitle => HasDocument ? $"{DocumentTitle}{IssueSuffix}{(IsDirty ? " •" : "")} - Stanley" : "Stanley";
+    public string WindowTitle => HasDocument ? $"{ShownTitle}{IssueSuffix}{(IsDirty ? " •" : "")} - Stanley" : "Stanley";
 
     /// <summary>The title bar caption, Word-style: the name, and whether it's saved.</summary>
     public string DocumentCaption => !HasDocument ? "Stanley"
-        : NeedsNewerStanley ? T("{0} - needs a newer Stanley", DocumentTitle + IssueSuffix)
-        : _project!.IsUntitled ? T("{0} - not saved yet", DocumentTitle + IssueSuffix)
-        : IsDirty ? T("{0} - unsaved changes", DocumentTitle + IssueSuffix)
-        : T("{0} - saved", DocumentTitle + IssueSuffix);
+        : NeedsNewerStanley ? T("{0} - needs a newer Stanley", ShownTitle + IssueSuffix)
+        : _project!.IsUntitled ? T("{0} - not saved yet", ShownTitle + IssueSuffix)
+        : IsDirty ? T("{0} - unsaved changes", ShownTitle + IssueSuffix)
+        : T("{0} - saved", ShownTitle + IssueSuffix);
 
     /// <summary>
     /// Whether the open comic is from a later version of the project format than this Stanley
@@ -623,6 +623,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>" - Issue N" once the comic has more than one issue, so the title bar and File &gt; Info's caption always say which one's open.</summary>
     private string IssueSuffix => HasMultipleIssues ? " - " + T("Issue {0}", IssueNumber) : "";
+
+    /// <summary>The title as captions show it: a comic nobody has named yet is "Untitled comic" in the UI's language, whatever is saved.</summary>
+    private string ShownTitle => _project?.DisplayTitle ?? "";
 
     /// <summary>The comic's title, editable from File &gt; Info. Saved with the project; texts show it wherever they have <c>{title}</c>.</summary>
     public string DocumentTitle
@@ -1074,7 +1077,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (_project is null || _navigator is null || RefuseToWrite())
             return false;
 
-        var chosen = await _dialogs.PickSaveLocationAsync(T("Save the comic"), DocumentTitle);
+        var chosen = await _dialogs.PickSaveLocationAsync(T("Save the comic"), ShownTitle);
         if (chosen is null)
             return false;
         if (_project.Location is { } current && PathsEqual(current, chosen))
@@ -1193,7 +1196,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 return true;
         }
 
-        return await _dialogs.AskSaveChangesAsync(DocumentTitle) switch
+        return await _dialogs.AskSaveChangesAsync(ShownTitle) switch
         {
             SaveChangesChoice.Save => await SaveAsync(),
             SaveChangesChoice.DontSave => true,
