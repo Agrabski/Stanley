@@ -12,7 +12,7 @@ internal static class AlignMenus
         var items = new List<Control>
         {
             Item(T("Left"), "AlignLeft", vm),
-            Item(T("Centre"), "AlignCentre", vm),
+            Item(Tc("align", "Centre"), "AlignCentre", vm),
             Item(T("Right"), "AlignRight", vm),
             new Separator(),
             Item(T("Top"), "AlignTop", vm),

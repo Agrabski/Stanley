@@ -85,9 +85,9 @@
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).ApplyPosePresetCommand}"
                               CommandParameter="{Binding}"
-                              ToolTip.Tip="{Binding Name, StringFormat={l:T '\{0} - then adjust by dragging the green dots'}}">
+                              ToolTip.Tip="{Binding Name, Converter={x:Static local:TranslatedNameConverter.Instance}, StringFormat={l:T '\{0} - then adjust by dragging the green dots'}}">
                         <DockPanel>
-                          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9"
+                          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name, Converter={x:Static local:TranslatedNameConverter.Instance}}" FontSize="9"
                                      HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                           <local:CharacterFigure Character="{Binding Character}" Pose="{Binding Pose}" />
                         </DockPanel>
@@ -130,9 +130,9 @@
                       <Button Classes="small choice sticker closeup" Classes.worn="{Binding IsCurrent}" Width="62" Margin="1" Padding="2"
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).ApplyExpressionCommand}"
-                              CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                              CommandParameter="{Binding}" ToolTip.Tip="{Binding Name, Converter={x:Static local:TranslatedNameConverter.Instance}}">
                         <DockPanel>
-                          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9" HorizontalAlignment="Center"
+                          <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name, Converter={x:Static local:TranslatedNameConverter.Instance}}" FontSize="9" HorizontalAlignment="Center"
                                      TextTrimming="CharacterEllipsis" />
                           <local:CharacterFigure Character="{Binding Character}" Pose="{Binding Pose}" Closeup="True" />
                         </DockPanel>

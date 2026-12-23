@@ -86,7 +86,7 @@
     </DockPanel>
     <!-- Lines up what's selected - with each other, or one thing alone with its panel - and spaces three or more out evenly (docs/align-and-guides.md). -->
     <DockPanel Name="AlignRow" Classes="propertyRow" IsVisible="{Binding CanAlign}">
-      <TextBlock Classes="propertyLabel" Text="{l:T 'Align'}" Width="44" />
+      <TextBlock Classes="propertyLabel" Text="{l:T 'Align', Context=short}" Width="44" />
       <StackPanel Classes="iconRow" HorizontalAlignment="Right">
         <Button Name="AlignLeftButton" Classes="iconButton" Command="{Binding AlignLeftCommand}" local:Shortcut.For="AlignLeft"
                 ToolTip.Tip="{l:T 'Align left - line up the left edges, or with one thing selected put it against its panel\'s left edge'}">

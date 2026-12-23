@@ -40,7 +40,7 @@
     <!-- Every preset at once, one click to apply - like the ribbon's gallery, wrapped to the column. -->
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="{l:T 'Layout'}" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Layout', Context=panels}" />
         <ItemsControl Name="LayoutGallery" ItemsSource="{x:Static editing:PanelLayoutPresets.All}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

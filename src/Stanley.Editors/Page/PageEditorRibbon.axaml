@@ -34,7 +34,7 @@
         </TabItem>
 
         <!-- ============================== LAYOUT ============================== -->
-        <TabItem Name="LayoutTab" Header="{l:T 'Layout'}">
+        <TabItem Name="LayoutTab" Header="{l:T 'Layout', Context=panels}">
             <local:LayoutRibbonTab />
         </TabItem>
 

@@ -16,7 +16,7 @@
                           ToolTip.Tip="{l:T 'Start every issue with the comic\'s title page: pick a design, then double-click its words to retype them. Picking another design redoes it and keeps its words.'}">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource TitlePageIcon}" Width="20" Height="20" />
-                  <TextBlock Text="{l:T 'Title page'}" FontSize="11" HorizontalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Title page', Context=short}" FontSize="11" HorizontalAlignment="Center" />
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft">

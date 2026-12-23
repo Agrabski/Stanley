@@ -131,7 +131,7 @@ public sealed partial class PageEditorViewModel
 
     private static string NameOf(BuildingWalls walls) => walls switch
     {
-        BuildingWalls.Plain => T("Plain"),
+        BuildingWalls.Plain => Tc("walls", "Plain"),
         BuildingWalls.Brick => T("Brick"),
         BuildingWalls.Stone => T("Stone"),
         BuildingWalls.Timber => T("Timber"),

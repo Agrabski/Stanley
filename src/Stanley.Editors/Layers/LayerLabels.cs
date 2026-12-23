@@ -55,7 +55,7 @@ public static class LayerLabels
         SpeedLinesElement => T("Speed lines"),
         SolidElement solid => T(SolidChoices.Name(solid.Shape)),
         GroupElement { Recipe: { } recipe } => T(GeneratorNames.Of(recipe)),
-        GroupElement => T("Group"),
+        GroupElement => Tc("noun", "Group"),
         FaceElement face => FaceName(face),
         LimbElement { Part: LimbPart.Arm } => T("Arm"),
         LimbElement => T("Leg"),

@@ -25,7 +25,7 @@
                       ToolTip.Tip="{l:T 'Bare lettering'}" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Plain'}" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Plain', Context=text}" />
                   </StackPanel>
               </Button>
               <Button Name="SoundEffectKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
