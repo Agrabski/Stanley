@@ -197,6 +197,13 @@ internal abstract class FigureItem
     /// </summary>
     public virtual bool IsLining => false;
 
+    /// <summary>
+    /// Whether it's drawn art or text clipped to the clothes under it (<see cref="PartClip.Clothes"/>: a print)
+    /// and on them: then it covers nothing that isn't painted already, and can be moved without anything
+    /// else in the drawing changing (<see cref="FigureRenderer"/>'s redrawing of one print).
+    /// </summary>
+    public bool IsOnClothes { get; init; }
+
     /// <param name="between">Draws what lies between this item's piece of the figure and the pieces behind it (in figure space); null when nothing does.</param>
     public abstract void Draw(SKCanvas canvas, SKPaint ink, Action<SKCanvas>? between);
 }
@@ -376,6 +383,8 @@ public sealed class FigureRenderer : ICharacterRenderer
     // drag makes a new pose on every pointer move, so each definition's cache is dropped
     // when it grows past a small bound. Dropped drawings aren't disposed here - another
     // thread may still be painting one - their native paths are freed when collected.
+    // A drag of a print makes a new definition on every move instead: those are drawn from
+    // the last drawing, the print alone made again (Redrawn; docs/sticker-system.md §19.1).
     private const int MaxPosesPerCharacter = 64;
     private readonly ConditionalWeakTable<CharacterDefinition, Dictionary<string, FigureDrawing>> _drawings = new();
     private readonly Lock _lock = new();
@@ -479,12 +488,46 @@ public sealed class FigureRenderer : ICharacterRenderer
                 return cached;
             if (cache.Count >= MaxPosesPerCharacter)
                 cache.Clear();
+            var resolved = CharacterLooks.Resolve(character, look, overrides);
+            // The same character but for one print - a drag of it makes one on every pointer move: only the print is drawn again.
+            if (division is null)
+            {
+                foreach (var (before, basis) in _recent)
+                {
+                    if (before != key || Redrawn(character, Worn(resolved, pose), basis, out var next) is not { } redrawn)
+                        continue;
+                    Redraws++;
+                    Remember(key, next!);
+                    return cache[key] = redrawn;
+                }
+            }
             var figure = CharacterRig.Build(character, angle, pose).Divided(division);
             if (wholeFarArm)
                 figure = figure with { IsFarShoulderBehind = false };
-            return cache[key] = Build(character, figure, CharacterLooks.Resolve(character, look, overrides), pose);
+            var drawing = Build(character, figure, resolved, pose, out var built);
+            Builds++;
+            if (division is null)
+                Remember(key, built);
+            return cache[key] = drawing;
         }
     }
+
+    // The last few drawings made, newest first, with what they were made from (under the lock).
+    private const int MaxRecent = 4;
+    private readonly List<(string Key, Basis Basis)> _recent = [];
+
+    private void Remember(string key, Basis basis)
+    {
+        _recent.Insert(0, (key, basis));
+        if (_recent.Count > MaxRecent)
+            _recent.RemoveAt(MaxRecent);
+    }
+
+    /// <summary>How many drawings were built from nothing, and how many made from another by drawing one print again (<see cref="Redrawn"/>).</summary>
+    public int Builds { get; private set; }
+
+    /// <inheritdoc cref="Builds"/>
+    public int Redraws { get; private set; }
 
     /// <summary>A bare figure: the body alone, in the character's skin colour.</summary>
     public static FigureDrawing Build(CharacterDefinition character, BodyFigure figure) =>
@@ -501,9 +544,13 @@ public sealed class FigureRenderer : ICharacterRenderer
     /// art brings its own lines. Sticker parts on a region the figure leaves out
     /// (<see cref="BodyFigure.Absent"/>) aren't drawn.
     /// </summary>
-    public static FigureDrawing Build(CharacterDefinition character, BodyFigure figure, CharacterLook look, PoseData? pose)
+    public static FigureDrawing Build(CharacterDefinition character, BodyFigure figure, CharacterLook look, PoseData? pose) =>
+        Build(character, figure, look, pose, out _);
+
+    /// <param name="basis">What the drawing was made from, kept for <see cref="Redrawn"/>.</param>
+    private static FigureDrawing Build(CharacterDefinition character, BodyFigure figure, CharacterLook look, PoseData? pose, out Basis basis)
     {
-        look = Tongue.On(Blush.On(look, pose?.Expression), pose?.Expression);
+        look = Worn(look, pose);
         var height = CharacterRig.Height(character);
         var skinColor = look.Color(CharacterDefinition.SkinSlot, character.Skin);
         var skin = FigureGeometry.ToSk(skinColor);
@@ -517,6 +564,13 @@ public sealed class FigureRenderer : ICharacterRenderer
         // Skin at a seam merges with whatever it lies over; a garment only with itself (a
         // sleeve with its shirt at the shoulder), so a shirt's hem over the trousers keeps its line.
         var items = new List<FigureItem>();
+        // Which layer each item is in, and which sticker's it is (-1: the body's).
+        var places = new List<(int Layer, int Sticker)>();
+        void Place(int layer, int sticker)
+        {
+            while (places.Count < items.Count)
+                places.Add((layer, sticker));
+        }
         var parts = figure.Order is null ? null : new List<BodyPart?>();
         var below = FigureGeometry.Empty();
         // Partly turned, the far arm behind the body joins nothing: the back's line runs between
@@ -564,8 +618,9 @@ public sealed class FigureRenderer : ICharacterRenderer
         }
         // Partly turned with the far hand on the body: the shoulder stays behind the torso as painted, clothes and all.
         var torso = figure.IsFarShoulderBehind ? FigureGeometry.Empty() : null;
-        foreach (var layer in figure.Layers)
+        for (var at = 0; at < figure.Layers.Count; at++)
         {
+            var layer = figure.Layers[at];
             using var hidden = layer.Kind == FigureLayerKind.LeftArm && torso is { IsEmpty: false } ? HiddenUpperArm(figure, stickers, torso, height) : null;
             var isFarArm = layer.Kind == FigureLayerKind.LeftArm && figure.IsFarArmBehind;
             var painted = FigureGeometry.Empty();
@@ -586,6 +641,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                     items.Add(new ShapeItem(path, fill, seams));
                     painted = FigureGeometry.Union(painted, FigureGeometry.Copy(path));
                 }
+                Place(at, -1);
             }
             if (layer.Kind == FigureLayerKind.Back)
             {
@@ -597,6 +653,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                     var area = StickerArtPieces.Area(inside, height);
                     linings.Add(area);
                     items.Add(new ArtItem(inside, area, look.Stickers[i].Asset.Id, null, null, null, lining: true));
+                    Place(at, i);
                 }
             }
             for (var i = 0; i < stickers.Count; i++)
@@ -615,6 +672,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                     items.Add(item);
                     own = FigureGeometry.Union(own, FigureGeometry.Copy(item.Area));
                 }
+                Place(at, i);
                 painted = FigureGeometry.Union(painted, FigureGeometry.Copy(own));
                 if (isFarArm)
                     own.Dispose();
@@ -637,8 +695,130 @@ public sealed class FigureRenderer : ICharacterRenderer
         var outline = FigureGeometry.Union(below, farArm);
         foreach (var lining in linings)
             outline = FigureGeometry.Union(outline, FigureGeometry.Copy(lining));
-        return new FigureDrawing(items, outline, parts);
+        var drawing = new FigureDrawing(items, outline, parts);
+        basis = new Basis(character, figure, look, pose, height, stickers, drawing, places);
+        return drawing;
     }
+
+    /// <summary>What's worn once the face has had its say: the look, with the blush and the tongue an expression asks for.</summary>
+    private static CharacterLook Worn(CharacterLook look, PoseData? pose) => Tongue.On(Blush.On(look, pose?.Expression), pose?.Expression);
+
+    /// <summary>
+    /// What a drawing was built from, kept for the last few so that a character that differs from one of
+    /// them by a single print can be drawn from it (<see cref="Redrawn"/>) instead of from nothing.
+    /// </summary>
+    private sealed class Basis(CharacterDefinition character, BodyFigure figure, CharacterLook look, PoseData? pose, double height,
+        List<StickerGeometry> stickers, FigureDrawing drawing, List<(int Layer, int Sticker)> places)
+    {
+        public CharacterDefinition Character => character;
+        public BodyFigure Figure => figure;
+        public CharacterLook Look => look;
+        public PoseData? Pose => pose;
+        public double Height => height;
+        public List<StickerGeometry> Stickers => stickers;
+        public FigureDrawing Drawing => drawing;
+        public List<(int Layer, int Sticker)> Places => places;
+
+        /// <summary>The clothes under one sticker in each layer (<see cref="ClothesCoverage"/>), worked out once and kept: they're the same for every drawing made from this one.</summary>
+        public Dictionary<(int Sticker, FigureLayerKind Layer), SKPath> Clothes { get; init; } = [];
+
+        /// <summary>
+        /// Whether nothing in the drawing depends on what's painted where but its seams: a figure in one piece, its far
+        /// shoulder not tucked behind its body, and no garment with a piece cut out of it - a print showing in such an
+        /// opening may lie where nothing else is painted.
+        /// </summary>
+        public bool IsPlain { get; } = figure.Order is null && !figure.IsFarShoulderBehind && figure.Layers.All(l => l.Joints is not { Count: > 0 })
+            && stickers.All(s => s.Covers.All(c => c.Part.Blend != PartBlend.Cut));
+    }
+
+    /// <summary>Whether a sticker is only drawn or typed designs that stay on the clothes under them - a print: no cover of its own, nothing cut out, not hair.</summary>
+    private static bool IsPrint(WornSticker worn) =>
+        !StickerSlots.IsHair(worn.Slot) && worn.Asset.Sticker.Parts.Count > 0
+        && worn.Asset.Sticker.Parts.All(p => p is { Art: not null, Cover: null, Clip: PartClip.Clothes } && p.Blend != PartBlend.Cut);
+
+    /// <summary>
+    /// <paramref name="character"/>'s drawing made from <paramref name="basis"/>, the drawing of a character that is
+    /// the same but for one print (moved, resized, turned, retyped, recoloured - a drag of it across a
+    /// hoodie makes such a character on every pointer move, #190) - or null if it isn't that, and the drawing has to be built.
+    /// <para>A print on the clothes under it covers nothing they don't (<see cref="FigureItem.IsOnClothes"/>), so nothing else
+    /// in the drawing follows from where it is: every other item, the seams' masks and the outline are the basis's own,
+    /// and only the print's items are made again. The result draws exactly as one built from nothing does.</para>
+    /// </summary>
+    private static FigureDrawing? Redrawn(CharacterDefinition character, CharacterLook look, Basis basis, out Basis? next)
+    {
+        next = null;
+        var was = basis.Look;
+        if (!basis.IsPlain || look.Stickers.Count != was.Stickers.Count || !Same(look.Colors, was.Colors) || !Same(look.Fabrics, was.Fabrics)
+            || !SameBody(character, basis.Character))
+            return null;
+        var changed = -1;
+        for (var i = 0; i < look.Stickers.Count; i++)
+        {
+            var (now, before) = (look.Stickers[i], was.Stickers[i]);
+            if (now.Asset.Id != before.Asset.Id || now.Slot != before.Slot || now.StackIndex != before.StackIndex || now.Variant != before.Variant || now.Side != before.Side)
+                return null;
+            if (ReferenceEquals(now.Asset, before.Asset))
+                continue;
+            if (changed >= 0)
+                return null;
+            changed = i;
+        }
+        if (changed < 0 || !IsPrint(look.Stickers[changed]) || !IsPrint(was.Stickers[changed]) || basis.Stickers[changed].Lining.Count > 0)
+            return null;
+        if (!Enumerable.Range(0, basis.Places.Count).Where(i => basis.Places[i].Sticker == changed).All(i => basis.Drawing.Items[i].IsOnClothes))
+            return null; // it was off the clothes: the outline went round it there
+
+        var (figure, height) = (basis.Figure, basis.Height);
+        var tiles = TileLookup(character);
+        var worn = look.Stickers[changed];
+        var geometry = StickerGeometry.Of(figure, worn, look, basis.Pose, height, tiles);
+        var items = new List<FigureItem>(basis.Drawing.Items.Count);
+        var places = new List<(int Layer, int Sticker)>(basis.Places.Count);
+        using var none = FigureGeometry.Empty();
+        var old = 0;
+        for (var at = 0; at < figure.Layers.Count; at++)
+        {
+            void Kept(Func<int, bool> which)
+            {
+                // A hood's inside (a lining) is put in before every sticker's own items, whichever sticker it is.
+                for (; old < basis.Places.Count && basis.Places[old].Layer == at && (basis.Drawing.Items[old].IsLining || which(basis.Places[old].Sticker)); old++)
+                {
+                    if (basis.Places[old].Sticker == changed)
+                        continue;
+                    items.Add(basis.Drawing.Items[old]);
+                    places.Add(basis.Places[old]);
+                }
+            }
+            Kept(sticker => sticker <= changed);
+            var kind = figure.Layers[at].Kind;
+            if (geometry.Art.Any(a => a.Layer == kind) || geometry.Text.Any(t => t.Layer == kind))
+            {
+                if (!basis.Clothes.TryGetValue((changed, kind), out var clothes))
+                    basis.Clothes[(changed, kind)] = clothes = ClothesCoverage(basis.Stickers, changed, kind);
+                foreach (var item in StickerItems(worn, geometry, kind, look, none, clothes, none, null, null, height, tiles))
+                {
+                    if (!item.IsOnClothes)
+                        return null; // dragged off them: now it does cover what nothing else does
+                    items.Add(item);
+                    places.Add((at, changed));
+                }
+            }
+            Kept(_ => true);
+        }
+        var drawing = new FigureDrawing(items, basis.Drawing.Outline);
+        var stickers = basis.Stickers.ToList();
+        stickers[changed] = geometry;
+        next = new Basis(character, figure, look, basis.Pose, height, stickers, drawing, places) { Clothes = basis.Clothes };
+        return drawing;
+    }
+
+    /// <summary>Whether two characters have one figure, skin and set of pattern tiles - all a drawing takes from a character besides what it wears (which the look says).</summary>
+    private static bool SameBody(CharacterDefinition a, CharacterDefinition b) =>
+        ReferenceEquals(a.Modules, b.Modules) && a.Body == b.Body && ReferenceEquals(a.Skeleton, b.Skeleton) && a.Skin == b.Skin
+        && ReferenceEquals(a.Wardrobe.Tiles, b.Wardrobe.Tiles);
+
+    private static bool Same<T>(IReadOnlyDictionary<string, T> a, IReadOnlyDictionary<string, T> b) =>
+        a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var other) && EqualityComparer<T>.Default.Equals(kv.Value, other));
 
     /// <summary>
     /// What the torso hides of a far arm whose hand is over it (<see cref="BodyFigure.IsFarShoulderBehind"/>): the
@@ -841,10 +1021,14 @@ public sealed class FigureRenderer : ICharacterRenderer
     /// failed on awkward art), its whole area, so it can still be found and dragged back.
     /// Its drawing is clipped either way.
     /// </summary>
-    private static SKPath ClippedArea(SKPath area, SKPath keep)
+    private static SKPath ClippedArea(SKPath area, SKPath keep) => ClippedArea(area, keep, out _);
+
+    /// <param name="inside">Whether it is its area inside <paramref name="keep"/>, not the whole of it.</param>
+    private static SKPath ClippedArea(SKPath area, SKPath keep, out bool inside)
     {
         var clipped = FigureGeometry.Combine(area, keep, SKPathOp.Intersect);
-        if (!clipped.IsEmpty)
+        inside = !clipped.IsEmpty;
+        if (inside)
             return clipped;
         clipped.Dispose();
         return FigureGeometry.Copy(area);
@@ -918,7 +1102,9 @@ public sealed class FigureRenderer : ICharacterRenderer
         foreach (var piece in art.Where(a => a.Part.Blend != PartBlend.Cut))
         {
             var keep = PersistedClip(piece.Part.Clip, bodySkin, own, clothes, hair);
-            var area = keep is null ? FigureGeometry.Copy(piece.Area) : ClippedArea(piece.Area, keep);
+            var inside = false;
+            var area = keep is null ? FigureGeometry.Copy(piece.Area) : ClippedArea(piece.Area, keep, out inside);
+            var onClothes = inside && piece.Part.Clip == PartClip.Clothes;
             if (!cuts.IsEmpty)
             {
                 var cut = FigureGeometry.Combine(area, cuts, SKPathOp.Difference);
@@ -931,13 +1117,15 @@ public sealed class FigureRenderer : ICharacterRenderer
                 keep?.Dispose();
                 continue;
             }
-            yield return new ArtItem(piece.Elements, area, worn.Asset.Id, piece.Anchor, keep, cuts.IsEmpty ? null : FigureGeometry.Copy(cuts));
+            yield return new ArtItem(piece.Elements, area, worn.Asset.Id, piece.Anchor, keep, cuts.IsEmpty ? null : FigureGeometry.Copy(cuts)) { IsOnClothes = onClothes };
         }
 
         foreach (var piece in text.Where(t => t.Part.Blend != PartBlend.Cut))
         {
             var keep = PersistedClip(piece.Part.Clip, bodySkin, own, clothes, hair);
-            var area = keep is null ? FigureGeometry.Copy(piece.Area) : ClippedArea(piece.Area, keep);
+            var inside = false;
+            var area = keep is null ? FigureGeometry.Copy(piece.Area) : ClippedArea(piece.Area, keep, out inside);
+            var onClothes = inside && piece.Part.Clip == PartClip.Clothes;
             if (!cuts.IsEmpty)
             {
                 var cut = FigureGeometry.Combine(area, cuts, SKPathOp.Difference);
@@ -950,7 +1138,7 @@ public sealed class FigureRenderer : ICharacterRenderer
                 keep?.Dispose();
                 continue;
             }
-            yield return new TextItem(piece.Runs, piece.Color, piece.Matrix, area, worn.Asset.Id, piece.Anchor, keep, cuts.IsEmpty ? null : FigureGeometry.Copy(cuts));
+            yield return new TextItem(piece.Runs, piece.Color, piece.Matrix, area, worn.Asset.Id, piece.Anchor, keep, cuts.IsEmpty ? null : FigureGeometry.Copy(cuts)) { IsOnClothes = onClothes };
         }
         cuts.Dispose();
         own.Dispose();

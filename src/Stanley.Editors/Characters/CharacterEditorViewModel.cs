@@ -62,9 +62,10 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 		{
 			if (e.PropertyName == nameof(Working))
 			{
-				RaiseBodyChanged();
-				RaiseLookChanged();
-				RaiseModulesChanged();
+				if (IsDraggingArt)
+					RaiseArtDragged();
+				else
+					RaiseCharacterChanged();
 			}
 		};
 		if (library != null)
@@ -73,6 +74,14 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 				OnPropertyChanged(nameof(LineUp));
 				OnPropertyChanged(nameof(ShownLineUp));
 			};
+	}
+
+	/// <summary>Everything the editor shows that follows the character: its sliders, its galleries (each choice a picture of the character), the Shapes and Module tabs.</summary>
+	private void RaiseCharacterChanged()
+	{
+		RaiseBodyChanged();
+		RaiseLookChanged();
+		RaiseModulesChanged();
 	}
 
 	public CharacterLibraryViewModel? Library { get; }
