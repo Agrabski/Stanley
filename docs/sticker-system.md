@@ -1065,6 +1065,44 @@ a band name, emoji), beyond patterns and textures.
   text. "Draw your own..." and "Import..." work in the Prints gallery like anywhere
   else, for a print of your own.
 
+### 19.1 Dragging a print: what a pointer move costs (#190)
+
+A drag on the stage (`CharacterEditorView` → `BeginArtDrag` / `UpdateArtDrag` / `EndArtDrag`)
+is one gesture, so one undo step - but every move makes a **new `CharacterDefinition`**, and
+the renderer's cache (`FigureRenderer._drawings`) is per definition. Measured in the real
+window (headless, software Skia, Debug) one move took about 150-280 ms on a character built
+from shapes seen partly turned, 80-110 ms on the same seen from the front and 55-90 ms on a
+slider body: `FigureRenderer.Build` for the stage (some 50 ms with shapes, 20 without - nearly
+all of it Skia path ops: the unions of what's painted, the seam masks, every sticker's items),
+and more than that again for **the galleries**: `RaiseLookChanged` re-raised every gallery,
+each choice a picture of the whole character, so every move made the inspector's or ribbon's
+gallery controls and laid them out again. Two things keep a move at 20-35 ms now:
+
+- **The galleries wait for the drag to end.** While art is being dragged a change of
+  `Working` raises `LookWorking` (what the stage draws) and nothing else
+  (`RaiseArtDragged`); `EndArtDrag` raises the rest once (`RaiseCharacterChanged`), and
+  not at all after a click that moved nothing. The same goes for `CreatureChoices` in a
+  module drag. A new gallery or list of pictures of the character must stay out of
+  `RaiseArtDragged`.
+- **Only the print is drawn again** (`FigureRenderer.Redrawn`). The renderer keeps what its
+  last few drawings were made from (`Basis`: the figure, the look, every sticker's geometry,
+  and which layer and sticker each item belongs to). A character that is one of them but for
+  **one print** - a sticker of nothing but art or text parts with `clip: clothes`, none cut,
+  not hair - gets that drawing's own items, seam masks and outline, with just the print's
+  items made again (`StickerItems` against the clothes under it, which are worked out once
+  and kept in the basis). That's exact, not a preview: a print on the clothes under it covers
+  nothing they don't (`FigureItem.IsOnClothes`), so nothing else in a drawing follows from
+  where it is. `PrintRedrawTests` compares it pixel for pixel with a drawing built from nothing.
+  It **falls back to a full build** whenever that wouldn't hold: the print is (or was) off the
+  clothes - then it's drawn whole and the outline goes round it; a garment has a piece **cut**
+  out of it (a zip jacket's open front: a print showing there may lie where nothing else is
+  painted); the far shoulder is tucked behind the body; the figure is taken apart
+  (docs/limb-layers.md); or anything but the print changed. So hats, glasses, hair and tattoos
+  dragged across the stage still build the drawing on every move - the next thing to speed
+  up, with the Layers pane, which is rebuilt on every change of a character too.
+  `FigureRenderer.Builds` / `Redraws` count the two, for tests of the mechanism
+  (`PrintDragTests`, `PrintDragUiTests`) rather than of the clock.
+
 ## 20. Styles
 
 **Status: implemented.** Ways to wear a sticker: a hood up or down (#72), a cap with its
