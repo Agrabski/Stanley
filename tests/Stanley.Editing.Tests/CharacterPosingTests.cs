@@ -81,7 +81,7 @@ public class CharacterPosingTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void Dragging_the_elbow_or_knee_handle_moves_the_joint_there_and_keeps_the_limb_bent(Limb limb, ViewAngle angle, bool mirrored)
+    public void Swinging_the_elbow_or_knee_handle_moves_the_joint_there_and_keeps_the_limb_bent(Limb limb, ViewAngle angle, bool mirrored)
     {
         var instance = Placed(angle, mirrored);
         var start = CharacterPosing.EndPoint(Alice, instance, limb);
@@ -94,7 +94,7 @@ public class CharacterPosingTests
 
         // Swing the upper bone a quarter turn: a target at the same distance from the shoulder/hip.
         var target = new Point2D(root.X - (elbow.Y - root.Y), root.Y + (elbow.X - root.X));
-        var bent = CharacterPosing.Bend(Alice, reached, limb, target);
+        var bent = CharacterPosing.Swing(Alice, reached, limb, target);
 
         var newElbow = CharacterPosing.BendPoint(Alice, bent, limb);
         var newHand = CharacterPosing.EndPoint(Alice, bent, limb);
