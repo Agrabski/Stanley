@@ -48,6 +48,8 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   plus an optional title page.
 - **Thought clouds.** A scalloped panel for what a character imagines, with a
   draggable trail of dots pointing back to the thinker.
+- **Panel shapes.** Split a panel along a slanted line and drag the slant, make
+  it a circle, a rounded box or a burst, or edit its outline point by point.
 - **Copy, cut, paste, duplicate and Alt-drag** for anything selected on a
   page, including between comics, via Stanley's own clipboard.
 - **Multi-select.** Shift-click to select several bubbles, characters or
