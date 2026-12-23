@@ -15,8 +15,8 @@
         <SolidColorBrush x:Key="StanleyChromeHoverBrush" Color="#2A6FC9" />
         <SolidColorBrush x:Key="StanleyChromeCheckedBrush" Color="#174A8C" />
         <SolidColorBrush x:Key="StanleyPanelTextBrush" Color="#1D63C2" />
-        <SolidColorBrush x:Key="StanleyBubbleTextBrush" Color="#B86500" />
-        <SolidColorBrush x:Key="StanleyCharacterTextBrush" Color="#1E7A45" />
+        <SolidColorBrush x:Key="StanleyBubbleTextBrush" Color="#8F4E00" />
+        <SolidColorBrush x:Key="StanleyCharacterTextBrush" Color="#1A6E3E" />
         <SolidColorBrush x:Key="StanleyShapeTextBrush" Color="#7D3C98" />
         <SolidColorBrush x:Key="StanleyLetteringTextBrush" Color="#0E6E8C" />
         <SolidColorBrush x:Key="StanleyErrorBrush" Color="#B3261E" />
@@ -54,7 +54,7 @@
         <SolidColorBrush x:Key="StanleyDangerPressedBrush" Color="#A52B22" />
         <SolidColorBrush x:Key="StanleyNoticeBackgroundBrush" Color="#3A2F1C" />
         <SolidColorBrush x:Key="StanleyNoticeBorderBrush" Color="#8C6A2E" />
-        <SolidColorBrush x:Key="StanleySelectionBrush" Color="#6FA8F0" />
+        <SolidColorBrush x:Key="StanleySelectionBrush" Color="#8DBBF5" />
         <SolidColorBrush x:Key="StanleySelectedTintBrush" Color="#2E5B9BEA" />
         <SolidColorBrush x:Key="StanleySelectedHoverTintBrush" Color="#405B9BEA" />
         <SolidColorBrush x:Key="StanleyChoiceTintBrush" Color="#4A5B9BEA" />
