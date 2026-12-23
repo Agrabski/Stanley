@@ -1,6 +1,7 @@
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -32,10 +33,10 @@ public static class OwnShapeEditing
     public static EditResult<ModularBody> SwapOwnShape(ModularBody body, ModulePart part, FittedOutline outline, bool asDrawn)
     {
         if (ModuleEditing.ShapeOf(body, part) is not { } module)
-            return Fail(part.IsLimb() ? $"The {part.Noun()} have no outline of their own." : $"This character has no {part.Noun()}.");
+            return Fail(part.IsLimb() ? T("The {0} have no outline of their own.", T(part.Noun())) : T("This character has no {0}.", T(part.Noun())));
         var aspect = outline.Aspect;
         if (!double.IsFinite(aspect) || aspect <= 0)
-            return Fail("A shape needs some width and some height.");
+            return Fail(T("A shape needs some width and some height."));
         var size = Math.Sqrt(module.Width * module.Height);
         var result = ModuleEditing.SwapShape(body, part, outline.Shape)
             .Then(b => ModuleEditing.Resize(b, part, size * Math.Sqrt(aspect), size / Math.Sqrt(aspect)));
@@ -50,12 +51,12 @@ public static class OwnShapeEditing
     public static EditResult<ModularBody> SwapOwnShape(ModularBody body, ModulePart part, LimbPiece piece, FittedOutline outline)
     {
         if (ModuleEditing.LimbOf(body, part) is null)
-            return Fail(part.IsShape() ? $"Only arms and legs have that; a {part.Noun()} doesn't." : $"This character has no {part.Noun()}.");
+            return Fail(part.IsShape() ? T("Only arms and legs have that; a {0} doesn't.", T(part.Noun())) : T("This character has no {0}.", T(part.Noun())));
         var shape = outline.Shape;
         if (piece == LimbPiece.End)
         {
             if (ModuleOutlines.Refit(shape, outline.Aspect, keepProportions: true) is not { } end)
-                return Fail("A shape needs some width and some height.");
+                return Fail(T("A shape needs some width and some height."));
             shape = end.Shape with { Source = shape.Source, MyAssetsVersion = shape.MyAssetsVersion };
         }
         return ModuleEditing.SwapShape(body, part, piece, shape);
@@ -70,17 +71,17 @@ public static class OwnShapeEditing
     public static EditResult<ModularBody> PlaceDrawnShape(ModularBody body, ModulePart part, IReadOnlyList<ShapeAnchor> figureOutline, ViewAngle angle = ViewAngle.Front)
     {
         if (figureOutline.Count < 3)
-            return Fail("Place at least three points to make a shape.");
+            return Fail(T("Place at least three points to make a shape."));
         if (part.IsLimb())
         {
             if (ModuleOutlines.Fit(figureOutline, keepProportions: true) is not { } end)
-                return Fail("Draw the shape a little bigger.");
+                return Fail(T("Draw the shape a little bigger."));
             var size = Math.Max(end.Bounds.Width, end.Bounds.Height);
             return ModuleEditing.SwapShape(body, part, LimbPiece.End, end.Shape)
                 .Then(b => ModuleEditing.SetEndSize(b, part, size));
         }
         if (ModuleOutlines.Fit(figureOutline) is not { } fitted)
-            return Fail("Draw the shape a little bigger.");
+            return Fail(T("Draw the shape a little bigger."));
         var drawn = fitted.Bounds;
         var result = ModuleEditing.SwapShape(body, part, fitted.Shape)
             .Then(b => ModuleEditing.Resize(b, part, drawn.Width / ModularRig.WidthShown(part, angle), drawn.Height))
@@ -140,7 +141,7 @@ public static class OwnShapeEditing
             return ModuleEditing.SwapShape(body, part, Linked(module.Shape));
         if (ModuleEditing.LimbOf(body, part) is { } limb && ModuleEditing.ShapeOf(limb, piece ?? LimbPiece.End) is { } shape)
             return ModuleEditing.SwapShape(body, part, piece ?? LimbPiece.End, Linked(shape));
-        return Fail($"The {part.Noun()} have no shape of their own to keep.");
+        return Fail(T("The {0} have no shape of their own to keep.", T(part.Noun())));
     }
 
     /// <summary>The centre of the head's or torso's outline where the rig puts it at rest, figure units; null if it isn't drawn.</summary>

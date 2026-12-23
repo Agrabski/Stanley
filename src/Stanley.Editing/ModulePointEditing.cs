@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -54,7 +55,7 @@ public static class ModulePointEditing
     public static EditResult<ModularBody> SetOutline(ModularBody body, ModulePart part, ViewAngle angle, ModuleFrame frame, IReadOnlyList<ShapeAnchor> edited)
     {
         if (ModuleEditing.ShapeOf(body, part) is not { } module)
-            return EditResult<ModularBody>.Failure($"This character has no {part.Noun()}.");
+            return EditResult<ModularBody>.Failure(T("This character has no {0}.", T(part.Noun())));
         var (fx, fy) = (module.FlipX == true, module.FlipY == true);
         // Back into the unit box. A point that didn't move keeps the very number it had (the
         // trip through the frame and back would change its last digits), so an edit touches
@@ -149,7 +150,7 @@ public static class ModulePointEditing
     public static EditResult<ModularBody> MoveSocket(ModularBody body, ModulePart part, ModuleFrame frame, string name, Point2D figure)
     {
         if (ModuleEditing.ShapeOf(body, part) is not { } module)
-            return EditResult<ModularBody>.Failure($"This character has no {part.Noun()}.");
+            return EditResult<ModularBody>.Failure(T("This character has no {0}.", T(part.Noun())));
         var (fx, fy) = (module.FlipX == true, module.FlipY == true);
         return ModuleEditing.SetSocket(body, part, fx ? Mirrored(name) : name, Flip(SocketFrame(body, part, module, frame, name).ToUnit(figure), fx, fy));
     }
@@ -162,9 +163,9 @@ public static class ModulePointEditing
     public static EditResult<ModularBody> ResetSockets(ModularBody body, ModulePart part)
     {
         if (ModuleEditing.ShapeOf(body, part) is not { } module)
-            return EditResult<ModularBody>.Failure($"This character has no {part.Noun()}.");
+            return EditResult<ModularBody>.Failure(T("This character has no {0}.", T(part.Noun())));
         if (!HasHandSetSockets(body, part))
-            return EditResult<ModularBody>.Failure($"None of the {part.Noun()}'s sockets were placed by hand.");
+            return EditResult<ModularBody>.Failure(T("None of the {0}'s sockets were placed by hand.", T(part.Noun())));
         var result = EditResult<ModularBody>.Success(body);
         foreach (var name in module.Shape.Sockets!.Keys.ToList())
             result = ModuleEditing.SetSocket(result.Value, part, name, null);

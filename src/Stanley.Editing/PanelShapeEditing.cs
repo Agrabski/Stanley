@@ -1,6 +1,7 @@
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -22,15 +23,15 @@ public static class PanelShapeEditing
     /// <summary>What the gallery and the Layers pane call a panel of <paramref name="kind"/>.</summary>
     public static string Name(PanelKind kind) => kind switch
     {
-        PanelKind.Rectangle => "Rectangle",
-        PanelKind.Cloud => "Thought cloud",
-        PanelKind.Rounded => "Rounded",
-        PanelKind.Ellipse => "Ellipse",
-        PanelKind.Diamond => "Diamond",
-        PanelKind.Hexagon => "Hexagon",
-        PanelKind.Burst => "Burst",
-        PanelKind.Slanted => "Slanted",
-        _ => "Your own outline"
+        PanelKind.Rectangle => T("Rectangle"),
+        PanelKind.Cloud => T("Thought cloud"),
+        PanelKind.Rounded => T("Rounded"),
+        PanelKind.Ellipse => T("Ellipse"),
+        PanelKind.Diamond => T("Diamond"),
+        PanelKind.Hexagon => T("Hexagon"),
+        PanelKind.Burst => T("Burst"),
+        PanelKind.Slanted => T("Slanted"),
+        _ => T("Your own outline")
     };
 
     /// <summary>
@@ -64,9 +65,9 @@ public static class PanelShapeEditing
     public static EditResult<Panel> SetKind(Panel panel, PanelKind kind, Rect2D pageBounds)
     {
         if (panel.Kind == PanelKind.Cloud)
-            return EditResult<Panel>.Failure("A thought cloud keeps its shape.");
+            return EditResult<Panel>.Failure(T("A thought cloud keeps its shape."));
         if (!Gallery.Contains(kind))
-            return EditResult<Panel>.Failure("That isn't a shape a panel can be given.");
+            return EditResult<Panel>.Failure(T("That isn't a shape a panel can be given."));
 
         if (panel.Kind == PanelKind.Slanted && panel.Shape.Anchors.Count == 4)
         {
@@ -112,22 +113,22 @@ public static class PanelShapeEditing
     public static EditResult<Panel> EditOutline(Panel panel, Func<ShapeElement, EditResult<ShapeElement>> edit, Rect2D pageBounds)
     {
         if (!CanEditOutline(panel))
-            return EditResult<Panel>.Failure("A thought cloud keeps its shape.");
+            return EditResult<Panel>.Failure(T("A thought cloud keeps its shape."));
 
         var edited = edit(Outline(panel));
         if (!edited.IsValid)
             return EditResult<Panel>.Failure(edited.Error!);
         if (!edited.Value.Closed || edited.Value.Anchors.Count < ShapePointEditing.MinPoints(closed: true))
-            return EditResult<Panel>.Failure("A panel's outline is a closed shape of at least three points.");
+            return EditResult<Panel>.Failure(T("A panel's outline is a closed shape of at least three points."));
         if (edited.Value.Anchors.SequenceEqual(panel.Shape.Anchors))
             return EditResult<Panel>.Success(panel);
 
         var box = AnchorRing.BoundingBox(edited.Value.Anchors);
         if (box.Width < PanelLayoutEditing.MinPanelSizeMm - 1e-9 || box.Height < PanelLayoutEditing.MinPanelSizeMm - 1e-9)
-            return EditResult<Panel>.Failure($"A panel must be at least {PanelLayoutEditing.MinPanelSizeMm}x{PanelLayoutEditing.MinPanelSizeMm}mm.");
+            return EditResult<Panel>.Failure(T("A panel must be at least {0}x{0}mm.", PanelLayoutEditing.MinPanelSizeMm));
         const double epsilon = 0.01;
         if (box.Left < pageBounds.Left - epsilon || box.Top < pageBounds.Top - epsilon || box.Right > pageBounds.Right + epsilon || box.Bottom > pageBounds.Bottom + epsilon)
-            return EditResult<Panel>.Failure("A panel can't extend past the page.");
+            return EditResult<Panel>.Failure(T("A panel can't extend past the page."));
 
         return EditResult<Panel>.Success(panel with { Kind = PanelKind.Custom, Shape = new PanelShape(edited.Value.Anchors) });
     }

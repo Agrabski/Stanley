@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -40,11 +41,11 @@ public static class LimbEditing
     {
         var old = PanelElements.Bounds(limb);
         if (old.Width <= 0 || old.Height <= 0)
-            return EditResult<LimbElement>.Failure("This has no size to resize from.");
+            return EditResult<LimbElement>.Failure(T("This has no size to resize from."));
         var to = PictureEditing.KeepShape(old, bounds);
         var scale = to.Width / old.Width;
         if (!(scale > 0) || Length(limb) * scale < MinLengthMm)
-            return EditResult<LimbElement>.Failure($"It must be at least {MinLengthMm}mm long.");
+            return EditResult<LimbElement>.Failure(T("It must be at least {0}mm long.", MinLengthMm));
         return EditResult<LimbElement>.Success(Scale(limb, new PanelContentScale(scale, to.Left - old.Left * scale, to.Top - old.Top * scale)));
     }
 

@@ -36,11 +36,12 @@ public static partial class SourceStrings
             .Where(f => !Relative(f).Contains("/obj/", StringComparison.Ordinal) && !Relative(f).Contains("/bin/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal);
 
-    /// <summary>Every text <paramref name="directory"/>'s C# and XAML put through the UI's language.</summary>
+    /// <summary>Every text <paramref name="directory"/>'s C# and XAML put through the UI's language, and the names in the library's data (<see cref="LibraryNames"/>).</summary>
     public static IReadOnlyList<SourceString> In(string directory) =>
     [
         .. Files(directory, ".cs").SelectMany(f => InCSharp(File.ReadAllText(f), Relative(f))),
-        .. Files(directory, ".axaml").SelectMany(f => InXaml(File.ReadAllText(f), Relative(f)))
+        .. Files(directory, ".axaml").SelectMany(f => InXaml(File.ReadAllText(f), Relative(f))),
+        .. LibraryNames.In(directory)
     ];
 
     // ---------------------------------------------------------------- C#

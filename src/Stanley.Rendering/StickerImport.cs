@@ -1,6 +1,7 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Rendering;
 
@@ -16,7 +17,7 @@ public static class StickerImport
     /// <summary>The result of reading a file: the sticker (null if the file can't be read) and anything its art doesn't draw.</summary>
     public sealed record Result(StickerAsset? Asset, IReadOnlyList<string> Report, string? Error);
 
-    private const string TooComplicated = "it's far too complicated to wear, though it can be used as a picture";
+    private static string TooComplicated => T("it's far too complicated to wear, though it can be used as a picture");
 
     /// <summary>
     /// A new sticker from <paramref name="file"/>, for <paramref name="slot"/> (a template's
@@ -26,7 +27,7 @@ public static class StickerImport
     public static Result FromFile(string slot, string name, ArtFile file, ViewAngle view)
     {
         if (StickerSvg.ParseAny(file) is not { } art)
-            return new Result(null, [], file.IsSvg ? StickerSvg.Problem(file) : "not an image Stanley can read");
+            return new Result(null, [], file.IsSvg ? StickerSvg.Problem(file) : T("not an image Stanley can read"));
         if (!art.IsWearable)
             return new Result(null, [], TooComplicated);
         var fromTemplate = art.Slot is { Length: > 0 } || art.View is { Length: > 0 };
@@ -50,7 +51,7 @@ public static class StickerImport
         }
         var sticker = new Sticker(StickerId.New(), name, slot, parts, ColorsOf(art, new Dictionary<string, ColorValue>()), [Sticker.DefaultVariant]);
         var files = new Dictionary<string, ArtFile> { [FilePath(Sticker.DefaultVariant, view, file.IsSvg)] = file };
-        return new Result(new StickerAsset(sticker, files), art.Report, null);
+        return new Result(new StickerAsset(sticker, files), [.. art.Report.Select(T)], null);
     }
 
     /// <summary>A sticker to draw yourself: the slot's usual parts, and the template as its art for <paramref name="view"/>.</summary>
@@ -82,7 +83,7 @@ public static class StickerImport
         // A drawing saved for a variant makes it one of the sticker's, even if it wasn't (any more - an undone "new expression").
         var variants = sticker.Variants.Contains(variant) ? sticker.Variants : [.. sticker.Variants, variant];
         var edited = sticker with { Parts = parts, Colors = ColorsOf(art, sticker.Colors), Variants = variants, Source = null };
-        return new Result(new StickerAsset(edited, files), art.Report, null);
+        return new Result(new StickerAsset(edited, files), [.. art.Report.Select(T)], null);
     }
 
     /// <summary>

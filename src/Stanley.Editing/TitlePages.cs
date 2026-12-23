@@ -1,6 +1,7 @@
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -56,22 +57,22 @@ public static class TitlePages
 
     public static string Name(TitlePageDesign design) => design switch
     {
-        TitlePageDesign.Cover => "Cover",
-        TitlePageDesign.Banner => "Title band",
-        TitlePageDesign.Classic => "Book title page",
+        TitlePageDesign.Cover => T("Cover"),
+        TitlePageDesign.Banner => T("Title band"),
+        TitlePageDesign.Classic => T("Book title page"),
         _ => throw new ArgumentOutOfRangeException(nameof(design), design, null)
     };
 
     public static string Description(TitlePageDesign design) => design switch
     {
-        TitlePageDesign.Cover => "A sky over the whole page with the title across the top - add your cover art below it",
-        TitlePageDesign.Banner => "The title in a coloured band, a big panel for art underneath and the credits at the foot",
-        TitlePageDesign.Classic => "The title centred on plain paper over a short rule, like the first page of a book",
+        TitlePageDesign.Cover => T("A sky over the whole page with the title across the top - add your cover art below it"),
+        TitlePageDesign.Banner => T("The title in a coloured band, a big panel for art underneath and the credits at the foot"),
+        TitlePageDesign.Classic => T("The title centred on plain paper over a short rule, like the first page of a book"),
         _ => throw new ArgumentOutOfRangeException(nameof(design), design, null)
     };
 
     /// <summary>The words a new title page starts with: the comic's title and issue number as fields, and a credit line to fill in.</summary>
-    public static TitlePageWords DefaultWords { get; } = new(TextFields.TitleField, $"Issue #{TextFields.IssueField}", "Story and art by Your Name");
+    public static TitlePageWords DefaultWords => new(TextFields.TitleField, T("Issue #{0}", TextFields.IssueField), T("Story and art by Your Name"));
 
     /// <summary>The words on an existing title page, found by their element ids; <paramref name="fallback"/>'s for any it no longer has.</summary>
     public static TitlePageWords WordsOn(IEnumerable<Panel> panels, TitlePageWords fallback)

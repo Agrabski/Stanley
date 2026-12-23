@@ -1,4 +1,5 @@
 using Stanley.ProjectModel;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -51,19 +52,19 @@ public static class ComicTemplates
 
     public static IReadOnlyList<ComicTemplate> All { get; } =
     [
-        new("Daily strip", "Four panels in a row, like a newspaper's weekday strip.",
+        new(N("Daily strip"), N("Four panels in a row, like a newspaper's weekday strip."),
             ComicTemplateKind.Strip, Trim(330, 105), StripGrid, [4]),
-        new("Sunday strip", "Three tiers, with room for a title panel and a longer gag.",
+        new(N("Sunday strip"), N("Three tiers, with room for a title panel and a longer gag."),
             ComicTemplateKind.Strip, Trim(330, 225), StripGrid, [2, 3, 3]),
-        new("Four-panel strip", "Four panels stacked and read downwards, like a Japanese 4-koma.",
+        new(N("Four-panel strip"), N("Four panels stacked and read downwards, like a Japanese 4-koma."),
             ComicTemplateKind.Strip, Trim(90, 262), StripGrid, [1, 1, 1, 1]),
-        new("Vertical scroll", "Tall pages read by scrolling down, exported at 800 × 1280 px - the size WEBTOON Canvas takes.",
+        new(N("Vertical scroll"), N("Tall pages read by scrolling down, exported at 800 × 1280 px - the size WEBTOON Canvas takes."),
             ComicTemplateKind.Webcomic, Trim(200, 320), new PanelGrid(10, 20), [1, 1], 800),
-        new("Web strip", "Three panels in a row, exported at 1200 × 400 px - a classic webcomic strip.",
+        new(N("Web strip"), N("Three panels in a row, exported at 1200 × 400 px - a classic webcomic strip."),
             ComicTemplateKind.Webcomic, Trim(300, 100), StripGrid, [3], 1200),
-        new("Square post", "Four panels on a square, exported at 1080 × 1080 px - for Instagram and the like.",
+        new(N("Square post"), N("Four panels on a square, exported at 1080 × 1080 px - for Instagram and the like."),
             ComicTemplateKind.Webcomic, Trim(200, 200), new PanelGrid(8, 5), [2, 2], 1080),
-        new("Portrait post", "A tall post, exported at 1080 × 1350 px - a wide panel over two.",
+        new(N("Portrait post"), N("A tall post, exported at 1080 × 1350 px - a wide panel over two."),
             ComicTemplateKind.Webcomic, Trim(200, 250), new PanelGrid(8, 5), [1, 2], 1080),
     ];
 

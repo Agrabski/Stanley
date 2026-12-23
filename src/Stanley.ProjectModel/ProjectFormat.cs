@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.ProjectModel;
 
@@ -34,10 +35,10 @@ public static class ProjectFormat
     public static int? Stamp => Current > First ? Current : null;
 
     /// <summary>Said wherever a comic can't be changed for being from a later version.</summary>
-    public const string NewerMessage = "This comic was made with a newer Stanley. Update Stanley to edit it.";
+    public static string NewerMessage => T("This comic was made with a newer Stanley. Update Stanley to edit it.");
 
     /// <summary>Said when it can't even be read.</summary>
-    public const string UnreadableNewerMessage = "This comic was made with a newer Stanley, and this one can't read it. Update Stanley to open it.";
+    public static string UnreadableNewerMessage => T("This comic was made with a newer Stanley, and this one can't read it. Update Stanley to open it.");
 
     public static bool IsNewer(int version) => version > Current;
 

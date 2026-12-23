@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using SkiaSharp;
 using Stanley.ProjectModel.Characters;
 using VectSharp;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Rendering;
 
@@ -153,8 +154,8 @@ public static class StickerSvg
         {
             // The reader throws all sorts of things at what it doesn't expect, and none of them may take a page down.
             Failed.AddOrUpdate(file, e is SvgTooMuchException
-                ? "it can't be used, because it refers to itself or is far too complicated"
-                : "not an SVG file Stanley can read");
+                ? N("it can't be used, because it refers to itself or is far too complicated")
+                : N("not an SVG file Stanley can read"));
             return null;
         }
     }
@@ -164,7 +165,7 @@ public static class StickerSvg
 
     /// <summary>Why <see cref="Parse(ArtFile)"/> gives nothing for <paramref name="file"/>, to put after "Couldn't import x.svg:"; null if it does.</summary>
     public static string? Problem(ArtFile file) =>
-        Parse(file) is not null ? null : Failed.TryGetValue(file, out var why) ? why : "not an SVG file Stanley can read";
+        Parse(file) is not null ? null : Failed.TryGetValue(file, out var why) ? T(why) : T("not an SVG file Stanley can read");
 
     /// <summary>Parses SVG text (throws on malformed XML, and <see cref="SvgTooMuchException"/> on what the reader would hang on or crash with).</summary>
     public static ParsedArt Parse(string svg) => SvgGuard.WithStack(SvgGuard.DepthOf(svg), () => ParseSafely(svg));
@@ -226,7 +227,7 @@ public static class StickerSvg
         else
         {
             if (children.Any(e => (IsDrawable(e) || e.Name.LocalName == "g") && !IsGuide(e) && !isLayer.Contains(e)))
-                report.Add("drawing outside the named layers left out");
+                report.Add(N("drawing outside the named layers left out"));
             foreach (var layer in layerElements)
             {
                 var name = (string?)layer.Attribute(Inkscape + "label") ?? (string)layer.Attribute("id")!;
@@ -258,12 +259,12 @@ public static class StickerSvg
             if (e.Attribute("filter") != null || style.Contains("filter:", StringComparison.Ordinal))
                 report.Add("filter (blur, shadow) ignored");
             if (e.Attribute("mask") != null || style.Contains("mask:", StringComparison.Ordinal))
-                report.Add("mask ignored");
+                report.Add(N("mask ignored"));
             if (e.Name.LocalName == "image")
-                report.Add("embedded image skipped");
+                report.Add(N("embedded image skipped"));
         }
         if (art.Any(e => e.Name.LocalName == "pattern"))
-            report.Add("SVG pattern fill drawn as a flat colour");
+            report.Add(N("SVG pattern fill drawn as a flat colour"));
         report.RemoveAll(r => r is "embedded image skipped" && !art.Any(e => e.Name.LocalName == "image"));
         var summary = report.Distinct().Select(r => report.Count(x => x == r) is var count && count > 1 ? $"{count} x {r}" : r).ToList();
         var parsed = new ParsedArt(viewBox, layers.ToDictionary(l => l.Key, IReadOnlyList<ArtElement> (l) => l.Value, StringComparer.Ordinal), summary,
@@ -297,7 +298,7 @@ public static class StickerSvg
         {
             if ((string?)clip.Attribute("clipPathUnits") == "objectBoundingBox")
             {
-                report.Add("clip path in bounding-box units ignored");
+                report.Add(N("clip path in bounding-box units ignored"));
                 continue;
             }
             var shapes = clip.Elements().Where(e => e.Name.LocalName is "path" or "rect" or "circle" or "polygon" or "polyline").ToList();
@@ -305,7 +306,7 @@ public static class StickerSvg
                 continue;
             if (shapes.Any(e => e.Attribute("transform") != null))
             {
-                report.Add("clip path of several transformed shapes: only the first used");
+                report.Add(N("clip path of several transformed shapes: only the first used"));
                 continue;
             }
             var data = shapes.Select(ShapeData).OfType<string>().ToList();
@@ -523,7 +524,7 @@ public static class StickerSvg
         {
             TextAsPath(text, x, y);
             Emit(fill: true, evenOdd: false);
-            report.Add("text drawn with a standard font (convert text to paths to keep yours)");
+            report.Add(N("text drawn with a standard font (convert text to paths to keep yours)"));
         }
 
         public void StrokeText(string text, double x, double y)

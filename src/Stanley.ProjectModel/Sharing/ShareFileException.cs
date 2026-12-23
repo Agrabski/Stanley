@@ -1,3 +1,5 @@
+using static Stanley.Localization.Loc;
+
 namespace Stanley.ProjectModel.Sharing;
 
 /// <summary>
@@ -7,8 +9,8 @@ namespace Stanley.ProjectModel.Sharing;
 /// </summary>
 public sealed class ShareFileException(string message, string reason, Exception? inner = null) : Exception(message, inner)
 {
-    public const string DamagedMessage = "This isn't a file of Stanley assets, or it's damaged. Nothing was added.";
-    public const string NewerMessage = "This file was made with a newer version of Stanley. Update Stanley to open it.";
+    public static string DamagedMessage => T("This isn't a file of Stanley assets, or it's damaged. Nothing was added.");
+    public static string NewerMessage => T("This file was made with a newer version of Stanley. Update Stanley to open it.");
 
     public string Reason { get; } = reason;
 

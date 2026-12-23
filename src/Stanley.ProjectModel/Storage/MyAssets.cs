@@ -4,6 +4,7 @@ using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Serialization;
 using Stanley.ProjectModel.Sharing;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.ProjectModel.Storage;
 
@@ -162,7 +163,7 @@ public sealed class MyAssets
             void Place(string from, string? existing, bool mayReplace)
             {
                 if (existing != null && !mayReplace)
-                    throw new IOException($"\"{Path.GetFileName(existing)}\" is there already.");
+                    throw new IOException(T("\"{0}\" is there already.", Path.GetFileName(existing)));
                 var to = existing ?? Path.Combine(RootDirectory, Path.GetRelativePath(staged.RootDirectory, from));
                 if (existing != null)
                 {
@@ -198,7 +199,7 @@ public sealed class MyAssets
             }
             catch (Exception stuck) when (StoreReads.IsUnreadable(stuck))
             {
-                throw new IOException($"{e.Message} What was replaced couldn't be put back: it's in {before}.", e);
+                throw new IOException(T("{0} What was replaced couldn't be put back: it's in {1}.", e.Message, before), e);
             }
             Discard(work);
             throw;

@@ -2,6 +2,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Storage;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -108,12 +109,12 @@ public static class AssetSync
         };
         var parts = new (string Name, Func<CharacterDefinition, CharacterDefinition> Only)[]
         {
-            ("name", c => Bare(a) with { Name = c.Name }),
-            ("body", c => Bare(c) with { Skeleton = c.Skeleton, Modules = c.Modules }),
-            ("colors", c => Bare(a) with { ColorSlots = c.ColorSlots, Fabrics = c.Fabrics }),
-            ("hair, face and clothes", c => Bare(a) with { Stickers = c.Stickers, StickerVariants = c.StickerVariants, StickerSides = c.StickerSides, Wardrobe = c.Wardrobe }),
-            ("looks", c => Bare(a) with { Revisions = c.Revisions }),
-            ("saved faces", c => Bare(a) with { Expressions = c.Expressions })
+            (T("name"), c => Bare(a) with { Name = c.Name }),
+            (T("body"), c => Bare(c) with { Skeleton = c.Skeleton, Modules = c.Modules }),
+            (T("colors"), c => Bare(a) with { ColorSlots = c.ColorSlots, Fabrics = c.Fabrics }),
+            (T("hair, face and clothes"), c => Bare(a) with { Stickers = c.Stickers, StickerVariants = c.StickerVariants, StickerSides = c.StickerSides, Wardrobe = c.Wardrobe }),
+            (T("looks"), c => Bare(a) with { Revisions = c.Revisions }),
+            (T("saved faces"), c => Bare(a) with { Expressions = c.Expressions })
         };
         return parts.Where(p => AssetFingerprint.CharacterFingerprint(p.Only(a)) != AssetFingerprint.CharacterFingerprint(p.Only(b))).Select(p => p.Name).ToList();
     }

@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -39,7 +40,7 @@ public static class PanelStackEditing
         var order = PanelStack.Order(panel).ToList();
         var at = order.IndexOf(item);
         if (at < 0)
-            return EditResult<Panel>.Failure("No such layer.");
+            return EditResult<Panel>.Failure(T("No such layer."));
 
         if (item is { Kind: StackKind.Character, IsWhole: true } && PanelStack.Division(order, item.Index) is not null)
         {
@@ -77,7 +78,7 @@ public static class PanelStackEditing
     {
         var order = PanelStack.Order(panel).ToList();
         var at = order.IndexOf(item);
-        return at < 0 ? EditResult<Panel>.Failure("No such layer.") : MoveTo(panel, order, at, slot);
+        return at < 0 ? EditResult<Panel>.Failure(T("No such layer.")) : MoveTo(panel, order, at, slot);
     }
 
     private static EditResult<Panel> MoveTo(Panel panel, List<StackItem> order, int at, int slot)
@@ -118,13 +119,13 @@ public static class PanelStackEditing
     private static EditResult<Panel> PlaceLimbBy(Panel panel, int character, BodyPart part, IReadOnlyCollection<StackItem> others, bool inFront)
     {
         if (character < 0 || character >= panel.CharacterInstances.Count)
-            return EditResult<Panel>.Failure("No such character.");
+            return EditResult<Panel>.Failure(T("No such character."));
         var limb = new StackItem(StackKind.Character, character, part);
         var before = PanelStack.Order(panel);
         var order = before.Where(item => item != limb).ToList();
         var slots = others.Where(other => other != limb).Select(other => order.IndexOf(other)).Where(slot => slot >= 0).ToList();
         if (slots.Count == 0)
-            return EditResult<Panel>.Failure("No such layer.");
+            return EditResult<Panel>.Failure(T("No such layer."));
         order.Insert(inFront ? slots.Max() + 1 : slots.Min(), limb);
         return EditResult<Panel>.Success(order.SequenceEqual(before) ? panel : Arranged(panel, order));
     }
@@ -195,7 +196,7 @@ public static class PanelStackEditing
         var order = before.ToList();
         var at = order.IndexOf(item);
         if (at < 0)
-            return EditResult<Panel>.Failure("No such layer.");
+            return EditResult<Panel>.Failure(T("No such layer."));
 
         order.RemoveAt(at);
         var characterSlots = order.Select((other, slot) => (other, slot)).Where(x => x.other.Kind == StackKind.Character).Select(x => x.slot).ToList();

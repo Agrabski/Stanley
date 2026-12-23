@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -21,7 +22,7 @@ public static class PictureEditing
     public static EditResult<PictureElement> Place(Rect2D panel, (double Width, double Height) size, string artFileName, ElementLayer layer)
     {
         if (size.Width <= 0 || size.Height <= 0)
-            return EditResult<PictureElement>.Failure("That picture has no size.");
+            return EditResult<PictureElement>.Failure(T("That picture has no size."));
         var scale = Math.Min(panel.Width * DefaultPanelFill / size.Width, panel.Height * DefaultPanelFill / size.Height);
         var width = size.Width * scale;
         var height = size.Height * scale;
@@ -44,7 +45,7 @@ public static class PictureEditing
             return EditResult<PictureElement>.Success(picture with { Bounds = newBounds });
         var kept = KeepShape(picture.Bounds, newBounds);
         return kept.Width < MinSizeMm || kept.Height < MinSizeMm
-            ? EditResult<PictureElement>.Failure($"A picture must be at least {MinSizeMm}x{MinSizeMm}mm.")
+            ? EditResult<PictureElement>.Failure(T("A picture must be at least {0}x{0}mm.", MinSizeMm))
             : EditResult<PictureElement>.Success(picture with { Bounds = kept });
     }
 

@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -19,7 +20,7 @@ public static class SolidEditing
 
     public static EditResult<SolidElement> SetStyle(SolidElement solid, ShapeStyle style) =>
         style.StrokeWidthMm is < 0 or > ShapeEditing.MaxStrokeWidthMm
-            ? EditResult<SolidElement>.Failure($"A line can be at most {ShapeEditing.MaxStrokeWidthMm}mm thick.")
+            ? EditResult<SolidElement>.Failure(T("A line can be at most {0}mm thick.", ShapeEditing.MaxStrokeWidthMm))
             : EditResult<SolidElement>.Success(solid with { Style = style });
 
     /// <summary>
@@ -33,6 +34,6 @@ public static class SolidEditing
 
     private static EditResult<SolidElement>? TooSmall(Rect2D bounds) =>
         bounds.Width < ShapeEditing.MinSizeMm || bounds.Height < ShapeEditing.MinSizeMm
-            ? EditResult<SolidElement>.Failure($"A shape must be at least {ShapeEditing.MinSizeMm}x{ShapeEditing.MinSizeMm}mm.")
+            ? EditResult<SolidElement>.Failure(T("A shape must be at least {0}x{0}mm.", ShapeEditing.MinSizeMm))
             : null;
 }

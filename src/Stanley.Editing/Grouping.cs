@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -28,11 +29,11 @@ public static class Grouping
     public static EditResult<GroupElement> Group(IReadOnlyList<PanelElement> selected)
     {
         if (selected.Count < 2)
-            return EditResult<GroupElement>.Failure("Select at least two things to group.");
+            return EditResult<GroupElement>.Failure(T("Select at least two things to group."));
 
         var layer = selected[0].Layer;
         if (selected.Any(e => e.Layer != layer))
-            return EditResult<GroupElement>.Failure("Can't group elements from the background and the foreground.");
+            return EditResult<GroupElement>.Failure(T("Can't group elements from the background and the foreground."));
 
         // The children are the group's now: whatever link tied them to a panel's characters ends here.
         return EditResult<GroupElement>.Success(new GroupElement(ElementId.New(), layer, selected.Select(e => e.Link is null ? e : e with { Link = null }).ToList()));
@@ -70,11 +71,11 @@ public static class Grouping
     public static EditResult<Panel> Link(Panel panel, IReadOnlyCollection<int> bubbles, IReadOnlyCollection<int> characters, IReadOnlyCollection<int> elements)
     {
         if (bubbles.Count + characters.Count + elements.Count < 2)
-            return EditResult<Panel>.Failure("Select at least two things to group.");
+            return EditResult<Panel>.Failure(T("Select at least two things to group."));
         if (bubbles.Any(i => i < 0 || i >= panel.Bubbles.Count)
             || characters.Any(i => i < 0 || i >= panel.CharacterInstances.Count)
             || elements.Any(i => i < 0 || i >= panel.Elements.Count))
-            return EditResult<Panel>.Failure("Part of the selection is no longer there.");
+            return EditResult<Panel>.Failure(T("Part of the selection is no longer there."));
 
         GroupLinkId? link = GroupLinkId.New();
         return EditResult<Panel>.Success(panel with

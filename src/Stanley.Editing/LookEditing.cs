@@ -2,6 +2,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -205,7 +206,7 @@ public static class LookEditing
     /// </summary>
     public static bool HasStyles(Sticker sticker, string slot) => !StickerSlots.Get(slot).IsFace && !StickerSlots.AnimalParts.Contains(slot) && sticker.Variants.Count > 1;
 
-    /// <summary>A style's name for people: "up" is "Up", "brim-back" (or "brimBack") "Brim back".</summary>
+    /// <summary>A style's name for people, in the UI's language: "up" is "Up", "brim-back" (or "brimBack") "Brim back". One the library hasn't got reads as it's written.</summary>
     public static string StyleName(string variant)
     {
         var words = new System.Text.StringBuilder();
@@ -223,7 +224,7 @@ public static class LookEditing
             words.Append(words.Length == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c));
         }
         var name = words.ToString().TrimEnd();
-        return name.Length == 0 ? variant : name;
+        return name.Length == 0 ? variant : Tc("style", name);
     }
 
     /// <summary><paramref name="styles"/> without the entries of stickers that are <paramref name="gone"/>: the same map if none is, null if nothing's left (files stay sparse).</summary>
@@ -605,7 +606,7 @@ public static class TextPrints
     public static StickerAsset New(string text, Point2D? offset = null)
     {
         var part = new StickerPart("print", BodyRegion.Torso, Art: new PartArt(ArtMapping.Pin, Offset: offset, KeepReadable: true), Clip: PartClip.Clothes, Text: new PartText(text));
-        var sticker = new Sticker(StickerId.New(), text.Trim().Length == 0 ? "Text" : text.Trim(), StickerSlots.Print,
+        var sticker = new Sticker(StickerId.New(), text.Trim().Length == 0 ? T("Text") : text.Trim(), StickerSlots.Print,
             [part], new SortedDictionary<string, ColorValue> { [ColorSlot] = DefaultColor }, [Sticker.DefaultVariant]);
         return new StickerAsset(sticker, new Dictionary<string, ArtFile>());
     }
@@ -617,7 +618,7 @@ public static class TextPrints
     public static Sticker WithText(Sticker sticker, string text) =>
         Part(sticker) is not { Text: { } current } part
             ? sticker
-            : sticker with { Name = text.Trim().Length == 0 ? "Text" : text.Trim(), Parts = sticker.Parts.Select(p => ReferenceEquals(p, part) ? p with { Text = current with { Text = text } } : p).ToList() };
+            : sticker with { Name = text.Trim().Length == 0 ? T("Text") : text.Trim(), Parts = sticker.Parts.Select(p => ReferenceEquals(p, part) ? p with { Text = current with { Text = text } } : p).ToList() };
 
     /// <summary>The text sticker with its Bold toggle changed.</summary>
     public static Sticker WithBold(Sticker sticker, bool bold) =>

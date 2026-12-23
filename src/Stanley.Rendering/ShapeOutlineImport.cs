@@ -1,6 +1,7 @@
 using SkiaSharp;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Rendering;
 
@@ -31,12 +32,12 @@ public static class ShapeOutlineImport
     public static Result FromFile(ArtFile file)
     {
         if (!file.IsSvg)
-            return new Result(null, [], "a shape has to be an SVG drawing, not a picture");
+            return new Result(null, [], T("a shape has to be an SVG drawing, not a picture"));
         if (StickerSvg.Parse(file) is not { } art)
             return new Result(null, [], StickerSvg.Problem(file));
         var elements = art.Part(ParsedArt.WholeFile);
         var result = FromPaths(elements.Select(e => e.Path));
-        return result with { Report = [.. result.Report, .. art.Report] };
+        return result with { Report = [.. result.Report, .. art.Report.Select(T)] };
     }
 
     /// <summary>The first closed contour of <paramref name="paths"/> (in order), fitted to fill the unit box, and a report of what else there was.</summary>
@@ -58,13 +59,13 @@ public static class ShapeOutlineImport
         }
         var report = new List<string>();
         if (open > 0)
-            report.Add(open == 1 ? "1 open path ignored" : $"{open} open paths ignored");
+            report.Add(Tn(open, "{0} open path ignored", "{0} open paths ignored"));
         if (closed.Count == 0)
-            return new Result(null, report, "there's no closed shape in it - draw the outline as one closed path");
+            return new Result(null, report, T("there's no closed shape in it - draw the outline as one closed path"));
         if (closed.Count > 1)
-            report.Add(closed.Count == 2 ? "1 more shape ignored (only the first is used)" : $"{closed.Count - 1} more shapes ignored (only the first is used)");
+            report.Add(Tn(closed.Count - 1, "{0} more shape ignored (only the first is used)", "{0} more shapes ignored (only the first is used)"));
         if (ModuleOutlines.Fit(closed[0]) is not { } outline)
-            return new Result(null, report, "its first shape has no width or height");
+            return new Result(null, report, T("its first shape has no width or height"));
         return new Result(outline, report, null);
     }
 
