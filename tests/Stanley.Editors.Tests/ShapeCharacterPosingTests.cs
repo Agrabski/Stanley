@@ -146,4 +146,118 @@ public sealed class ShapeCharacterPosingTests
         Assert.Equal(ViewAngle.Profile, Instance(page, panel).Pose.ViewAngle);
         Assert.True(page.SelectedCharacterIsPosed);
     }
+
+    private static double Distance(Point2D a, Point2D b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    private static Point2D Hand(PageEditorViewModel page, PanelId panel, Limb limb) => page.LimbHandles(Instance(page, panel)).Single(h => h.Limb == limb).Point;
+
+    private static Point2D Elbow(PageEditorViewModel page, PanelId panel, Limb limb) => page.BendHandles(Instance(page, panel)).Single(h => h.Limb == limb).Point;
+
+    private static Point2D Shoulder(PageEditorViewModel page, PanelId panel, CharacterDefinition character, Limb limb)
+    {
+        var instance = Instance(page, panel);
+        return instance.Placement.ToPage(CharacterPosing.Figure(character, instance).Layout.Bones.First(b => b.Bone == CharacterPosing.Chain(limb).Root).Position);
+    }
+
+    /// <summary>A shape character partly turned, as in #188.</summary>
+    private static (PageEditorViewModel Page, PanelId Panel, CharacterDefinition Character) Turned()
+    {
+        var (page, panel, character) = Placed("Hero");
+        page.SetCharacterView(panel, 0, ViewAngle.ThreeQuarter);
+        return (page, panel, character);
+    }
+
+    /// <summary>
+    /// #188: the hand's dot is at the wrist and is caught from a little way off (the hand is drawn
+    /// beyond it), and it used to jump to the pointer: every grab from its far side pulled the arm
+    /// a little straighter. Now it's held where it was pressed.
+    /// </summary>
+    [Theory]
+    [InlineData(Limb.LeftArm)]
+    [InlineData(Limb.RightArm)]
+    public void A_hand_grabbed_a_little_off_its_dot_again_and_again_stays_bent_as_it_was(Limb arm)
+    {
+        var (page, panel, character) = Turned();
+        var shoulder = Shoulder(page, panel, character, arm);
+        var rest = Hand(page, panel, arm);
+        var length = Distance(shoulder, rest);
+        page.BeginPoseLimb(panel, 0, arm);
+        page.UpdatePoseLimb(panel, 0, arm, new Point2D(rest.X + (shoulder.X - rest.X) * 0.4, rest.Y + (shoulder.Y - rest.Y) * 0.4));
+        page.EndGesture(commit: true);
+        var (bent, elbow) = (Hand(page, panel, arm), Elbow(page, panel, arm));
+
+        for (var grab = 0; grab < 5; grab++)
+        {
+            var hand = Hand(page, panel, arm);
+            // Pressed on the dot's far side from the shoulder, then moved a hair.
+            var pressed = new Point2D(hand.X + (hand.X - shoulder.X) / Distance(hand, shoulder) * 0.08 * length, hand.Y + (hand.Y - shoulder.Y) / Distance(hand, shoulder) * 0.08 * length);
+            page.BeginPoseLimb(panel, 0, arm, pressed);
+            page.UpdatePoseLimb(panel, 0, arm, new Point2D(pressed.X + 0.01, pressed.Y));
+            page.EndGesture(commit: true);
+        }
+
+        Assert.True(Distance(bent, Hand(page, panel, arm)) < 0.1, $"the hand crept from {bent} to {Hand(page, panel, arm)}");
+        Assert.True(Distance(elbow, Elbow(page, panel, arm)) < 0.1, "and the elbow with it");
+    }
+
+    [Fact]
+    public void Dragging_a_turned_shape_characters_hand_up_and_down_keeps_its_arm_bent_and_its_elbow_on_its_side()
+    {
+        var (page, panel, character) = Turned();
+        var arm = Limb.RightArm; // the near one
+        var shoulder = Shoulder(page, panel, character, arm);
+        var rest = Hand(page, panel, arm);
+        var length = Distance(shoulder, rest);
+        page.BeginPoseLimb(panel, 0, arm, rest);
+        page.UpdatePoseLimb(panel, 0, arm, new Point2D(rest.X, rest.Y - 0.4 * length));
+        page.EndGesture(commit: true);
+        // The near elbow goes back, away from the way the character faces - not in across its chest.
+        Assert.True(Elbow(page, panel, arm).X < Math.Min(shoulder.X, Hand(page, panel, arm).X), "the elbow sticks out behind");
+
+        foreach (var dy in new[] { -0.15, 0.25, -0.2 })
+        {
+            var hand = Hand(page, panel, arm);
+            var target = new Point2D(hand.X, hand.Y + dy * length);
+            page.BeginPoseLimb(panel, 0, arm, hand);
+            page.UpdatePoseLimb(panel, 0, arm, target);
+            page.EndGesture(commit: true);
+
+            Assert.True(Distance(Hand(page, panel, arm), target) < 0.1, "the hand is on the pointer");
+            Assert.Equal(Distance(shoulder, target) / length, Distance(shoulder, Hand(page, panel, arm)) / (Distance(shoulder, Elbow(page, panel, arm)) + Distance(Elbow(page, panel, arm), Hand(page, panel, arm))), 2);
+            Assert.True(Elbow(page, panel, arm).X < Math.Min(shoulder.X, Hand(page, panel, arm).X), "the elbow is still behind");
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Pulling_a_turned_shape_characters_elbow_down_bends_its_raised_arm_and_shift_swings_it_whole(bool swing)
+    {
+        var (page, panel, character) = Turned();
+        var arm = Limb.RightArm;
+        var shoulder = Shoulder(page, panel, character, arm);
+        var length = Distance(shoulder, Hand(page, panel, arm));
+        // Held straight out behind and up, as in the report.
+        page.BeginPoseLimb(panel, 0, arm);
+        page.UpdatePoseLimb(panel, 0, arm, new Point2D(shoulder.X - 2 * length, shoulder.Y - length));
+        page.EndGesture(commit: true);
+        var (hand, elbow) = (Hand(page, panel, arm), Elbow(page, panel, arm));
+
+        page.BeginPoseBend(panel, 0, arm, elbow);
+        page.UpdatePoseBend(panel, 0, arm, new Point2D(elbow.X, elbow.Y + 0.25 * length), swing);
+        page.EndGesture(commit: true);
+
+        var (movedHand, movedElbow) = (Hand(page, panel, arm), Elbow(page, panel, arm));
+        Assert.True(movedElbow.Y > elbow.Y + 0.15 * length, "the elbow came down");
+        if (swing)
+        {
+            Assert.True(Distance(shoulder, movedHand) > 0.999 * length, "swung, the arm is as straight as it was");
+            Assert.True(Distance(hand, movedHand) > 1.5 * Distance(elbow, movedElbow), "and the hand went with it");
+        }
+        else
+        {
+            Assert.True(Distance(shoulder, movedHand) < 0.97 * length, "the arm is bent at the elbow");
+            Assert.True(Distance(hand, movedHand) < 0.5 * Distance(elbow, movedElbow), "with the hand about where it was");
+        }
+    }
 }
