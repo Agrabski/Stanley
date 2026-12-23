@@ -426,7 +426,7 @@ public sealed class ComicProjectTests : IDisposable
     private static void MakeNewer(string folder)
     {
         var path = Path.Combine(folder, "stanley.json");
-        var json = File.ReadAllText(path);
+        var json = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "\\s*\"formatVersion\":\\s*\\d+,?", "");
         File.WriteAllText(path, "{\n  \"formatVersion\": 99,\n  \"somethingNew\": true," + json[(json.IndexOf('{') + 1)..]);
     }
 
@@ -492,7 +492,7 @@ public sealed class ComicProjectTests : IDisposable
         foreach (var panel in Directory.EnumerateFiles(Path.Combine(folder, "issues"), "*.json", SearchOption.AllDirectories).Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == "panels"))
         {
             var json = File.ReadAllText(panel);
-            File.WriteAllText(panel, "{\n  \"kind\": \"hexagon\"," + json[(json.IndexOf('{') + 1)..]);
+            File.WriteAllText(panel, "{\n  \"kind\": \"tesseract\"," + json[(json.IndexOf('{') + 1)..]);
         }
         var first = new ProjectRepository(folder).LoadManifest().IssueIds[0];
 

@@ -24,7 +24,7 @@ public sealed class NewerComicUiTests : IDisposable
         var project = ComicProject.CreateNew();
         var folder = project.SaveAs(Path.Combine(_root, "Newer"), new PageNavigatorViewModel(new EditorFramework.EditorHistory(), project.Pages).Snapshot());
         var path = Path.Combine(folder, "stanley.json");
-        var json = File.ReadAllText(path);
+        var json = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "\\s*\"formatVersion\":\\s*\\d+,?", "");
         File.WriteAllText(path, "{\n  \"formatVersion\": 99," + json[(json.IndexOf('{') + 1)..]);
         return folder;
     }

@@ -37,7 +37,7 @@ public sealed class NewerComicTests : IDisposable
     internal static void MakeNewer(string folder)
     {
         var path = Path.Combine(folder, "stanley.json");
-        var json = File.ReadAllText(path);
+        var json = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "\\s*\"formatVersion\":\\s*\\d+,?", "");
         File.WriteAllText(path, "{\n  \"formatVersion\": 99,\n  \"somethingNew\": true," + json[(json.IndexOf('{') + 1)..]);
     }
 
@@ -174,7 +174,7 @@ public sealed class NewerComicTests : IDisposable
         var folder = NewerComic();
         // A kind of panel that's yet to be thought of.
         foreach (var file in Directory.EnumerateFiles(Path.Combine(folder, "issues"), "*.json", SearchOption.AllDirectories).Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == "panels"))
-            File.WriteAllText(file, "{ \"kind\": \"hexagon\" }");
+            File.WriteAllText(file, "{ \"kind\": \"tesseract\" }");
         var vm = NewViewModel();
 
         await vm.OpenAsync(folder);

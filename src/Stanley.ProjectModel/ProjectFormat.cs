@@ -24,6 +24,7 @@ public static class ProjectFormat
     public static readonly IReadOnlyList<(int Version, string What)> Changes =
     [
         (1, "The format as it was when versions began; a comic that names none."),
+        (2, "Bubble styles radio, caption, burst and wobbly with their tails, a bubble's fill and join, stressed words (emphasis), bent lettering, panel shapes (rounded, ellipse, diamond, hexagon, burst, slanted, custom) and the fonts/ folder."),
     ];
 
     /// <summary>The version this build writes, and the latest it can save over.</summary>
