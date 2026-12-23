@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -15,7 +16,7 @@ public sealed class AssetUpdate
     private AssetUpdate(string name, KeptState state, string detail, Action update, Action keepAsIs, Action? save)
     {
         Name = name;
-        Text = $"{name} was changed in My Assets" + (state == KeptState.ChangedInBoth ? " - and in this comic too. Updating replaces the one here." : ".");
+        Text = state == KeptState.ChangedInBoth ? T("{0} was changed in My Assets - and in this comic too. Updating replaces the one here.", name) : T("{0} was changed in My Assets.", name);
         Detail = detail;
         UpdateCommand = new RelayCommand(update);
         KeepAsIsCommand = new RelayCommand(keepAsIs);
@@ -26,7 +27,7 @@ public sealed class AssetUpdate
     public static AssetUpdate Of(CharacterDefinition here, CharacterDefinition there, KeptState state, Action update, Action keepAsIs, Action save)
     {
         var differences = AssetSync.Differences(KeptAssets.Essentials(here), KeptAssets.Essentials(there));
-        return new(here.Name, state, differences.Count == 0 ? "" : $"Different: {string.Join(", ", differences)}", update, keepAsIs, save)
+        return new(here.Name, state, differences.Count == 0 ? "" : T("Different: {0}", string.Join(", ", differences.Select(d => T(d)))), update, keepAsIs, save)
         {
             CharacterHere = here,
             CharacterThere = there
@@ -35,7 +36,7 @@ public sealed class AssetUpdate
 
     /// <param name="places">How many places on the pages Update changes.</param>
     public static AssetUpdate Of(ObjectGroup here, ObjectGroup there, KeptState state, int places, Action update, Action keepAsIs, Action? save) =>
-        new(there.Name, state, places > 1 ? $"In {places} places in this issue - each keeps its spot and size" : "", update, keepAsIs, save)
+        new(there.Name, state, places > 1 ? Tn(places, "In {0} place in this issue - it keeps its spot and size", "In {0} places in this issue - each keeps its spot and size") : "", update, keepAsIs, save)
         {
             GroupHere = here,
             GroupThere = there

@@ -4,13 +4,14 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.SceneryGallery"
              x:DataType="local:PageEditorViewModel">
   <StackPanel Spacing="4">
-    <TextBlock Text="Plants" FontWeight="SemiBold" FontSize="12" />
+    <TextBlock Text="{l:T 'Plants'}" FontWeight="SemiBold" FontSize="12" />
     <local:GeneratorTiles Name="PlantGallery" ItemsSource="{Binding PlantChoices}" Pick="{Binding InsertGeneratedCommand}" />
-    <TextBlock Text="Buildings" FontWeight="SemiBold" FontSize="12" />
+    <TextBlock Text="{l:T 'Buildings'}" FontWeight="SemiBold" FontSize="12" />
     <local:GeneratorTiles Name="BuildingGallery" TileWidth="74" ItemsSource="{Binding BuildingChoices}" Pick="{Binding InsertGeneratedCommand}" />
   </StackPanel>
 </UserControl>

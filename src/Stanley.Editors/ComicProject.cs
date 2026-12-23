@@ -8,6 +8,7 @@ using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Storage;
 using Stanley.Rendering;
 using PanelModel = Stanley.ProjectModel.Issues.Panel;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -31,6 +32,9 @@ public sealed record IssueSummary(IssueId Id, string Number, string Title, int P
 public sealed class ComicProject
 {
     public const string UntitledTitle = "Untitled comic";
+
+    /// <summary><see cref="Title"/> as it's shown: a comic nobody has named yet says so in the UI's language, while the saved title stays <see cref="UntitledTitle"/>.</summary>
+    public string DisplayTitle => Title == UntitledTitle ? T("Untitled comic") : Title;
     public const double DefaultBleedMm = 3;
 
     private Issue _issue;
@@ -214,7 +218,7 @@ public sealed class ComicProject
     public static ComicProject Open(string folder, IssueId? issueId = null)
     {
         if (!ProjectRepository.IsInitialized(folder))
-            throw new InvalidDataException($"'{folder}' isn't a Stanley project (it has no stanley.json).");
+            throw new InvalidDataException(T("'{0}' isn't a Stanley project (it has no stanley.json).", folder));
 
         var repository = new ProjectRepository(folder);
         if (!repository.IsNewerFormat)

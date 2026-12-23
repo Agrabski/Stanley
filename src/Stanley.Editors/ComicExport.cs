@@ -4,6 +4,7 @@ using System.Text;
 using System.Xml;
 using Stanley.ProjectModel.Geometry;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -32,14 +33,14 @@ public sealed record ExportQuality(string Name, int Dpi, string Hint)
     public const int MinDpi = 10;
     public const int MaxDpi = 2400;
 
-    public static ExportQuality Screen { get; } = new("Screen", 96, "small files, for a quick look or a message");
-    public static ExportQuality Web { get; } = new("Web", 150, "sharp on screens, for posting online");
-    public static ExportQuality Print { get; } = new("Print", 300, "what printers ask for");
-    public static ExportQuality FinePrint { get; } = new("Fine print", 600, "for fine line art; big files");
+    public static ExportQuality Screen { get; } = new(N("Screen"), 96, N("small files, for a quick look or a message"));
+    public static ExportQuality Web { get; } = new(N("Web"), 150, N("sharp on screens, for posting online"));
+    public static ExportQuality Print { get; } = new(N("Print"), 300, N("what printers ask for"));
+    public static ExportQuality FinePrint { get; } = new(N("Fine print"), 600, N("for fine line art; big files"));
 
     public static IReadOnlyList<ExportQuality> All { get; } = [Screen, Web, Print, FinePrint];
 
-    public override string ToString() => $"{Name} ({Dpi} dpi)";
+    public override string ToString() => T("{0} ({1} dpi)", T(Name), Dpi);
 }
 
 /// <summary>
@@ -146,7 +147,7 @@ public static class ComicExport
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (options.Dpi is { } dpi && dpi is < ExportQuality.MinDpi or > ExportQuality.MaxDpi)
-            throw new ArgumentException($"{dpi} dpi isn't a resolution Stanley can export at: choose between {ExportQuality.MinDpi} and {ExportQuality.MaxDpi}.");
+            throw new ArgumentException(T("{0} dpi isn't a resolution Stanley can export at: choose between {1} and {2}.", dpi, ExportQuality.MinDpi, ExportQuality.MaxDpi));
         var pages = Chosen(source, options);
         path = Path.GetFullPath(path);
         var done = 0;
@@ -178,9 +179,9 @@ public static class ComicExport
 
             case ExportKind.Images:
                 if (PageImages.FormatOf(path) is not null)
-                    throw new ArgumentException($"{pages.Count} pages can't go into one picture file. Give a folder for them, or choose one page.");
+                    throw new ArgumentException(Tn(pages.Count, "{0} page can't go into one picture file. Give a folder for it, or choose one page.", "{0} pages can't go into one picture file. Give a folder for them, or choose one page."));
                 if (File.Exists(path))
-                    throw new IOException($"'{path}' is a file. The pages need a folder.");
+                    throw new IOException(T("'{0}' is a file. The pages need a folder.", path));
                 CheckSizes(source, options, pages);
                 Directory.CreateDirectory(path);
                 foreach (var page in pages)
@@ -210,7 +211,7 @@ public static class ComicExport
             case ExportKind.Strip:
                 var images = pages.Select(p => Image(p.Page)).ToList();
                 var (stripWidth, stripHeight) = PageImages.StripSize(images, p => PixelsPerMm(source, options, p.Bounds));
-                PageImages.Check(stripWidth, stripHeight, options.Image, "The strip");
+                PageImages.Check(stripWidth, stripHeight, options.Image, T("The strip"));
                 WriteFile(path, stream => PageImages.WriteStrip(stream, images, p => PixelsPerMm(source, options, p.Bounds), options.Image, source.Art, _ => Step()));
                 return new ExportResult(path, IsFolder: false, pages.Count);
 
@@ -223,14 +224,14 @@ public static class ComicExport
     private static List<(int Index, ExportPage Page)> Chosen(ExportSource source, ExportOptions options)
     {
         if (source.Pages.Count == 0)
-            throw new ArgumentException("The comic has no pages to export.");
+            throw new ArgumentException(T("The comic has no pages to export."));
         var indexes = options.Pages ?? Enumerable.Range(0, source.Pages.Count).ToList();
         if (indexes.Count == 0)
-            throw new ArgumentException("No pages were chosen to export.");
+            throw new ArgumentException(T("No pages were chosen to export."));
         foreach (var index in indexes)
         {
             if (index < 0 || index >= source.Pages.Count)
-                throw new ArgumentException($"There's no page {index + 1}: the comic has {source.Pages.Count}.");
+                throw new ArgumentException(T("There's no page {0}: the comic has {1}.", index + 1, source.Pages.Count));
         }
         return indexes.Distinct().Order().Select(i => (i, source.Pages[i])).ToList();
     }
@@ -241,12 +242,12 @@ public static class ComicExport
         foreach (var (index, page) in pages)
         {
             var (width, height) = PageImages.PixelSize(page.Bounds, PixelsPerMm(source, options, page.Bounds));
-            PageImages.Check(width, height, options.Image, $"Page {index + 1}");
+            PageImages.Check(width, height, options.Image, T("Page {0}", index + 1));
         }
     }
 
     private static void WritePage(Stream stream, ExportSource source, ExportOptions options, (int Index, ExportPage Page) page) =>
-        PageImages.Write(stream, Image(page.Page), PixelsPerMm(source, options, page.Page.Bounds), options.Image, source.Art, $"Page {page.Index + 1}");
+        PageImages.Write(stream, Image(page.Page), PixelsPerMm(source, options, page.Page.Bounds), options.Image, source.Art, T("Page {0}", page.Index + 1));
 
     private static PageImage Image(ExportPage page) => new(page.Bounds, InOrder(page.Document), page.Folio);
 
@@ -277,7 +278,7 @@ public static class ComicExport
     private static void WriteFile(string path, Action<Stream> write)
     {
         if (Directory.Exists(path))
-            throw new IOException($"'{path}' is a folder. Give the file a name.");
+            throw new IOException(T("'{0}' is a folder. Give the file a name.", path));
         if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
             Directory.CreateDirectory(folder);
         var part = path + ".part";

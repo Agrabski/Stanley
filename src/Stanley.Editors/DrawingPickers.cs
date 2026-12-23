@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Controls.Shapes;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -44,17 +45,17 @@ public sealed class BackgroundPicker : UserControl
         var grid = new WrapPanel { Width = 7 * 50 };
         foreach (var choice in DrawingPalette.Backgrounds)
         {
-            var button = Tile(choice.Name, new Border { Background = choice.Preview }, choice);
+            var button = Tile(T(choice.Name), new Border { Background = choice.Preview }, choice);
             button.Name = "Background" + choice.Name.Replace(" ", "", StringComparison.Ordinal);
-            ToolTip.SetTip(button, choice.Background is null ? "No background - the white paper" : choice.Name);
+            ToolTip.SetTip(button, choice.Background is null ? T("No background - the white paper") : T(choice.Name));
             _buttons.Add(button);
             grid.Children.Add(button);
         }
-        _picture = new Button { Name = "BackgroundPicture", Classes = { "small" }, Content = "Picture…", HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
-        ToolTip.SetTip(_picture, "Fill the panel with a picture from a file (PNG, JPEG, SVG...) - it's scaled to cover the panel");
-        _myAssets = new StackPanel { Spacing = 2, IsVisible = false, Children = { new TextBlock { Text = "My Assets", FontSize = 11, Opacity = 0.7 }, _kept } };
-        _keep = new Button { Name = "KeepBackgroundButton", Classes = { "small" }, Content = "Keep in My Assets", HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
-        ToolTip.SetTip(_keep, "Keep this panel's background in My Assets - then any comic can use it");
+        _picture = new Button { Name = "BackgroundPicture", Classes = { "small" }, Content = T("Picture…"), HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
+        ToolTip.SetTip(_picture, T("Fill the panel with a picture from a file (PNG, JPEG, SVG...) - it's scaled to cover the panel"));
+        _myAssets = new StackPanel { Spacing = 2, IsVisible = false, Children = { new TextBlock { Text = T("My Assets"), FontSize = 11, Opacity = 0.7 }, _kept } };
+        _keep = new Button { Name = "KeepBackgroundButton", Classes = { "small" }, Content = T("Keep in My Assets"), HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
+        ToolTip.SetTip(_keep, T("Keep this panel's background in My Assets - then any comic can use it"));
         Content = new StackPanel { Spacing = 4, Children = { grid, _picture, _myAssets, _keep } };
     }
 
@@ -91,7 +92,7 @@ public sealed class BackgroundPicker : UserControl
         {
             var button = Tile(kept.Name, new Border { Child = new BackgroundSwatch { Asset = kept } }, kept);
             button.Command = KeptCommand;
-            ToolTip.SetTip(button, $"{kept.Name} - from My Assets");
+            ToolTip.SetTip(button, T("{0} - from My Assets", kept.Name));
             _kept.Children.Add(button);
         }
         _myAssets.IsVisible = _kept.Children.Count > 0;

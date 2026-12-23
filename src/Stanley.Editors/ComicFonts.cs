@@ -2,6 +2,7 @@ using SkiaSharp;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Storage;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -75,8 +76,9 @@ public sealed class ComicFonts
     public static string? MissingNote(IReadOnlyList<string> missing) => missing.Count switch
     {
         0 => null,
-        1 => $"Missing font: \"{missing[0]}\" isn't on this computer or kept with the comic - it's shown in {Lettering.DefaultFamily} until you install it.",
-        _ => $"Missing fonts: {string.Join(", ", missing.Select(f => $"\"{f}\""))} aren't on this computer or kept with the comic - they're shown in {Lettering.DefaultFamily} until you install them."
+        _ => Tn(missing.Count, "Missing font: {1} isn't on this computer or kept with the comic - it's shown in {2} until you install it.",
+            "Missing fonts: {1} aren't on this computer or kept with the comic - they're shown in {2} until you install them.",
+            string.Join(", ", missing.Select(f => T("\"{0}\"", f))), Lettering.DefaultFamily)
     };
 
     /// <summary>
@@ -100,17 +102,17 @@ public sealed class ComicFonts
 
             if (installed.Files.Count == 0)
             {
-                Note(family, $"\"{family}\" couldn't be copied into the comic's fonts folder (its file can't be read, or is too big), so the comic will only be lettered in it on computers that have it installed.", isProblem: true);
+                Note(family, T("\"{0}\" couldn't be copied into the comic's fonts folder (its file can't be read, or is too big), so the comic will only be lettered in it on computers that have it installed.", family), isProblem: true);
                 continue;
             }
             if (installed.Permission != FontEmbedding.Allowed)
             {
-                Note(family, $"\"{family}\" isn't kept with the comic: {Why(installed.Permission)}. The comic will only be lettered in it on computers that have it installed - or pick a font that comes with Stanley.", isProblem: true);
+                Note(family, T("\"{0}\" isn't kept with the comic: {1}. The comic will only be lettered in it on computers that have it installed - or pick a font that comes with Stanley.", family, Why(installed.Permission)), isProblem: true);
                 continue;
             }
             foreach (var file in installed.Files)
                 repository.SaveFont(new ProjectFontFile(folder, file.FileName, file.Data));
-            Note(family, $"\"{family}\" is now kept with the comic (in its fonts folder), so it's lettered the same on any computer.", isProblem: false);
+            Note(family, T("\"{0}\" is now kept with the comic (in its fonts folder), so it's lettered the same on any computer.", family), isProblem: false);
         }
     }
 
@@ -134,8 +136,8 @@ public sealed class ComicFonts
 
     private static string Why(FontEmbedding permission) => permission switch
     {
-        FontEmbedding.Restricted => "its maker doesn't allow copies of the font file to be passed on",
-        FontEmbedding.ViewOnly => "its maker only allows copies in finished documents, not in ones still being worked on",
-        _ => "its maker only allows its bitmaps to be copied, not its outlines"
+        FontEmbedding.Restricted => T("its maker doesn't allow copies of the font file to be passed on"),
+        FontEmbedding.ViewOnly => T("its maker only allows copies in finished documents, not in ones still being worked on"),
+        _ => T("its maker only allows its bitmaps to be copied, not its outlines")
     };
 }

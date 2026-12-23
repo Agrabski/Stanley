@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -36,17 +37,35 @@ public static class GeneratorNames
     {
         PlantRecipe plant => plant.Kind switch
         {
-            PlantKind.BareTree => "Bare tree",
+            PlantKind.Tree => T("Tree"),
+            PlantKind.Pine => T("Pine"),
+            PlantKind.BareTree => T("Bare tree"),
+            PlantKind.Palm => T("Palm"),
+            PlantKind.Bush => T("Bush"),
+            PlantKind.Flowers => T("Flowers"),
+            PlantKind.Grass => T("Grass"),
+            PlantKind.Cactus => T("Cactus"),
             _ => plant.Kind.ToString()
         },
-        BuildingRecipe building => building.Kind == BuildingKind.TownHouse ? "Town house" : building.Kind.ToString(),
-        _ => "Drawing"
+        BuildingRecipe building => building.Kind switch
+        {
+            BuildingKind.TownHouse => T("Town house"),
+            BuildingKind.Cottage => T("Cottage"),
+            BuildingKind.Shop => T("Shop"),
+            BuildingKind.Apartments => T("Apartments"),
+            BuildingKind.Skyscraper => T("Skyscraper"),
+            _ => building.Kind.ToString()
+        },
+        _ => T("Drawing")
     };
 
     public static string Of(BuildingRoof roof) => roof switch
     {
-        BuildingRoof.Hipped => "Sloping",
-        BuildingRoof.Mansard => "With dormers",
+        BuildingRoof.Gable => T("Gable"),
+        BuildingRoof.Hipped => T("Sloping"),
+        BuildingRoof.Mansard => T("With dormers"),
+        BuildingRoof.Flat => T("Flat"),
+        BuildingRoof.Stepped => T("Stepped"),
         _ => roof.ToString()
     };
 
@@ -55,15 +74,15 @@ public static class GeneratorNames
     {
         PlantRecipe plant => plant.Kind switch
         {
-            PlantKind.BareTree => "Bark",
-            PlantKind.Flowers => "Petals",
-            PlantKind.Grass => "Grass",
-            PlantKind.Cactus => "Cactus",
-            _ => "Leaves"
+            PlantKind.BareTree => T("Bark"),
+            PlantKind.Flowers => T("Petals"),
+            PlantKind.Grass => T("Grass"),
+            PlantKind.Cactus => T("Cactus"),
+            _ => T("Leaves")
         },
-        BuildingRecipe { Kind: BuildingKind.Skyscraper } => "Glass",
-        BuildingRecipe => "Wall color",
-        _ => "Color"
+        BuildingRecipe { Kind: BuildingKind.Skyscraper } => T("Glass"),
+        BuildingRecipe => T("Wall color"),
+        _ => T("Color")
     };
 
     /// <summary>What <see cref="GeneratorRecipe.Accent"/> colours; null for something of one colour.</summary>
@@ -72,16 +91,16 @@ public static class GeneratorNames
         PlantRecipe plant => plant.Kind switch
         {
             PlantKind.BareTree => null,
-            PlantKind.Bush => "Blossom",
-            PlantKind.Flowers => "Stems",
-            PlantKind.Grass => "Seed heads",
-            PlantKind.Cactus => "Flower",
-            _ => "Trunk"
+            PlantKind.Bush => T("Blossom"),
+            PlantKind.Flowers => T("Stems"),
+            PlantKind.Grass => T("Seed heads"),
+            PlantKind.Cactus => T("Flower"),
+            _ => T("Trunk")
         },
-        BuildingRecipe { Kind: BuildingKind.Skyscraper } => "Frame",
-        BuildingRecipe { Roof: BuildingRoof.Stepped } building => building.Kind == BuildingKind.Shop ? "Awning" : null,
-        BuildingRecipe { Roof: BuildingRoof.Flat } building => building.Kind == BuildingKind.Apartments ? null : "Cornice",
-        BuildingRecipe => "Roof color",
+        BuildingRecipe { Kind: BuildingKind.Skyscraper } => T("Frame"),
+        BuildingRecipe { Roof: BuildingRoof.Stepped } building => building.Kind == BuildingKind.Shop ? T("Awning") : null,
+        BuildingRecipe { Roof: BuildingRoof.Flat } building => building.Kind == BuildingKind.Apartments ? null : T("Cornice"),
+        BuildingRecipe => T("Roof color"),
         _ => null
     };
 }

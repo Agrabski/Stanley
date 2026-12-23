@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
 using Stanley.ProjectModel.Storage;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -480,7 +481,7 @@ public sealed class MyAssetsLibrary
         var taken = ObjectGroups().Select(g => g.Name).Concat(alsoTaken ?? []).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         for (var n = 1; ; n++)
         {
-            var name = $"Group {n}";
+            var name = T("Group {0}", n);
             if (!taken.Contains(name))
                 return name;
         }

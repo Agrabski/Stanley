@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.Platform;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -225,22 +226,23 @@ public abstract class FontBoxItem
 /// <summary>The line over each lot of fonts in the font box, saying where they come from.</summary>
 public sealed class FontHeading(string title, string tip) : FontBoxItem
 {
-    public string Title { get; } = title;
+    // Translated when read, not when made: the box's items are kept for the process (BoxItems).
+    public string Title => T(title);
 
-    public string Tip { get; } = tip;
+    public string Tip => T(tip);
 
     public static string TitleOf(FontSource source) => source switch
     {
-        FontSource.Stanley => "Comes with Stanley",
-        FontSource.Comic => "In this comic",
-        _ => "On this computer"
+        FontSource.Stanley => N("Comes with Stanley"),
+        FontSource.Comic => N("In this comic"),
+        _ => N("On this computer")
     };
 
     public static string TipOf(FontSource source) => source switch
     {
-        FontSource.Stanley => "These look the same on every computer",
-        FontSource.Comic => "Kept in the comic's fonts folder, so they go wherever it goes",
-        _ => "Installed here - Stanley keeps a copy with the comic when you save, if the font allows it"
+        FontSource.Stanley => N("These look the same on every computer"),
+        FontSource.Comic => N("Kept in the comic's fonts folder, so they go wherever it goes"),
+        _ => N("Installed here - Stanley keeps a copy with the comic when you save, if the font allows it")
     };
 
     public override string ToString() => Title;
@@ -260,7 +262,7 @@ public sealed class FontChoice(string name, FontSource source) : FontBoxItem
     public bool IsDefault => string.Equals(Name, Lettering.DefaultFamily, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The small note beside the name: the default, or what a font Stanley ships is for ("dialogue", "shouting").</summary>
-    public string Note => IsDefault ? "default" : IsBundled ? BundledFonts.Find(Name)?.Use ?? "built in" : "";
+    public string Note => IsDefault ? T("default") : IsBundled ? T(BundledFonts.Find(Name)?.Use ?? N("built in")) : "";
 
     public FontFamily Preview => field ??= LetteringFonts.AvaloniaFamily(Name);
 

@@ -5,6 +5,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.AssetUpdateCard"
              x:DataType="local:AssetUpdate">
@@ -18,7 +19,7 @@
             <local:ObjectGroupPreview Group="{Binding GroupHere}" IsVisible="{Binding !IsCharacter}" />
           </Panel>
         </Border>
-        <TextBlock Text="In this comic" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
+        <TextBlock Text="{l:T 'In this comic'}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
       </StackPanel>
       <StackPanel Grid.Column="1" Spacing="3">
         <Border Height="110" Background="White" CornerRadius="3" BorderBrush="{DynamicResource StanleySelectionBrush}" BorderThickness="1">
@@ -27,20 +28,20 @@
             <local:ObjectGroupPreview Group="{Binding GroupThere}" IsVisible="{Binding !IsCharacter}" />
           </Panel>
         </Border>
-        <TextBlock Text="In My Assets" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
+        <TextBlock Text="{l:T 'In My Assets'}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
       </StackPanel>
     </Grid>
     <TextBlock Text="{Binding Detail}" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" />
     <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-      <Button Name="UpdateButton" Classes="accent" Content="Update" Command="{Binding UpdateCommand}"
+      <Button Name="UpdateButton" Classes="accent" Content="{l:T 'Update'}" Command="{Binding UpdateCommand}"
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Focusable="False"
-              ToolTip.Tip="Use the one from My Assets here - Undo brings this one back" />
-      <Button Name="KeepAsIsButton" Grid.Column="1" Content="Keep as is" Command="{Binding KeepAsIsCommand}"
+              ToolTip.Tip="{l:T 'Use the one from My Assets here - Undo brings this one back'}" />
+      <Button Name="KeepAsIsButton" Grid.Column="1" Content="{l:T 'Keep as is'}" Command="{Binding KeepAsIsCommand}"
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Focusable="False"
-              ToolTip.Tip="Leave this comic alone. You won't be asked again unless it changes in My Assets once more" />
+              ToolTip.Tip="{l:T 'Leave this comic alone. You won\'t be asked again unless it changes in My Assets once more'}" />
     </Grid>
-    <Button Name="SaveThisOneButton" Content="Save this one to My Assets" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}"
+    <Button Name="SaveThisOneButton" Content="{l:T 'Save this one to My Assets'}" Command="{Binding SaveCommand}" IsVisible="{Binding CanSave}"
             HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Focusable="False"
-            ToolTip.Tip="The one in this comic replaces the one in My Assets" />
+            ToolTip.Tip="{l:T 'The one in this comic replaces the one in My Assets'}" />
   </StackPanel>
 </UserControl>

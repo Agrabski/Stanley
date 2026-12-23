@@ -107,7 +107,8 @@ The rules that make it work:
 - **Default names** take a decision each:
   - One the code *recognises* later stays English in the file and is translated only where it's
     shown - `ComicProject.UntitledTitle` is compared against in several places, so the saved
-    title stays "Untitled comic". (Not converted yet: the title bar still shows it in English.)
+    title stays "Untitled comic"; `ComicProject.DisplayTitle` is what captions show (the title bar, the
+    save prompt, the suggested folder name). File › Info's Title box shows what's saved, since typing there saves it.
   - One that's only ever *shown* and never stored (a page's automatic "Page 3", a layer's
     "Panel 1") is an ordinary `T`.
   - One that's stored and never recognised again ("Character 2", a new pack's name) is written
@@ -248,3 +249,19 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | fill / outline | wypełnienie / kontur | |
 | font | czcionka | |
 | folder | folder | not „katalog” |
+| Screen / Web / Print / Fine print (export quality) | Ekran / Internet / Druk / Druk wysokiej jakości | |
+| object group (My Assets) | grupa obiektów | |
+| thing (kept, of any kind) | element | „Dodano do Moich zasobów: …” |
+| yours / the one in the file (versions) | Twoja wersja / wersja z pliku | |
+| Keep both / Replace mine / Skip | Zachowaj oba / Zastąp moją wersję / Pomiń | |
+| Update / Keep as is | Aktualizuj / Zostaw bez zmian | |
+| weight / dashes (of a line) | grubość / kreski | |
+| Theme / Standard / Recent Colors | Kolory motywu / Kolory standardowe / Ostatnio używane kolory | Office's |
+| bold / italic | pogrubienie / kursywa | |
+| lettering (shortcut group) | liternictwo | |
+| arrange (shortcut group) | rozmieszczanie | |
+| align left… / distribute | Wyrównaj do lewej… / Rozłóż w poziomie, w pionie | |
+| front / side / turned view | widok z przodu / z boku / z ukosa | |
+| box, cylinder, cone, sphere, pyramid, prism | prostopadłościan, walec, stożek, kula, ostrosłup, graniastosłup | |
+| behind / with body / in front (a limb) | z tyłu / z ciałem / z przodu | |
+| town house / cottage / apartments / skyscraper | kamienica / domek / blok mieszkalny / wieżowiec | |

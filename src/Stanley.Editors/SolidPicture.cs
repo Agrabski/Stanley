@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Stanley.ProjectModel.Geometry;
 using TextProperties = Avalonia.Controls.Documents.TextElement;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -11,25 +12,25 @@ public static class SolidChoices
 {
     public static string Name(SolidKind kind) => kind switch
     {
-        SolidKind.Box => "Box",
-        SolidKind.Cylinder => "Cylinder",
-        SolidKind.Cone => "Cone",
-        SolidKind.Sphere => "Sphere",
-        SolidKind.Pyramid => "Pyramid",
-        _ => "Prism"
+        SolidKind.Box => T("Box"),
+        SolidKind.Cylinder => T("Cylinder"),
+        SolidKind.Cone => T("Cone"),
+        SolidKind.Sphere => T("Sphere"),
+        SolidKind.Pyramid => T("Pyramid"),
+        _ => T("Prism")
     };
 
     public static string Name(SolidView view) => view switch
     {
-        SolidView.AboveLeft => "From above, left",
-        SolidView.Above => "From above",
-        SolidView.AboveRight => "From above, right",
-        SolidView.Left => "From the left",
-        SolidView.Right => "From the right",
-        SolidView.BelowLeft => "From below, left",
-        SolidView.Below => "From below",
-        SolidView.BelowRight => "From below, right",
-        _ => "Straight on"
+        SolidView.AboveLeft => T("From above, left"),
+        SolidView.Above => T("From above"),
+        SolidView.AboveRight => T("From above, right"),
+        SolidView.Left => T("From the left"),
+        SolidView.Right => T("From the right"),
+        SolidView.BelowLeft => T("From below, left"),
+        SolidView.Below => T("From below"),
+        SolidView.BelowRight => T("From below, right"),
+        _ => T("Straight on")
     };
 }
 

@@ -5,6 +5,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.HeadLook"
              x:DataType="local:PageEditorViewModel">
@@ -16,9 +17,7 @@
   </UserControl.Styles>
   <StackPanel Spacing="3">
     <RadioButton Name="HeadWithBodyButton" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
-                 IsChecked="{Binding IsHeadWithBody}" ToolTip.Tip="The head faces the way the body does">
-      With the body
-    </RadioButton>
+                 IsChecked="{Binding IsHeadWithBody}" ToolTip.Tip="{l:T 'The head faces the way the body does'}" Content="{l:T 'With the body'}" />
     <ItemsControl Name="HeadChoiceList" ItemsSource="{Binding HeadChoices}" HorizontalAlignment="Left">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
