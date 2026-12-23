@@ -2143,14 +2143,31 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             ? CharacterPosing.Limbs(character, instance).Select(limb => (limb, CharacterPosing.EndPoint(character, instance, limb))).ToList()
             : [];
 
-    /// <summary>Starts dragging a hand or foot; the elbow/knee keeps bending the way it bends now for the whole drag.</summary>
-    public void BeginPoseLimb(PanelId panelId, int index, Limb limb)
+    /// <summary>
+    /// Starts dragging a hand or foot; the elbow/knee keeps bending the way it bends now for the
+    /// whole drag (a straight limb the natural way, <see cref="CharacterPosing.Drag"/>). The dot
+    /// is grabbed where it's pressed (<paramref name="pressedAt"/>, page mm): it doesn't jump to
+    /// the pointer, which pulled the arm a little straighter with every grab (#188).
+    /// </summary>
+    public void BeginPoseLimb(PanelId panelId, int index, Limb limb, Point2D? pressedAt = null)
     {
         BeginGesture();
+        _poseGrab = default;
         if (Committed.Panels.TryGetValue(panelId, out var panel) && index >= 0 && index < panel.CharacterInstances.Count
             && CharacterSnapshot.TryGetValue(panel.CharacterInstances[index].CharacterId, out var character))
-            _bendSign = CharacterPosing.BendSign(character, panel.CharacterInstances[index], limb);
+        {
+            _bendSign = CharacterPosing.GrabbedBend(character, panel.CharacterInstances[index], limb);
+            _poseGrab = GrabOffset(CharacterPosing.EndPoint(character, panel.CharacterInstances[index], limb), pressedAt);
+        }
     }
+
+    /// <summary>From where a posing dot was pressed to its middle: added to the pointer for the whole drag, so the dot keeps its place under it.</summary>
+    private Point2D _poseGrab;
+
+    private static Point2D GrabOffset(Point2D handle, Point2D? pressedAt) =>
+        pressedAt is { } at ? new Point2D(handle.X - at.X, handle.Y - at.Y) : default;
+
+    private Point2D Grabbed(Point2D pointer) => new(pointer.X + _poseGrab.X, pointer.Y + _poseGrab.Y);
 
     /// <summary>The elbow/knee handles of a placed character, on the page - a second drag handle per limb it has, that swings the upper arm or thigh.</summary>
     public IReadOnlyList<(Limb Limb, Point2D Point)> BendHandles(CharacterInstance instance) =>
@@ -2158,15 +2175,27 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             ? CharacterPosing.Limbs(character, instance).Select(limb => (limb, CharacterPosing.BendPoint(character, instance, limb))).ToList()
             : [];
 
-    public void BeginPoseBend(PanelId panelId, int index, Limb limb) => BeginGesture();
+    public void BeginPoseBend(PanelId panelId, int index, Limb limb, Point2D? pressedAt = null)
+    {
+        BeginGesture();
+        _poseGrab = Committed.Panels.TryGetValue(panelId, out var panel) && index >= 0 && index < panel.CharacterInstances.Count
+            && CharacterSnapshot.TryGetValue(panel.CharacterInstances[index].CharacterId, out var character)
+            ? GrabOffset(CharacterPosing.BendPoint(character, panel.CharacterInstances[index], limb), pressedAt)
+            : default;
+    }
 
-    /// <summary>Drags a limb's elbow/knee handle: the joint follows the pointer (the upper bone reaches towards it); the forearm or shin keeps its bend.</summary>
-    public void UpdatePoseBend(PanelId panelId, int index, Limb limb, Point2D target)
+    /// <summary>
+    /// Drags a limb's elbow/knee handle: the joint follows the pointer (the upper bone reaches towards it) and the
+    /// forearm or shin goes on pointing at where the hand or foot was, so the limb bends at the joint - or, with
+    /// <paramref name="swing"/> (Shift), keeps its bend and the whole limb swings round.
+    /// </summary>
+    public void UpdatePoseBend(PanelId panelId, int index, Limb limb, Point2D target, bool swing = false)
     {
         if (!Committed.Panels.TryGetValue(panelId, out var panel) || index < 0 || index >= panel.CharacterInstances.Count
             || !CharacterSnapshot.TryGetValue(panel.CharacterInstances[index].CharacterId, out var character))
             return;
-        UpdateGesture(EditCharacterInPanel(Committed, panelId, index, c => CharacterPosing.Bend(character, c, limb, target)));
+        var at = Grabbed(target);
+        UpdateGesture(EditCharacterInPanel(Committed, panelId, index, c => swing ? CharacterPosing.Swing(character, c, limb, at) : CharacterPosing.Bend(character, c, limb, at)));
     }
 
     /// <summary>The hips, chest and head handles of a placed character, on the page - the chest only with a torso, the head only with a head (<see cref="CharacterPosing.TrunkParts"/>).</summary>
@@ -2389,7 +2418,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         if (!Committed.Panels.TryGetValue(panelId, out var panel) || index < 0 || index >= panel.CharacterInstances.Count
             || !CharacterSnapshot.TryGetValue(panel.CharacterInstances[index].CharacterId, out var character))
             return;
-        UpdateGesture(EditCharacterInPanel(Committed, panelId, index, c => CharacterPosing.Reach(character, c, limb, target, _bendSign)));
+        var at = Grabbed(target);
+        UpdateGesture(EditCharacterInPanel(Committed, panelId, index, c => CharacterPosing.Drag(character, c, limb, at, ref _bendSign)));
     }
 
     public void ResetCharacterPose(PanelId panelId, int index) =>
