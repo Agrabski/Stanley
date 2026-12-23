@@ -133,6 +133,17 @@ each part of the body, as pure data (figure space, like the rest of the figure):
 - One `from`/`to` on the whole limb chain means sleeve length is a single number
   that bends with the elbow (two capsules, cut perpendicular to the segment at the
   right distance). Its fabric runs on unbroken past the elbow (§9.3).
+- **A piece's round end at the joint stops at the other piece's hem** (#189,
+  `StickerCovers.WithoutEndPast`). The upper piece of a cover that goes on past the
+  elbow or knee ends round there, to fill the outside of a bent joint - and that round
+  end reaches the joint's (grown) radius past it. A garment ending nearer the joint than
+  that (shorts at 52%, on any body and in every view; most visible on thick shape limbs)
+  showed it beyond its square hem as a half-round blob, until made long enough to cover
+  it. So within that range the round end - only what lies beyond the joint, never the
+  segment itself, which a folded limb lays across the hem's line - is cut at the hem's
+  line; the same from the other end for a cover that starts just above the joint (a long
+  glove or sock). `CoverHemTests` sweeps every length on both rigs in all three views:
+  when touching `Limb`, a cut must hold for every `from`/`to`, not just the library's.
 - Cover parts use the figure **inflated** by the part's ease: capsule and ellipse
   radii grow by `ease`, and the torso outline moves out along its normals. `ease` is
   a fraction of the character's own height (0.01 = 1%), so a toddler's T-shirt fits
