@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -63,8 +64,8 @@ public static class ColorMenus
             Width = 320,
             Height = 360
         };
-        var ok = new Button { Name = "MoreColorsOk", Content = "OK", IsDefault = true, MinWidth = 72, HorizontalContentAlignment = HorizontalAlignment.Center };
-        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 72, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var ok = new Button { Name = "MoreColorsOk", Content = T("OK"), IsDefault = true, MinWidth = 72, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var cancel = new Button { Content = T("Cancel"), IsCancel = true, MinWidth = 72, HorizontalContentAlignment = HorizontalAlignment.Center };
         var flyout = new Flyout
         {
             Placement = PlacementMode.BottomEdgeAlignedLeft,
@@ -73,7 +74,7 @@ public static class ColorMenus
                 Spacing = 8,
                 Children =
                 {
-                    new TextBlock { Text = "Colors", FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = T("Colors"), FontWeight = FontWeight.SemiBold },
                     view,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok, cancel } }
                 }
@@ -104,7 +105,7 @@ public sealed class ColorMenu
 
     private readonly Action<PaletteColor> _pick;
     private readonly List<Border> _chips = [];
-    private readonly TextBlock _recentHeading = Heading("Recent Colors");
+    private readonly TextBlock _recentHeading = Heading(T("Recent Colors"));
     private readonly StackPanel _recentRow = new() { Orientation = Orientation.Horizontal, Spacing = 4 };
     private readonly List<(MenuItem Item, double Mm)> _weights = [];
     private readonly List<(MenuItem Item, LineDash Dash)> _dashes = [];
@@ -127,7 +128,7 @@ public sealed class ColorMenu
         };
         if (options.NoneLabel is { } none)
             items.Add(new MenuItem { Header = none, Icon = NoneIcon(), Command = options.Command, CommandParameter = DrawingPalette.None });
-        var more = new MenuItem { Header = options.MoreLabel, Icon = MoreIcon() };
+        var more = new MenuItem { Header = T(options.MoreLabel), Icon = MoreIcon() };
         more.Click += (_, _) => ColorMenus.ShowMoreColors(anchor, _current, color => _pick(DrawingPalette.Remember(color)), atPointer);
         items.Add(more);
 
@@ -139,18 +140,18 @@ public sealed class ColorMenu
                 _weights.Add((item, w.Mm));
                 return item;
             }).ToList();
-            items.Add(new MenuItem { Header = "Weight", Icon = WeightIcon(), ItemsSource = weights });
+            items.Add(new MenuItem { Header = T("Weight"), Icon = WeightIcon(), ItemsSource = weights });
         }
         if (options.DashCommand is { } dashCommand)
         {
             var dashes = DrawingPalette.Dashes.Select(d =>
             {
                 var item = new MenuItem { Header = DashSample(d.Dash), ToggleType = MenuItemToggleType.Radio, GroupName = "Dashes", Command = dashCommand, CommandParameter = d.Dash };
-                ToolTip.SetTip(item, d.Name);
+                ToolTip.SetTip(item, T(d.Name));
                 _dashes.Add((item, d.Dash));
                 return item;
             }).ToList();
-            items.Add(new MenuItem { Header = "Dashes", Icon = DashesIcon(), ItemsSource = dashes });
+            items.Add(new MenuItem { Header = T("Dashes"), Icon = DashesIcon(), ItemsSource = dashes });
         }
         Items = items;
     }
@@ -180,13 +181,13 @@ public sealed class ColorMenu
     private Control Palette()
     {
         var panel = new StackPanel { Name = "Palette", Spacing = 3, Margin = new Thickness(0, 2) };
-        panel.Children.Add(Heading("Theme Colors"));
+        panel.Children.Add(Heading(T("Theme Colors")));
         panel.Children.Add(Row(DrawingPalette.ThemeColors));
         var shades = new StackPanel { Spacing = 0 };
         foreach (var row in DrawingPalette.ThemeShades)
             shades.Children.Add(Row(row, touching: true));
         panel.Children.Add(shades);
-        panel.Children.Add(Heading("Standard Colors"));
+        panel.Children.Add(Heading(T("Standard Colors")));
         panel.Children.Add(Row(DrawingPalette.StandardColors));
         panel.Children.Add(_recentHeading);
         panel.Children.Add(_recentRow);
@@ -210,7 +211,7 @@ public sealed class ColorMenu
             chip.Classes.Set("current", _current is not null && color.Color == _current);
             _chips.Add(chip);
             var swatch = new Button { Classes = { "swatch" }, Content = chip, Tag = color };
-            ToolTip.SetTip(swatch, color.Name);
+            ToolTip.SetTip(swatch, T(color.Name));
             swatch.Click += (_, _) => _pick(color);
             row.Children.Add(swatch);
         }
@@ -225,7 +226,7 @@ public sealed class ColorMenu
         Spacing = 10,
         Children =
         {
-            new TextBlock { Text = weight.Name, Width = 64, VerticalAlignment = VerticalAlignment.Center },
+            new TextBlock { Text = T(weight.Name), Width = 64, VerticalAlignment = VerticalAlignment.Center },
             Inked(new Rectangle { Width = 90, Height = weight.PreviewThickness, VerticalAlignment = VerticalAlignment.Center }, fill: true)
         }
     };
@@ -318,7 +319,7 @@ public sealed class ColorMenuButton : UserControl
     public static readonly StyledProperty<bool> IconOutlinedProperty = AvaloniaProperty.Register<ColorMenuButton, bool>(nameof(IconOutlined));
     public static readonly StyledProperty<ICommand?> CommandProperty = AvaloniaProperty.Register<ColorMenuButton, ICommand?>(nameof(Command));
     public static readonly StyledProperty<string?> NoneLabelProperty = AvaloniaProperty.Register<ColorMenuButton, string?>(nameof(NoneLabel));
-    public static readonly StyledProperty<string> MoreLabelProperty = AvaloniaProperty.Register<ColorMenuButton, string>(nameof(MoreLabel), "More Colors…");
+    public static readonly StyledProperty<string> MoreLabelProperty = AvaloniaProperty.Register<ColorMenuButton, string>(nameof(MoreLabel), N("More Colors…"));
 
     /// <summary>The colour the bar starts with, before anything is picked.</summary>
     public static readonly StyledProperty<string> DefaultColorProperty = AvaloniaProperty.Register<ColorMenuButton, string>(nameof(DefaultColor), "#000000");

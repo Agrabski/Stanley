@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia.Threading;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -73,7 +74,7 @@ public sealed class SystemArtEditing : IArtEditing
     {
         if (EditorPath is not { Length: > 0 } editorPath)
         {
-            error = "no SVG editor is set up (File › Options › SVG editor)";
+            error = T("no SVG editor is set up (File › Options › SVG editor)");
             return null;
         }
 
@@ -132,7 +133,7 @@ public sealed class SystemArtEditing : IArtEditing
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
         {
             // The configured editor didn't start: the file is still watched, so opening it by hand works.
-            error = $"couldn't start {editorPath} ({e.Message}) - open {path} yourself; saves still come back";
+            error = T("couldn't start {0} ({1}) - open {2} yourself; saves still come back", editorPath, e.Message, path);
         }
         return new ArtEditSession(path, new Disposables(watcher, () => pending?.Dispose()));
     }

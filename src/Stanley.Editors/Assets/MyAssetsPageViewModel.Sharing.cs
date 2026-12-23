@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Sharing;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -82,28 +83,28 @@ public sealed partial class MyAssetsPageViewModel
             path += "." + AssetShareFile.Extension;
         try
         {
-            Tell($"Saving {Path.GetFileName(path)}…");
+            Tell(T("Saving {0}…", Path.GetFileName(path)));
             var version = StanleyVersion;
             await Task.Run(() => AssetSharing.Write(path, assets, version));
-            Tell($"Saved {Path.GetFileName(path)}. Send it to anyone who has Stanley: they drop it on the window, or use Add from file… here.", sharedFile: path);
+            Tell(T("Saved {0}. Send it to anyone who has Stanley: they drop it on the window, or use Add from file… here.", Path.GetFileName(path)), sharedFile: path);
         }
         catch (ShareFileException e)
         {
-            Fail($"{path}: {e.Reason}", e.Message, e);
+            Fail($"{path}: {e.Reason}", T(e.Message), e);
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Fail(path, $"Couldn't save {Path.GetFileName(path)}: {e.Message}", e);
+            Fail(path, T("Couldn't save {0}: {1}", Path.GetFileName(path), e.Message), e);
         }
     }
 
     private static string SuggestedFileName(SharedAssets assets)
     {
         var first = AssetPreview.Of(assets).First().Name;
-        var name = assets.Pack?.Name ?? (assets.Count == 1 ? first : $"{first} and {assets.Count - 1} more");
+        var name = assets.Pack?.Name ?? (assets.Count == 1 ? first : T("{0} and {1} more", first, assets.Count - 1));
         // Not only what this system minds: the file is going to someone else's.
         var plain = string.Concat(name.Select(c => char.IsControl(c) || "/\\:*?\"<>|".Contains(c) ? ' ' : c)).Trim(' ', '.');
-        return $"{(plain.Length == 0 ? "Stanley assets" : plain.Length > 80 ? plain[..80].Trim() : plain)}.{AssetShareFile.Extension}";
+        return $"{(plain.Length == 0 ? T("Stanley assets") : plain.Length > 80 ? plain[..80].Trim() : plain)}.{AssetShareFile.Extension}";
     }
 
     // ---------------------------------------------------------------- taking
@@ -136,7 +137,7 @@ public sealed partial class MyAssetsPageViewModel
         var name = Path.GetFileName(path);
         try
         {
-            Tell($"Opening {name}…");
+            Tell(T("Opening {0}…", name));
             var opening = ++_opening;
             var assets = await Task.Run(() => AssetSharing.Read(path));
             if (opening != _opening)
@@ -147,11 +148,11 @@ public sealed partial class MyAssetsPageViewModel
         }
         catch (ShareFileException e)
         {
-            Fail($"{path}: {e.Reason}", $"{name}: {e.Message}", e);
+            Fail($"{path}: {e.Reason}", T("{0}: {1}", name, T(e.Message)), e);
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Fail(path, $"Couldn't open {name}: {e.Message}", e);
+            Fail(path, T("Couldn't open {0}: {1}", name, e.Message), e);
         }
     }
 
@@ -168,9 +169,9 @@ public sealed partial class MyAssetsPageViewModel
         _added = added;
         Tell(added.Count switch
         {
-            0 => $"{added.Name} added to My Assets.",
-            _ when added.Pack != null => $"{added.Name}: {(added.Count == 1 ? "1 thing" : $"{added.Count} things")} added to My Assets.",
-            _ => $"{added.Name} added to My Assets."
+            0 => T("{0} added to My Assets.", added.Name),
+            _ when added.Pack != null => Tn(added.Count, "{1}: {0} thing added to My Assets.", "{1}: {0} things added to My Assets.", added.Name),
+            _ => T("{0} added to My Assets.", added.Name)
         }, keepsAdded: true);
     }
 
@@ -186,7 +187,7 @@ public sealed partial class MyAssetsPageViewModel
             AddedToComic?.Invoke();
         }
         else
-            Tell("This comic has them already - or the page has no panel to put them in.");
+            Tell(T("This comic has them already - or the page has no panel to put them in."));
     }
 
     // ---------------------------------------------------------------- what happened

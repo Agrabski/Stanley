@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Stanley.EditorFramework;
 using Stanley.Editing;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -38,7 +39,7 @@ public sealed class MyAssetsUpdates : ObservableObject, IDisposable
 
     public bool HasItems => Items.Count > 0;
 
-    public string Text => $"{Items.Count} updated in My Assets";
+    public string Text => Tn(Items.Count, "{0} updated in My Assets", "{0} updated in My Assets");
 
     private void OnHistoryChanged(object? sender, PropertyChangedEventArgs e)
     {

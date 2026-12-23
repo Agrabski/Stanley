@@ -10,6 +10,7 @@ using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -50,8 +51,8 @@ public static class AssetSharing
         catch (ShareFileException e)
         {
             throw new ShareFileException(assets.Count == 1 || Culprit(assets, stanley) is not { } culprit
-                ? "This can't be shared: something in it can't be read, or it's too big."
-                : $"{culprit} can't be shared: something in it can't be read, or it's too big.", e.Reason, e);
+                ? T("This can't be shared: something in it can't be read, or it's too big.")
+                : T("{0} can't be shared: something in it can't be read, or it's too big.", culprit), e.Reason, e);
         }
         AssetShareFile.WriteFile(path, file);
     }

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -26,7 +27,7 @@ public sealed record ExpressionVariantChoice(string Slot, string Variant, string
     /// <summary>Previewed as a close-up of the head - all but a tail, which needs the whole character.</summary>
     public bool Closeup => StickerSlots.Get(Slot).Region == BodyRegion.Head;
 
-    public string Tip => Variant == ExpressionPresets.WithTheFace ? $"{Name} - goes with the face: happy, sad, angry, surprised..." : Name;
+    public string Tip => Variant == ExpressionPresets.WithTheFace ? T("{0} - goes with the face: happy, sad, angry, surprised...", Name) : Name;
 }
 
 /// <summary>A face saved on the character, in the Face dropdown: a close-up of it, and what a click (or right-click › Delete) does.</summary>

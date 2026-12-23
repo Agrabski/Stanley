@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -32,8 +33,8 @@ public static class PackMenus
         [
             new MenuItem
             {
-                Header = "Add to pack",
-                ItemsSource = PutIn(all, pack => pack.Members.Contains(member), pack => packs.Toggle(pack.Id, member, name), "New pack", () => packs.PutInNewPack(member, name))
+                Header = T("Add to pack"),
+                ItemsSource = PutIn(all, pack => pack.Members.Contains(member), pack => packs.Toggle(pack.Id, member, name), T("New pack"), () => packs.PutInNewPack(member, name))
             }
         ];
     }
@@ -42,11 +43,11 @@ public static class PackMenus
     internal static List<Control> KeepAs(ComicPacks packs, Action<AssetPackId?> keep)
     {
         // Named only when it's the comic's name: "a new pack, New pack" says nothing.
-        List<Control> items = [Item(packs.ComicName is null ? "As a new pack" : $"As a new pack, {packs.NewPackName}", () => keep(null))];
+        List<Control> items = [Item(packs.ComicName is null ? T("As a new pack") : T("As a new pack, {0}", packs.NewPackName), () => keep(null))];
         if (packs.All is { Count: > 0 } all)
         {
             items.Add(new Separator());
-            items.AddRange(all.Select(pack => Item($"In {pack.Name}", () => keep(pack.Id))));
+            items.AddRange(all.Select(pack => Item(T("In {0}", pack.Name), () => keep(pack.Id))));
         }
         return items;
     }

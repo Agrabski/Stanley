@@ -4,6 +4,7 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Stanley.Localization"
         xmlns:local="using:Stanley.Editors">
   <Styles.Resources>
     <ResourceDictionary>
@@ -347,7 +348,7 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="ToolTip.Tip" Value="Click to type a value" />
+    <Setter Property="ToolTip.Tip" Value="{l:T 'Click to type a value'}" />
   </Style>
   <Style Selector="Slider.body">
     <Setter Property="Width" Value="130" />

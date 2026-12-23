@@ -1,10 +1,6 @@
 # XAML files whose texts don't go through {l:T '...'} yet (docs/localisation.md §6), one path a line.
 # This list only ever shrinks: convert a file, take its line out. A file not listed here fails
 # GuardRailTests the moment a text is written straight into it.
-src/Stanley.Editors/Assets/AssetImportView.axaml
-src/Stanley.Editors/Assets/AssetUpdateCard.axaml
-src/Stanley.Editors/Assets/PackPicker.axaml
-src/Stanley.Editors/Assets/SceneryGallery.axaml
 src/Stanley.Editors/Characters/CharacterEditorRibbon.axaml
 src/Stanley.Editors/Characters/CharacterEditorView.axaml
 src/Stanley.Editors/Characters/CharacterLibraryView.axaml
@@ -15,8 +11,6 @@ src/Stanley.Editors/Characters/Ribbon/ModuleRibbonTab.axaml
 src/Stanley.Editors/Characters/Ribbon/OwnShapeRibbonGroup.axaml
 src/Stanley.Editors/Characters/Ribbon/ShapesRibbonTab.axaml
 src/Stanley.Editors/Characters/Ribbon/StickerRibbonTab.axaml
-src/Stanley.Editors/FontGroup.axaml
-src/Stanley.Editors/HeadLook.axaml
 src/Stanley.Editors/Inspector/Character/BodySection.axaml
 src/Stanley.Editors/Inspector/Character/LookSection.axaml
 src/Stanley.Editors/Inspector/Character/ModuleSection.axaml
@@ -41,7 +35,6 @@ src/Stanley.Editors/Inspector/Page/SpeedLinesSection.axaml
 src/Stanley.Editors/Inspector/Page/TextSection.axaml
 src/Stanley.Editors/Inspector/PageInspector.axaml
 src/Stanley.Editors/Layers/LayersView.axaml
-src/Stanley.Editors/LimbOrder.axaml
 src/Stanley.Editors/Page/FaceExpressionPicker.axaml
 src/Stanley.Editors/Page/FacesAndLimbsPicker.axaml
 src/Stanley.Editors/Page/KeptPosesPart.axaml
@@ -62,8 +55,6 @@ src/Stanley.Editors/Page/Ribbon/ShapeRibbonTab.axaml
 src/Stanley.Editors/Page/Ribbon/SpeedLinesRibbonTab.axaml
 src/Stanley.Editors/Page/Ribbon/TextRibbonTab.axaml
 src/Stanley.Editors/Page/Ribbon/ViewRibbonTab.axaml
-src/Stanley.Editors/RibbonStyles.axaml
-src/Stanley.Editors/SolidPickers.axaml
 src/Stanley.Editors/Toolbar/CharacterToolbar.axaml
 src/Stanley.Editors/Toolbar/PageToolbar.axaml
 src/Stanley.Editors/Toolbar/PageZoomControl.axaml
