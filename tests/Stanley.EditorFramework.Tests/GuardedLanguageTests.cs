@@ -4,6 +4,7 @@ using Xunit;
 namespace Stanley.EditorFramework.Tests;
 
 /// <summary><see cref="Guarded"/> in another language (docs/localisation.md §3): the user is told in theirs, the log stays in English.</summary>
+[Collection("Guarded.Log")]
 public sealed class GuardedLanguageTests : IDisposable
 {
     private static readonly Catalogue Polish = Catalogue.FromJson("pl", """
