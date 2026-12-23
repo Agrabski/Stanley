@@ -3,6 +3,7 @@ using Stanley.Editing;
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -68,7 +69,7 @@ public sealed partial class PageEditorViewModel
     /// <summary>The angle the selected 3D shape is seen from, or the next one will be, as drawn: a round one has fewer.</summary>
     public SolidView CurrentSolidView => SolidShapes.Shown(CurrentSolidKind, SelectedSolid?.View ?? _newSolidView);
 
-    public string SolidKindName => SolidChoices.Name(CurrentSolidKind);
+    public string SolidKindName => T(SolidChoices.Name(CurrentSolidKind));
 
     public IReadOnlyList<SolidKindChoice> SolidKindChoices =>
         Enum.GetValues<SolidKind>().Select(kind => new SolidKindChoice(kind, kind == CurrentSolidKind)).ToList();
@@ -109,7 +110,7 @@ public sealed partial class PageEditorViewModel
         var index = _selectedElementIndex;
         Apply(EditElementInPanel(Working, panelId, index, e => e is SolidElement solid
             ? EditResult<PanelElement>.Success(SolidEditing.ToShapes(solid))
-            : EditResult<PanelElement>.Failure("That isn't a 3D shape.")));
+            : EditResult<PanelElement>.Failure(T("That isn't a 3D shape."))));
         SelectElement(panelId, index);
     }
 }

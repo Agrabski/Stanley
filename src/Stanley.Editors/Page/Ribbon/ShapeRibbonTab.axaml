@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -10,33 +11,33 @@
   <StackPanel Classes="tabContent">
       <DockPanel Classes="group">
           <StackPanel Spacing="2" Margin="0,4,0,0">
-              <local:ColorMenuButton Name="ShapeFillButton" Label="Shape Fill"
+              <local:ColorMenuButton Name="ShapeFillButton" Label="{l:T 'Shape Fill'}"
                                      Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
-                                     Command="{Binding SetFillColorCommand}" NoneLabel="No Fill"
-                                     MoreLabel="More Fill Colors…"
+                                     Command="{Binding SetFillColorCommand}" NoneLabel="{l:T 'No Fill'}"
+                                     MoreLabel="{l:T 'More Fill Colors…'}"
                                      CurrentColor="{Binding CurrentShapeStyle.Fill}"
-                                     ToolTip.Tip="Shape Fill - the colour inside the shape (a closed one)" />
-              <local:ColorMenuButton Name="ShapeOutlineButton" Label="Shape Outline"
+                                     ToolTip.Tip="{l:T 'Shape Fill - the colour inside the shape (a closed one)'}" />
+              <local:ColorMenuButton Name="ShapeOutlineButton" Label="{l:T 'Shape Outline'}"
                                      Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
-                                     Command="{Binding SetStrokeColorCommand}" NoneLabel="No Outline"
-                                     MoreLabel="More Outline Colors…"
+                                     Command="{Binding SetStrokeColorCommand}" NoneLabel="{l:T 'No Outline'}"
+                                     MoreLabel="{l:T 'More Outline Colors…'}"
                                      CurrentColor="{Binding CurrentShapeStyle.Stroke}"
                                      WeightCommand="{Binding SetStrokeWeightCommand}"
                                      CurrentWeight="{Binding CurrentShapeStyle.StrokeWidthMm}"
                                      DashCommand="{Binding SetStrokeDashCommand}"
                                      CurrentDash="{Binding CurrentShapeStyle.Dash}"
-                                     ToolTip.Tip="Shape Outline - the line's colour, weight and dashes" />
+                                     ToolTip.Tip="{l:T 'Shape Outline - the line\'s colour, weight and dashes'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Shape Styles" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Shape Styles'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group" IsVisible="{Binding HasSelectedSolid}">
           <StackPanel Orientation="Horizontal">
               <DropDownButton Name="SolidChoicesButton" Classes="slotGallery" Width="96"
-                              ToolTip.Tip="Which 3D shape it is, and the angle it's seen from">
+                              ToolTip.Tip="{l:T 'Which 3D shape it is, and the angle it\'s seen from'}">
                   <StackPanel Spacing="2">
                       <PathIcon Data="{StaticResource SolidIcon}" Width="20" Height="20" />
-                      <TextBlock Text="Angle" FontSize="11" HorizontalAlignment="Center" />
+                      <TextBlock Text="{l:T 'Angle'}" FontSize="11" HorizontalAlignment="Center" />
                   </StackPanel>
                   <DropDownButton.Flyout>
                       <Flyout Placement="BottomEdgeAlignedLeft">
@@ -45,59 +46,49 @@
                   </DropDownButton.Flyout>
               </DropDownButton>
               <Button Name="ConvertSolidButton" Classes="tool" Command="{Binding ConvertSolidCommand}"
-                      ToolTip.Tip="Turn it into a group of ordinary shapes that looks the same - ungroup it to edit their points and colours one by one">
+                      ToolTip.Tip="{l:T 'Turn it into a group of ordinary shapes that looks the same - ungroup it to edit their points and colours one by one'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="To shapes" />
+                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="{l:T 'To shapes'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="3D shape" />
+          <TextBlock Classes="groupLabel" Text="{l:T '3D shape'}" />
       </DockPanel>
       <DockPanel Classes="group" IsVisible="{Binding HasSelectedShape}">
           <StackPanel Orientation="Horizontal">
               <ToggleButton Name="EditPointsButton" Classes="tool" IsChecked="{Binding IsEditingPoints}"
                             IsEnabled="{Binding CanEditPoints}"
-                            ToolTip.Tip="Edit Points - drag the shape's points to reshape it, drag its outline to add a point, drag a point's round handles to bend the curve, double-click a point to make it smooth or sharp"
+                            ToolTip.Tip="{l:T 'Edit Points - drag the shape\'s points to reshape it, drag its outline to add a point, drag a point\'s round handles to bend the curve, double-click a point to make it smooth or sharp'}"
                             local:Shortcut.Keys="Enter">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="Edit Points" />
+                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="{l:T 'Edit Points'}" />
                   </StackPanel>
               </ToggleButton>
               <StackPanel Spacing="1" VerticalAlignment="Center">
                   <RadioButton Name="SmoothPointButton" Classes="small" GroupName="PointKind"
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsSelectedPointSmooth}" IsEnabled="{Binding HasSelectedPoint}"
-                               ToolTip.Tip="Smooth point - the outline curves through it"
-                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                      Smooth
-                  </RadioButton>
+                               ToolTip.Tip="{l:T 'Smooth point - the outline curves through it'}"
+                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Smooth'}" />
                   <RadioButton Name="CornerPointButton" Classes="small" GroupName="PointKind"
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsSelectedPointCorner}" IsEnabled="{Binding HasSelectedPoint}"
-                               ToolTip.Tip="Corner point - the outline turns sharply there"
-                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                      Corner
-                  </RadioButton>
+                               ToolTip.Tip="{l:T 'Corner point - the outline turns sharply there'}"
+                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Corner'}" />
                   <Button Name="DeletePointButton" Classes="small" Command="{Binding DeletePointCommand}"
-                          ToolTip.Tip="Delete the selected point (the Delete key does too, while editing points)"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                      Delete point
-                  </Button>
+                          ToolTip.Tip="{l:T 'Delete the selected point (the Delete key does too, while editing points)'}"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Delete point'}" />
               </StackPanel>
               <StackPanel Spacing="1" VerticalAlignment="Center">
                   <Button Name="CloseShapeButton" Classes="small" Command="{Binding CloseShapeCommand}"
-                          ToolTip.Tip="Join the line's two ends into a closed shape, which Shape Fill fills"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                      Close shape
-                  </Button>
+                          ToolTip.Tip="{l:T 'Join the line\'s two ends into a closed shape, which Shape Fill fills'}"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Close shape'}" />
                   <Button Name="OpenShapeButton" Classes="small" Command="{Binding OpenShapeCommand}"
-                          ToolTip.Tip="Cut the shape open at the selected point, leaving a line whose ends can be pulled apart"
-                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                      Open at point
-                  </Button>
+                          ToolTip.Tip="{l:T 'Cut the shape open at the selected point, leaving a line whose ends can be pulled apart'}"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Open at point'}" />
               </StackPanel>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Points" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Points'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
@@ -105,44 +96,40 @@
               <RadioButton Name="ShapeBehindButton" Classes="tool" GroupName="ShapeLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementBehind}"
-                           ToolTip.Tip="Scenery: drawn behind the panel's characters">
+                           ToolTip.Tip="{l:T 'Scenery: drawn behind the panel\'s characters'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+                      <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="ShapeInFrontButton" Classes="tool" GroupName="ShapeLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementInFront}"
-                           ToolTip.Tip="Foreground: drawn in front of the panel's characters (bubbles stay on top)">
+                           ToolTip.Tip="{l:T 'Foreground: drawn in front of the panel\'s characters (bubbles stay on top)'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+                      <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Layer" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Layer'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <StackPanel VerticalAlignment="Center" Spacing="1">
                   <Button Classes="small" Command="{Binding BringToFrontCommand}"
-                          ToolTip.Tip="In front of everything in the panel except bubbles"
-                          HorizontalAlignment="Stretch">
-                      To front
-                  </Button>
+                          ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}"
+                          HorizontalAlignment="Stretch" Content="{l:T 'To front'}" />
                   <Button Classes="small" Command="{Binding SendToBackCommand}"
-                          ToolTip.Tip="Behind everything in the panel" HorizontalAlignment="Stretch">
-                      To back
-                  </Button>
+                          ToolTip.Tip="{l:T 'Behind everything in the panel'}" HorizontalAlignment="Stretch" Content="{l:T 'To back'}" />
               </StackPanel>
               <Button Name="DeleteShapeButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
-                      ToolTip.Tip="Delete this shape" local:Shortcut.Keys="Del">
+                      ToolTip.Tip="{l:T 'Delete this shape'}" local:Shortcut.Keys="Del">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Arrange" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Arrange'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

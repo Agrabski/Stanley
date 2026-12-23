@@ -4,6 +4,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Panel = Stanley.ProjectModel.Issues.Panel;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -86,16 +87,16 @@ public sealed partial class PageCanvasControl
     /// <summary>The panel menu's layout items: the two straight splits, the two slanted ones, Shape (the gallery) and Edit outline - each greyed out where it doesn't apply to this panel.</summary>
     private static List<Control> PanelShapeMenuItems(PageEditorViewModel vm, PanelId panelId)
     {
-        var columns = Item("Split side by side", () => vm.SplitPanel(panelId, BoundaryOrientation.Vertical, 0.5));
-        var rows = Item("Split top and bottom", () => vm.SplitPanel(panelId, BoundaryOrientation.Horizontal, 0.5));
+        var columns = Item(T("Split side by side"), () => vm.SplitPanel(panelId, BoundaryOrientation.Vertical, 0.5));
+        var rows = Item(T("Split top and bottom"), () => vm.SplitPanel(panelId, BoundaryOrientation.Horizontal, 0.5));
         columns.IsEnabled = rows.IsEnabled = vm.CanSplitSelectedPanel;
-        var slantedColumns = Item("Split side by side, slanted", () => vm.SplitPanelSlanted(panelId, BoundaryOrientation.Vertical));
-        var slantedRows = Item("Split top and bottom, slanted", () => vm.SplitPanelSlanted(panelId, BoundaryOrientation.Horizontal));
+        var slantedColumns = Item(T("Split side by side, slanted"), () => vm.SplitPanelSlanted(panelId, BoundaryOrientation.Vertical));
+        var slantedRows = Item(T("Split top and bottom, slanted"), () => vm.SplitPanelSlanted(panelId, BoundaryOrientation.Horizontal));
         slantedColumns.IsEnabled = slantedRows.IsEnabled = vm.SplitSlantedColumnsCommand.CanExecute(null);
 
         var shape = new MenuItem
         {
-            Header = "Shape",
+            Header = T("Shape"),
             IsEnabled = vm.CanSetPanelShape,
             ItemsSource = vm.PanelShapeChoices.Select(choice =>
             {
@@ -106,8 +107,8 @@ public sealed partial class PageCanvasControl
             }).ToList()
         };
         var outline = vm.IsEditingOutline
-            ? Item("Done editing the outline", () => vm.IsEditingOutline = false, "Esc")
-            : Item("Edit outline", () => vm.IsEditingOutline = true);
+            ? Item(T("Done editing the outline"), () => vm.IsEditingOutline = false, "Esc")
+            : Item(T("Edit outline"), () => vm.IsEditingOutline = true);
         outline.IsEnabled = vm.CanEditOutline;
         return [columns, rows, slantedColumns, slantedRows, new Separator(), shape, outline];
     }

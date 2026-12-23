@@ -5,6 +5,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.ScenerySection"
              x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsGeneratedContext}">
@@ -15,13 +16,13 @@
         <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
           <Button Name="ShuffleSceneryButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                   Command="{Binding ShuffleGeneratedCommand}"
-                  ToolTip.Tip="A different one, with the same settings and in the same place">
+                  ToolTip.Tip="{l:T 'A different one, with the same settings and in the same place'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="Shuffle" />
+              <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="{l:T 'Shuffle'}" />
             </StackPanel>
           </Button>
           <DropDownButton Name="SceneryKindButton" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                          Content="Kind" ToolTip.Tip="Make it another kind, in its place">
+                          Content="{l:T 'Kind'}" ToolTip.Tip="{l:T 'Make it another kind, in its place'}">
             <DropDownButton.Flyout>
               <Flyout Placement="LeftEdgeAlignedTop">
                 <local:GeneratorTiles Name="SceneryKindGallery" ItemsSource="{Binding GeneratorKindChoices}" Pick="{Binding SetGeneratorKindCommand}" />
@@ -30,33 +31,33 @@
           </DropDownButton>
         </Grid>
         <DockPanel Classes="propertyRow" IsVisible="{Binding IsPlantContext}">
-          <TextBlock Classes="propertyLabel" Text="Fullness" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Fullness'}" />
           <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
                      For="{Binding #PlantFullnessSlider}" Display="{Binding PlantFullness, StringFormat='{}{0:0}%'}" />
           <Slider Name="PlantFullnessSlider" Minimum="0" Maximum="100" Value="{Binding PlantFullness}"
                   local:DragGesture.Target="{Binding}"
-                  ToolTip.Tip="From sparse to lush: more leaves, branches or blossoms" />
+                  ToolTip.Tip="{l:T 'From sparse to lush: more leaves, branches or blossoms'}" />
         </DockPanel>
         <StackPanel Spacing="6" IsVisible="{Binding IsBuildingContext}">
           <DockPanel Classes="propertyRow">
-            <TextBlock Classes="propertyLabel" Text="Floors" />
+            <TextBlock Classes="propertyLabel" Text="{l:T 'Floors'}" />
             <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
                        For="{Binding #BuildingFloorsSlider}" Display="{Binding BuildingFloors, StringFormat='{}{0:0}'}" />
             <Slider Name="BuildingFloorsSlider" Minimum="{Binding MinBuildingFloors}" Maximum="{Binding MaxBuildingFloors}" Value="{Binding BuildingFloors}"
                     SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True" local:DragGesture.Target="{Binding}"
-                    ToolTip.Tip="How many storeys" />
+                    ToolTip.Tip="{l:T 'How many storeys'}" />
           </DockPanel>
           <DockPanel Classes="propertyRow">
-            <TextBlock Classes="propertyLabel" Text="Width" />
+            <TextBlock Classes="propertyLabel" Text="{l:T 'Width'}" />
             <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
                        For="{Binding #BuildingBaysSlider}" Display="{Binding BuildingBays, StringFormat='{}{0:0}'}" />
             <Slider Name="BuildingBaysSlider" Minimum="{Binding MinBuildingBays}" Maximum="{Binding MaxBuildingBays}" Value="{Binding BuildingBays}"
                     SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True" local:DragGesture.Target="{Binding}"
-                    ToolTip.Tip="How many windows wide" />
+                    ToolTip.Tip="{l:T 'How many windows wide'}" />
           </DockPanel>
           <Grid ColumnDefinitions="*,*,1.25*" ColumnSpacing="6">
             <DropDownButton Name="BuildingRoofButton" Grid.Column="0" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,0,0,0"
-                            Content="Roof" ToolTip.Tip="What it has on top">
+                            Content="{l:T 'Roof'}" ToolTip.Tip="{l:T 'What it has on top'}">
               <DropDownButton.Flyout>
                 <Flyout Placement="LeftEdgeAlignedTop">
                   <local:GeneratorTiles ItemsSource="{Binding BuildingRoofChoices}" Pick="{Binding SetBuildingPartCommand}" />
@@ -64,7 +65,7 @@
               </DropDownButton.Flyout>
             </DropDownButton>
             <DropDownButton Name="BuildingWallsButton" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,0,0,0"
-                            Content="Walls" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="What it is built of">
+                            Content="{l:T 'Walls'}" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="{l:T 'What it is built of'}">
               <DropDownButton.Flyout>
                 <Flyout Placement="LeftEdgeAlignedTop">
                   <local:GeneratorTiles ItemsSource="{Binding BuildingWallChoices}" Pick="{Binding SetBuildingPartCommand}" />
@@ -72,7 +73,7 @@
               </DropDownButton.Flyout>
             </DropDownButton>
             <DropDownButton Name="BuildingWindowsButton" Grid.Column="2" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,0,0,0"
-                            Content="Windows" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="What kind of windows it has">
+                            Content="{l:T 'Windows'}" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="{l:T 'What kind of windows it has'}">
               <DropDownButton.Flyout>
                 <Flyout Placement="LeftEdgeAlignedTop">
                   <local:GeneratorTiles ItemsSource="{Binding BuildingWindowChoices}" Pick="{Binding SetBuildingPartCommand}" />
@@ -83,43 +84,43 @@
         </StackPanel>
         <local:ColorMenuButton Name="SceneryColorButton" Label="{Binding GeneratorColorLabel}"
                                Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorColorHex}"
-                               Command="{Binding SetGeneratorColorCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                               Command="{Binding SetGeneratorColorCommand}" NoneLabel="{l:T 'Automatic'}" MoreLabel="{l:T 'More Colors…'}"
                                CurrentColor="{Binding GeneratorColor}"
-                               ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+                               ToolTip.Tip="{l:T 'Automatic lets Shuffle pick one that suits'}" />
         <local:ColorMenuButton Name="SceneryAccentButton" Label="{Binding GeneratorAccentLabel}" IsVisible="{Binding HasGeneratorAccent}"
                                Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorAccentHex}"
-                               Command="{Binding SetGeneratorAccentCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                               Command="{Binding SetGeneratorAccentCommand}" NoneLabel="{l:T 'Automatic'}" MoreLabel="{l:T 'More Colors…'}"
                                CurrentColor="{Binding GeneratorAccent}"
-                               ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+                               ToolTip.Tip="{l:T 'Automatic lets Shuffle pick one that suits'}" />
         <Button Name="SceneryUngroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                Content="Take apart into shapes" Command="{Binding UngroupSelectionCommand}"
-                ToolTip.Tip="Ungroup it, to change its shapes by hand - it can't be shuffled after that" />
+                Content="{l:T 'Take apart into shapes'}" Command="{Binding UngroupSelectionCommand}"
+                ToolTip.Tip="{l:T 'Ungroup it, to change its shapes by hand - it can\'t be shuffled after that'}" />
       </StackPanel>
     </Border>
 
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Layer" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Layer'}" />
         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
           <RadioButton Name="SceneryBehindButton" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
                        HorizontalAlignment="Stretch" IsChecked="{Binding IsElementBehind}"
-                       ToolTip.Tip="Drawn behind the panel's characters">
+                       ToolTip.Tip="{l:T 'Drawn behind the panel\'s characters'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
             </StackPanel>
           </RadioButton>
           <RadioButton Name="SceneryInFrontButton" Grid.Column="1" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
                        HorizontalAlignment="Stretch" IsChecked="{Binding IsElementInFront}"
-                       ToolTip.Tip="Drawn in front of the panel's characters - a bush they stand behind (bubbles stay on top)">
+                       ToolTip.Tip="{l:T 'Drawn in front of the panel\'s characters - a bush they stand behind (bubbles stay on top)'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
             </StackPanel>
           </RadioButton>
           <Button Name="SceneryToFrontButton" Grid.Row="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
-                  Command="{Binding BringToFrontCommand}" Content="To front"
-                  ToolTip.Tip="In front of everything in the panel except bubbles" />
+                  Command="{Binding BringToFrontCommand}" Content="{l:T 'To front'}"
+                  ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}" />
           <Button Name="SceneryToBackButton" Grid.Row="1" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
-                  Command="{Binding SendToBackCommand}" Content="To back" ToolTip.Tip="Behind everything in the panel" />
+                  Command="{Binding SendToBackCommand}" Content="{l:T 'To back'}" ToolTip.Tip="{l:T 'Behind everything in the panel'}" />
         </Grid>
       </StackPanel>
     </Border>

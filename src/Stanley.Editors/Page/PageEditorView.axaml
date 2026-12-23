@@ -5,6 +5,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PageEditorView"
              x:DataType="local:PageEditorViewModel">
@@ -102,7 +103,7 @@
         <!-- No layout rounding: it would round the box up to whole pixels, wide enough to fit a word the page wraps. -->
         <TextBox Name="InlineTextEditor" IsVisible="False" AcceptsReturn="True" TextWrapping="Wrap" TextAlignment="Center" UseLayoutRounding="False"
                  VerticalContentAlignment="Center" Background="Transparent" Foreground="Black" BorderThickness="0" MaxLength="500"
-                 PlaceholderText="Type…" />
+                 PlaceholderText="{l:T 'Type…'}" />
       </Canvas>
       </ThemeVariantScope>
     </Grid>

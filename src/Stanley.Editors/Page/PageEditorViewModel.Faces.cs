@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Poses;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -89,9 +90,9 @@ public sealed partial class PageEditorViewModel
                     variants = [ExpressionPresets.WithTheFace, .. variants];
                 var current = ExpressionPresets.VariantOf(face, slot);
                 var choices = variants
-                    .Select(v => new ExpressionVariantChoice(slot, v, ExpressionPresets.VariantName(slot, v), character, ExpressionPresets.SetVariant(face, slot, v), v == current))
+                    .Select(v => new ExpressionVariantChoice(slot, v, T(ExpressionPresets.VariantName(slot, v)), character, ExpressionPresets.SetVariant(face, slot, v), v == current))
                     .ToList();
-                rows.Add(new ExpressionSlotRow(slot, StickerSlots.Get(slot).Label, choices, worn.Any(a => a.HasArt) && _catalog != null,
+                rows.Add(new ExpressionSlotRow(slot, T(StickerSlots.Get(slot).Label), choices, worn.Any(a => a.HasArt) && _catalog != null,
                     new RelayCommand(() => DrawExpression(panelId, index, slot, newOne: true)),
                     new RelayCommand(() => DrawExpression(panelId, index, slot, newOne: false))));
             }
@@ -165,7 +166,7 @@ public sealed partial class PageEditorViewModel
     public bool HasSavedFaces => SavedFaceChoices.Count > 0;
 
     /// <summary>The saved faces' heading: whose they are.</summary>
-    public string SavedFacesTitle => SelectedCharacterDefinition is { } character ? $"{character.Name}'s faces" : "";
+    public string SavedFacesTitle => SelectedCharacterDefinition is { } character ? T("{0}'s faces", character.Name) : "";
 
     /// <summary>Gives the character a saved face, in one undo step (the pose is untouched).</summary>
     public void ApplySavedFace(PanelId panelId, int index, SavedExpression face)

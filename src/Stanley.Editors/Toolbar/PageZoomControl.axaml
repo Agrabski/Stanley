@@ -5,29 +5,30 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PageZoomControl"
              x:DataType="local:PageEditorViewModel">
-  <Button Name="ZoomButton" Classes="barTool" ToolTip.Tip="Zoom - or Ctrl+scroll on the page">
+  <Button Name="ZoomButton" Classes="barTool" ToolTip.Tip="{l:T 'Zoom - or Ctrl+scroll on the page'}">
     <StackPanel Orientation="Horizontal">
       <TextBlock Name="ZoomText" Text="{Binding ZoomText}" MinWidth="34" TextAlignment="Right" />
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
     </StackPanel>
     <Button.Flyout>
       <MenuFlyout Placement="BottomEdgeAlignedRight">
-        <MenuItem Name="ZoomInItem" Header="Zoom in" Command="{Binding ZoomInCommand}" local:Shortcut.For="ZoomIn"
-                  ToolTip.Tip="Zoom in - or Ctrl+scroll">
+        <MenuItem Name="ZoomInItem" Header="{l:T 'Zoom in'}" Command="{Binding ZoomInCommand}" local:Shortcut.For="ZoomIn"
+                  ToolTip.Tip="{l:T 'Zoom in - or Ctrl+scroll'}">
           <MenuItem.Icon><PathIcon Data="{StaticResource PlusIcon}" /></MenuItem.Icon>
         </MenuItem>
-        <MenuItem Name="ZoomOutItem" Header="Zoom out" Command="{Binding ZoomOutCommand}" local:Shortcut.For="ZoomOut"
-                  ToolTip.Tip="Zoom out - or Ctrl+scroll">
+        <MenuItem Name="ZoomOutItem" Header="{l:T 'Zoom out'}" Command="{Binding ZoomOutCommand}" local:Shortcut.For="ZoomOut"
+                  ToolTip.Tip="{l:T 'Zoom out - or Ctrl+scroll'}">
           <MenuItem.Icon><PathIcon Data="{StaticResource MinusIcon}" /></MenuItem.Icon>
         </MenuItem>
         <Separator />
-        <MenuItem Name="FitPageItem" Header="Fit page" Command="{Binding FitPageCommand}" local:Shortcut.For="FitPage"
-                  ToolTip.Tip="Show the whole page" />
-        <MenuItem Name="ActualSizeItem" Header="Actual size" Command="{Binding ActualSizeCommand}" local:Shortcut.For="ActualSize"
-                  ToolTip.Tip="Show the page at its printed size" />
+        <MenuItem Name="FitPageItem" Header="{l:T 'Fit page'}" Command="{Binding FitPageCommand}" local:Shortcut.For="FitPage"
+                  ToolTip.Tip="{l:T 'Show the whole page'}" />
+        <MenuItem Name="ActualSizeItem" Header="{l:T 'Actual size'}" Command="{Binding ActualSizeCommand}" local:Shortcut.For="ActualSize"
+                  ToolTip.Tip="{l:T 'Show the page at its printed size'}" />
       </MenuFlyout>
     </Button.Flyout>
   </Button>

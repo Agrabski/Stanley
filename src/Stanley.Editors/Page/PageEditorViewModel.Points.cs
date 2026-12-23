@@ -4,6 +4,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -325,7 +326,7 @@ public sealed partial class PageEditorViewModel
         IsEditingOutline ? EditOutlineOfPanel(document, panelId, edit) : EditElementInPanel(document, panelId, elementIndex, e =>
         {
             if (e is not ShapeElement shape)
-                return EditResult<PanelElement>.Failure("That isn't a shape.");
+                return EditResult<PanelElement>.Failure(T("That isn't a shape."));
             var edited = edit(ElementRotation.Baked(shape));
             return edited.IsValid ? EditResult<PanelElement>.Success(ElementRotation.FromBaked(edited.Value, shape.Rotation)) : EditResult<PanelElement>.Failure(edited.Error!);
         });

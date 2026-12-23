@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.CharacterSection"
              x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsCharacterContext}">
@@ -25,57 +26,49 @@
   </UserControl.Styles>
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
-      <TextBlock Classes="sectionHeader" Text="Character" />
+      <TextBlock Classes="sectionHeader" Text="{l:T 'Character'}" />
       <Button Name="EditCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
               Command="{Binding EditCharacterCommand}"
-              ToolTip.Tip="Edit this character's body - every panel it's in follows (or double-click it)">
+              ToolTip.Tip="{l:T 'Edit this character\'s body - every panel it\'s in follows (or double-click it)'}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <PathIcon Data="{StaticResource CharacterIcon}" />
-          <TextBlock Text="Edit body" VerticalAlignment="Center" />
+          <TextBlock Text="{l:T 'Edit body'}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="View" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'View'}" />
         <UniformGrid Columns="3" ColumnSpacing="4">
           <RadioButton Name="FrontViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
-                       IsChecked="{Binding IsSelectedCharacterFront}" ToolTip.Tip="Facing the reader"
-                       local:Shortcut.For="FrontView">
-            Front
-          </RadioButton>
+                       IsChecked="{Binding IsSelectedCharacterFront}" ToolTip.Tip="{l:T 'Facing the reader'}"
+                       local:Shortcut.For="FrontView" Content="{l:T 'Front'}" />
           <RadioButton Name="TurnedViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsSelectedCharacterTurned}"
-                       ToolTip.Tip="Partly turned, both eyes showing"
-                       local:Shortcut.For="TurnedView">
-            Turned
-          </RadioButton>
+                       ToolTip.Tip="{l:T 'Partly turned, both eyes showing'}"
+                       local:Shortcut.For="TurnedView" Content="{l:T 'Turned'}" />
           <RadioButton Name="SideViewButton" Classes="inspectorButton" GroupName="InspectorCharacterView"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsSelectedCharacterSide}"
-                       ToolTip.Tip="Seen from the side"
-                       local:Shortcut.For="SideView">
-            Side
-          </RadioButton>
+                       ToolTip.Tip="{l:T 'Seen from the side'}"
+                       local:Shortcut.For="SideView" Content="{l:T 'Side'}" />
         </UniformGrid>
       </DockPanel>
       <Grid ColumnDefinitions="76,*">
         <Button Grid.Column="1" Name="FlipCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
-                Command="{Binding FlipCharacterCommand}" ToolTip.Tip="Flip: turned or side on, look left instead of right">
-          Face the other way
-        </Button>
+                Command="{Binding FlipCharacterCommand}" ToolTip.Tip="{l:T 'Flip: turned or side on, look left instead of right'}" Content="{l:T 'Face the other way'}" />
       </Grid>
       <DockPanel Classes="propertyRow" IsVisible="{Binding CanTurnSelectedHead}">
-        <TextBlock Classes="propertyLabel" Text="Head" VerticalAlignment="Top" Margin="0,6,0,0" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Head'}" VerticalAlignment="Top" Margin="0,6,0,0" />
         <local:HeadLook Name="HeadLook" />
       </DockPanel>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Pose" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Pose'}" />
         <DropDownButton Name="PoseGalleryButton" Classes="inspectorButton"
-                        ToolTip.Tip="A ready-made pose - then adjust it by dragging the green dots">
-          <TextBlock Text="Presets" />
+                        ToolTip.Tip="{l:T 'A ready-made pose - then adjust it by dragging the green dots'}">
+          <TextBlock Text="{l:T 'Presets'}" />
           <DropDownButton.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop">
               <!-- Six to a row: every preset in two rows, each on the selected character. -->
@@ -92,7 +85,7 @@
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).ApplyPosePresetCommand}"
                               CommandParameter="{Binding}"
-                              ToolTip.Tip="{Binding Name, StringFormat='{}{0} - then adjust by dragging the green dots'}">
+                              ToolTip.Tip="{Binding Name, StringFormat={l:T '\{0} - then adjust by dragging the green dots'}}">
                         <DockPanel>
                           <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9"
                                      HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -111,20 +104,16 @@
       <Grid ColumnDefinitions="76,*">
         <UniformGrid Grid.Column="1" Columns="2" ColumnSpacing="4">
           <Button Name="MirrorPoseButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding MirrorPoseCommand}"
-                  ToolTip.Tip="The same pose the other way round - wave with the other hand">
-            Mirror
-          </Button>
+                  ToolTip.Tip="{l:T 'The same pose the other way round - wave with the other hand'}" Content="{l:T 'Mirror'}" />
           <Button Name="ResetPoseButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding ResetPoseCommand}"
-                  ToolTip.Tip="Stand at rest again">
-            Reset
-          </Button>
+                  ToolTip.Tip="{l:T 'Stand at rest again'}" Content="{l:T 'Reset'}" />
         </UniformGrid>
       </Grid>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Face" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Face'}" />
         <DropDownButton Name="ExpressionGallery" Classes="inspectorButton"
-                        ToolTip.Tip="The face: happy, sad, surprised... or mix your own (for this panel only)">
+                        ToolTip.Tip="{l:T 'The face: happy, sad, surprised... or mix your own (for this panel only)'}">
           <TextBlock Text="{Binding SelectedExpressionName}" />
           <DropDownButton.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop" FlyoutPresenterClasses="wide">
@@ -165,10 +154,10 @@
                         <Button Classes="small choice sticker closeup" Classes.worn="{Binding IsCurrent}" Width="62" Margin="1" Padding="2"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 Command="{Binding Apply}"
-                                ToolTip.Tip="{Binding Name, StringFormat='{}{0} - right-click to delete'}">
+                                ToolTip.Tip="{Binding Name, StringFormat={l:T '\{0} - right-click to delete'}}">
                           <Button.ContextMenu>
                             <ContextMenu>
-                              <MenuItem Header="Delete this face" Command="{Binding Delete}" />
+                              <MenuItem Header="{l:T 'Delete this face'}" Command="{Binding Delete}" />
                             </ContextMenu>
                           </Button.ContextMenu>
                           <DockPanel>
@@ -183,7 +172,7 @@
                 </StackPanel>
                 <!-- Mix your own: one face part at a time, each choice showing the whole face it gives;
                      a drawn face can have a new expression drawn (+) or the one shown redrawn (pen). -->
-                <TextBlock Text="Mix your own" FontSize="11" FontWeight="SemiBold" Margin="1,6,0,0" />
+                <TextBlock Text="{l:T 'Mix your own'}" FontSize="11" FontWeight="SemiBold" Margin="1,6,0,0" />
                 <ItemsControl Name="ExpressionMixer" ItemsSource="{Binding ExpressionMixer}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="local:ExpressionSlotRow">
@@ -192,11 +181,11 @@
                           <TextBlock Text="{Binding Label}" FontSize="11" />
                           <StackPanel Orientation="Horizontal" Spacing="1" IsVisible="{Binding CanDraw}">
                             <Button Name="DrawNewExpressionButton" Classes="small faceDraw" Command="{Binding DrawNew}"
-                                    ToolTip.Tip="{Binding Label, StringFormat='Draw a new {0} in your SVG editor - it starts as a copy of the one shown'}">
+                                    ToolTip.Tip="{Binding Label, StringFormat={l:T 'Draw a new {0} in your SVG editor - it starts as a copy of the one shown'}}">
                               +
                             </Button>
                             <Button Name="EditExpressionButton" Classes="small faceDraw" Command="{Binding EditDrawing}"
-                                    ToolTip.Tip="{Binding Label, StringFormat='Redraw the {0} shown in your SVG editor - every save updates it here'}">
+                                    ToolTip.Tip="{Binding Label, StringFormat={l:T 'Redraw the {0} shown in your SVG editor - every save updates it here'}}">
                               <PathIcon Data="{StaticResource PenIcon}" />
                             </Button>
                           </StackPanel>
@@ -229,10 +218,8 @@
                 <!-- Save the face as it is, to use again in any panel: a name that's saved already is replaced. -->
                 <DockPanel Margin="1,6,1,0">
                   <Button Name="SaveFaceButton" DockPanel.Dock="Right" Classes="small" Command="{Binding SaveFaceCommand}" Margin="6,0,0,0"
-                          ToolTip.Tip="Keep this face on the character - it's then one click in any panel">
-                    Save this face
-                  </Button>
-                  <TextBox Name="FaceNameBox" Text="{Binding NewFaceName}" PlaceholderText="Name it - e.g. Grinning" FontSize="12"
+                          ToolTip.Tip="{l:T 'Keep this face on the character - it\'s then one click in any panel'}" Content="{l:T 'Save this face'}" />
+                  <TextBox Name="FaceNameBox" Text="{Binding NewFaceName}" PlaceholderText="{l:T 'Name it - e.g. Grinning'}" FontSize="12"
                            Height="24" MinHeight="24" Padding="6,2">
                     <TextBox.KeyBindings>
                       <KeyBinding Gesture="Enter" Command="{Binding SaveFaceCommand}" />
@@ -246,14 +233,14 @@
       </DockPanel>
 
       <DockPanel Classes="propertyRow" IsVisible="{Binding SelectedCharacterHasLooks}">
-        <TextBlock Classes="propertyLabel" Text="Look" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Look'}" />
         <DropDownButton Name="LookGallery" Classes="inspectorButton"
-                        ToolTip.Tip="Which of the character's looks: for this panel, or for the whole issue">
+                        ToolTip.Tip="{l:T 'Which of the character\'s looks: for this panel, or for the whole issue'}">
           <TextBlock Text="{Binding SelectedLookName}" />
           <DropDownButton.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop">
               <StackPanel Spacing="4" MaxWidth="440">
-                <TextBlock Text="This panel" FontSize="11" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T 'This panel'}" FontSize="11" FontWeight="SemiBold" />
                 <ItemsControl Name="PanelLooks" ItemsSource="{Binding PanelLookChoices}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -275,7 +262,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="The whole issue" FontSize="11" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <TextBlock Text="{l:T 'The whole issue'}" FontSize="11" FontWeight="SemiBold" Margin="0,4,0,0" />
                 <ItemsControl Name="IssueLooks" ItemsSource="{Binding IssueLookChoices}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -304,43 +291,37 @@
       </DockPanel>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Size" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Size'}" />
         <Grid Name="SizeRow" ColumnDefinitions="36,4,36,4,*">
           <Button Name="BiggerCharacterButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Padding="0"
                   Command="{Binding BiggerCharacterCommand}"
-                  ToolTip.Tip="Bigger - closer to camera (everyone in the panel, with Resize together ticked)">
+                  ToolTip.Tip="{l:T 'Bigger - closer to camera (everyone in the panel, with Resize together ticked)'}">
             <PathIcon Data="{StaticResource PlusIcon}" />
           </Button>
           <Button Name="SmallerCharacterButton" Grid.Column="2" Classes="inspectorButton" HorizontalAlignment="Stretch" Padding="0"
                   Command="{Binding SmallerCharacterCommand}"
-                  ToolTip.Tip="Smaller - further from camera (everyone in the panel, with Resize together ticked)">
+                  ToolTip.Tip="{l:T 'Smaller - further from camera (everyone in the panel, with Resize together ticked)'}">
             <PathIcon Data="{StaticResource MinusIcon}" />
           </Button>
           <Button Name="MatchSizeButton" Grid.Column="4" Classes="inspectorButton" HorizontalAlignment="Stretch"
                   Command="{Binding MatchCharacterSizeCommand}"
-                  ToolTip.Tip="Back to the same scale as the panel's other characters, after resizing it on its own">
-            Match size
-          </Button>
+                  ToolTip.Tip="{l:T 'Back to the same scale as the panel\'s other characters, after resizing it on its own'}" Content="{l:T 'Match size'}" />
         </Grid>
       </DockPanel>
       <!-- Only with someone else in the panel: alone, there's nobody to resize together with. -->
       <StackPanel Name="ResizeTogetherRow" IsVisible="{Binding CanResizeTogether}">
-        <CheckBox Name="ResizeTogetherCheck" IsChecked="{Binding ResizeTogether}" Content="Resize together"
-                  ToolTip.Tip="Dragging a corner and Bigger / Smaller resize everyone in the panel by the same amount, keeping their relative sizes" />
+        <CheckBox Name="ResizeTogetherCheck" IsChecked="{Binding ResizeTogether}" Content="{l:T 'Resize together'}"
+                  ToolTip.Tip="{l:T 'Dragging a corner and Bigger / Smaller resize everyone in the panel by the same amount, keeping their relative sizes'}" />
         <TextBlock Name="ResizeTogetherHint" Classes="inspectorHint" Text="{Binding ResizeTogetherHint}" />
       </StackPanel>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Order" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Order'}" />
         <UniformGrid Columns="2" ColumnSpacing="4">
           <Button Name="CharacterToFrontButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding BringToFrontCommand}"
-                  ToolTip.Tip="In front of the panel's other characters (bubbles stay on top)">
-            To front
-          </Button>
+                  ToolTip.Tip="{l:T 'In front of the panel\'s other characters (bubbles stay on top)'}" Content="{l:T 'To front'}" />
           <Button Name="CharacterToBackButton" Classes="inspectorButton" HorizontalAlignment="Stretch" Command="{Binding SendToBackCommand}"
-                  ToolTip.Tip="Behind the panel's other characters">
-            To back
-          </Button>
+                  ToolTip.Tip="{l:T 'Behind the panel\'s other characters'}" Content="{l:T 'To back'}" />
         </UniformGrid>
       </DockPanel>
       <local:LimbOrder />

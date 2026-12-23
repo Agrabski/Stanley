@@ -1,5 +1,6 @@
 using System.Globalization;
 using Stanley.Editing.Abstractions;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -9,7 +10,7 @@ namespace Stanley.Editors;
 /// </summary>
 public sealed partial class PageEditorViewModel
 {
-    private string AutomaticName => string.Create(CultureInfo.CurrentCulture, $"Page {PageNumber}");
+    private string AutomaticName => T("Page {0}", PageNumber);
 
     /// <summary>The page's place in the comic, from 1; the navigator keeps it up to date.</summary>
     public int PageNumber

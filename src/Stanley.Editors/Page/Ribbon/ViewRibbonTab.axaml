@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -10,35 +11,35 @@
   <StackPanel Classes="tabContent">
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
-              <Button Classes="tool" Command="{Binding FitPageCommand}" ToolTip.Tip="Show the whole page"
+              <Button Classes="tool" Command="{Binding FitPageCommand}" ToolTip.Tip="{l:T 'Show the whole page'}"
                       local:Shortcut.For="FitPage">
                   <StackPanel>
                       <PathIcon
                           Data="M3,3 H9 V5 H5 V9 H3 Z M15,3 H21 V9 H19 V5 H15 Z M3,15 H5 V19 H9 V21 H3 Z M19,15 H21 V21 H15 V19 H19 Z M8,8 H16 V16 H8 Z" />
-                      <TextBlock Text="Fit page" />
+                      <TextBlock Text="{l:T 'Fit page'}" />
                   </StackPanel>
               </Button>
               <Button Classes="tool" Command="{Binding ActualSizeCommand}"
-                      ToolTip.Tip="Show the page at its printed size" local:Shortcut.For="ActualSize">
+                      ToolTip.Tip="{l:T 'Show the page at its printed size'}" local:Shortcut.For="ActualSize">
                   <StackPanel>
                       <TextBlock Text="1:1" FontSize="15" FontWeight="SemiBold" Margin="0" />
-                      <TextBlock Text="Actual size" />
+                      <TextBlock Text="{l:T 'Actual size'}" />
                   </StackPanel>
               </Button>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
                   <Button Classes="small" Command="{Binding ZoomOutCommand}"
-                          ToolTip.Tip="Zoom out - or Ctrl+scroll" local:Shortcut.For="ZoomOut" FontSize="16">
+                          ToolTip.Tip="{l:T 'Zoom out - or Ctrl+scroll'}" local:Shortcut.For="ZoomOut" FontSize="16">
                       −
                   </Button>
                   <TextBlock Name="ZoomText" Width="52" TextAlignment="Center" VerticalAlignment="Center"
                              FontSize="12" Text="{Binding ZoomText}" />
                   <Button Classes="small" Command="{Binding ZoomInCommand}"
-                          ToolTip.Tip="Zoom in - or Ctrl+scroll" local:Shortcut.For="ZoomIn" FontSize="16">
+                          ToolTip.Tip="{l:T 'Zoom in - or Ctrl+scroll'}" local:Shortcut.For="ZoomIn" FontSize="16">
                       +
                   </Button>
               </StackPanel>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Zoom" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Zoom'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -50,20 +51,20 @@
                       Name="MarginGuidesCheck"
                       IsChecked="{Binding ShowMarginGuides}"
                       Focusable="False"
-                      Content="Margin guides" />
+                      Content="{l:T 'Margin guides'}" />
                   <CheckBox
                       IsChecked="{Binding SnapEnabled}"
                       Focusable="False"
-                      Content="Snap to margins and gutters" />
+                      Content="{l:T 'Snap to margins and gutters'}" />
               </StackPanel>
               <CheckBox
                   Name="LockLayoutCheck"
                   VerticalAlignment="Top"
                   IsChecked="{Binding IsLayoutLocked}"
                   Focusable="False"
-                  Content="Lock layout" />
+                  Content="{l:T 'Lock layout'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Show" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Show'}" />
       </DockPanel>
       <Rectangle Classes="divider" IsVisible="{Binding HasLayersPane}" />
 
@@ -74,10 +75,10 @@
                   Name="ShowLayersCheck"
                   IsChecked="{Binding ShowLayers}"
                   Focusable="False"
-                  ToolTip.Tip="Show the Layers pane: every panel's contents in drawing order, to pick or move overlapping things"
-                  Content="Layers" />
+                  ToolTip.Tip="{l:T 'Show the Layers pane: every panel\'s contents in drawing order, to pick or move overlapping things'}"
+                  Content="{l:T 'Layers'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Panes" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Panes'}" />
       </DockPanel>
 
   </StackPanel>

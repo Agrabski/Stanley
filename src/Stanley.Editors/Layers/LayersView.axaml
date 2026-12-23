@@ -10,6 +10,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.LayersView"
              x:DataType="local:LayersViewModel">
@@ -81,7 +82,7 @@
                 </Button>
             </StackPanel>
         </Border>
-        <TextBlock Name="LayersPlaceholder" DockPanel.Dock="Top" Text="Nothing to show yet." TextWrapping="Wrap" Opacity="0.7"
+        <TextBlock Name="LayersPlaceholder" DockPanel.Dock="Top" Text="{l:T 'Nothing to show yet.'}" TextWrapping="Wrap" Opacity="0.7"
                    FontSize="12" Margin="12" IsVisible="{Binding !HasRows}" />
         <ScrollViewer Name="LayerScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsControl Name="LayerList" ItemsSource="{Binding Rows}">
@@ -92,7 +93,7 @@
                                 <DockPanel Margin="{Binding Indent}">
                                     <!-- A panel's arrow opens and closes its layers. -->
                                     <Button Classes="expander" DockPanel.Dock="Left" IsVisible="{Binding IsPanel}"
-                                            Command="{Binding ToggleCommand}" Focusable="False" ToolTip.Tip="Show or hide this panel's layers">
+                                            Command="{Binding ToggleCommand}" Focusable="False" ToolTip.Tip="{l:T 'Show or hide this panel\'s layers'}">
                                         <Panel>
                                             <PathIcon Data="M7,10 L12,15 L17,10 Z" Width="12" Height="12" IsVisible="{Binding IsExpanded}" />
                                             <PathIcon Data="M10,7 L15,12 L10,17 Z" Width="12" Height="12" IsVisible="{Binding !IsExpanded}" />
@@ -102,7 +103,7 @@
                                               Data="{Binding IconKey, Converter={x:Static local:IconKeyConverter.Instance}}" />
                                     <!-- A limb with a layer of its own goes back to being part of its character. -->
                                     <Button Name="PutLimbBackButton" Classes="expander" DockPanel.Dock="Right" IsVisible="{Binding IsLimb}"
-                                            Command="{Binding PutBackCommand}" Focusable="False" ToolTip.Tip="Put back - drawn with the rest of the body again">
+                                            Command="{Binding PutBackCommand}" Focusable="False" ToolTip.Tip="{l:T 'Put back - drawn with the rest of the body again'}">
                                         <PathIcon Data="{StaticResource PutBackIcon}" Width="12" Height="12" />
                                     </Button>
                                     <StackPanel VerticalAlignment="Center">

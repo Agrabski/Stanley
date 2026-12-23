@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -49,17 +50,17 @@ public partial class PageInspector : UserControl
 
     /// <summary>What the inspector is showing the properties of.</summary>
     public static string TitleFor(PageEditorViewModel vm) =>
-        vm.HasMultiSelection ? $"{vm.SelectionCount} selected"
+        vm.HasMultiSelection ? T("{0} selected", vm.SelectionCount)
         : vm.IsCharacterContext ? vm.SelectedCharacterName
-        : vm.IsBubbleContext ? "Bubble"
-        : vm.IsTextContext ? "Text"
-        : vm.IsPictureContext ? "Picture"
+        : vm.IsBubbleContext ? T("Bubble")
+        : vm.IsTextContext ? T("Text")
+        : vm.IsPictureContext ? T("Picture")
         : vm.IsGeneratedContext ? vm.GeneratorName
-        : vm.IsSpeedLinesContext ? "Speed lines"
+        : vm.IsSpeedLinesContext ? T("Speed lines")
         : vm.HasSelectedSolid ? vm.SolidKindName
-        : vm.IsShapeContext ? "Shape"
+        : vm.IsShapeContext ? T("Shape")
         : vm.IsFaceContext || vm.IsLimbContext || vm.SelectedElement is ProjectModel.Issues.GroupElement ? LayerLabels.ElementName(vm.SelectedElement!)
-        : vm.IsPanelContext ? (vm.IsSelectedPanelCloud ? "Thought cloud" : "Panel")
-        : vm.IsShapeTool ? "New shape"
-        : "Page";
+        : vm.IsPanelContext ? (vm.IsSelectedPanelCloud ? T("Thought cloud") : T("Panel"))
+        : vm.IsShapeTool ? T("New shape")
+        : T("Page");
 }

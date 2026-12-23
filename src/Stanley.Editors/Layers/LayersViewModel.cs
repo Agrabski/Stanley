@@ -7,6 +7,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -41,7 +42,7 @@ public sealed class LayersViewModel : Tool
     public LayersViewModel()
     {
         Id = "Layers";
-        Title = "Layers";
+        Title = T("Layers");
         CanClose = false;
         CanFloat = false;
         // It lives in its own column: no pinning it away, dragging it elsewhere or turning it into a tab among the pages.
@@ -62,19 +63,19 @@ public sealed class LayersViewModel : Tool
     public IRelayCommand SendToBackCommand { get; }
 
     // What each button says it does - or why it can't just now (disabled buttons show it too).
-    public string BringToFrontTip => MoveTip("Bring to front", towardsFront: true);
-    public string BringForwardTip => MoveTip("Bring forward", towardsFront: true);
-    public string SendBackwardTip => MoveTip("Send backward", towardsFront: false);
-    public string SendToBackTip => MoveTip("Send to back", towardsFront: false);
+    public string BringToFrontTip => MoveTip(T("Bring to front"), towardsFront: true);
+    public string BringForwardTip => MoveTip(T("Bring forward"), towardsFront: true);
+    public string SendBackwardTip => MoveTip(T("Send backward"), towardsFront: false);
+    public string SendToBackTip => MoveTip(T("Send to back"), towardsFront: false);
 
     private string MoveTip(string action, bool towardsFront)
     {
         if (_slot is not { } slot)
-            return "Select a layer - in the list or on the page - to move it";
+            return T("Select a layer - in the list or on the page - to move it");
         if (towardsFront && slot == _count - 1)
-            return "Already in front of everything else in its panel";
+            return T("Already in front of everything else in its panel");
         if (!towardsFront && slot == 0)
-            return "Already behind everything else in its panel (only the background is further back)";
+            return T("Already behind everything else in its panel (only the background is further back)");
         return action;
     }
 
@@ -354,7 +355,7 @@ public sealed class LayersViewModel : Tool
                     continue;
                 for (var i = order.Count - 1; i >= 0; i--) // the front first, as lists of layers read
                     Rows.Add(RowFor(editor, id, panel, order[i]));
-                Rows.Add(new LayerRow(LayerRowKind.Background, id, -1, "Background", LayerLabels.BackgroundDetail(panel.Background), "BackgroundIcon"));
+                Rows.Add(new LayerRow(LayerRowKind.Background, id, -1, T("Background"), LayerLabels.BackgroundDetail(panel.Background), "BackgroundIcon"));
             }
         }
         OnPropertyChanged(nameof(HasRows));
@@ -367,11 +368,11 @@ public sealed class LayersViewModel : Tool
         {
             case StackKind.Bubble:
                 var bubble = panel.Bubbles[item.Index];
-                return new LayerRow(LayerRowKind.Bubble, panelId, item.Index, LayerLabels.BubbleName(bubble.Style) + (ProjectModel.Bubbles.BubbleJoins.IsJoined(panel.Bubbles, item.Index) ? ", joined" : ""), LayerLabels.Preview(bubble.Text),
+                return new LayerRow(LayerRowKind.Bubble, panelId, item.Index, (ProjectModel.Bubbles.BubbleJoins.IsJoined(panel.Bubbles, item.Index) ? T("{0}, joined", LayerLabels.BubbleName(bubble.Style)) : LayerLabels.BubbleName(bubble.Style)), LayerLabels.Preview(bubble.Text),
                     LayerLabels.BubbleIcon(bubble.Style));
             case StackKind.Character:
                 var instance = panel.CharacterInstances[item.Index];
-                var name = editor.CharacterSnapshot.TryGetValue(instance.CharacterId, out var character) ? character.Name : "Missing character";
+                var name = editor.CharacterSnapshot.TryGetValue(instance.CharacterId, out var character) ? character.Name : T("Missing character");
                 if (item.Part is { } part)
                     return new LayerRow(LayerRowKind.Character, panelId, item.Index, BodyParts.Label(part, instance.Pose.ViewAngle, instance.Placement.Mirrored), name, "LimbIcon")
                     {

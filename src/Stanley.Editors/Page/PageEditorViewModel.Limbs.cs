@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -31,11 +32,11 @@ public sealed record LimbRow(BodyPart Part, string Label, LimbLayer Layer, IRela
     /// <summary>"near arm", inside a sentence.</summary>
     public string Noun => char.ToLowerInvariant(Label[0]) + Label[1..];
 
-    public string BehindTip => $"The {Noun} goes behind the body and anything it touches - the far side of a box, someone's back";
+    public string BehindTip => T("The {0} goes behind the body and anything it touches - the far side of a box, someone's back", Noun);
 
-    public string BackTip => $"The {Noun} is drawn with the rest of the body";
+    public string BackTip => T("The {0} is drawn with the rest of the body", Noun);
 
-    public string InFrontTip => $"The {Noun} goes in front of the body and anything it touches - a box it's holding, someone it's hugging";
+    public string InFrontTip => T("The {0} goes in front of the body and anything it touches - a box it's holding, someone it's hugging", Noun);
 }
 
 /// <summary>Something on the page a limb lies over or under, as a menu names it: a thing, or a character with whatever limbs of its own are in the way.</summary>
@@ -106,12 +107,12 @@ public sealed partial class PageEditorViewModel
             // Arms, then legs, then the head; of a pair the one on the page's left first, or the near one.
             LimbRows = available
                 .Where(part => ShowAllLimbs || part.IsArm() || LayerOf(part) != LimbLayer.WithBody)
-                .Select(part => new LimbRow(part, BodyParts.Label(part, view, mirrored), LayerOf(part),
+                .Select(part => new LimbRow(part, T(BodyParts.Label(part, view, mirrored)), LayerOf(part),
                     new RelayCommand(() => PutLimb(panelId, index, part, inFront: false)),
                     new RelayCommand(() => PutLimbBack(panelId, index, part)),
                     new RelayCommand(() => PutLimb(panelId, index, part, inFront: true))))
                 .OrderBy(row => row.Part.IsArm() ? 0 : row.Part.IsLeg() ? 1 : 2)
-                .ThenBy(row => row.Label.StartsWith("Far", StringComparison.Ordinal) || row.Label.EndsWith("right", StringComparison.Ordinal))
+                .ThenBy(row => (row.Part is BodyPart.RightArm or BodyPart.RightLeg) == (view == ViewAngle.Front && mirrored)) // by the part, not its label: that's in the UI's language
                 .ToList();
             HasMoreLimbs = available.Any(part => !part.IsArm());
         }
@@ -194,7 +195,7 @@ public sealed partial class PageEditorViewModel
             {
                 var items = group.Select(t => t.Item).ToList();
                 var things = items.Select(item => item with { Part = null }).Distinct().Count();
-                return new LimbNeighbour(things > 1 ? $"{group.Key} (all {things})" : group.Key, items,
+                return new LimbNeighbour(things > 1 ? T("{0} (all {1})", group.Key, things) : group.Key, items,
                     items.All(item => order.IndexOf(item) < slot), items.All(item => order.IndexOf(item) > slot));
             })
             .ToList();
@@ -202,12 +203,12 @@ public sealed partial class PageEditorViewModel
 
     private string NameInMenu(Panel panel, StackItem item)
     {
-        static string The(string name) => "the " + char.ToLowerInvariant(name[0]) + name[1..];
+        static string The(string name) => T("the {0}", char.ToLowerInvariant(name[0]) + name[1..]);
         return item.Kind switch
         {
             StackKind.Bubble => The(LayerLabels.BubbleName(panel.Bubbles[item.Index].Style)),
             StackKind.Element => The(LayerLabels.ElementName(panel.Elements[item.Index])),
-            _ => CharacterSnapshot.TryGetValue(panel.CharacterInstances[item.Index].CharacterId, out var character) ? character.Name : "the missing character"
+            _ => CharacterSnapshot.TryGetValue(panel.CharacterInstances[item.Index].CharacterId, out var character) ? character.Name : T("the missing character")
         };
     }
 

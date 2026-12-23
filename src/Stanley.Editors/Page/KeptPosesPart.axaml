@@ -6,12 +6,13 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.KeptPosesPart"
              x:DataType="local:PageEditorViewModel">
   <StackPanel Spacing="4" MaxWidth="420" HorizontalAlignment="Left">
     <StackPanel Spacing="2" IsVisible="{Binding HasKeptPoses}">
-      <TextBlock Text="My Assets" FontSize="11" Opacity="0.7" />
+      <TextBlock Text="{l:T 'My Assets'}" FontSize="11" Opacity="0.7" />
       <ItemsControl Name="KeptPoses" ItemsSource="{Binding KeptPoseChoices}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -22,7 +23,7 @@
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                     Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).ApplyKeptPoseCommand}"
                     CommandParameter="{Binding}"
-                    ToolTip.Tip="{Binding Name, StringFormat='{}{0}, from My Assets - then adjust by dragging the green dots'}">
+                    ToolTip.Tip="{Binding Name, StringFormat={l:T '\{0}, from My Assets - then adjust by dragging the green dots'}}">
               <DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <local:CharacterFigure Character="{Binding Character}" Pose="{Binding Pose}" />
@@ -33,6 +34,6 @@
       </ItemsControl>
     </StackPanel>
     <Button Name="KeepPoseButton" Classes="small" HorizontalAlignment="Left" Command="{Binding KeepPoseCommand}" IsVisible="{Binding CanKeepPose}"
-            ToolTip.Tip="Keep this pose in My Assets, with where the head looks and the face - then any character, in any comic, can take it">Keep this pose in My Assets</Button>
+            ToolTip.Tip="{l:T 'Keep this pose in My Assets, with where the head looks and the face - then any character, in any comic, can take it'}" Content="{l:T 'Keep this pose in My Assets'}" />
   </StackPanel>
 </UserControl>

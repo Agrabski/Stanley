@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PageNavigatorView"
              x:DataType="local:PageNavigatorViewModel">
@@ -45,10 +46,10 @@
   <DockPanel Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
     <Border DockPanel.Dock="Bottom" Padding="8" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0">
       <Button Name="AddPageButton" Command="{Binding AddPageCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-              ToolTip.Tip="Add a blank page after the current one">
+              ToolTip.Tip="{l:T 'Add a blank page after the current one'}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <PathIcon Data="{StaticResource NewIcon}" Width="14" Height="14" />
-          <TextBlock Text="New page" />
+          <TextBlock Text="{l:T 'New page'}" />
         </StackPanel>
       </Button>
     </Border>

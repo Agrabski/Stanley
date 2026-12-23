@@ -1,5 +1,6 @@
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -56,12 +57,12 @@ public interface IIssueLooksHost
 /// <summary>A choice in the ribbon's page-number position box.</summary>
 public sealed record PageNumberOption(PageNumberPosition Position, string Label)
 {
-    public static IReadOnlyList<PageNumberOption> All { get; } =
+    public static IReadOnlyList<PageNumberOption> All =>
     [
-        new(PageNumberPosition.None, "No page numbers"),
-        new(PageNumberPosition.BottomCenter, "Bottom, centred"),
-        new(PageNumberPosition.BottomOuter, "Bottom, outer corner"),
-        new(PageNumberPosition.TopOuter, "Top, outer corner"),
+        new(PageNumberPosition.None, T("No page numbers")),
+        new(PageNumberPosition.BottomCenter, T("Bottom, centred")),
+        new(PageNumberPosition.BottomOuter, T("Bottom, outer corner")),
+        new(PageNumberPosition.TopOuter, T("Top, outer corner")),
     ];
 
     public override string ToString() => Label;

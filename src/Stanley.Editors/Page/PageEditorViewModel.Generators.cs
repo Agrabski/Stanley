@@ -4,6 +4,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -64,7 +65,7 @@ public sealed partial class PageEditorViewModel
 
     public bool IsBuildingContext => SelectedRecipe is BuildingRecipe;
 
-    public string GeneratorName => SelectedRecipe is { } recipe ? GeneratorNames.Of(recipe) : "";
+    public string GeneratorName => SelectedRecipe is { } recipe ? T(GeneratorNames.Of(recipe)) : "";
 
     /// <summary>The selected one as every other kind it could be.</summary>
     public IReadOnlyList<GeneratorChoice> GeneratorKindChoices => SelectedRecipe switch
@@ -74,8 +75,8 @@ public sealed partial class PageEditorViewModel
         _ => []
     };
 
-    public string GeneratorColorLabel => SelectedRecipe is { } recipe ? GeneratorNames.Color(recipe) : "";
-    public string GeneratorAccentLabel => SelectedRecipe is { } recipe ? GeneratorNames.Accent(recipe) ?? "" : "";
+    public string GeneratorColorLabel => SelectedRecipe is { } recipe ? T(GeneratorNames.Color(recipe)) : "";
+    public string GeneratorAccentLabel => SelectedRecipe is { } recipe ? T(GeneratorNames.Accent(recipe) ?? "") : "";
     public bool HasGeneratorAccent => GeneratorAccentLabel.Length > 0;
     public ColorValue? GeneratorColor => SelectedRecipe?.Color;
     public ColorValue? GeneratorAccent => SelectedRecipe?.Accent;
@@ -120,17 +121,35 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>The selected building under each roof it could have.</summary>
     public IReadOnlyList<GeneratorChoice> BuildingRoofChoices => SelectedRecipe is BuildingRecipe building
-        ? Generators.RoofsOf(building.Kind).Select(roof => new GeneratorChoice(building with { Roof = roof }, GeneratorNames.Of(roof))).ToList()
+        ? Generators.RoofsOf(building.Kind).Select(roof => new GeneratorChoice(building with { Roof = roof }, T(GeneratorNames.Of(roof)))).ToList()
         : [];
 
     /// <summary>The selected building with each make of wall.</summary>
     public IReadOnlyList<GeneratorChoice> BuildingWallChoices => SelectedRecipe is BuildingRecipe building
-        ? Enum.GetValues<BuildingWalls>().Select(walls => new GeneratorChoice(building with { Walls = walls }, walls.ToString())).ToList()
+        ? Enum.GetValues<BuildingWalls>().Select(walls => new GeneratorChoice(building with { Walls = walls }, NameOf(walls))).ToList()
         : [];
+
+    private static string NameOf(BuildingWalls walls) => walls switch
+    {
+        BuildingWalls.Plain => T("Plain"),
+        BuildingWalls.Brick => T("Brick"),
+        BuildingWalls.Stone => T("Stone"),
+        BuildingWalls.Timber => T("Timber"),
+        _ => walls.ToString()
+    };
+
+    private static string NameOf(BuildingWindows windows) => windows switch
+    {
+        BuildingWindows.Paned => T("Paned"),
+        BuildingWindows.Arched => T("Arched"),
+        BuildingWindows.Shuttered => T("Shuttered"),
+        BuildingWindows.Wide => T("Wide"),
+        _ => windows.ToString()
+    };
 
     /// <summary>The selected building with each kind of window.</summary>
     public IReadOnlyList<GeneratorChoice> BuildingWindowChoices => SelectedRecipe is BuildingRecipe building
-        ? Enum.GetValues<BuildingWindows>().Select(windows => new GeneratorChoice(building with { Windows = windows }, windows.ToString())).ToList()
+        ? Enum.GetValues<BuildingWindows>().Select(windows => new GeneratorChoice(building with { Windows = windows }, NameOf(windows))).ToList()
         : [];
 
     /// <summary>A building with walls and windows to choose - a skyscraper is all glass.</summary>
@@ -204,7 +223,7 @@ public sealed partial class PageEditorViewModel
         Rect2D? within = fitPanel ? Bounds(Working.Panels[_selectedPanelId!.Value]) : null;
         var result = EditElementInPanel(Working, _selectedPanelId!.Value, _selectedElementIndex, e => e is GroupElement { Recipe: not null } group
             ? EditResult<PanelElement>.Success(Generators.Change(group, recipe, within))
-            : EditResult<PanelElement>.Failure("That has no settings to change."));
+            : EditResult<PanelElement>.Failure(T("That has no settings to change.")));
         if (IsGestureActive)
             UpdateGesture(result);
         else

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -97,7 +98,7 @@ public sealed partial class PageEditorViewModel
                 ? SpeedLinesEditing.SetStyle(current, style) is var styled && styled.IsValid
                     ? EditResult<PanelElement>.Success(styled.Value)
                     : EditResult<PanelElement>.Failure(styled.Error!)
-                : EditResult<PanelElement>.Failure("That isn't speed lines."));
+                : EditResult<PanelElement>.Failure(T("That isn't speed lines.")));
             if (IsGestureActive)
                 UpdateGesture(result);
             else

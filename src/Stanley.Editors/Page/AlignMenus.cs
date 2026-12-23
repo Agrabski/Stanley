@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -10,21 +11,21 @@ internal static class AlignMenus
     {
         var items = new List<Control>
         {
-            Item("Left", "AlignLeft", vm),
-            Item("Centre", "AlignCentre", vm),
-            Item("Right", "AlignRight", vm),
+            Item(T("Left"), "AlignLeft", vm),
+            Item(T("Centre"), "AlignCentre", vm),
+            Item(T("Right"), "AlignRight", vm),
             new Separator(),
-            Item("Top", "AlignTop", vm),
-            Item("Middle", "AlignMiddle", vm),
-            Item("Bottom", "AlignBottom", vm)
+            Item(T("Top"), "AlignTop", vm),
+            Item(T("Middle"), "AlignMiddle", vm),
+            Item(T("Bottom"), "AlignBottom", vm)
         };
         if (vm.CanDistribute)
         {
             items.Add(new Separator());
-            items.Add(Item("Distribute horizontally", "DistributeHorizontally", vm));
-            items.Add(Item("Distribute vertically", "DistributeVertically", vm));
+            items.Add(Item(T("Distribute horizontally"), "DistributeHorizontally", vm));
+            items.Add(Item(T("Distribute vertically"), "DistributeVertically", vm));
         }
-        return items.OfType<MenuItem>().Any(item => item.IsEnabled) ? new MenuItem { Header = "Align", ItemsSource = items } : null;
+        return items.OfType<MenuItem>().Any(item => item.IsEnabled) ? new MenuItem { Header = T("Align"), ItemsSource = items } : null;
     }
 
     private static MenuItem Item(string header, string shortcut, PageEditorViewModel vm)

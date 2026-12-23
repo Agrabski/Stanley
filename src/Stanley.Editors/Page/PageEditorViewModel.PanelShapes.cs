@@ -6,6 +6,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -15,7 +16,7 @@ public sealed record PanelShapeChoice(PanelKind Kind, string Name, bool IsCurren
     /// <summary>The shape's real outline at thumbnail size - made when a gallery first shows it, since a geometry needs a running Avalonia.</summary>
     public Geometry Picture => PanelShapePictures.Of(Kind);
 
-    public string Tip => Kind == PanelKind.Rectangle ? "Rectangle - the usual panel; brings any shape back to it" : $"{Name} - make this panel that shape";
+    public string Tip => Kind == PanelKind.Rectangle ? T("Rectangle - the usual panel; brings any shape back to it") : T("{0} - make this panel that shape", Name);
 }
 
 /// <summary>
@@ -72,22 +73,22 @@ public sealed partial class PageEditorViewModel
 
     private bool CanSplitSlanted => HasSelectedPanel && !Working.LayoutLocked && SelectedPanel is { Kind: PanelKind.Rectangle };
 
-    public string SplitColumnsTip => SplitTip("Split this panel into two side-by-side panels", slanted: false);
+    public string SplitColumnsTip => SplitTip(T("Split this panel into two side-by-side panels"), slanted: false);
 
-    public string SplitRowsTip => SplitTip("Split this panel into two stacked panels", slanted: false);
+    public string SplitRowsTip => SplitTip(T("Split this panel into two stacked panels"), slanted: false);
 
-    public string SplitSlantedColumnsTip => SplitTip("Split this panel into two side-by-side panels along a slanted line - drag the dots at its ends to lean it", slanted: true);
+    public string SplitSlantedColumnsTip => SplitTip(T("Split this panel into two side-by-side panels along a slanted line - drag the dots at its ends to lean it"), slanted: true);
 
-    public string SplitSlantedRowsTip => SplitTip("Split this panel into two stacked panels along a slanted line - drag the dots at its ends to lean it", slanted: true);
+    public string SplitSlantedRowsTip => SplitTip(T("Split this panel into two stacked panels along a slanted line - drag the dots at its ends to lean it"), slanted: true);
 
     /// <summary>What a split button says: what it does, or - when it can't split this panel - why not and what to do about it.</summary>
     private string SplitTip(string does, bool slanted) => SelectedPanel switch
     {
         null => does,
-        _ when Working.LayoutLocked => "The layout is locked - unlock it to split panels",
-        { Kind: PanelKind.Cloud } => "A thought cloud can't be split",
-        { Kind: PanelKind.Slanted or PanelKind.Custom } => "This panel's outline can't be split - make it a rectangle first (Shape › Rectangle)",
-        { Kind: not PanelKind.Rectangle } when slanted => "Only a rectangular panel splits along a slant - make it a rectangle first (Shape › Rectangle)",
+        _ when Working.LayoutLocked => T("The layout is locked - unlock it to split panels"),
+        { Kind: PanelKind.Cloud } => T("A thought cloud can't be split"),
+        { Kind: PanelKind.Slanted or PanelKind.Custom } => T("This panel's outline can't be split - make it a rectangle first (Shape › Rectangle)"),
+        { Kind: not PanelKind.Rectangle } when slanted => T("Only a rectangular panel splits along a slant - make it a rectangle first (Shape › Rectangle)"),
         _ => does
     };
 
@@ -102,12 +103,12 @@ public sealed partial class PageEditorViewModel
     {
         if (Working.LayoutLocked)
         {
-            Apply(EditResult<PageDocument>.Failure("Layout is locked."));
+            Apply(EditResult<PageDocument>.Failure(T("Layout is locked.")));
             return;
         }
         if (!Working.Panels.TryGetValue(id, out var panel))
         {
-            Apply(EditResult<PageDocument>.Failure($"Unknown panel '{id}'."));
+            Apply(EditResult<PageDocument>.Failure(T("Unknown panel '{0}'.", id)));
             return;
         }
         var split = PanelSlants.Split(panel, orientation, Grid.GutterMm);
@@ -178,7 +179,7 @@ public sealed partial class PageEditorViewModel
     public bool CanSetPanelShape => HasSelectedPanel && !Working.LayoutLocked && SelectedPanel is { Kind: not PanelKind.Cloud };
 
     /// <summary>What the selected panel's shape is called: the gallery button's label.</summary>
-    public string PanelShapeName => SelectedPanel is { } panel ? PanelShapeEditing.Name(panel.Kind) : PanelShapeEditing.Name(PanelKind.Rectangle);
+    public string PanelShapeName => SelectedPanel is { } panel ? T(PanelShapeEditing.Name(panel.Kind)) : T(PanelShapeEditing.Name(PanelKind.Rectangle));
 
     /// <summary>The gallery: every shape a panel can be given, the selected panel's own ticked.</summary>
     public IReadOnlyList<PanelShapeChoice> PanelShapeChoices
@@ -191,7 +192,7 @@ public sealed partial class PageEditorViewModel
             {
                 _panelShapeChoicesFor = current;
                 _panelShapeChoices = PanelShapeEditing.Gallery
-                    .Select(kind => new PanelShapeChoice(kind, PanelShapeEditing.Name(kind), kind == current)).ToList();
+                    .Select(kind => new PanelShapeChoice(kind, T(PanelShapeEditing.Name(kind)), kind == current)).ToList();
             }
             return _panelShapeChoices;
         }
@@ -204,7 +205,7 @@ public sealed partial class PageEditorViewModel
     {
         if (Working.LayoutLocked)
         {
-            Apply(EditResult<PageDocument>.Failure("Layout is locked."));
+            Apply(EditResult<PageDocument>.Failure(T("Layout is locked.")));
             return;
         }
         if (Working.Panels.TryGetValue(id, out var panel) && panel.Kind == kind)
@@ -219,9 +220,9 @@ public sealed partial class PageEditorViewModel
 
     public string EditOutlineTip => SelectedPanel switch
     {
-        _ when Working.LayoutLocked => "The layout is locked - unlock it to edit a panel's outline",
-        { Kind: PanelKind.Cloud } => "A thought cloud keeps its shape",
-        _ => "Edit this panel's outline point by point: drag a point, press the outline to add one, bend the curve by a point's handles (or double-click the panel's border)"
+        _ when Working.LayoutLocked => T("The layout is locked - unlock it to edit a panel's outline"),
+        { Kind: PanelKind.Cloud } => T("A thought cloud keeps its shape"),
+        _ => T("Edit this panel's outline point by point: drag a point, press the outline to add one, bend the curve by a point's handles (or double-click the panel's border)")
     };
 
     /// <summary>

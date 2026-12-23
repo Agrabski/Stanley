@@ -5,35 +5,36 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.MyAssetsSection"
              x:DataType="local:PageEditorViewModel" IsVisible="{Binding HasMyAssetsProperties}">
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
-      <TextBlock Classes="sectionHeader" Text="My Assets" />
+      <TextBlock Classes="sectionHeader" Text="{l:T 'My Assets'}" />
       <Button Name="KeepGroupButton" Classes="inspectorButton" IsVisible="{Binding IsSelectedGroupNotKept}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-              Command="{Binding KeepGroupInMyAssetsCommand}" ToolTip.Tip="Keep a copy you can put in any comic - it's then under Insert">
+              Command="{Binding KeepGroupInMyAssetsCommand}" ToolTip.Tip="{l:T 'Keep a copy you can put in any comic - it\'s then under Insert'}">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="Keep in My Assets" />
+          <PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="{l:T 'Keep in My Assets'}" />
         </StackPanel>
       </Button>
       <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSelectedGroupKept}"
-                  ToolTip.Tip="The same as in My Assets, wherever and however big it is here">
+                  ToolTip.Tip="{l:T 'The same as in My Assets, wherever and however big it is here'}">
         <PathIcon Data="{StaticResource StarIcon}" Width="12" Height="12" Foreground="{DynamicResource StanleySelectionBrush}" />
         <TextBlock Name="KeptGroupText" Text="{Binding SelectedGroupKeptText}" FontSize="12" TextTrimming="CharacterEllipsis" />
       </StackPanel>
       <StackPanel Spacing="6" IsVisible="{Binding IsSelectedGroupChangedHere}">
         <TextBlock Text="{Binding SelectedGroupKeptText}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
-        <Button Name="SaveGroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Save to My Assets"
-                Command="{Binding KeepGroupInMyAssetsCommand}" ToolTip.Tip="This one replaces the one in My Assets. Other places that use it will offer to update" />
-        <Button Name="UseKeptGroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Use the one in My Assets"
-                Command="{Binding UpdateGroupFromMyAssetsCommand}" ToolTip.Tip="Replace this one, in its place - Undo brings it back" />
-        <Button Name="KeepGroupAsNewButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Keep as a new one"
-                Command="{Binding KeepGroupAsNewCommand}" ToolTip.Tip="Keep this one in My Assets too, beside the other" />
+        <Button Name="SaveGroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Save to My Assets'}"
+                Command="{Binding KeepGroupInMyAssetsCommand}" ToolTip.Tip="{l:T 'This one replaces the one in My Assets. Other places that use it will offer to update'}" />
+        <Button Name="UseKeptGroupButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Use the one in My Assets'}"
+                Command="{Binding UpdateGroupFromMyAssetsCommand}" ToolTip.Tip="{l:T 'Replace this one, in its place - Undo brings it back'}" />
+        <Button Name="KeepGroupAsNewButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Keep as a new one'}"
+                Command="{Binding KeepGroupAsNewCommand}" ToolTip.Tip="{l:T 'Keep this one in My Assets too, beside the other'}" />
       </StackPanel>
       <!-- Several characters and groups selected: all of them at once, as a pack (docs/asset-packs.md §6.1). -->
       <DropDownButton Name="KeepAllButton" Classes="inspectorButton" IsVisible="{Binding CanKeepAll}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="KeepAllClick"
-                      ToolTip.Tip="Keep them together as a pack, which any comic can add in one go">
+                      ToolTip.Tip="{l:T 'Keep them together as a pack, which any comic can add in one go'}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="{Binding KeepAllText}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
