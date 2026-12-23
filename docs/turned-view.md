@@ -97,6 +97,12 @@ what's on the near side stretched. How big a push depends on what it is:
   direction, nearer in where the body is narrower, elbows and knees keep their bend, a lean shows
   less than side on. (Front to side is still `Translate`.)
 - `MirrorPose`: as from the front, but two legs or arms both reaching the same way go on doing so.
+- **Dragging** works in figure space exactly as from the front: the turned figure's limbs are as long
+  as the front's (only the shoulders and hips are closer in, and the arms hang straighter,
+  `FigureTurn.ArmSpread`), so the solver needs nothing turned. What differs is which way a straight
+  limb bends (`CharacterPosing.NaturalBend`, #188): knees forward, as the feet point; the near elbow
+  back; the far elbow out ahead, as `PosePresets.Outward` has it. See "Bending at the elbow" in
+  docs/character-authoring-poc.md before changing any of it.
 
 ## 5. Known limits
 
