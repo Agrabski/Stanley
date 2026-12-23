@@ -553,7 +553,7 @@ public sealed partial class CharacterEditorViewModel
         StickerSlots.Bottom => T("Bottom"),
         StickerSlots.Shoes => T("Shoes"),
         StickerSlots.Top => T("Top"),
-        StickerSlots.Print => T("Print"),
+        StickerSlots.Print => Tc("slot", "Print"),
         StickerSlots.Outer => T("Outer"),
         StickerSlots.Eyes => T("Eyes"),
         StickerSlots.Hair => T("Hair"),

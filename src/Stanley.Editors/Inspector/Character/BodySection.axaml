@@ -90,7 +90,7 @@
                   Value="{Binding HeightPercent}" ToolTip.Tip="{l:T 'How tall, relative to an average adult (100%)'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="{l:T 'Weight'}" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Weight', Context=body}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #WeightSlider}" Display="{Binding Weight, StringFormat='{}{0:0}'}" />
           <Slider Name="WeightSlider" Classes="inspectorSlider" Minimum="0" Maximum="100" Value="{Binding Weight}" ToolTip.Tip="{l:T 'Slim to heavy'}" />
         </DockPanel>

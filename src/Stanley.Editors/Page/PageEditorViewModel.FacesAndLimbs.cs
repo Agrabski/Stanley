@@ -104,7 +104,7 @@ public sealed partial class PageEditorViewModel
             ],
             [
                 Limb(T("Arm"), LimbPart.Arm), Limb(T("Leg"), LimbPart.Leg),
-                Shape(T("Hand"), "hand/organic/mitten", 0.2), Shape(T("Foot"), "foot/organic/shoe", 0.25), Shape(T("Head"), "head/organic/egg", 0.4), Shape(T("Body"), "torso/organic/pear", 0.45)
+                Shape(T("Hand"), "hand/organic/mitten", 0.2), Shape(T("Foot"), "foot/organic/shoe", 0.25), Shape(T("Head"), "head/organic/egg", 0.4), Shape(Tc("part", "Body"), "torso/organic/pear", 0.45)
             ]);
     }
 

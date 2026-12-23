@@ -26,13 +26,13 @@
               <Button Name="SplitSlantedColumnsButton" Classes="tool" Command="{Binding SplitSlantedColumnsCommand}"
                       ToolTip.Tip="{Binding SplitSlantedColumnsTip}" ToolTip.ShowOnDisabled="True">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource SlantedColumnsIcon}" /><TextBlock Text="{l:T 'Slanted'}" />
+                      <PathIcon Data="{StaticResource SlantedColumnsIcon}" /><TextBlock Text="{l:T 'Slanted', Context=split}" />
                   </StackPanel>
               </Button>
               <Button Name="SplitSlantedRowsButton" Classes="tool" Command="{Binding SplitSlantedRowsCommand}"
                       ToolTip.Tip="{Binding SplitSlantedRowsTip}" ToolTip.ShowOnDisabled="True">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource SlantedRowsIcon}" /><TextBlock Text="{l:T 'Slanted'}" />
+                      <PathIcon Data="{StaticResource SlantedRowsIcon}" /><TextBlock Text="{l:T 'Slanted', Context=split}" />
                   </StackPanel>
               </Button>
           </StackPanel>

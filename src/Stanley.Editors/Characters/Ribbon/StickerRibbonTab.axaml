@@ -66,7 +66,7 @@
 
     <DockPanel Classes="group" IsVisible="{Binding HasEyeSpacing}">
       <Grid ColumnDefinitions="Auto,Auto,46" RowDefinitions="24" ColumnSpacing="6" VerticalAlignment="Top">
-        <TextBlock Text="{l:T 'Spacing'}" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Text="{l:T 'Spacing', Context=eyes}" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="EyeSpacingSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinEyeSpacing}" Maximum="{Binding MaxEyeSpacing}" Value="{Binding SelectedEyeSpacing}"
                 ToolTip.Tip="{l:T 'How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is'}" />
         <local:SliderValueBox Grid.Column="2" For="{Binding #EyeSpacingSlider}" Display="{Binding SelectedEyeSpacing, StringFormat='{}{0:0}%'}" />

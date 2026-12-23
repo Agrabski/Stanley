@@ -49,7 +49,7 @@ public sealed class LocalisationSharedUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         var groups = window.ViewModel.Shortcuts.Groups;
-        Assert.Equal(["Komiks", "Edycja", "Rozmieszczanie", "Liternictwo", "Narzędzia", "Zaznaczona postać", "Powiększenie"], groups.Select(g => g.Name));
+        Assert.Equal(["Komiks", "Edycja", "Rozmieszczanie", "Liternictwo", "Narzędzia", "Zaznaczona postać", "Powiększenie", "Klawiatura"], groups.Select(g => g.Name));
         var names = groups.SelectMany(g => g.Rows).Select(r => r.Name).ToList();
         Assert.Contains("Nowy komiks", names);
         Assert.Contains("Wyrównaj do lewej", names);

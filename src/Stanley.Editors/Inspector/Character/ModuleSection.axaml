@@ -63,12 +63,12 @@
                   ToolTip.Tip="{l:T 'How tall, as a share of an average adult\'s height - or drag a corner on the character'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="{l:T 'Rotate'}" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Rotate', Context=noun}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #ModuleRotationSlider}" Display="{Binding ModuleRotation, StringFormat='{}{0:0}°'}" />
           <Slider Name="ModuleRotationSlider" Classes="inspectorSlider" Minimum="-180" Maximum="180" Value="{Binding ModuleRotation}" ToolTip.Tip="{l:T 'Turn it about its middle'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="{l:T 'Flip'}" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Flip', Context=noun}" />
           <StackPanel Classes="iconRow">
             <ToggleButton Name="FlipModuleHorizontalButton" Classes="iconButton" IsChecked="{Binding IsModuleFlippedHorizontally, Mode=OneWay}" Command="{Binding FlipModuleHorizontallyCommand}"
                           ToolTip.Tip="{l:T 'Flip Horizontal - mirror it left to right'}">
@@ -178,13 +178,13 @@
           <Slider Name="LimbTaperSlider" Classes="inspectorSlider" Minimum="0" Maximum="90" Value="{Binding LimbTaper}" ToolTip.Tip="{l:T 'How much thinner the end is than the root'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="{l:T 'Bend'}" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Bend', Context=limb}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbBendSlider}" Display="{Binding LimbBend, StringFormat='{}{0:0}%'}" />
           <Slider Name="LimbBendSlider" Classes="inspectorSlider" Minimum="20" Maximum="80" Value="{Binding LimbBend}"
                   ToolTip.Tip="{l:T 'Where the elbow or knee is, from near the shoulder or hip to near the end'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="{l:T 'End size'}" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'End size', Context=short}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbEndSizeSlider}" Display="{Binding LimbEndSize, StringFormat='{}{0:0}%'}" />
           <Slider Name="LimbEndSizeSlider" Classes="inspectorSlider" Minimum="1" Maximum="{Binding MaxLimbEndSize}" Value="{Binding LimbEndSize}" ToolTip.Tip="{l:T 'How big the hand or foot is'}" />
         </DockPanel>

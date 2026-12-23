@@ -34,7 +34,7 @@
         <Slider Name="ModuleHeightSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="5" Maximum="120" Value="{Binding ModuleHeight}"
                 ToolTip.Tip="{l:T 'How tall, as a share of an average adult\'s height - or drag a corner on the character'}" />
         <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #ModuleHeightSlider}" Display="{Binding ModuleHeight, StringFormat='{}{0:0}%'}" />
-        <TextBlock Grid.Row="2" Text="{l:T 'Rotate'}" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="{l:T 'Rotate', Context=noun}" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="ModuleRotationSlider" Grid.Row="2" Grid.Column="1" Classes="body" Minimum="-180" Maximum="180" Value="{Binding ModuleRotation}"
                 ToolTip.Tip="{l:T 'Turn it about its middle'}" />
         <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #ModuleRotationSlider}" Display="{Binding ModuleRotation, StringFormat='{}{0:0}°'}" />
@@ -54,7 +54,7 @@
           <StackPanel><PathIcon Data="{StaticResource FlipVerticalIcon}" /><TextBlock Text="{l:T 'Vertical'}" /></StackPanel>
         </ToggleButton>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="{l:T 'Flip'}" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Flip', Context=noun}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding SelectedModuleIsShape}" />
 
@@ -162,7 +162,7 @@
           <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #LimbEndSizeSlider}" Display="{Binding LimbEndSize, StringFormat='{}{0:0}%'}" />
         </Grid>
         <Grid ColumnDefinitions="Auto,Auto,50" RowDefinitions="24,24" ColumnSpacing="6">
-          <TextBlock Text="{l:T 'Bend'}" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Text="{l:T 'Bend', Context=limb}" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="LimbBendSlider" Grid.Column="1" Classes="body" Minimum="20" Maximum="80" Value="{Binding LimbBend}"
                   ToolTip.Tip="{l:T 'Where the elbow or knee is, from near the shoulder or hip to near the end'}" />
           <local:SliderValueBox Grid.Column="2" For="{Binding #LimbBendSlider}" Display="{Binding LimbBend, StringFormat='{}{0:0}%'}" />

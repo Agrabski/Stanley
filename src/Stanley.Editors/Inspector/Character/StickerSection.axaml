@@ -110,7 +110,7 @@
                   ToolTip.Tip="{l:T 'Turn it'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow" IsVisible="{Binding HasEyeSpacing}">
-          <TextBlock Classes="propertyLabel" Text="{l:T 'Spacing'}" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Spacing', Context=eyes}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #EyeSpacingSlider}" Display="{Binding SelectedEyeSpacing, StringFormat='{}{0:0}%'}" />
           <Slider Name="EyeSpacingSlider" Classes="inspectorSlider" Minimum="{Binding MinEyeSpacing}" Maximum="{Binding MaxEyeSpacing}" Value="{Binding SelectedEyeSpacing}"
                   ToolTip.Tip="{l:T 'How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is'}" />

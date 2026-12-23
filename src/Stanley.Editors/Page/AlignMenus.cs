@@ -15,9 +15,9 @@ internal static class AlignMenus
             Item(Tc("align", "Centre"), "AlignCentre", vm),
             Item(T("Right"), "AlignRight", vm),
             new Separator(),
-            Item(T("Top"), "AlignTop", vm),
+            Item(Tc("align", "Top"), "AlignTop", vm),
             Item(T("Middle"), "AlignMiddle", vm),
-            Item(T("Bottom"), "AlignBottom", vm)
+            Item(Tc("align", "Bottom"), "AlignBottom", vm)
         };
         if (vm.CanDistribute)
         {

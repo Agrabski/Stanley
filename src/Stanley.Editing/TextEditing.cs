@@ -50,7 +50,7 @@ public static class TextStylePresets
     public static string Name(TextStylePreset preset) => preset switch
     {
         TextStylePreset.Caption => T("Caption"),
-        TextStylePreset.Plain => T("Plain"),
+        TextStylePreset.Plain => Tc("text", "Plain"),
         TextStylePreset.SoundEffect => T("Sound effect"),
         TextStylePreset.Boom => T("Boom"),
         TextStylePreset.Zap => T("Zap"),

@@ -67,7 +67,7 @@
           <RadioButton Name="JoinedButton" Classes="small" GroupName="ShapesJoined" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsJoinedBody}"
                        ToolTip.Tip="{l:T 'Joined - the pieces meet seamlessly, one creature'}" Content="{l:T 'Joined'}" />
           <RadioButton Name="SeparateButton" Classes="small" GroupName="ShapesJoined" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSeparateBody}"
-                       ToolTip.Tip="{l:T 'Separate - every piece keeps its own outline, like building blocks'}" Content="{l:T 'Separate'}" />
+                       ToolTip.Tip="{l:T 'Separate - every piece keeps its own outline, like building blocks'}" Content="{l:T 'Separate', Context=pieces}" />
         </StackPanel>
         <Grid ColumnDefinitions="Auto,Auto,46" ColumnSpacing="6">
           <TextBlock Text="{l:T 'Height', Context=body}" FontSize="12" VerticalAlignment="Center" />

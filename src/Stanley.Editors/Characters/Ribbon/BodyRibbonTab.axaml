@@ -36,7 +36,7 @@
           <Slider Name="HeightSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinHeightPercent}" Maximum="{Binding MaxHeightPercent}"
                   Value="{Binding HeightPercent}" ToolTip.Tip="{l:T 'How tall, relative to an average adult (100%)'}" />
           <local:SliderValueBox Grid.Column="2" For="{Binding #HeightSlider}" Display="{Binding HeightText}" />
-          <TextBlock Grid.Row="1" Text="{l:T 'Weight'}" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="1" Text="{l:T 'Weight', Context=body}" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="WeightSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="0" Maximum="100"
                   Value="{Binding Weight}" ToolTip.Tip="{l:T 'Slim to heavy'}" />
           <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #WeightSlider}" Display="{Binding Weight, StringFormat='{}{0:0}'}" />
