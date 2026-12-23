@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.ColorSlotDropdown"
              x:DataType="local:ColorSlotEditor">
@@ -43,7 +44,7 @@
     <!-- The patterns kept in My Assets that this character hasn't got; not there at all when there are none (docs/asset-packs.md §10.5). -->
     <DataTemplate x:Key="KeptPatternsTemplate" x:DataType="local:ColorSlotEditor">
       <StackPanel Spacing="2">
-        <TextBlock Text="My Assets" FontSize="10" Opacity="0.7" />
+        <TextBlock Text="{l:T 'My Assets'}" FontSize="10" Opacity="0.7" />
         <ItemsControl Name="KeptPatterns" ItemsSource="{Binding KeptPatternChoices}" ItemTemplate="{StaticResource PatternChoiceTemplate}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -55,7 +56,7 @@
     <!-- The textures kept in My Assets that this character hasn't got; not there at all when there are none (docs/asset-packs.md §10.5). -->
     <DataTemplate x:Key="KeptTexturesTemplate" x:DataType="local:ColorSlotEditor">
       <StackPanel Spacing="2">
-        <TextBlock Text="My Assets" FontSize="10" Opacity="0.7" />
+        <TextBlock Text="{l:T 'My Assets'}" FontSize="10" Opacity="0.7" />
         <ItemsControl Name="KeptTextures" ItemsSource="{Binding KeptTextureChoices}" ItemTemplate="{StaticResource TextureChoiceTemplate}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -86,7 +87,7 @@
           <StackPanel Spacing="6" Width="340">
             <!-- The Hair colour only: one click to a multi-colour look - each scheme previewed on this character, in the accent colour picked below. -->
             <StackPanel Name="Schemes" Spacing="4" IsVisible="{Binding HasSchemes}">
-              <TextBlock Text="Schemes" FontSize="11" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T 'Schemes'}" FontSize="11" FontWeight="SemiBold" />
               <ItemsControl Name="SchemeGallery" ItemsSource="{Binding SchemeChoices}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -105,7 +106,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Text="Accent" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T 'Accent'}" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
                 <ItemsControl Name="AccentSwatches" ItemsSource="{Binding AccentChoices}" MaxWidth="250">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -115,18 +116,18 @@
                       <Button Classes="small choice" Classes.worn="{Binding IsCurrent}" Width="19" Height="16" Padding="2" Margin="1"
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Command="{Binding $parent[ItemsControl].((local:ColorSlotEditor)DataContext).SetAccent}" CommandParameter="{Binding}"
-                              ToolTip.Tip="{Binding Name, StringFormat='Accent in {0}'}">
+                              ToolTip.Tip="{Binding Name, StringFormat={l:T 'Accent in {0}'}}">
                         <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="1" />
                       </Button>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Name="MoreAccentColorsButton" Classes="small" VerticalAlignment="Top" ToolTip.Tip="Pick any accent colour"
+                <Button Name="MoreAccentColorsButton" Classes="small" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Pick any accent colour'}"
                         Command="{Binding PickCustomAccent}" CommandParameter="{Binding $self}">…</Button>
               </StackPanel>
             </StackPanel>
 
-            <TextBlock Text="Colour" FontSize="11" FontWeight="SemiBold" />
+            <TextBlock Text="{l:T 'Colour'}" FontSize="11" FontWeight="SemiBold" />
             <StackPanel Spacing="4">
               <ItemsControl ItemsSource="{Binding Swatches}">
                 <ItemsControl.ItemsPanel>
@@ -141,8 +142,8 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Button Name="MoreSlotColorsButton" Classes="small" HorizontalAlignment="Left" ToolTip.Tip="Pick any colour"
-                      Command="{Binding PickCustomColor}" CommandParameter="{Binding $self}">More Colors…</Button>
+              <Button Name="MoreSlotColorsButton" Classes="small" HorizontalAlignment="Left" ToolTip.Tip="{l:T 'Pick any colour'}"
+                      Command="{Binding PickCustomColor}" CommandParameter="{Binding $self}" Content="{l:T 'More Colors…'}" />
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding CanHaveFabric}">
@@ -154,7 +155,7 @@
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
               </ItemsControl>
-              <Expander Name="MorePatterns" Header="More patterns" FontSize="11" IsVisible="{Binding IsHairKey}" IsExpanded="{Binding HasClothingPattern, Mode=OneWay}">
+              <Expander Name="MorePatterns" Header="{l:T 'More patterns'}" FontSize="11" IsVisible="{Binding IsHairKey}" IsExpanded="{Binding HasClothingPattern, Mode=OneWay}">
                 <StackPanel Spacing="4">
                   <ItemsControl ItemsSource="{Binding MorePatternChoices}" ItemTemplate="{StaticResource PatternChoiceTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -175,7 +176,7 @@
               <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KeptPatternsTemplate}" IsVisible="{Binding ShowsKeptPatterns}" />
               <!-- Only for a tile of the user's own that isn't kept yet. -->
               <Button Name="KeepPatternButton" Classes="small" HorizontalAlignment="Left" Command="{Binding KeepPattern}" IsVisible="{Binding CanKeepPattern}"
-                      ToolTip.Tip="Keep this pattern in My Assets - then any character, in any comic, can wear it">Keep pattern in My Assets</Button>
+                      ToolTip.Tip="{l:T 'Keep this pattern in My Assets - then any character, in any comic, can wear it'}" Content="{l:T 'Keep pattern in My Assets'}" />
 
               <StackPanel Spacing="4" IsVisible="{Binding HasPattern}">
                 <!-- A rainbow: one small swatch per band - click one, then pick its colour below. -->
@@ -193,7 +194,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="Click a band, then pick its colour" FontSize="10" Opacity="0.7" IsVisible="{Binding IsRainbow}" />
+                <TextBlock Text="{l:T 'Click a band, then pick its colour'}" FontSize="10" Opacity="0.7" IsVisible="{Binding IsRainbow}" />
                 <StackPanel Spacing="4">
                   <ItemsControl ItemsSource="{Binding PatternSwatches}">
                     <ItemsControl.ItemsPanel>
@@ -203,14 +204,14 @@
                       <DataTemplate x:DataType="local:ColorSwatchChoice">
                         <Button Classes="small" Width="19" Height="16" Padding="2" Margin="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                 Command="{Binding $parent[ItemsControl].((local:ColorSlotEditor)DataContext).SetPatternColor}" CommandParameter="{Binding}"
-                                ToolTip.Tip="{Binding Name, StringFormat='Pattern in {0}'}">
+                                ToolTip.Tip="{Binding Name, StringFormat={l:T 'Pattern in {0}'}}">
                           <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="1" />
                         </Button>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <Button Name="MorePatternColorsButton" Classes="small" HorizontalAlignment="Left" ToolTip.Tip="Pick any colour"
-                          Command="{Binding PickCustomPatternColor}" CommandParameter="{Binding $self}">More Colors…</Button>
+                  <Button Name="MorePatternColorsButton" Classes="small" HorizontalAlignment="Left" ToolTip.Tip="{l:T 'Pick any colour'}"
+                          Command="{Binding PickCustomPatternColor}" CommandParameter="{Binding $self}" Content="{l:T 'More Colors…'}" />
                 </StackPanel>
                 <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasDyeAmount}">
                   <TextBlock Text="{Binding DyeAmountLabel}" FontSize="11" VerticalAlignment="Center" />
@@ -219,17 +220,17 @@
                   <local:SliderValueBox Grid.Column="2" For="{Binding #DyeAmountSlider}" Display="{Binding DyeAmount, StringFormat='{}{0:0}%'}" />
                 </Grid>
                 <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22,22" ColumnSpacing="4" IsVisible="{Binding HasClothingPattern}">
-                  <TextBlock Text="Size" FontSize="11" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Size'}" FontSize="11" VerticalAlignment="Center" />
                   <Slider Name="PatternSizeSlider" Grid.Column="1" Classes="body" Width="202" Minimum="1" Maximum="25" Value="{Binding PatternSize}" local:DragGesture.Target="{Binding}"
-                          ToolTip.Tip="One repeat, as a share of the character's height" />
+                          ToolTip.Tip="{l:T 'One repeat, as a share of the character\'s height'}" />
                   <local:SliderValueBox Grid.Column="2" For="{Binding #PatternSizeSlider}" Display="{Binding PatternSize, StringFormat='{}{0:0}%'}" />
-                  <TextBlock Grid.Row="1" Text="Angle" FontSize="11" VerticalAlignment="Center" />
+                  <TextBlock Grid.Row="1" Text="{l:T 'Angle'}" FontSize="11" VerticalAlignment="Center" />
                   <Slider Name="PatternAngleSlider" Grid.Row="1" Grid.Column="1" Classes="body" Width="202" Minimum="0" Maximum="180" Value="{Binding PatternAngle}" local:DragGesture.Target="{Binding}" />
                   <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #PatternAngleSlider}" Display="{Binding PatternAngle, StringFormat='{}{0:0}°'}" />
                 </Grid>
               </StackPanel>
 
-              <TextBlock Text="Texture" FontSize="11" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T 'Texture'}" FontSize="11" FontWeight="SemiBold" />
               <ItemsControl ItemsSource="{Binding TextureChoices}" ItemTemplate="{StaticResource TextureChoiceTemplate}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -237,9 +238,9 @@
               </ItemsControl>
               <ContentControl Content="{Binding}" ContentTemplate="{StaticResource KeptTexturesTemplate}" IsVisible="{Binding HasKeptTextures}" />
               <Button Name="KeepTextureButton" Classes="small" HorizontalAlignment="Left" Command="{Binding KeepTexture}" IsVisible="{Binding CanKeepTexture}"
-                      ToolTip.Tip="Keep this texture in My Assets - then any character, in any comic, can wear it">Keep texture in My Assets</Button>
+                      ToolTip.Tip="{l:T 'Keep this texture in My Assets - then any character, in any comic, can wear it'}" Content="{l:T 'Keep texture in My Assets'}" />
               <Grid ColumnDefinitions="54,Auto,44" RowDefinitions="22" ColumnSpacing="4" IsVisible="{Binding HasTexture}">
-                <TextBlock Text="Strength" FontSize="11" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T 'Strength'}" FontSize="11" VerticalAlignment="Center" />
                 <Slider Name="TextureStrengthSlider" Grid.Column="1" Classes="body" Width="202" Minimum="0" Maximum="100" Value="{Binding TextureStrength}" local:DragGesture.Target="{Binding}" />
                 <local:SliderValueBox Grid.Column="2" For="{Binding #TextureStrengthSlider}" Display="{Binding TextureStrength, StringFormat='{}{0:0}%'}" />
               </Grid>

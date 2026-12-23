@@ -3,6 +3,7 @@ using Stanley.Editing;
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -55,14 +56,14 @@ public sealed partial class CharacterEditorViewModel
         SelectedColorKey is { } key && (StickerSlots.HairFollowers.Contains(key) || StickerSlots.IsStickerColorKey(key)) && HairEditing.HasOwnColor(LookWorking, key);
 
     /// <summary>The Sticker tab's colour group: "Hair" for hair, "Colour" for any other sticker with a colour of its own to pick.</summary>
-    public string SelectedColorGroupLabel => SelectedColorKey is { } key && (StickerSlots.IsStickerColorKey(key) || StickerSlots.AnimalParts.Contains(key)) ? "Colour" : "Hair";
+    public string SelectedColorGroupLabel => SelectedColorKey is { } key && (StickerSlots.IsStickerColorKey(key) || StickerSlots.AnimalParts.Contains(key)) ? T("Colour") : T("Hair");
 
     /// <summary>What the "back to shared" button says: the hair for a piece, the slot for a sticker (a hat follows every hat's colour).</summary>
-    public string FollowLabel => SelectedColorKey is { } key && StickerSlots.IsStickerColorKey(key) ? "Same as slot" : "Same as hair";
+    public string FollowLabel => SelectedColorKey is { } key && StickerSlots.IsStickerColorKey(key) ? T("Same as slot") : T("Same as hair");
 
     public string FollowTip => SelectedColorKey is { } key && StickerSlots.IsStickerColorKey(key)
-        ? $"Drop its own colour, so it follows the {ColorSlotLabel(StickerSlots.SharedColorOf(key))} colour again"
-        : "Drop its own colour and dye, so it follows the Hair colour again";
+        ? T("Drop its own colour, so it follows the {0} colour again", ColorSlotLabel(StickerSlots.SharedColorOf(key)))
+        : T("Drop its own colour and dye, so it follows the Hair colour again");
 
     /// <summary>"Same as hair": the selected piece follows the hair's colour and dye again - one undo step.</summary>
     public IRelayCommand SameAsHairCommand => field ??= new RelayCommand(FollowHair, () => CanFollowHair);
@@ -87,7 +88,7 @@ public sealed partial class CharacterEditorViewModel
     /// </summary>
     public string? SameAsHairNote =>
         CanFollowHair && _currentLook is not null && SelectedColorKey is { } key && HairEditing.HasOwnColor(Committed, key)
-            ? "The default look gives this its own colour, so here it copies the shared colour as it is now and won't follow later changes."
+            ? T("The default look gives this its own colour, so here it copies the shared colour as it is now and won't follow later changes.")
             : null;
 
     public bool HasSameAsHairNote => SameAsHairNote is not null;
@@ -119,8 +120,8 @@ public sealed partial class CharacterEditorViewModel
 
     private static readonly (HairScheme Scheme, string Label)[] SchemeLabels =
     [
-        (HairScheme.Natural, "Natural"), (HairScheme.TwoTone, "Two-tone"), (HairScheme.Peekaboo, "Peekaboo"), (HairScheme.FringeOnly, "Fringe only"),
-        (HairScheme.DipDye, "Dip-dye"), (HairScheme.Ombre, "Ombré"), (HairScheme.Rainbow, "Rainbow"),
+        (HairScheme.Natural, N("Natural")), (HairScheme.TwoTone, N("Two-tone")), (HairScheme.Peekaboo, N("Peekaboo")), (HairScheme.FringeOnly, N("Fringe only")),
+        (HairScheme.DipDye, N("Dip-dye")), (HairScheme.Ombre, N("Ombré")), (HairScheme.Rainbow, N("Rainbow")),
     ];
 
     /// <summary>Every scheme, each as a close-up of this character with it applied in the current accent colour.</summary>
@@ -130,7 +131,7 @@ public sealed partial class CharacterEditorViewModel
         {
             var character = LookWorking;
             var pose = StagePose;
-            return SchemeLabels.Select(s => new HairSchemeChoice(s.Scheme, s.Label, HairEditing.ApplyScheme(character, s.Scheme, _hairAccent, HairBaseline), pose, PreviewAngle)).ToList();
+            return SchemeLabels.Select(s => new HairSchemeChoice(s.Scheme, T(s.Label), HairEditing.ApplyScheme(character, s.Scheme, _hairAccent, HairBaseline), pose, PreviewAngle)).ToList();
         }
     }
 

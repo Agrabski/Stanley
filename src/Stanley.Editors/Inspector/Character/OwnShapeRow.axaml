@@ -5,11 +5,12 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.OwnShapeRow"
              x:DataType="local:CharacterEditorViewModel">
   <DockPanel Classes="propertyRow">
-    <TextBlock Classes="propertyLabel" Text="Your own" />
+    <TextBlock Classes="propertyLabel" Text="{l:T 'Your own'}" />
     <StackPanel Classes="iconRow">
       <Button Name="ImportShapeButton" Classes="iconButton" Command="{Binding ImportShapeCommand}" ToolTip.Tip="{Binding ImportShapeTip}">
         <PathIcon Data="{StaticResource FolderIcon}" />

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -109,7 +110,7 @@ public partial class CharacterEditorView : UserControl
             else if (Stage.LineUpCharacterAt(p) is { } hovered)
             {
                 Stage.Cursor = HandCursor;
-                _lineUpHint = $"Click to edit {hovered.Name}";
+                _lineUpHint = T("Click to edit {0}", hovered.Name);
                 vm.ShowMessage(_lineUpHint);
             }
             else
@@ -147,10 +148,13 @@ public partial class CharacterEditorView : UserControl
     /// <summary>"Add arms" over a missing part's +, in the status bar like the line-up's hint.</summary>
     private void ShowGhostHint(CharacterEditorViewModel vm, Stanley.Rendering.ModuleGhost ghost)
     {
-        var noun = ProjectModel.Characters.ModuleParts.Noun(ghost.Part);
+        var noun = ModuleNames.Noun(ghost.Part);
+        var legs = ghost.Part == ProjectModel.Characters.ModulePart.Legs;
         _lineUpHint = ghost.Side is { } side
-            ? $"Click to give them their {side.ToString().ToLowerInvariant()} {noun.TrimEnd('s')} back"
-            : ProjectModel.Characters.ModuleParts.IsLimb(ghost.Part) ? $"Click to add {noun}" : $"Click to add a {noun}";
+            ? side == ProjectModel.Characters.LimbSide.Left
+                ? legs ? T("Click to give them their left leg back") : T("Click to give them their left arm back")
+                : legs ? T("Click to give them their right leg back") : T("Click to give them their right arm back")
+            : ProjectModel.Characters.ModuleParts.IsLimb(ghost.Part) ? T("Click to add {0}", noun) : T("Click to add a {0}", noun);
         vm.ShowMessage(_lineUpHint);
     }
 

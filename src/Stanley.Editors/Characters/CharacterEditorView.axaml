@@ -7,6 +7,7 @@
 
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.CharacterEditorView"
              x:DataType="local:CharacterEditorViewModel">
@@ -50,15 +51,15 @@
             <TextBlock Classes="note" Text="{Binding MyAssetsQuestion}" />
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Button Name="JustHereButton" Classes="inspectorButton" Command="{Binding JustHereCommand}"
-                      ToolTip.Tip="The one in My Assets, and your other comics, stay as they are - what happens anyway if you leave this">Just here</Button>
+                      ToolTip.Tip="{l:T 'The one in My Assets, and your other comics, stay as they are - what happens anyway if you leave this'}" Content="{l:T 'Just here'}" />
               <Button Name="EverywhereButton" Classes="inspectorButton" Command="{Binding EverywhereCommand}"
-                      ToolTip.Tip="Save this to My Assets now, and again whenever this comic is saved. Your other comics will offer to update">Everywhere</Button>
+                      ToolTip.Tip="{l:T 'Save this to My Assets now, and again whenever this comic is saved. Your other comics will offer to update'}" Content="{l:T 'Everywhere'}" />
             </StackPanel>
           </StackPanel>
           <StackPanel Spacing="6" IsVisible="{Binding IsChangedJustHere}">
-            <TextBlock Classes="note" Text="Changed just in this comic" Opacity="0.8" />
+            <TextBlock Classes="note" Text="{l:T 'Changed just in this comic'}" Opacity="0.8" />
             <Button Name="SaveToMyAssetsButton" Classes="inspectorButton" Command="{Binding SaveToMyAssetsCommand}"
-                    ToolTip.Tip="This version replaces the one in My Assets. Your other comics will offer to update">Save to My Assets</Button>
+                    ToolTip.Tip="{l:T 'This version replaces the one in My Assets. Your other comics will offer to update'}" Content="{l:T 'Save to My Assets'}" />
           </StackPanel>
           <StackPanel Spacing="6">
             <StackPanel.IsVisible>
@@ -69,11 +70,11 @@
             </StackPanel.IsVisible>
             <TextBlock Classes="note" Text="{Binding EverywhereText}" Opacity="0.8" />
             <Button Name="StopEverywhereButton" Classes="inspectorButton" Command="{Binding StopEverywhereCommand}"
-                    ToolTip.Tip="From now on, changes stay in this comic">Stop</Button>
+                    ToolTip.Tip="{l:T 'From now on, changes stay in this comic'}" Content="{l:T 'Stop'}" />
           </StackPanel>
           <StackPanel Spacing="6" IsVisible="{Binding HasUpdate}">
-            <TextBlock Classes="note" Text="Changed in My Assets since" />
-            <Button Name="CompareWithMyAssetsButton" Classes="inspectorButton" Content="Compare">
+            <TextBlock Classes="note" Text="{l:T 'Changed in My Assets since'}" />
+            <Button Name="CompareWithMyAssetsButton" Classes="inspectorButton" Content="{l:T 'Compare'}">
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft" ShowMode="Transient">
                   <local:AssetUpdateCard Width="270" DataContext="{Binding Update}" />
@@ -90,8 +91,8 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Name="HairReplacedText" Text="{Binding HairReplacedText}" FontSize="12" VerticalAlignment="Center" />
             <Button Name="AddToMixButton" Classes="small" Command="{Binding AddToMixCommand}"
-                    ToolTip.Tip="Undo that and put the hairstyle's pieces on over your mix instead">Add to my mix instead</Button>
-            <Button Name="DismissHairReplacedButton" Classes="small" Command="{Binding DismissHairReplacedCommand}" ToolTip.Tip="Close">
+                    ToolTip.Tip="{l:T 'Undo that and put the hairstyle\'s pieces on over your mix instead'}" Content="{l:T 'Add to my mix instead'}" />
+            <Button Name="DismissHairReplacedButton" Classes="small" Command="{Binding DismissHairReplacedCommand}" ToolTip.Tip="{l:T 'Close'}">
               <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
             </Button>
           </StackPanel>
@@ -101,9 +102,9 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Name="HairUpgradeText" Text="{Binding HairUpgradeText}" FontSize="12" VerticalAlignment="Center" />
             <Button Name="SwitchHairButton" Classes="small" Command="{Binding SwitchHairCommand}"
-                    ToolTip.Tip="Change to the hairstyle made of pieces - the colours stay, in every look">Switch</Button>
+                    ToolTip.Tip="{l:T 'Change to the hairstyle made of pieces - the colours stay, in every look'}" Content="{l:T 'Switch'}" />
             <Button Name="KeepHairButton" Classes="small" Command="{Binding KeepHairCommand}"
-                    ToolTip.Tip="Keep the old hairstyle, and don't ask again for this character">Keep</Button>
+                    ToolTip.Tip="{l:T 'Keep the old hairstyle, and don\'t ask again for this character'}" Content="{l:T 'Keep'}" />
           </StackPanel>
         </Border>
       </StackPanel>
@@ -115,16 +116,16 @@
         <!-- The view switch, like Word's view buttons: in the status bar so it's there whichever ribbon tab is open. -->
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" Margin="12,0,0,0">
           <RadioButton Name="StatusFrontButton" Classes="small statusView" GroupName="StatusPreviewAngle" Theme="{StaticResource {x:Type ToggleButton}}"
-                       IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="Look at the character from the front">
-            <StackPanel Orientation="Horizontal" Spacing="4"><PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="Front" /></StackPanel>
+                       IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="{l:T 'Look at the character from the front'}">
+            <StackPanel Orientation="Horizontal" Spacing="4"><PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="{l:T 'Front'}" /></StackPanel>
           </RadioButton>
           <RadioButton Name="StatusTurnedButton" Classes="small statusView" GroupName="StatusPreviewAngle" Theme="{StaticResource {x:Type ToggleButton}}"
-                       IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="Look at the character partly turned, between the front and the side">
-            <StackPanel Orientation="Horizontal" Spacing="4"><PathIcon Data="{StaticResource TurnedViewIcon}" /><TextBlock Text="Turned" /></StackPanel>
+                       IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="{l:T 'Look at the character partly turned, between the front and the side'}">
+            <StackPanel Orientation="Horizontal" Spacing="4"><PathIcon Data="{StaticResource TurnedViewIcon}" /><TextBlock Text="{l:T 'Turned'}" /></StackPanel>
           </RadioButton>
           <RadioButton Name="StatusSideButton" Classes="small statusView" GroupName="StatusPreviewAngle" Theme="{StaticResource {x:Type ToggleButton}}"
-                       IsChecked="{Binding IsSidePreview}" ToolTip.Tip="Look at the character from the side - the same body, seen side on">
-            <StackPanel Orientation="Horizontal" Spacing="4"><PathIcon Data="{StaticResource SideViewIcon}" /><TextBlock Text="Side" /></StackPanel>
+                       IsChecked="{Binding IsSidePreview}" ToolTip.Tip="{l:T 'Look at the character from the side - the same body, seen side on'}">
+            <StackPanel Orientation="Horizontal" Spacing="4"><PathIcon Data="{StaticResource SideViewIcon}" /><TextBlock Text="{l:T 'Side'}" /></StackPanel>
           </RadioButton>
         </StackPanel>
       </Grid>

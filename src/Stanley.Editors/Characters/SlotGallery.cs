@@ -1,4 +1,5 @@
 using Stanley.ProjectModel.Characters;
+using static Stanley.Localization.Loc;
 namespace Stanley.Editors;
 
 /// <summary>A slot's gallery on the Look tab: its label, what's worn now, and everything it can wear.</summary>
@@ -14,7 +15,7 @@ public sealed record SlotGallery(StickerSlotInfo Info, string Current, IReadOnly
 
 	public bool HasMyAssets => MyAssets.Count > 0;
 
-	public string Label => Info.Label;
+	public string Label => T(Info.Label);
 
-	public string Tip => $"{Info.Label}: {Current}";
+	public string Tip => $"{Label}: {Current}";
 }

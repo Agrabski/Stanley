@@ -5,6 +5,7 @@ using Stanley.EditorFramework;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -90,7 +91,7 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 
 	/// <summary>The body-type gallery, previewed in this character's skin colour.</summary>
 	public IReadOnlyList<BodyPresetChoice> Presets =>
-		BodyPresets.All.Select(p => new BodyPresetChoice(p, p.ToString(), Working with { Body = BodyPresets.Shape(p), Skeleton = new([]) })).ToList();
+		BodyPresets.All.Select(p => new BodyPresetChoice(p, BodyPresetName(p), Working with { Body = BodyPresets.Shape(p), Skeleton = new([]) })).ToList();
 
 	public IReadOnlyList<SkinSwatch> SkinSwatches => Swatches;
 
@@ -160,7 +161,22 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 
 	/// <summary>How tall, either kind of body: the status bar, and the Height sliders.</summary>
 	public string HeightText => $"{Math.Round(CharacterRig.Height(Working) * 100):0}%";
-	public string HeadsTallText => $"{HeadsTall:0.#} heads";
+	public string HeadsTallText => T("{0:0.#} heads", HeadsTall);
+
+	/// <summary>A body type's name in the UI's language; in English it's the preset's own word.</summary>
+	private static string BodyPresetName(BodyPreset preset) => preset switch
+	{
+		BodyPreset.Toddler => T("Toddler"),
+		BodyPreset.Child => T("Child"),
+		BodyPreset.Teen => T("Teen"),
+		BodyPreset.Adult => T("Adult"),
+		BodyPreset.Heavy => T("Heavy"),
+		BodyPreset.Strong => T("Strong"),
+		BodyPreset.Heroic => T("Heroic"),
+		BodyPreset.Elderly => T("Elderly"),
+		BodyPreset.Chibi => T("Chibi"),
+		_ => preset.ToString()
+	};
 
 	public double MinHeightPercent => BodyShape.MinHeight * 100;
 	public double MaxHeightPercent => BodyShape.MaxHeight * 100;
@@ -260,11 +276,10 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 	public string Hint => _message ??
 		DrawShapeHint ??
 		ExpressionWarning ??
-		(SelectedStickerWarning is { } gaps ? $"{SelectedStickerName}: {gaps}" : null) ??
+		(SelectedStickerWarning is { } gaps ? T("{0}: {1}", SelectedStickerName, gaps) : null) ??
 		PointsHint ??
 		ModuleHint ??
-		$"Pick a body type and fine-tune it with the sliders; dress them {Where("on the Look tab", "under Look")}, and click something they wear to adjust it. " +
-		"Every panel this character is in updates as you go.";
+		T("Pick a body type and fine-tune it with the sliders; dress them {0}, and click something they wear to adjust it. Every panel this character is in updates as you go.", Where(T("on the Look tab"), T("under Look")));
 
 	/// <summary>Where something is: on the ribbon's tabs (<paramref name="ribbon"/>) or in the canvas layout's inspector (<paramref name="canvas"/>).</summary>
 	internal string Where(string ribbon, string canvas) => Library?.UsesInspector == true ? canvas : ribbon;
@@ -282,14 +297,14 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel<Character
 
 	internal static readonly IReadOnlyList<SkinSwatch> Swatches =
 	[
-		new("Porcelain", ColorValue.FromHex("#fbe3d3")),
-		new("Light", CharacterDefinition.DefaultSkin),
-		new("Tan", ColorValue.FromHex("#d9a47c")),
-		new("Olive", ColorValue.FromHex("#c08a5b")),
-		new("Brown", ColorValue.FromHex("#94603b")),
-		new("Dark", ColorValue.FromHex("#5e3a24")),
-		new("Grey", ColorValue.FromHex("#c7cbd1")),
-		new("Green", ColorValue.FromHex("#9ccc8a")),
-		new("Blue", ColorValue.FromHex("#8fb8e8")),
+		new(N("Porcelain"), ColorValue.FromHex("#fbe3d3")),
+		new(N("Light"), CharacterDefinition.DefaultSkin),
+		new(N("Tan"), ColorValue.FromHex("#d9a47c")),
+		new(N("Olive"), ColorValue.FromHex("#c08a5b")),
+		new(N("Brown"), ColorValue.FromHex("#94603b")),
+		new(N("Dark"), ColorValue.FromHex("#5e3a24")),
+		new(N("Grey"), ColorValue.FromHex("#c7cbd1")),
+		new(N("Green"), ColorValue.FromHex("#9ccc8a")),
+		new(N("Blue"), ColorValue.FromHex("#8fb8e8")),
 	];
 }

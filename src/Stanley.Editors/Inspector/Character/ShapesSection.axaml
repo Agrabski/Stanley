@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.ShapesSection"
              x:DataType="local:CharacterEditorViewModel" IsVisible="{Binding IsModular}">
@@ -44,19 +45,19 @@
   </UserControl.Styles>
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
-      <TextBlock Classes="sectionHeader" Text="Shapes" />
+      <TextBlock Classes="sectionHeader" Text="{l:T 'Shapes'}" />
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Name" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Name'}" />
         <TextBox Name="NameBox" Height="28" MinHeight="0" Padding="6,0" FontSize="12" VerticalContentAlignment="Center"
-                 Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip.Tip="The character's name (Enter to apply)" />
+                 Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip.Tip="{l:T 'The character\'s name (Enter to apply)'}" />
       </DockPanel>
 
       <!-- The creature presets, each previewed as this character: a whole body in one click. -->
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Creature" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Creature'}" />
         <DropDownButton Name="CreatureButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Content="Choose..." ToolTip.Tip="Build them as a ready-made creature - colours and what they wear stay; every part stays editable">
+                        Content="{l:T 'Choose...'}" ToolTip.Tip="{l:T 'Build them as a ready-made creature - colours and what they wear stay; every part stays editable'}">
           <DropDownButton.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop" ShowMode="Transient" Opening="OnGalleryOpening">
               <ItemsControl Name="CreatureGallery" ItemsSource="{Binding CreatureChoices}" MaxWidth="420">
@@ -102,27 +103,27 @@
       </ItemsControl>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Pieces" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Pieces'}" />
         <StackPanel Orientation="Horizontal" Spacing="1">
           <RadioButton Name="JoinedButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsJoinedBody}"
-                       ToolTip.Tip="Joined - the pieces meet seamlessly, one creature">Joined</RadioButton>
+                       ToolTip.Tip="{l:T 'Joined - the pieces meet seamlessly, one creature'}" Content="{l:T 'Joined'}" />
           <RadioButton Name="SeparateButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSeparateBody}"
-                       ToolTip.Tip="Separate - every piece keeps its own outline, like building blocks">Separate</RadioButton>
+                       ToolTip.Tip="{l:T 'Separate - every piece keeps its own outline, like building blocks'}" Content="{l:T 'Separate'}" />
         </StackPanel>
       </DockPanel>
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Height" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Height', Context=body}" />
         <local:SliderValueBox Classes="sliderValue" For="{Binding #BodyHeightSlider}" Display="{Binding HeightText}" />
         <Slider Name="BodyHeightSlider" Classes="inspectorSlider" Minimum="{Binding MinBodyHeightPercent}" Maximum="{Binding MaxBodyHeightPercent}"
-                Value="{Binding BodyHeightPercent}" ToolTip.Tip="How tall, relative to an average adult (100%) - every part grows or shrinks together" />
+                Value="{Binding BodyHeightPercent}" ToolTip.Tip="{l:T 'How tall, relative to an average adult (100%) - every part grows or shrinks together'}" />
       </DockPanel>
 
       <StackPanel Spacing="2">
-        <TextBlock Classes="propertyLabel" Text="Skin" HorizontalAlignment="Left" ToolTip.Tip="Every part without a colour of its own" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Skin'}" HorizontalAlignment="Left" ToolTip.Tip="{l:T 'Every part without a colour of its own'}" />
         <DockPanel>
           <Button Name="MoreSkinColorsButton" DockPanel.Dock="Right" Classes="iconButton" VerticalAlignment="Top" Height="22"
-                  ToolTip.Tip="More Colors… - pick any skin colour" Command="{Binding PickCustomSkinColorCommand}" CommandParameter="{Binding $self}">
+                  ToolTip.Tip="{l:T 'More Colors… - pick any skin colour'}" Command="{Binding PickCustomSkinColorCommand}" CommandParameter="{Binding $self}">
             <UniformGrid Rows="2" Columns="2" Width="12" Height="12">
               <Border Background="#ed7d31" />
               <Border Background="#ffc000" />
@@ -138,7 +139,7 @@
               <DataTemplate x:DataType="local:SkinSwatch">
                 <Button Classes="skinSwatch"
                         Command="{Binding $parent[ItemsControl].((local:CharacterEditorViewModel)DataContext).SetSkinCommand}"
-                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
                   <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="2" />
                 </Button>
               </DataTemplate>

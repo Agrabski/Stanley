@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Stanley.ProjectModel.Characters;
 using Stanley.EditorFramework;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -39,34 +40,34 @@ internal sealed class CharacterEditorDialogs(Control host)
     }
 
     /// <summary>"Custom..." in a pattern or texture gallery: pick an SVG or PNG and hand it to the editor.</summary>
-    private void OnTileImportRequested(object? sender, TileImportRequest request) => Guarded.Run(() => ImportTileAsync(sender, request), "import the tile", Tell(sender));
+    private void OnTileImportRequested(object? sender, TileImportRequest request) => Guarded.Run(() => ImportTileAsync(sender, request), N("import the tile"), Tell(sender));
 
     private async Task ImportTileAsync(object? sender, TileImportRequest request)
     {
-        if (sender is CharacterEditorViewModel editor && await PickArt(editor, request.Texture ? "Choose a texture tile (a greyscale image)" : "Choose a pattern tile (one repeat)") is { } picked)
+        if (sender is CharacterEditorViewModel editor && await PickArt(editor, request.Texture ? T("Choose a texture tile (a greyscale image)") : T("Choose a pattern tile (one repeat)")) is { } picked)
             editor.ImportTile(request.Slot, picked.Name, picked.File, request.Texture);
     }
 
     /// <summary>"Import..." in a gallery: pick an SVG or PNG and make it a sticker for that slot.</summary>
-    private void OnArtImportRequested(object? sender, ArtImportRequest request) => Guarded.Run(() => ImportArtAsync(sender, request), "import the picture", Tell(sender));
+    private void OnArtImportRequested(object? sender, ArtImportRequest request) => Guarded.Run(() => ImportArtAsync(sender, request), N("import the picture"), Tell(sender));
 
     private async Task ImportArtAsync(object? sender, ArtImportRequest request)
     {
-        if (sender is CharacterEditorViewModel editor && await PickArt(editor, "Import a picture to wear (SVG or PNG)") is { } picked)
+        if (sender is CharacterEditorViewModel editor && await PickArt(editor, T("Import a picture to wear (SVG or PNG)")) is { } picked)
             editor.ImportArt(request.Slot, picked.Name, picked.File);
     }
 
     /// <summary>"Import shape..." on the Module tab: pick an SVG and make its outline the part's shape.</summary>
-    private void OnShapeImportRequested(object? sender, ShapeImportRequest request) => Guarded.Run(() => ImportShapeAsync(sender, request), "import the shape", Tell(sender));
+    private void OnShapeImportRequested(object? sender, ShapeImportRequest request) => Guarded.Run(() => ImportShapeAsync(sender, request), N("import the shape"), Tell(sender));
 
     private async Task ImportShapeAsync(object? sender, ShapeImportRequest request)
     {
-        if (sender is CharacterEditorViewModel editor && await PickArt(editor, "Import a shape (an SVG drawing - its first closed path)", svgOnly: true) is { } picked)
+        if (sender is CharacterEditorViewModel editor && await PickArt(editor, T("Import a shape (an SVG drawing - its first closed path)"), svgOnly: true) is { } picked)
             editor.ImportShape(request.Part, request.Piece, picked.Name, picked.File);
     }
 
     /// <summary>No SVG editor is set up yet: ask, and pick up drawing again if one was chosen.</summary>
-    private void OnSvgEditorConfigurationRequested(object? sender, SvgEditorConfigurationRequest request) => Guarded.Run(() => ConfigureSvgEditorAsync(sender, request), "set up the SVG editor", Tell(sender));
+    private void OnSvgEditorConfigurationRequested(object? sender, SvgEditorConfigurationRequest request) => Guarded.Run(() => ConfigureSvgEditorAsync(sender, request), N("set up the SVG editor"), Tell(sender));
 
     private async Task ConfigureSvgEditorAsync(object? sender, SvgEditorConfigurationRequest request)
     {
@@ -90,7 +91,7 @@ internal sealed class CharacterEditorDialogs(Control host)
         {
             Title = title,
             AllowMultiple = false,
-            FileTypeFilter = svgOnly ? [new("SVG drawing") { Patterns = ["*.svg"] }] : [new("SVG or PNG") { Patterns = ["*.svg", "*.png"] }],
+            FileTypeFilter = svgOnly ? [new(T("SVG drawing")) { Patterns = ["*.svg"] }] : [new(T("SVG or PNG")) { Patterns = ["*.svg", "*.png"] }],
         });
         if (files is not [var picked])
             return null;
@@ -104,7 +105,7 @@ internal sealed class CharacterEditorDialogs(Control host)
             var reading = Stanley.Rendering.PictureRenderer.ReadAhead([], [file]);
             if (!reading.IsCompleted)
             {
-                editor.ShowMessage($"Reading {picked.Name}…");
+                editor.ShowMessage(T("Reading {0}…", picked.Name));
                 await reading;
                 editor.ShowMessage(null);
             }
@@ -112,7 +113,7 @@ internal sealed class CharacterEditorDialogs(Control host)
         }
         catch (IOException e)
         {
-            editor.ShowMessage($"Couldn't read {picked.Name}: {e.Message}");
+            editor.ShowMessage(T("Couldn't read {0}: {1}", picked.Name, e.Message));
             return null;
         }
     }

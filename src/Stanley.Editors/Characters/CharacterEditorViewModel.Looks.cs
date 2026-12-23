@@ -3,6 +3,7 @@ using Stanley.Editing;
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -52,7 +53,7 @@ public sealed partial class CharacterEditorViewModel
 
     /// <summary>The default look, then each named look.</summary>
     public IReadOnlyList<LookItem> Looks =>
-        new[] { new LookItem("Default", null, _currentLook is null, Working) }
+        new[] { new LookItem(T("Default"), null, _currentLook is null, Working) }
             .Concat(Working.Revisions.Values.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(r => new LookItem(r.Name, r.Id, _currentLook == r.Id, LookEditing.Project(Working, r))))
             .ToList();
@@ -62,7 +63,7 @@ public sealed partial class CharacterEditorViewModel
     /// <summary>The current look's name; renaming a named look is one undo step (the default look is always "Default").</summary>
     public string CurrentLookName
     {
-        get => _currentLook is { } id && Working.Revisions.TryGetValue(id, out var r) ? r.Name : "Default";
+        get => _currentLook is { } id && Working.Revisions.TryGetValue(id, out var r) ? r.Name : T("Default");
         set
         {
             if (_currentLook is { } id)
@@ -78,17 +79,17 @@ public sealed partial class CharacterEditorViewModel
 
     /// <summary>Why the current look can't be deleted, for its tooltip, or null.</summary>
     public string DeleteLookTip => _currentLook is { } id && LookUsage(id) is var n && n > 0
-        ? $"Used in {n} {(n == 1 ? "place" : "places")} - pick another look there first"
-        : "Delete this look (what it wears stays in the wardrobe)";
+        ? Tn(n, "Used in {0} place - pick another look there first", "Used in {0} places - pick another look there first")
+        : T("Delete this look (what it wears stays in the wardrobe)");
 
     /// <summary>A new look, starting as a copy of the current one, shown at once. One undo step.</summary>
     public void NewLook()
     {
         var names = Working.Revisions.Values.Select(r => r.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         var n = Working.Revisions.Count + 2;
-        while (names.Contains($"Look {n}"))
+        while (names.Contains(T("Look {0}", n)))
             n++;
-        var (character, id) = LookEditing.NewLook(Committed, $"Look {n}", _currentLook);
+        var (character, id) = LookEditing.NewLook(Committed, T("Look {0}", n), _currentLook);
         _currentLook = id;
         Apply(EditResult<CharacterDefinition>.Success(character));
     }

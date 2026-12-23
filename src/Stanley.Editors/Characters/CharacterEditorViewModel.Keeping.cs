@@ -3,6 +3,7 @@ using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -30,11 +31,11 @@ public sealed partial class CharacterEditorViewModel
 
     public bool CanKeepSticker => IsOwnSticker && KeptSticker is null;
 
-    public string KeepStickerText => KeptSticker is null ? "Keep in My Assets" : "Kept in My Assets";
+    public string KeepStickerText => KeptSticker is null ? T("Keep in My Assets") : T("Kept in My Assets");
 
     public string KeepStickerTip => KeptSticker is { } kept
-        ? $"Kept as {kept.Sticker.Name} - any character can put it on, from {StickerSlots.Get(kept.Sticker.Slot).Label}"
-        : "Keep it in My Assets - then any character, in any comic, can put it on";
+        ? T("Kept as {0} - any character can put it on, from {1}", kept.Sticker.Name, T(StickerSlots.Get(kept.Sticker.Slot).Label))
+        : T("Keep it in My Assets - then any character, in any comic, can put it on");
 
     /// <summary>Keeps the selected sticker, in the colours it has in the look shown. The character isn't changed. False, with the reason, if it can't.</summary>
     public bool KeepStickerInMyAssets()
@@ -44,7 +45,7 @@ public sealed partial class CharacterEditorViewModel
         return KeepQuietly(() =>
         {
             var kept = myAssets.Stickers.Keep(KeptStickers.ToKeep(LookWorking, asset, StickerId.New(), myAssets.Stickers.NextName(asset.Sticker.Name)), out var undo);
-            myAssets.Announce($"{kept.Sticker.Name} saved to My Assets", undo);
+            myAssets.Announce(T("{0} saved to My Assets", kept.Sticker.Name), undo);
         });
     }
 
@@ -57,7 +58,7 @@ public sealed partial class CharacterEditorViewModel
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            ShowMessage($"Couldn't keep it in My Assets: {e.Message}");
+            ShowMessage(T("Couldn't keep it in My Assets: {0}", e.Message));
             return false;
         }
     }
@@ -104,7 +105,7 @@ public sealed partial class CharacterEditorViewModel
         return KeepQuietly(() =>
         {
             var kept = patterns.Keep(new PatternAsset(PatternAssetId.New(), patterns.NextName(TileLabel(name)), texture ? true : null) { Tile = OwnTile(name)! }, out var undo);
-            Library.MyAssets.Announce($"{kept.Name} saved to My Assets", undo);
+            Library.MyAssets.Announce(T("{0} saved to My Assets", kept.Name), undo);
         });
     }
 

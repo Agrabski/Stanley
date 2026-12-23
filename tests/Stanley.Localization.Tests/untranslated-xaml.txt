@@ -1,22 +1,6 @@
 # XAML files whose texts don't go through {l:T '...'} yet (docs/localisation.md §6), one path a line.
 # This list only ever shrinks: convert a file, take its line out. A file not listed here fails
 # GuardRailTests the moment a text is written straight into it.
-src/Stanley.Editors/Characters/CharacterEditorRibbon.axaml
-src/Stanley.Editors/Characters/CharacterEditorView.axaml
-src/Stanley.Editors/Characters/CharacterLibraryView.axaml
-src/Stanley.Editors/Characters/ColorSlotDropdown.axaml
-src/Stanley.Editors/Characters/Ribbon/BodyRibbonTab.axaml
-src/Stanley.Editors/Characters/Ribbon/LookRibbonTab.axaml
-src/Stanley.Editors/Characters/Ribbon/ModuleRibbonTab.axaml
-src/Stanley.Editors/Characters/Ribbon/OwnShapeRibbonGroup.axaml
-src/Stanley.Editors/Characters/Ribbon/ShapesRibbonTab.axaml
-src/Stanley.Editors/Characters/Ribbon/StickerRibbonTab.axaml
-src/Stanley.Editors/Inspector/Character/BodySection.axaml
-src/Stanley.Editors/Inspector/Character/LookSection.axaml
-src/Stanley.Editors/Inspector/Character/ModuleSection.axaml
-src/Stanley.Editors/Inspector/Character/OwnShapeRow.axaml
-src/Stanley.Editors/Inspector/Character/ShapesSection.axaml
-src/Stanley.Editors/Inspector/Character/StickerSection.axaml
 src/Stanley.Editors/Inspector/Page/ArrangeSection.axaml
 src/Stanley.Editors/Inspector/Page/BubbleSection.axaml
 src/Stanley.Editors/Inspector/Page/CharacterSection.axaml
@@ -55,6 +39,5 @@ src/Stanley.Editors/Page/Ribbon/ShapeRibbonTab.axaml
 src/Stanley.Editors/Page/Ribbon/SpeedLinesRibbonTab.axaml
 src/Stanley.Editors/Page/Ribbon/TextRibbonTab.axaml
 src/Stanley.Editors/Page/Ribbon/ViewRibbonTab.axaml
-src/Stanley.Editors/Toolbar/CharacterToolbar.axaml
 src/Stanley.Editors/Toolbar/PageToolbar.axaml
 src/Stanley.Editors/Toolbar/PageZoomControl.axaml

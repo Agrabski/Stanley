@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.CharacterToolbar"
              x:DataType="local:CharacterEditorViewModel">
@@ -18,38 +19,38 @@
   </UserControl.Resources>
   <StackPanel Name="Tools" Orientation="Horizontal" VerticalAlignment="Center">
     <!-- Like Word's "Close Header and Footer": the way back to the page being worked on. -->
-    <Button Name="BackToPageButton" Classes="barTool" Command="{Binding BackToPageCommand}" ToolTip.Tip="Back to the page (the Pages pane works too)">
+    <Button Name="BackToPageButton" Classes="barTool" Command="{Binding BackToPageCommand}" ToolTip.Tip="{l:T 'Back to the page (the Pages pane works too)'}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <PathIcon Data="{StaticResource BackIcon}" />
-        <TextBlock Text="Back to page" />
+        <TextBlock Text="{l:T 'Back to page'}" />
       </StackPanel>
     </Button>
     <Rectangle Classes="barDivider" />
 
     <RadioButton Name="FrontPreviewButton" Classes="barTool" GroupName="CanvasCharacterView" Theme="{StaticResource {x:Type ToggleButton}}"
-                 IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="Look at the character from the front">
+                 IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="{l:T 'Look at the character from the front'}">
       <PathIcon Data="{StaticResource CharacterIcon}" />
     </RadioButton>
     <RadioButton Name="TurnedPreviewButton" Classes="barTool" GroupName="CanvasCharacterView" Theme="{StaticResource {x:Type ToggleButton}}"
-                 IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="Look at the character partly turned, between the front and the side">
+                 IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="{l:T 'Look at the character partly turned, between the front and the side'}">
       <PathIcon Data="{StaticResource TurnedViewIcon}" />
     </RadioButton>
     <RadioButton Name="SidePreviewButton" Classes="barTool" GroupName="CanvasCharacterView" Theme="{StaticResource {x:Type ToggleButton}}"
-                 IsChecked="{Binding IsSidePreview}" ToolTip.Tip="Look at the character from the side - the same body, seen side on">
+                 IsChecked="{Binding IsSidePreview}" ToolTip.Tip="{l:T 'Look at the character from the side - the same body, seen side on'}">
       <PathIcon Data="{StaticResource SideViewIcon}" />
     </RadioButton>
     <ToggleButton Name="LineUpToggle" Classes="barTool" IsChecked="{Binding ShowLineUp}"
-                  ToolTip.Tip="Compare with others - the comic's other characters, faded beside this one">
+                  ToolTip.Tip="{l:T 'Compare with others - the comic\'s other characters, faded beside this one'}">
       <PathIcon Data="{StaticResource LineUpIcon}" />
     </ToggleButton>
     <Rectangle Classes="barDivider" />
 
     <!-- The stage in another expression while you pick a face: a preview only. -->
     <Button Name="PreviewExpressionButton" Classes="barTool"
-            ToolTip.Tip="See the face in another expression while you pick - a preview only; expressions are set per panel">
+            ToolTip.Tip="{l:T 'See the face in another expression while you pick - a preview only; expressions are set per panel'}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <PathIcon Data="{StaticResource FaceIcon}" />
-        <TextBlock Name="PreviewExpressionText" Text="{Binding PreviewExpression.Name}" />
+        <TextBlock Name="PreviewExpressionText" Text="{Binding PreviewExpressionName}" />
         <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       </StackPanel>
       <Button.Flyout>
@@ -77,16 +78,16 @@
             <!-- Eyes split left/right (the Look section's "Different left/right eyes"): each eye's own expression. -->
             <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsEyesSplit}">
               <StackPanel Spacing="1" Width="100">
-                <TextBlock Text="Left eye" FontSize="10" Opacity="0.7" />
+                <TextBlock Text="{l:T 'Left eye'}" FontSize="10" Opacity="0.7" />
                 <ComboBox Name="LeftEyePreviewBox" ItemsSource="{Binding EyeExpressionOptions}" SelectedValue="{Binding PreviewLeftEye}" SelectedValueBinding="{Binding Value}"
                           DisplayMemberBinding="{Binding Label}" FontSize="11" HorizontalAlignment="Stretch"
-                          ToolTip.Tip="Preview the left eye's own expression - a preview only; expressions are set per panel" />
+                          ToolTip.Tip="{l:T 'Preview the left eye\'s own expression - a preview only; expressions are set per panel'}" />
               </StackPanel>
               <StackPanel Spacing="1" Width="100">
-                <TextBlock Text="Right eye" FontSize="10" Opacity="0.7" />
+                <TextBlock Text="{l:T 'Right eye'}" FontSize="10" Opacity="0.7" />
                 <ComboBox Name="RightEyePreviewBox" ItemsSource="{Binding EyeExpressionOptions}" SelectedValue="{Binding PreviewRightEye}" SelectedValueBinding="{Binding Value}"
                           DisplayMemberBinding="{Binding Label}" FontSize="11" HorizontalAlignment="Stretch"
-                          ToolTip.Tip="Preview the right eye's own expression - a preview only; expressions are set per panel" />
+                          ToolTip.Tip="{l:T 'Preview the right eye\'s own expression - a preview only; expressions are set per panel'}" />
               </StackPanel>
             </StackPanel>
           </StackPanel>

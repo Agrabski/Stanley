@@ -267,13 +267,29 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | town house / cottage / apartments / skyscraper | kamienica / domek / blok mieszkalny / wieżowiec | |
 | module / part (of a shape character) | część | „część „ręce”” - the part's name in quotes, so no sentence needs its case |
 | limb | kończyna | |
-| socket | punkt mocowania | |
+| socket | mocowanie / punkt mocowania | „Edytuj mocowania” |
 | style (of a sticker) | styl | a hood „W górę” / „W dół” |
 | tier (of panels) | rząd | „Trzy rzędy” |
 | sound effect | efekt dźwiękowy | |
 | print (on clothes) | nadruk | |
-| streak (hair) | pasemko | |
-| fringe | grzywka | |
+| look (of a character) | wygląd | „Nowy wygląd”, „Wygląd 2”; the default one is „Domyślny” |
+| slot (what a sticker is worn in: Hat, Top…) | kategoria | „Zdejmij wszystko z tej kategorii”, „Jak kategoria” |
+| wardrobe | szafa | |
+| wear / take off / remove (a sticker) | załóż / Zdejmij / Usuń | |
+| hairstyle / fringe / streaks | fryzura / grzywka / pasemka | |
+| dye / tips / roots | farba / końcówki / nasada | |
+| fabric / texture / tile | materiał / tekstura / kafelek | |
+| accent (a scheme's second colour) | akcent | |
+| body type | typ sylwetki | |
+| piece (of hair, of a limb) | element | a limb's two: człony |
+| creature | stwór | |
+| Front / Turned / Side (the view) | Przód / Półprofil / Bok | |
+| forward / back (order in a slot) | Do przodu / Do tyłu | the key is `order::Back` |
+
+In the character editor a part's name inside a sentence (`ModuleNames.Noun`, `ModuleNames.The`) is always
+filled in as a nominative - „Kształt części ({0})”, „Dodaj część: {0}” - because one English word can't be
+declined; write new sentences there the same way. Where something is (`CharacterEditorViewModel.Where`) is a
+whole phrase of its own - „na karcie Wygląd” / „w sekcji Wygląd” - that a sentence takes as `{0}`.
 
 ## 9. Texts from under the UI (the `core` catalogue)
 

@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.BodySection"
              x:DataType="local:CharacterEditorViewModel" IsVisible="{Binding IsGeneratedBody}">
@@ -44,19 +45,19 @@
   </UserControl.Styles>
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
-      <TextBlock Classes="sectionHeader" Text="Body" />
+      <TextBlock Classes="sectionHeader" Text="{l:T 'Body'}" />
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Name" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Name'}" />
         <TextBox Name="NameBox" Height="28" MinHeight="0" Padding="6,0" FontSize="12" VerticalContentAlignment="Center"
-                 Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip.Tip="The character's name (Enter to apply)" />
+                 Text="{Binding Name, UpdateSourceTrigger=LostFocus}" ToolTip.Tip="{l:T 'The character\'s name (Enter to apply)'}" />
       </DockPanel>
 
       <!-- The body types, each previewed in this character's skin: a starting point for the sliders. -->
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Body type" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Body type'}" />
         <DropDownButton Name="BodyTypeButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Content="Choose..." ToolTip.Tip="Pick a body type - then fine-tune it with the sliders">
+                        Content="{l:T 'Choose...'}" ToolTip.Tip="{l:T 'Pick a body type - then fine-tune it with the sliders'}">
           <DropDownButton.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop" ShowMode="Transient" Opening="OnGalleryOpening">
               <ItemsControl Name="PresetGallery" ItemsSource="{Binding Presets}" MaxWidth="420">
@@ -67,7 +68,7 @@
                   <DataTemplate x:DataType="local:BodyPresetChoice">
                     <Button Classes="small" Width="44" Height="72" Padding="2" Margin="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                             Command="{Binding $parent[ItemsControl].((local:CharacterEditorViewModel)DataContext).ApplyPresetCommand}"
-                            CommandParameter="{Binding}" ToolTip.Tip="{Binding Name, StringFormat='{}{0} body - fine-tune with the sliders'}">
+                            CommandParameter="{Binding}" ToolTip.Tip="{Binding Name, StringFormat={l:T '\{0} body - fine-tune with the sliders'}}">
                       <DockPanel>
                         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9" HorizontalAlignment="Center" />
                         <local:CharacterFigure Character="{Binding Preview}" />
@@ -83,42 +84,42 @@
 
       <StackPanel Spacing="0">
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Height" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Height', Context=body}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #HeightSlider}" Display="{Binding HeightText}" />
           <Slider Name="HeightSlider" Classes="inspectorSlider" Minimum="{Binding MinHeightPercent}" Maximum="{Binding MaxHeightPercent}"
-                  Value="{Binding HeightPercent}" ToolTip.Tip="How tall, relative to an average adult (100%)" />
+                  Value="{Binding HeightPercent}" ToolTip.Tip="{l:T 'How tall, relative to an average adult (100%)'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Weight" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Weight'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #WeightSlider}" Display="{Binding Weight, StringFormat='{}{0:0}'}" />
-          <Slider Name="WeightSlider" Classes="inspectorSlider" Minimum="0" Maximum="100" Value="{Binding Weight}" ToolTip.Tip="Slim to heavy" />
+          <Slider Name="WeightSlider" Classes="inspectorSlider" Minimum="0" Maximum="100" Value="{Binding Weight}" ToolTip.Tip="{l:T 'Slim to heavy'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Muscle" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Muscle'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #MuscleSlider}" Display="{Binding Muscle, StringFormat='{}{0:0}'}" />
           <Slider Name="MuscleSlider" Classes="inspectorSlider" Minimum="0" Maximum="100" Value="{Binding Muscle}"
-                  ToolTip.Tip="Soft to muscular - shoulders, arms, chest and thighs" />
+                  ToolTip.Tip="{l:T 'Soft to muscular - shoulders, arms, chest and thighs'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Head size" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Head size'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #HeadSlider}" Display="{Binding HeadsTallText}" />
           <Slider Name="HeadSlider" Classes="inspectorSlider" Minimum="{Binding MinHeadsTall}" Maximum="{Binding MaxHeadsTall}" IsDirectionReversed="True"
-                  Value="{Binding HeadsTall}" ToolTip.Tip="Big head (chibi, child) to small head (heroic) - measured in heads tall" />
+                  Value="{Binding HeadsTall}" ToolTip.Tip="{l:T 'Big head (chibi, child) to small head (heroic) - measured in heads tall'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Shape" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Shape'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #FrameSlider}" Display="{Binding Frame, StringFormat='{}{0:0}'}" />
           <Slider Name="FrameSlider" Classes="inspectorSlider" Minimum="0" Maximum="100" Value="{Binding Frame}"
-                  ToolTip.Tip="Broad shoulders (left) to wide hips (right)" />
+                  ToolTip.Tip="{l:T 'Broad shoulders (left) to wide hips (right)'}" />
         </DockPanel>
       </StackPanel>
 
       <StackPanel Spacing="2">
-        <TextBlock Classes="propertyLabel" Text="Skin" HorizontalAlignment="Left" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Skin'}" HorizontalAlignment="Left" />
         <DockPanel>
           <!-- Any colour at all: Word's "More Colors…". -->
           <Button Name="MoreSkinColorsButton" DockPanel.Dock="Right" Classes="iconButton" VerticalAlignment="Top" Height="22"
-                  ToolTip.Tip="More Colors… - pick any skin colour" Command="{Binding PickCustomSkinColorCommand}" CommandParameter="{Binding $self}">
+                  ToolTip.Tip="{l:T 'More Colors… - pick any skin colour'}" Command="{Binding PickCustomSkinColorCommand}" CommandParameter="{Binding $self}">
             <UniformGrid Rows="2" Columns="2" Width="12" Height="12">
               <Border Background="#ed7d31" />
               <Border Background="#ffc000" />
@@ -134,7 +135,7 @@
               <DataTemplate x:DataType="local:SkinSwatch">
                 <Button Classes="skinSwatch"
                         Command="{Binding $parent[ItemsControl].((local:CharacterEditorViewModel)DataContext).SetSkinCommand}"
-                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
                   <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="2" />
                 </Button>
               </DataTemplate>
