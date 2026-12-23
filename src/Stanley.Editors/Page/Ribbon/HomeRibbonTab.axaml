@@ -7,6 +7,10 @@
              xmlns:editing="using:Stanley.Editing"
              x:Class="Stanley.Editors.HomeRibbonTab"
              x:DataType="local:PageEditorViewModel">
+  <UserControl.Resources>
+    <StreamGeometry x:Key="RotateRightIcon">M12,4 A8,8 0 1 0 20,12 H17.8 A5.8,5.8 0 1 1 12,6.2 V9.5 L18,5 L12,0.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="AlignLeftIcon">M3,2 H5 V22 H3 Z M7,5 H19 V10 H7 Z M7,14 H14 V19 H7 Z</StreamGeometry>
+  </UserControl.Resources>
   <StackPanel Classes="tabContent">
       <!-- Word's Clipboard group: whatever is selected - a bubble, a character, a shape, text, a picture or a whole panel - with everything about it. -->
       <DockPanel Classes="group">
@@ -66,10 +70,14 @@
                   Ungroup
               </Button>
               <!-- Turns a character, shape, text, picture or group; the round handle over it on the page does the same (docs/rotation.md). -->
+              <!-- Two to a row, as icons: the Home tab has no room left for another word (its Delete is at the window's edge). -->
+              <StackPanel Orientation="Horizontal" Spacing="1">
               <Button Name="RotateButton" Classes="small" IsEnabled="{Binding CanRotate}"
-                      ToolTip.Tip="Turn what's selected about its middle - or drag the round handle over it on the page"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                  Rotate ▾
+                      ToolTip.Tip="Rotate - turn what's selected about its middle, or drag the round handle over it on the page"
+                      MinWidth="0" Padding="4,2">
+                  <StackPanel Orientation="Horizontal" Spacing="1">
+                      <PathIcon Data="{StaticResource RotateRightIcon}" /><TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" />
+                  </StackPanel>
                   <Button.Flyout>
                       <Flyout Placement="BottomEdgeAlignedLeft">
                           <StackPanel Spacing="4">
@@ -84,6 +92,37 @@
                       </Flyout>
                   </Button.Flyout>
               </Button>
+              <!-- Lines up what's selected - with each other, or one thing alone with its panel - and spaces three or more out evenly (docs/align-and-guides.md). -->
+              <Button Name="AlignButton" Classes="small" IsEnabled="{Binding CanAlign}"
+                      ToolTip.Tip="Align - line up what's selected (several things with each other, one thing with its panel), or space three or more out evenly"
+                      MinWidth="0" Padding="4,2">
+                  <StackPanel Orientation="Horizontal" Spacing="1">
+                      <PathIcon Data="{StaticResource AlignLeftIcon}" /><TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                          <MenuItem Name="AlignLeftItem" Header="Align left" Command="{Binding AlignLeftCommand}" local:Shortcut.For="AlignLeft"
+                                    ToolTip.Tip="Align left - line up the left edges, or with one thing selected put it against its panel&apos;s left edge" />
+                          <MenuItem Name="AlignCentreItem" Header="Align centre" Command="{Binding AlignCentreCommand}" local:Shortcut.For="AlignCentre"
+                                    ToolTip.Tip="Align centre - put the middles on one upright line, or with one thing selected centre it in its panel" />
+                          <MenuItem Name="AlignRightItem" Header="Align right" Command="{Binding AlignRightCommand}" local:Shortcut.For="AlignRight"
+                                    ToolTip.Tip="Align right - line up the right edges, or with one thing selected put it against its panel&apos;s right edge" />
+                          <Separator />
+                          <MenuItem Name="AlignTopItem" Header="Align top" Command="{Binding AlignTopCommand}" local:Shortcut.For="AlignTop"
+                                    ToolTip.Tip="Align top - line up the top edges, or with one thing selected put it against the top of its panel" />
+                          <MenuItem Name="AlignMiddleItem" Header="Align middle" Command="{Binding AlignMiddleCommand}" local:Shortcut.For="AlignMiddle"
+                                    ToolTip.Tip="Align middle - put the middles on one level line, or with one thing selected put it halfway up its panel" />
+                          <MenuItem Name="AlignBottomItem" Header="Align bottom" Command="{Binding AlignBottomCommand}" local:Shortcut.For="AlignBottom"
+                                    ToolTip.Tip="Align bottom - line up the bottom edges, or with one thing selected stand it on the bottom of its panel" />
+                          <Separator />
+                          <MenuItem Name="DistributeHorizontallyItem" Header="Distribute horizontally" Command="{Binding DistributeHorizontallyCommand}" local:Shortcut.For="DistributeHorizontally"
+                                    ToolTip.Tip="Distribute horizontally - the same gap between each and the next, left to right; the two outermost stay put (three or more things)" />
+                          <MenuItem Name="DistributeVerticallyItem" Header="Distribute vertically" Command="{Binding DistributeVerticallyCommand}" local:Shortcut.For="DistributeVertically"
+                                    ToolTip.Tip="Distribute vertically - the same gap between each and the next, top to bottom; the two outermost stay put (three or more things)" />
+                      </MenuFlyout>
+                  </Button.Flyout>
+              </Button>
+              </StackPanel>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Arrange" />
       </DockPanel>

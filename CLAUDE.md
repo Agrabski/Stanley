@@ -125,7 +125,9 @@ that confirms something that can't be undone (Delete an issue, Remove from My As
 Discard recovered work) carries `Classes="danger"` (red, RibbonStyles.axaml, #145). **Shift+click** adds a bubble, character or
 element to the selection, or drops it: a multi-selection stays in one panel and drags
 (tails along), nudges, copies/cuts/pastes/duplicates, Alt+drags and deletes as one undo step; the last one clicked
-drives the ribbon. **Lock layout** protects a page's panel geometry (move, resize,
+drives the ribbon. **Align and Distribute** (the inspector's Arrange section, Home › Arrange › Align, right-click; Alt+A/H/D/W/V/S)
+line a selection up or space it evenly - one thing alone against its panel - and a dragged bubble, character or element
+**snaps into line** with what else is in its panel, a guide showing meanwhile (`Alignment`, `SmartGuides`, docs/align-and-guides.md). **Lock layout** protects a page's panel geometry (move, resize,
 split, delete, re-tile) but leaves panels selectable, so a double-clicked character
 still lands in the selected one. **Resizing a panel scales what's in it** as one picture
 (`PanelContentScale`: as big as fits uncropped, held to the edges that didn't move, line

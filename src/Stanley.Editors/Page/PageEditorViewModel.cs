@@ -91,6 +91,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         BringToFrontCommand = new RelayCommand(() => ReorderSelection(toFront: true), () => HasSelectedBubble || HasSelectedCharacter || HasSelectedElement);
         SendToBackCommand = new RelayCommand(() => ReorderSelection(toFront: false), () => HasSelectedBubble || HasSelectedCharacter || HasSelectedElement);
         InitializeRotationCommands();
+        InitializeAlignCommands();
         GroupSelectionCommand = new RelayCommand(GroupSelection, CanGroupSelection);
         UngroupSelectionCommand = new RelayCommand(UngroupSelection, CanUngroupSelection);
         InsertCharacterCommand = new RelayCommand<CharacterDefinition>(character =>
@@ -309,6 +310,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         SendToBackCommand.NotifyCanExecuteChanged();
         GroupSelectionCommand.NotifyCanExecuteChanged();
         RaiseRotationChanged();
+        RaiseAlignChanged();
         UngroupSelectionCommand.NotifyCanExecuteChanged();
         InsertCharacterCommand.NotifyCanExecuteChanged();
         NewCharacterCommand.NotifyCanExecuteChanged();
@@ -1283,6 +1285,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         else
             CancelGesture();
         ActiveGuides = [];
+        ClearAlignGuides();
         duplicateCancelled?.Invoke();
     }
 
@@ -2064,6 +2067,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             dy = PanelSnapping.SnapValue(ground.Y + dy, floors, snapTolerance, BoundaryOrientation.Horizontal, guides) - ground.Y;
             ActiveGuides = guides;
         }
+        (dx, dy) = SnapCharacterToGuides(panelId, index, dx, dy, snapTolerance, snapY: ActiveGuides.Count == 0); // docs/align-and-guides.md
         UpdateGesture(EditCharacterInPanel(from, panelId, index, c => CharacterPlacementEditing.Move(c, dx, dy)));
     }
 

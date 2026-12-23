@@ -28,7 +28,7 @@
                                  ToolTip.Tip="Space between neighbouring panels, for every page - new layouts and snapping use it" />
               </Grid>
               <ToggleButton Name="SnapButton" Classes="tool" IsChecked="{Binding SnapEnabled}"
-                            ToolTip.Tip="Snap panel edges to the page margin and a gutter's width from other panels (hold Alt while dragging to place freely)">
+                            ToolTip.Tip="Snap panel edges to the page margin and a gutter's width from other panels, and anything you drag in a panel into line with what's around it (hold Alt while dragging to place freely)">
                   <StackPanel>
                       <PathIcon
                           Data="M4,3 H9 V12 A3,3 0 0 0 15,12 V3 H20 V12 A8,8 0 0 1 4,12 Z M4,5 H9 V7 H4 Z M15,5 H20 V7 H15 Z" />
