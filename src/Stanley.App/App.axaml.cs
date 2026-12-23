@@ -5,6 +5,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Stanley.App.Diagnostics;
 using Stanley.Editors;
+using Stanley.EditorFramework;
 
 namespace Stanley.App;
 
@@ -36,6 +37,21 @@ public partial class App : Application
             // only here at startup (the layout only ever changes with a restart), never in tests.
             if (window.ViewModel.IsCanvasActive && Styles.OfType<FluentTheme>().FirstOrDefault() is { } fluent)
                 fluent.DensityStyle = DensityStyle.Compact;
+
+            // An event handler that failed while waiting on something (a drop, a file picker) is caught
+            // and shown where it happened; the comic is still there, so it's snapshotted just in case.
+            Guarded.Log = (message, exception) =>
+            {
+                AppLog.Error(message, exception);
+                try
+                {
+                    window.ViewModel.WriteRecoverySnapshot();
+                }
+                catch (Exception snapshotError)
+                {
+                    AppLog.Error("Couldn't write a crash-recovery snapshot.", snapshotError);
+                }
+            };
 
             // A bug on the UI thread: log it and snapshot the open comic for crash recovery,
             // then let it crash - carrying on in an unknown state risks corrupting the save.

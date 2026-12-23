@@ -207,7 +207,7 @@ canvas layout.
 
 `Inspector/PageInspector` stacks one control per kind of thing, each its own
 `UserControl` under `Inspector/Page/` with the page's `PageEditorViewModel` as
-`DataContext`: `ArrangeSection` (any selection: clipboard, group, delete),
+`DataContext`: `ArrangeSection` (any selection: clipboard, group, delete, rotate, align and distribute - docs/align-and-guides.md),
 `PanelSection`, `CharacterSection`, `BubbleSection`, `TextSection`, `SolidSection` (a 3D shape's
 kind and angle, over the Shape section's colours), `ShapeSection`,
 `PictureSection`, `ScenerySection` (a generated plant or building, docs/generators.md), `MyAssetsSection` (a group: keep it, or bring it and
@@ -303,3 +303,34 @@ in-memory settings and finds its parts (`TopBar`, `InspectorColumn`, `PageInspec
 `PageToolbar`, `Find<T>(window, name)` across both). `CanvasLayoutTests` covers the shell;
 each area has its own `Canvas…Tests` file. The ribbon layout's tests are unchanged - it's
 the default.
+
+## 7. Event handlers that await: `Guarded`
+
+A handler that awaits something (a drag, a file picker, reading a dropped file) used to
+be `async void`, and an exception leaving one goes to no caller - it lands on the
+dispatcher, where `App`'s last-resort handler logs it, snapshots the comic and lets the
+app crash. A failed drop shouldn't cost that. So **there is no `async void` in `src/`**
+(`GuardedTests.No_handler_in_the_app_is_async_void` fails the build's tests for one):
+
+- Write the handler's body as an `async Task` method and give it to
+  **`Guarded.Run(() => XAsync(e), "add what was dropped", tell)`**
+  (`Stanley.EditorFramework/Guarded.cs` - the lowest project both the editors' views and
+  the window can reach). The event-handler method itself is a one-line, non-async
+  `void`. Whatever the body throws, before or after its first await, is logged and
+  passed to `tell` as `"Couldn't <doing>: <message>"`; cancellation is silent.
+  `RunAsync` is the same for a test that waits.
+- **`tell` is the view's existing problem line**, not a new one: the page editor's red
+  status-bar text (`PageEditorViewModel.ShowProblem`, which is `LastError`), the
+  character editor's status bar (`CharacterEditorViewModel.ShowMessage`), the Characters
+  pane's `ReportKeepFailed` (which reaches the File view's line), and
+  `MainWindowViewModel.ReportProblem` for the window and File view.
+- **`Guarded.Log`** is a static sink because the log (`AppLog`) lives in Stanley.App,
+  above this. `App.OnFrameworkInitializationCompleted` sets it to log the exception
+  *and* write a crash-recovery snapshot - the comic is still in memory, but something
+  just went wrong near it. It's null in tests unless one sets it (and puts it back).
+- Expected failures still get their own `catch` and wording inside the body (an
+  `IOException` reading a picked file says "Couldn't read x.png: …"); `Guarded` is for
+  what nobody thought of.
+- The dispatcher's and the task scheduler's last-resort handlers (`App.axaml.cs`,
+  `Program.RunGui`) are as they were: a bug on the UI thread outside such a handler
+  still logs, snapshots and crashes rather than carrying on in an unknown state.

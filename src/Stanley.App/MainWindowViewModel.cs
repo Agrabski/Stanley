@@ -257,11 +257,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public bool AutoSaveEnabled
     {
-        get => _settings.AutoSave && !(_project?.IsUntitled ?? false);
+        get => _settings.AutoSave && !(_project?.IsUntitled ?? false) && !NeedsNewerStanley;
         set
         {
             if (value == AutoSaveEnabled)
                 return;
+            if (value && NeedsNewerStanley)
+            {
+                OnPropertyChanged(); // stays off: nothing may be written to this comic
+                ShowProblem(ProjectFormat.NewerMessage);
+                return;
+            }
             if (value && _project is { IsUntitled: true })
             {
                 OnPropertyChanged(); // stays off until the first save succeeds
@@ -288,7 +294,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ScheduleBackgroundSaves();
     }
 
-    public string AutoSaveTip => _project is { IsUntitled: true }
+    public string AutoSaveTip => NeedsNewerStanley ? "AutoSave is off for this comic: it was made with a newer Stanley, and this one can't save it."
+        : _project is { IsUntitled: true }
         ? "AutoSave - switch on to pick a folder for this comic; after that every change is saved automatically."
         : AutoSaveEnabled
             ? "AutoSave is on: changes are saved a moment after you make them."
@@ -329,7 +336,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void WriteRecoverySnapshot()
     {
         _pendingRecovery = null;
-        if (_recovery is null || _project is null || _navigator is null || !IsDirty)
+        // A snapshot of a newer Stanley's comic would be this one's reading of it, with what it doesn't know left out.
+        if (_recovery is null || _project is null || _navigator is null || !IsDirty || NeedsNewerStanley)
             return;
 
         try
@@ -585,9 +593,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The title bar caption, Word-style: the name, and whether it's saved.</summary>
     public string DocumentCaption => !HasDocument ? "Stanley"
+        : NeedsNewerStanley ? $"{DocumentTitle}{IssueSuffix} - needs a newer Stanley"
         : _project!.IsUntitled ? $"{DocumentTitle}{IssueSuffix} - not saved yet"
         : IsDirty ? $"{DocumentTitle}{IssueSuffix} - unsaved changes"
         : $"{DocumentTitle}{IssueSuffix} - saved";
+
+    /// <summary>
+    /// Whether the open comic is from a later version of the project format than this Stanley
+    /// knows (docs/project-format.md): it's there to look at and export, and nothing - Save, Save
+    /// As, AutoSave, a recovery snapshot, a new or deleted issue - writes to it.
+    /// </summary>
+    public bool NeedsNewerStanley => _project?.NeedsNewerStanley ?? false;
+
+    /// <summary>What the window says for as long as such a comic is open.</summary>
+    public string NewerStanleyNotice => "This comic was made with a newer Stanley. You can look at it and export it, but changes can't be saved - update Stanley to edit it.";
+
+    /// <summary>Whether a comic that can't be written to was just asked to be; says so if it was.</summary>
+    private bool RefuseToWrite()
+    {
+        if (!NeedsNewerStanley)
+            return false;
+        ShowError(ProjectFormat.NewerMessage);
+        return true;
+    }
 
     /// <summary>" - Issue N" once the comic has more than one issue, so the title bar and File &gt; Info's caption always say which one's open.</summary>
     private string IssueSuffix => HasMultipleIssues ? $" - Issue {IssueNumber}" : "";
@@ -699,7 +727,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public async Task NewIssueAsync()
     {
-        if (_project is null)
+        if (_project is null || RefuseToWrite())
             return;
 
         if (_project.IsUntitled && !await SaveAsAsync())
@@ -733,7 +761,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public async Task DeleteIssueAsync(IssueId issueId)
     {
-        if (_project is null || _project.Location is null)
+        if (_project is null || _project.Location is null || RefuseToWrite())
             return;
         if (issueId == _project.IssueId)
         {
@@ -841,6 +869,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void ShowNotice(string message) => SetMessage(message, isProblem: false);
 
     private void ShowProblem(string message) => SetMessage(message, isProblem: true);
+
+    /// <summary>For the window's own event handlers, when one fails (<see cref="Guarded"/>): the message line, in red, here and in the title bar.</summary>
+    public void ReportProblem(string message) => ShowProblem(message);
 
     private void ClearMessage() => SetMessage(null, isProblem: false);
 
@@ -1005,7 +1036,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Ctrl+S. An untitled comic goes through Save As, like Word's first save. Returns whether it was saved.</summary>
     public async Task<bool> SaveAsync()
     {
-        if (_project is null || _navigator is null)
+        if (_project is null || _navigator is null || RefuseToWrite())
             return false;
         if (_project.IsUntitled)
             return await SaveAsAsync();
@@ -1035,7 +1066,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public async Task<bool> SaveAsAsync()
     {
-        if (_project is null || _navigator is null)
+        if (_project is null || _navigator is null || RefuseToWrite())
             return false;
 
         var chosen = await _dialogs.PickSaveLocationAsync("Save the comic", DocumentTitle);
@@ -1259,6 +1290,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         FollowMyAssets(session);
         _infoDirty = false;
         ClearMessage();
+        if (project.NeedsNewerStanley)
+        {
+            AppLog.Info($"\"{project.Title}\" needs a newer Stanley (project format {ProjectFormat.Current} is this one's latest): opened to look at, not to save.");
+            ShowProblem(NewerStanleyNotice);
+        }
         SetProperty(ref _isBackstageOpen, false, nameof(IsBackstageOpen));
         RaiseDocumentChanged();
         OnPropertyChanged(nameof(Workspace));
@@ -1358,6 +1394,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(DocumentCaption));
+        OnPropertyChanged(nameof(NeedsNewerStanley));
         OnPropertyChanged(nameof(DocumentTitle));
         OnPropertyChanged(nameof(IssueNumber));
         OnPropertyChanged(nameof(IssueTitle));

@@ -52,6 +52,9 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   page, including between comics, via Stanley's own clipboard.
 - **Multi-select.** Shift-click to select several bubbles, characters or
   elements at once and move, nudge, Alt-drag or delete them together.
+- **Align, distribute and smart guides.** Line a selection up or space it out
+  evenly with one click (one thing alone lines up with its panel), and anything
+  you drag snaps into line with what's around it.
 - **Layers pane.** A list of the page's panels and everything in them, front to
   back, to pick overlapping things and move them in front of or behind each
   other - a speech bubble behind a character's arm, say.
@@ -65,7 +68,8 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
 - **Self-updating.** Built-in update checking and installing on a Stable or
   Nightly channel.
 - **Git-friendly project format.** Comics are saved as plain folders/files
-  suitable for version control, not an opaque binary blob.
+  suitable for version control, not an opaque binary blob. A comic made with
+  a newer Stanley opens to look at, and is never saved over by an older one.
 - **Command-line interface.** The same `stanley` executable also works from
   the terminal (`stanley init`, `stanley issue add`, `stanley issue list`,
   `stanley assets import`) for scripting and automation.

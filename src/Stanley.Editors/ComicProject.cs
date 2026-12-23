@@ -91,6 +91,21 @@ public sealed class ComicProject
 
     public bool IsUntitled => Location is null;
 
+    /// <summary>
+    /// Whether the comic is from a later version of the project format than this Stanley knows
+    /// (<see cref="ProjectFormat"/>, docs/project-format.md): it can be looked at and exported,
+    /// but <see cref="Save"/>, <see cref="SaveAs"/>, <see cref="NewIssue"/> and
+    /// <see cref="DeleteIssue"/> throw <see cref="NewerProjectFormatException"/>, since writing
+    /// it would drop whatever this one didn't read.
+    /// </summary>
+    public bool NeedsNewerStanley { get; private init; }
+
+    private void ThrowIfNewer()
+    {
+        if (NeedsNewerStanley)
+            throw new NewerProjectFormatException(ProjectFormat.NewerMessage);
+    }
+
     /// <summary>The series title (<c>stanley.json</c>'s title); shown in the window title and editable from File &gt; Info.</summary>
     public string Title { get; set; }
 
@@ -202,6 +217,21 @@ public sealed class ComicProject
             throw new InvalidDataException($"'{folder}' isn't a Stanley project (it has no stanley.json).");
 
         var repository = new ProjectRepository(folder);
+        if (!repository.IsNewerFormat)
+            return Read(repository, issueId, newer: false);
+        try
+        {
+            return Read(repository, issueId, newer: true);
+        }
+        // A later version may hold what this one can't make sense of at all: say why, not what tripped it up.
+        catch (Exception e) when (e is not NewerProjectFormatException && MyAssetsLibrary.IsUnreadable(e))
+        {
+            throw new NewerProjectFormatException(ProjectFormat.UnreadableNewerMessage, e);
+        }
+    }
+
+    private static ComicProject Read(ProjectRepository repository, IssueId? issueId, bool newer)
+    {
         var manifest = repository.LoadManifest();
         var issue = issueId is { } id ? repository.LoadIssue(id)
             : manifest.IssueIds.Count > 0 ? repository.LoadIssue(manifest.IssueIds[0])
@@ -266,7 +296,8 @@ public sealed class ComicProject
 
         return new ComicProject(repository.RootDirectory, manifest.Title, manifest.DefaultPageTrim, manifest.Format, issue, pages, records, saved,
             characters, [.. characters.Select(c => c.Id)], pictures, issuePictures, titlePage, savedTitlePage, issueOrder, otherIssues,
-            repository.ListObjectGroups());
+            repository.ListObjectGroups())
+        { NeedsNewerStanley = newer };
     }
 
     /// <summary>A new page at the project's size: one panel filling the live area, or the format's panels.</summary>
@@ -282,6 +313,7 @@ public sealed class ComicProject
     /// </summary>
     public IssueId NewIssue(string? number = null, string? title = null)
     {
+        ThrowIfNewer();
         if (Location is null)
             throw new InvalidOperationException("This comic hasn't been saved yet - save it first.");
 
@@ -309,6 +341,7 @@ public sealed class ComicProject
     /// </summary>
     public void DeleteIssue(IssueId id)
     {
+        ThrowIfNewer();
         if (Location is null)
             throw new InvalidOperationException("This comic hasn't been saved yet - save it first.");
         if (id == _issue.Id)
@@ -342,12 +375,15 @@ public sealed class ComicProject
         IReadOnlyList<CharacterDefinition>? characters = null, IReadOnlyDictionary<CharacterId, CharacterRevisionId>? issueLooks = null,
         IReadOnlyDictionary<string, ArtFile>? pictures = null, IReadOnlyCollection<ObjectGroup>? objectGroups = null)
     {
+        ThrowIfNewer();
         if (Location is null)
             throw new InvalidOperationException("This comic hasn't been saved yet - use SaveAs.");
 
         var repository = ProjectRepository.IsInitialized(Location)
             ? new ProjectRepository(Location)
             : ProjectRepository.Initialize(Location, Title, Trim, Format);
+        // Before anything is written: the comic on disk may have become a later version's since it was opened (a pull).
+        repository.EnsureWritable();
 
         var (issuePages, titlePage) = Split(pages);
         (_issue, _pageRecords, _savedPanels) = WritePages(repository, issuePages, pageNumbering ?? PageNumbering, issueLooks, prune: true);
@@ -523,10 +559,12 @@ public sealed class ComicProject
             List<IssueId> issueOrder = issueId != null ? original._issueOrder : [.. original._issueOrder, copy._issue.Id];
             return new ComicProject(original.Location, copy.Title, original.Trim, copy._format, copy._issue, copy.Pages, original._pageRecords, original._savedPanels,
                 copy.Characters, original._savedCharacters, copy.Pictures, original._savedPictures, copy.TitlePage, original._savedTitlePage,
-                issueOrder, original._otherIssues, copy.ObjectGroups);
+                issueOrder, original._otherIssues, copy.ObjectGroups)
+            { NeedsNewerStanley = copy.NeedsNewerStanley || original.NeedsNewerStanley };
         }
         return new ComicProject(null, copy.Title, copy.Trim, copy._format, copy._issue, copy.Pages, [], [], copy.Characters, [], copy.Pictures, [], copy.TitlePage,
-            objectGroups: copy.ObjectGroups);
+            objectGroups: copy.ObjectGroups)
+        { NeedsNewerStanley = copy.NeedsNewerStanley };
     }
 
     private (Issue Issue, Dictionary<PageId, Page> Records, Dictionary<PageId, HashSet<PanelId>> Saved) WritePages(
@@ -614,6 +652,9 @@ public sealed class ComicProject
         IReadOnlyList<CharacterDefinition>? characters = null, IReadOnlyDictionary<CharacterId, CharacterRevisionId>? issueLooks = null,
         IReadOnlyDictionary<string, ArtFile>? pictures = null, IReadOnlyCollection<ObjectGroup>? objectGroups = null)
     {
+        ThrowIfNewer();
+        if (Location is { } home && ProjectRepository.IsInitialized(home))
+            new ProjectRepository(home).EnsureWritable(); // or the copy would be made, and then not saved to
         var target = ChooseTargetFolder(Path.GetFullPath(folder));
         if (Title == UntitledTitle)
             Title = Path.GetFileName(target);

@@ -125,7 +125,9 @@ that confirms something that can't be undone (Delete an issue, Remove from My As
 Discard recovered work) carries `Classes="danger"` (red, RibbonStyles.axaml, #145). **Shift+click** adds a bubble, character or
 element to the selection, or drops it: a multi-selection stays in one panel and drags
 (tails along), nudges, copies/cuts/pastes/duplicates, Alt+drags and deletes as one undo step; the last one clicked
-drives the ribbon. **Lock layout** protects a page's panel geometry (move, resize,
+drives the ribbon. **Align and Distribute** (the inspector's Arrange section, Home › Arrange › Align, right-click; Alt+A/H/D/W/V/S)
+line a selection up or space it evenly - one thing alone against its panel - and a dragged bubble, character or element
+**snaps into line** with what else is in its panel, a guide showing meanwhile (`Alignment`, `SmartGuides`, docs/align-and-guides.md). **Lock layout** protects a page's panel geometry (move, resize,
 split, delete, re-tile) but leaves panels selectable, so a double-clicked character
 still lands in the selected one. **Resizing a panel scales what's in it** as one picture
 (`PanelContentScale`: as big as fits uncropped, held to the edges that didn't move, line
@@ -186,6 +188,13 @@ menu (`ThoughtCloudEditing`). **Insert › Scenery** draws plants and buildings 
 (`GroupElement.Recipe`: kind, seed, fullness or floors, width, roof..., colours; docs/generators.md) as an ordinary
 group of shapes, with Shuffle and its settings in the inspector redrawing it in place
 (`Generators`, `PlantSketcher`, `BuildingSketcher`); ungrouped it's plain shapes.
+A comic says which **project format version** it needs (`formatVersion` in `stanley.json`, absent = 1;
+`ProjectFormat`, docs/project-format.md): add a line to `ProjectFormat.Changes` with any change to what's saved
+that an older Stanley would lose on saving, and a comic from a newer Stanley opens to look at but is never
+written to (`ProjectRepository.EnsureWritable`, `ComicProject.NeedsNewerStanley`; the CLI refuses).
+**No `async void`**: an event handler that awaits is an `async Task` method run through `Guarded.Run`
+(Stanley.EditorFramework; docs/ui-shell.md §7), which logs what it throws and says so in the view's own problem
+line instead of crashing the app.
 `Stanley.App` is the single `stanley` executable: no args opens the Avalonia
 GUI (as does one existing `.stpack` file), any other args dispatch through a CLI (System.CommandLine; `init`, and `issue
 list`/`issue add`/`issue remove`, and `assets list`/`assets export`/`assets import` for My Assets and

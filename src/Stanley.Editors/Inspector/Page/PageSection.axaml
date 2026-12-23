@@ -92,7 +92,7 @@
         <CheckBox Name="MarginGuidesCheck" IsChecked="{Binding ShowMarginGuides}" Content="Margin guides"
                   ToolTip.Tip="Show the page margin as a dashed line while you work" />
         <CheckBox Name="SnapCheck" IsChecked="{Binding SnapEnabled}" Content="Snap to margins and gutters"
-                  ToolTip.Tip="Snap panel edges to the page margin and a gutter's width from other panels (hold Alt while dragging to place freely)" />
+                  ToolTip.Tip="Snap panel edges to the page margin and a gutter's width from other panels, and anything you drag in a panel into line with what's around it (hold Alt while dragging to place freely)" />
       </StackPanel>
     </Border>
 
