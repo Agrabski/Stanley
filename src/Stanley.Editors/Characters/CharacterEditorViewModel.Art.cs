@@ -248,9 +248,33 @@ public sealed partial class CharacterEditorViewModel
 
     public void EndArtDrag()
     {
+        if (_dragBaseline is null)
+            return;
         _dragBaseline = null;
         if (IsGestureActive)
             CommitGesture();
+        // What waited for the drag to be over (RaiseArtDragged); a click that moved nothing has nothing waiting.
+        if (_artDragged)
+            RaiseCharacterChanged();
+        _artDragged = false;
+    }
+
+    private bool _artDragged;
+
+    /// <summary>Whether a sticker's art is being dragged across the stage, between <see cref="BeginArtDrag"/> and <see cref="EndArtDrag"/>.</summary>
+    private bool IsDraggingArt => _dragBaseline is not null;
+
+    /// <summary>
+    /// One pointer move of an art drag (#190): the stage follows it, and nothing else. Every gallery shows
+    /// the character in each of its choices, the worn list and the colours too; told of every move they
+    /// were all made and laid out again - more work than drawing the stage - for pictures in which a
+    /// print a few millimetres over can't be seen. They hear of it once, when the drag ends.
+    /// </summary>
+    private void RaiseArtDragged()
+    {
+        _artDragged = true;
+        _lookWorking = null;
+        OnPropertyChanged(nameof(LookWorking));
     }
 
     private void RaiseArtChanged()
