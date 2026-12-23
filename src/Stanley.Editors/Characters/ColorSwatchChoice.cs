@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 namespace Stanley.Editors;
 
 /// <summary>A colour on offer for one colour slot.</summary>
@@ -15,5 +16,5 @@ public sealed record RainbowBand(int Index, ColorValue Color, bool IsSelected)
 {
 	public IBrush Brush { get; } = new SolidColorBrush(Avalonia.Media.Color.Parse(ColorSwatchChoice.ColorHex(Color)));
 
-	public string Tip => IsSelected ? $"Band {Index + 1} - pick its colour below" : $"Band {Index + 1} - click to change its colour";
+	public string Tip => IsSelected ? T("Band {0} - pick its colour below", Index + 1) : T("Band {0} - click to change its colour", Index + 1);
 }

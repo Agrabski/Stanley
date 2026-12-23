@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.StickerRibbonTab"
              x:DataType="local:CharacterEditorViewModel">
@@ -7,8 +8,8 @@
     <DockPanel Classes="group">
       <StackPanel Spacing="6" Margin="0,4,0,0">
         <ComboBox Name="WornPicker" Width="170" FontSize="12" ItemsSource="{Binding WornStickers}" SelectedItem="{Binding SelectedWorn}"
-                  ToolTip.Tip="What you're working on - or click it on the character" />
-        <Button Name="DeselectStickerButton" Classes="small" Command="{Binding DeselectStickerCommand}" HorizontalAlignment="Left">Done</Button>
+                  ToolTip.Tip="{l:T 'What you\'re working on - or click it on the character'}" />
+        <Button Name="DeselectStickerButton" Classes="small" Command="{Binding DeselectStickerCommand}" HorizontalAlignment="Left" Content="{l:T 'Done'}" />
       </StackPanel>
       <TextBlock Classes="groupLabel" Text="{Binding SelectedStickerName}" />
     </DockPanel>
@@ -34,7 +35,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Worn" ToolTip.Tip="How it's worn - kept with the look you're editing; right-click it on a page for one panel only" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Worn'}" ToolTip.Tip="{l:T 'How it\'s worn - kept with the look you\'re editing; right-click it on a page for one panel only'}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasSelectedStickerStyles}" />
 
@@ -51,7 +52,7 @@
             </ContentControl.ContentTemplate>
           </ContentControl>
           <CheckBox Name="OverGlassesBox" IsChecked="{Binding SelectedOverGlasses}" IsVisible="{Binding CanSetOverGlasses}" FontSize="12"
-                    ToolTip.Tip="Paint it over glasses too - a long fringe over one eye covers that lens">Over glasses</CheckBox>
+                    ToolTip.Tip="{l:T 'Paint it over glasses too - a long fringe over one eye covers that lens'}" Content="{l:T 'Over glasses'}" />
         </StackPanel>
         <StackPanel Spacing="2" MaxWidth="170" IsVisible="{Binding CanFollowHair}">
           <Button Name="SameAsHairButton" Classes="small" Command="{Binding SameAsHairCommand}" HorizontalAlignment="Left"
@@ -65,35 +66,35 @@
 
     <DockPanel Classes="group" IsVisible="{Binding HasEyeSpacing}">
       <Grid ColumnDefinitions="Auto,Auto,46" RowDefinitions="24" ColumnSpacing="6" VerticalAlignment="Top">
-        <TextBlock Text="Spacing" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Text="{l:T 'Spacing'}" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="EyeSpacingSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinEyeSpacing}" Maximum="{Binding MaxEyeSpacing}" Value="{Binding SelectedEyeSpacing}"
-                ToolTip.Tip="How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is" />
+                ToolTip.Tip="{l:T 'How far apart the eyes are - closer when big eyes run off the face. Their size stays as it is'}" />
         <local:SliderValueBox Grid.Column="2" For="{Binding #EyeSpacingSlider}" Display="{Binding SelectedEyeSpacing, StringFormat='{}{0:0}%'}" />
       </Grid>
-      <TextBlock Classes="groupLabel" Text="Eyes" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Eyes'}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasEyeSpacing}" />
 
     <DockPanel Classes="group" IsVisible="{Binding HasArtParts}">
       <StackPanel Spacing="2">
         <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
-          <TextBlock Text="Size" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Text="{l:T 'Size'}" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="ArtScaleSlider" Grid.Column="1" Classes="body" Minimum="10" Maximum="300" Value="{Binding SelectedArtScale}"
-                  ToolTip.Tip="How big it is, compared with how it was drawn" />
+                  ToolTip.Tip="{l:T 'How big it is, compared with how it was drawn'}" />
           <local:SliderValueBox Grid.Column="2" For="{Binding #ArtScaleSlider}" Display="{Binding SelectedArtScale, StringFormat='{}{0:0}%'}" />
-          <TextBlock Grid.Row="1" Text="Turn" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="1" Text="{l:T 'Turn'}" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="ArtTurnSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="-180" Maximum="180" Value="{Binding SelectedArtRotation}"
-                  ToolTip.Tip="Turn it" />
+                  ToolTip.Tip="{l:T 'Turn it'}" />
           <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #ArtTurnSlider}" Display="{Binding SelectedArtRotation, StringFormat='{}{0:0}°'}" />
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasDrawnArt}">
           <CheckBox Name="HugShapeBox" IsChecked="{Binding SelectedHugsShape}" FontSize="12" Margin="0,-4"
-                    ToolTip.Tip="Bend with the body (hair, prints) instead of keeping its own shape (eyes, logos)">Hug the shape</CheckBox>
+                    ToolTip.Tip="{l:T 'Bend with the body (hair, prints) instead of keeping its own shape (eyes, logos)'}" Content="{l:T 'Hug the shape'}" />
           <Button Name="EditArtButton" Classes="small" Command="{Binding EditSelectedArtCommand}"
-                  ToolTip.Tip="Open this view of it in your SVG editor - saves come back here">Edit drawing...</Button>
+                  ToolTip.Tip="{l:T 'Open this view of it in your SVG editor - saves come back here'}" Content="{l:T 'Edit drawing...'}" />
         </StackPanel>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Art" ToolTip.Tip="Drag it on the character to move it" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Art'}" ToolTip.Tip="{l:T 'Drag it on the character to move it'}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasArtParts}" />
 
@@ -102,8 +103,8 @@
       <StackPanel Spacing="4" Margin="0,2,0,0">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBox Name="PrintTextBox" Width="170" FontSize="12" Text="{Binding SelectedText, UpdateSourceTrigger=LostFocus}"
-                   ToolTip.Tip="What it says - emoji too (Enter to apply)" />
-          <ToggleButton Name="PrintBoldButton" Classes="small" IsChecked="{Binding SelectedTextBold}" FontWeight="Bold" ToolTip.Tip="Bold">B</ToggleButton>
+                   ToolTip.Tip="{l:T 'What it says - emoji too (Enter to apply)'}" />
+          <ToggleButton Name="PrintBoldButton" Classes="small" IsChecked="{Binding SelectedTextBold}" FontWeight="Bold" ToolTip.Tip="{l:T 'Bold'}">B</ToggleButton>
         </StackPanel>
         <ItemsControl Name="PrintEmoji" ItemsSource="{Binding CommonEmoji}">
           <ItemsControl.ItemsPanel>
@@ -111,31 +112,31 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="x:String">
-              <Button Classes="small" Padding="2,0" Content="{Binding}" FontSize="15" FontFamily="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji" ToolTip.Tip="Add it to the text"
+              <Button Classes="small" Padding="2,0" Content="{Binding}" FontSize="15" FontFamily="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji" ToolTip.Tip="{l:T 'Add it to the text'}"
                       Command="{Binding $parent[ItemsControl].((local:CharacterEditorViewModel)DataContext).InsertEmojiCommand}" CommandParameter="{Binding}" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Text" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Text'}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding SelectedIsTextPrint}" />
     <DockPanel Classes="group" IsVisible="{Binding HasFit}">
       <Grid ColumnDefinitions="Auto,Auto,34" RowDefinitions="24,24,24" ColumnSpacing="6">
-        <TextBlock Text="Length" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasLength}" />
+        <TextBlock Text="{l:T 'Length'}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasLength}" />
         <Slider Name="LengthSlider" Grid.Column="1" Classes="body" Minimum="0" Maximum="100" Value="{Binding SelectedLength}" IsVisible="{Binding HasLength}"
-                ToolTip.Tip="How far down it reaches: crop top to long, shorts to trousers, mini to maxi" />
+                ToolTip.Tip="{l:T 'How far down it reaches: crop top to long, shorts to trousers, mini to maxi'}" />
         <local:SliderValueBox Grid.Column="2" For="{Binding #LengthSlider}" Display="{Binding SelectedLength, StringFormat='{}{0:0}'}" IsVisible="{Binding HasLength}" />
-        <TextBlock Grid.Row="1" Text="Sleeves" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasSleeves}" />
+        <TextBlock Grid.Row="1" Text="{l:T 'Sleeves'}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasSleeves}" />
         <Slider Name="SleevesSlider" Grid.Row="1" Grid.Column="1" Classes="body" Minimum="0" Maximum="100" Value="{Binding SelectedSleeves}" IsVisible="{Binding HasSleeves}"
-                ToolTip.Tip="How far down the arm the sleeves reach" />
+                ToolTip.Tip="{l:T 'How far down the arm the sleeves reach'}" />
         <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #SleevesSlider}" Display="{Binding SelectedSleeves, StringFormat='{}{0:0}'}" IsVisible="{Binding HasSleeves}" />
-        <TextBlock Grid.Row="2" Text="Fit" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="{l:T 'Fit', Context=clothes}" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="FitSlider" Grid.Row="2" Grid.Column="1" Classes="body" Minimum="0" Maximum="50" Value="{Binding SelectedFit}"
-                ToolTip.Tip="Skin tight to baggy" />
+                ToolTip.Tip="{l:T 'Skin tight to baggy'}" />
         <local:SliderValueBox Grid.Row="2" Grid.Column="2" For="{Binding #FitSlider}" Display="{Binding SelectedFit, StringFormat='{}{0:0}'}" />
       </Grid>
-      <TextBlock Classes="groupLabel" Text="Fit" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Fit', Context=clothes}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasFit}" />
 
@@ -143,24 +144,24 @@
       <StackPanel Orientation="Horizontal">
         <StackPanel VerticalAlignment="Center" Spacing="1">
           <Button Name="StickerUpButton" Classes="small" Command="{Binding MoveSelectedUpCommand}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="Over the next one in the same slot">Forward</Button>
+                  ToolTip.Tip="{l:T 'Over the next one in the same slot'}" Content="{l:T 'Forward'}" />
           <Button Name="StickerDownButton" Classes="small" Command="{Binding MoveSelectedDownCommand}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="Under the previous one in the same slot">Back</Button>
+                  ToolTip.Tip="{l:T 'Under the previous one in the same slot'}" Content="{l:T 'Back', Context=order}" />
         </StackPanel>
         <StackPanel VerticalAlignment="Center" Spacing="1" Margin="6,0,0,0">
           <Button Name="TakeOffButton" Classes="small" Command="{Binding TakeOffSelectedCommand}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="Stop wearing it - it stays in the wardrobe">Take off</Button>
+                  ToolTip.Tip="{l:T 'Stop wearing it - it stays in the wardrobe'}" Content="{l:T 'Take off'}" />
           <Button Name="RemoveStickerButton" Classes="small" Command="{Binding RemoveSelectedCommand}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="Out of the wardrobe altogether">Remove</Button>
+                  ToolTip.Tip="{l:T 'Out of the wardrobe altogether'}" Content="{l:T 'Remove'}" />
         </StackPanel>
         <!-- Prints and badges only: as many of the same one as you like. -->
         <Button Name="DuplicateStickerButton" Classes="small" Command="{Binding DuplicateSelectedCommand}" IsVisible="{Binding CanDuplicateSelected}"
-                VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="Another one just like it, a step aside - drag it where it goes">Duplicate</Button>
+                VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="{l:T 'Another one just like it, a step aside - drag it where it goes'}" Content="{l:T 'Duplicate'}" />
         <!-- Only for one the user drew, imported or changed: the starter library's are in every comic already. -->
         <Button Name="KeepStickerButton" Classes="small" Command="{Binding KeepStickerInMyAssetsCommand}" IsVisible="{Binding ShowsKeepSticker}" VerticalAlignment="Center" Margin="6,0,0,0"
                 Content="{Binding KeepStickerText}" ToolTip.Tip="{Binding KeepStickerTip}" ToolTip.ShowOnDisabled="True" />
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Wear" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Wear'}" />
     </DockPanel>
   </StackPanel>
 </UserControl>

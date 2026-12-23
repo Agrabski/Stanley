@@ -4,6 +4,7 @@ using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -257,16 +258,16 @@ public partial class CharacterEditorView
         {
             var index = hit.Index;
             vm.SelectPoint(index);
-            items.Add(Item("Smooth point", () => vm.SetPointKind(index, AnchorHandleKind.Smooth)));
-            items.Add(Item("Corner point", () => vm.SetPointKind(index, AnchorHandleKind.Corner)));
-            var delete = Item("Delete point", vm.DeleteSelectedPoint, "Delete");
+            items.Add(Item(T("Smooth point"), () => vm.SetPointKind(index, AnchorHandleKind.Smooth)));
+            items.Add(Item(T("Corner point"), () => vm.SetPointKind(index, AnchorHandleKind.Corner)));
+            var delete = Item(T("Delete point"), vm.DeleteSelectedPoint, "Delete");
             delete.IsEnabled = vm.CanDeleteSelectedPoint;
             items.Add(delete);
         }
         else if (hit is { Kind: ModuleEditHitKind.Outline })
         {
             var (segment, t) = (hit.Segment, hit.T);
-            items.Add(Item("Add point", () =>
+            items.Add(Item(T("Add point"), () =>
             {
                 if (vm.BeginInsertPoint(segment, t) >= 0)
                     vm.EndPointDrag();
@@ -286,13 +287,13 @@ public partial class CharacterEditorView
         if (items.Count > 0)
             items.Add(new Separator());
         items.Add(vm.IsEditingPoints
-            ? Item("Done editing points", () => vm.IsEditingPoints = false, "Escape")
-            : Item("Edit points", () => vm.IsEditingPoints = true, "Enter"));
+            ? Item(T("Done editing points"), () => vm.IsEditingPoints = false, "Escape")
+            : Item(T("Edit points"), () => vm.IsEditingPoints = true, "Enter"));
         items.Add(vm.IsEditingSockets
-            ? Item("Done editing sockets", () => vm.IsEditingSockets = false, "Escape")
-            : Item("Edit sockets", () => vm.IsEditingSockets = true));
+            ? Item(T("Done editing sockets"), () => vm.IsEditingSockets = false, "Escape")
+            : Item(T("Edit sockets"), () => vm.IsEditingSockets = true));
         if (vm.CanResetSockets)
-            items.Add(Item("Reset sockets", () => vm.ResetSocketsCommand.Execute(null)));
+            items.Add(Item(T("Reset sockets"), () => vm.ResetSocketsCommand.Execute(null)));
         if (!vm.IsEditingPoints && !vm.IsEditingSockets)
         {
             items.Add(new Separator());

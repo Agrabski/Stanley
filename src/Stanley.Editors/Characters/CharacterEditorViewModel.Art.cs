@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -77,7 +78,7 @@ public sealed partial class CharacterEditorViewModel
         var asset = SelectedSticker is { HasArt: true, HasText: false } selected && selected.Sticker.Slot == slot ? selected : null;
         if (asset is null)
         {
-            asset = StickerImport.NewDrawn(slot, UniqueName($"My {StickerSlots.Get(slot).Label.ToLowerInvariant()}"), DrawnView);
+            asset = StickerImport.NewDrawn(slot, UniqueName(T("My {0}", T(StickerSlots.Get(slot).Label).ToLowerInvariant())), DrawnView);
             ShowMessage(null);
             var drawn = asset;
             ApplyLook(c => LookEditing.Wear(c, drawn));
@@ -98,7 +99,7 @@ public sealed partial class CharacterEditorViewModel
     /// undoing it goes back to that page, not to this editor). Returns what to tell the user.
     /// </summary>
     public string DrawVariant(StickerId id, string variant, ViewAngle view, object? historySource = null) =>
-        Committed.Wardrobe.Find(id) is { } asset ? OpenArt(asset, variant, view, historySource) : "That sticker isn't there any more.";
+        Committed.Wardrobe.Find(id) is { } asset ? OpenArt(asset, variant, view, historySource) : T("That sticker isn't there any more.");
 
     private string OpenArt(StickerAsset asset, string variant, ViewAngle view, object? historySource)
     {
@@ -108,7 +109,7 @@ public sealed partial class CharacterEditorViewModel
         // A sticker's first variant is the sticker; any other is named after its expression (or style) too.
         var first = asset.Sticker.Variants.Count == 0 || asset.Sticker.Variants[0] == variant;
         var variantName = StickerSlots.Get(asset.Sticker.Slot).IsFace ? ExpressionPresets.VariantName(asset.Sticker.Slot, variant) : LookEditing.StyleName(variant);
-        var name = first ? asset.Sticker.Name : $"{asset.Sticker.Name} ({variantName.ToLowerInvariant()})";
+        var name = first ? asset.Sticker.Name : $"{asset.Sticker.Name} ({T(variantName).ToLowerInvariant()})";
         var fileName = $"{Slug(asset.Sticker.Name)}-{id.Value}-{(first ? "" : Slug(variant) + "-")}{StickerAsset.ViewFileStem(view)}.svg";
         var session = ArtEditing.Edit(fileName, StickerImport.ArtToEdit(asset, view, variant), text =>
         {
@@ -116,12 +117,12 @@ public sealed partial class CharacterEditorViewModel
                 ReimportArt(id, view, text, variant);
         }, out var error);
         if (session is null)
-            return $"Couldn't write the drawing: {error}";
+            return T("Couldn't write the drawing: {0}", error);
         _artEdits[(id, variant, view)] = session;
         return error is not null
-            ? $"Drawing {name}: {error}."
-            : $"Drawing {name} in {session.Path} - every save there updates it here." +
-              (view == ViewAngle.Front ? " Switch to Side and draw again for the side view; Turned follows the front." : "");
+            ? T("Drawing {0}: {1}.", name, error)
+            : T("Drawing {0} in {1} - every save there updates it here.", name, session.Path) +
+              (view == ViewAngle.Front ? T(" Switch to Side and draw again for the side view; Turned follows the front.") : "");
     }
 
     /// <summary>A new version of a drawing (of <paramref name="variant"/>, else the sticker's first), saved in the user's editor: one undo step. Anything it doesn't draw is said in the status bar.</summary>
@@ -148,17 +149,17 @@ public sealed partial class CharacterEditorViewModel
     public bool ImportArt(string slot, string fileName, ArtFile file)
     {
         var name = Path.GetFileNameWithoutExtension(fileName);
-        var result = StickerImport.FromFile(slot, UniqueName(name.Length == 0 ? "Imported" : name), file, DrawnView);
+        var result = StickerImport.FromFile(slot, UniqueName(name.Length == 0 ? T("Imported") : name), file, DrawnView);
         if (result.Asset is not { } asset)
         {
-            ShowMessage($"Couldn't import {fileName}: {result.Error}.");
+            ShowMessage(T("Couldn't import {0}: {1}.", fileName, result.Error));
             return false;
         }
         ApplyLook(c => LookEditing.Wear(c, asset));
         SelectSticker(asset.Id);
         ShowMessage(result.Report.Count > 0
             ? $"{fileName}: {string.Join("; ", result.Report)}."
-            : $"Imported {fileName} - drag it on the character to move it; size and turn it {Where("on the Sticker tab", "under Sticker")}.");
+            : T("Imported {0} - drag it on the character to move it; size and turn it {1}.", fileName, Where(T("on the Sticker tab"), T("under Sticker"))));
         return true;
     }
 

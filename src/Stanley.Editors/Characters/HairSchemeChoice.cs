@@ -3,6 +3,7 @@ using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 namespace Stanley.Editors;
 
 /// <summary>
@@ -16,13 +17,13 @@ public sealed record HairSchemeChoice(HairScheme Scheme, string Label, Character
 {
 	public string Tip => Scheme switch
 	{
-		HairScheme.Natural => "Every piece back to the hair colour, no dye",
-		HairScheme.TwoTone => "The top and the fringe in the accent colour",
-		HairScheme.Peekaboo => "The hair underneath, at the back, in the accent colour",
-		HairScheme.FringeOnly => "Just the fringe in the accent colour",
-		HairScheme.DipDye => "The ends dipped in the accent colour",
-		HairScheme.Ombre => "Fading into the accent colour",
-		_ => "Every colour of the rainbow, in bands"
+		HairScheme.Natural => T("Every piece back to the hair colour, no dye"),
+		HairScheme.TwoTone => T("The top and the fringe in the accent colour"),
+		HairScheme.Peekaboo => T("The hair underneath, at the back, in the accent colour"),
+		HairScheme.FringeOnly => T("Just the fringe in the accent colour"),
+		HairScheme.DipDye => T("The ends dipped in the accent colour"),
+		HairScheme.Ombre => T("Fading into the accent colour"),
+		_ => T("Every colour of the rainbow, in bands")
 	};
 }
 

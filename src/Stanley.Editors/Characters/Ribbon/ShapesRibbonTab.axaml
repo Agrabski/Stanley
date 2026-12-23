@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.ShapesRibbonTab"
              x:DataType="local:CharacterEditorViewModel">
@@ -31,7 +32,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Creature" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Creature'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -56,7 +57,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Parts" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Parts'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -64,18 +65,18 @@
       <StackPanel Spacing="6" Margin="0,4,0,0">
         <StackPanel Orientation="Horizontal" Spacing="1">
           <RadioButton Name="JoinedButton" Classes="small" GroupName="ShapesJoined" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsJoinedBody}"
-                       ToolTip.Tip="Joined - the pieces meet seamlessly, one creature">Joined</RadioButton>
+                       ToolTip.Tip="{l:T 'Joined - the pieces meet seamlessly, one creature'}" Content="{l:T 'Joined'}" />
           <RadioButton Name="SeparateButton" Classes="small" GroupName="ShapesJoined" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSeparateBody}"
-                       ToolTip.Tip="Separate - every piece keeps its own outline, like building blocks">Separate</RadioButton>
+                       ToolTip.Tip="{l:T 'Separate - every piece keeps its own outline, like building blocks'}" Content="{l:T 'Separate'}" />
         </StackPanel>
         <Grid ColumnDefinitions="Auto,Auto,46" ColumnSpacing="6">
-          <TextBlock Text="Height" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Text="{l:T 'Height', Context=body}" FontSize="12" VerticalAlignment="Center" />
           <Slider Name="BodyHeightSlider" Grid.Column="1" Classes="body" Minimum="{Binding MinBodyHeightPercent}" Maximum="{Binding MaxBodyHeightPercent}"
-                  Value="{Binding BodyHeightPercent}" ToolTip.Tip="How tall, relative to an average adult (100%) - every part grows or shrinks together" />
+                  Value="{Binding BodyHeightPercent}" ToolTip.Tip="{l:T 'How tall, relative to an average adult (100%) - every part grows or shrinks together'}" />
           <local:SliderValueBox Grid.Column="2" For="{Binding #BodyHeightSlider}" Display="{Binding HeightText}" />
         </Grid>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Body" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Body'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -91,14 +92,14 @@
             <DataTemplate x:DataType="local:SkinSwatch">
               <Button Classes="small" Width="26" Height="22" Padding="3" Margin="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                       Command="{Binding $parent[ItemsControl].((local:CharacterEditorViewModel)DataContext).SetSkinCommand}"
-                      CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                      CommandParameter="{Binding}" ToolTip.Tip="{Binding Label}">
                 <Border Background="{Binding Brush}" BorderBrush="#60000000" BorderThickness="1" CornerRadius="2" />
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <Button Grid.Column="1" Name="MoreSkinColorsButton" Classes="small" Height="70" Padding="4,2" Margin="2,1,0,0" VerticalAlignment="Top"
-                ToolTip.Tip="More Colors… - pick any skin colour" Command="{Binding PickCustomSkinColorCommand}" CommandParameter="{Binding $self}">
+                ToolTip.Tip="{l:T 'More Colors… - pick any skin colour'}" Command="{Binding PickCustomSkinColorCommand}" CommandParameter="{Binding $self}">
           <StackPanel Spacing="4">
             <UniformGrid Rows="2" Columns="2" Width="14" Height="14" HorizontalAlignment="Center">
               <Border Background="#ed7d31" />
@@ -106,48 +107,48 @@
               <Border Background="#4472c4" />
               <Border Background="#70ad47" />
             </UniformGrid>
-            <TextBlock Text="More…" FontSize="11" HorizontalAlignment="Center" />
+            <TextBlock Text="{l:T 'More…'}" FontSize="11" HorizontalAlignment="Center" />
           </StackPanel>
         </Button>
       </Grid>
-      <TextBlock Classes="groupLabel" Text="Skin" ToolTip.Tip="Every part without a colour of its own" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Skin'}" ToolTip.Tip="{l:T 'Every part without a colour of its own'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
     <DockPanel Classes="group">
       <StackPanel Spacing="6" Margin="0,4,0,0">
         <TextBox Name="NameBox" Width="150" Height="26" FontSize="12" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
-                 ToolTip.Tip="The character's name (Enter to apply)" />
-        <CheckBox Name="LineUpCheck" IsChecked="{Binding ShowLineUp}" Focusable="False" FontSize="12" Content="Compare with others" />
+                 ToolTip.Tip="{l:T 'The character\'s name (Enter to apply)'}" />
+        <CheckBox Name="LineUpCheck" IsChecked="{Binding ShowLineUp}" Focusable="False" FontSize="12" Content="{l:T 'Compare with others'}" />
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Character" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Character'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
     <DockPanel Classes="group">
       <StackPanel Orientation="Horizontal">
         <RadioButton Name="FrontPreviewButton" Classes="tool" GroupName="ShapesPreviewAngle" Theme="{StaticResource {x:Type ToggleButton}}"
-                     IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="Look at the character from the front">
-          <StackPanel><PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="Front" /></StackPanel>
+                     IsChecked="{Binding IsFrontPreview}" ToolTip.Tip="{l:T 'Look at the character from the front'}">
+          <StackPanel><PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="{l:T 'Front'}" /></StackPanel>
         </RadioButton>
         <RadioButton Name="TurnedPreviewButton" Classes="tool" GroupName="ShapesPreviewAngle" Theme="{StaticResource {x:Type ToggleButton}}"
-                     IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="Look at the character partly turned, between the front and the side">
-          <StackPanel><PathIcon Data="{StaticResource TurnedViewIcon}" /><TextBlock Text="Turned" /></StackPanel>
+                     IsChecked="{Binding IsTurnedPreview}" ToolTip.Tip="{l:T 'Look at the character partly turned, between the front and the side'}">
+          <StackPanel><PathIcon Data="{StaticResource TurnedViewIcon}" /><TextBlock Text="{l:T 'Turned'}" /></StackPanel>
         </RadioButton>
         <RadioButton Name="SidePreviewButton" Classes="tool" GroupName="ShapesPreviewAngle" Theme="{StaticResource {x:Type ToggleButton}}"
-                     IsChecked="{Binding IsSidePreview}" ToolTip.Tip="Look at the character from the side - the same body, seen side on">
-          <StackPanel><PathIcon Data="{StaticResource SideViewIcon}" /><TextBlock Text="Side" /></StackPanel>
+                     IsChecked="{Binding IsSidePreview}" ToolTip.Tip="{l:T 'Look at the character from the side - the same body, seen side on'}">
+          <StackPanel><PathIcon Data="{StaticResource SideViewIcon}" /><TextBlock Text="{l:T 'Side'}" /></StackPanel>
         </RadioButton>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="View" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'View'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
     <DockPanel Classes="group">
-      <Button Name="BackToPageButton" Classes="tool" Command="{Binding BackToPageCommand}" ToolTip.Tip="Back to the page (the Pages pane works too)">
-        <StackPanel><PathIcon Data="{StaticResource CloseIcon}" /><TextBlock Text="Close" /></StackPanel>
+      <Button Name="BackToPageButton" Classes="tool" Command="{Binding BackToPageCommand}" ToolTip.Tip="{l:T 'Back to the page (the Pages pane works too)'}">
+        <StackPanel><PathIcon Data="{StaticResource CloseIcon}" /><TextBlock Text="{l:T 'Close'}" /></StackPanel>
       </Button>
-      <TextBlock Classes="groupLabel" Text="Back to page" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Back to page'}" />
     </DockPanel>
   </StackPanel>
 </UserControl>

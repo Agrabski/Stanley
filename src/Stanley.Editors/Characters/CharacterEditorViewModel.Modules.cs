@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Serialization;
 using Stanley.StickerLibrary;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -172,7 +173,10 @@ public sealed partial class CharacterEditorViewModel
     public bool SelectedModuleIsLimb => _selectedModule?.IsLimb() == true;
 
     /// <summary>"Head", "Torso", "Arms" or "Legs": the Module tab's title.</summary>
-    public string SelectedModuleName => _selectedModule is { } part ? ModuleNames.Title(part) : "";
+    public string SelectedModuleName => _selectedModule is { } part ? ModuleNames.Label(part) : "";
+
+    /// <summary>The selected part as a sentence names it: "head", "arms".</summary>
+    private string SelectedModuleNoun => _selectedModule is { } part ? ModuleNames.Noun(part) : "";
 
     /// <summary>Picks a part (null lets go). A part the character hasn't got can't be picked; picking one lets go of any sticker.</summary>
     public void SelectModule(ModulePart? part)
@@ -245,20 +249,20 @@ public sealed partial class CharacterEditorViewModel
             var fill = ModuleFill(module.ColorSlot);
             var aspect = module.Width / module.Height;
             var current = ShapeLibrary.SourceOf(module.Shape);
-            ModuleShapeChoice Choice(LibraryShape shape) => new(shape.DisplayName, part, null, shape,
+            ModuleShapeChoice Choice(LibraryShape shape) => new(T(shape.DisplayName), part, null, shape,
                 ModuleSockets.Flipped(shape.Shape, module.FlipX == true, module.FlipY == true), aspect, fill, current?.Key == shape.Key,
-                current?.Key == shape.Key ? $"{shape.DisplayName} - the {part.Noun()} now" : $"Make the {part.Noun()} {Article(shape.DisplayName)} - its size, colour and place stay");
+                current?.Key == shape.Key ? T("{0} - the {1} now", T(shape.DisplayName), ModuleNames.Noun(part)) : T("Make the {0} {1} - its size, colour and place stay", ModuleNames.Noun(part), Article(shape.DisplayName)));
             var sections = ShapeLibrary.Categories
-                .Select(category => new ModuleShapeSection(ShapeLibrary.DisplayName(category), ShapeLibrary.ForKind(kind, category).Select(Choice).ToList()))
+                .Select(category => new ModuleShapeSection(T(ShapeLibrary.DisplayName(category)), ShapeLibrary.ForKind(kind, category).Select(Choice).ToList()))
                 .Where(s => s.Choices.Count > 0)
                 .ToList();
-            if (MyShapesSection(part, null, module.Shape, aspect, fill, $"the {part.Noun()}", module.FlipX == true, module.FlipY == true) is { } mine)
+            if (MyShapesSection(part, null, module.Shape, aspect, fill, ModuleNames.The(part), module.FlipX == true, module.FlipY == true) is { } mine)
                 sections.Add(mine);
             var other = kind == ShapeLibrary.Head ? ShapeLibrary.Torso : ShapeLibrary.Head;
-            sections.Add(new ModuleShapeSection(other == ShapeLibrary.Head ? "Head shapes" : "Torso shapes", ShapeLibrary.ForKind(other).Select(Choice).ToList()));
-            return new ModuleShapeGallery("Shape", current?.DisplayName ?? KeptShapeName(module.Shape) ?? "Your own",
+            sections.Add(new ModuleShapeSection(other == ShapeLibrary.Head ? T("Head shapes") : T("Torso shapes"), ShapeLibrary.ForKind(other).Select(Choice).ToList()));
+            return new ModuleShapeGallery(T("Shape"), current is null ? KeptShapeName(module.Shape) ?? T("Your own") : T(current.DisplayName),
                 ModuleSockets.Flipped(module.Shape, module.FlipX == true, module.FlipY == true), aspect, fill, sections,
-                $"The {part.Noun()}'s shape - pick another; its size, colour and place stay", SwapModuleShapeCommand);
+                T("The {0}'s shape - pick another; its size, colour and place stay", ModuleNames.Noun(part)), SwapModuleShapeCommand);
         }
     }
 
@@ -311,7 +315,7 @@ public sealed partial class CharacterEditorViewModel
     public double MaxLimbEndSize => ModularBodies.MaxEndSize * 100;
 
     /// <summary>"Hand" or "Foot", for the selected limb's end.</summary>
-    public string LimbEndName => _selectedModule == ModulePart.Legs ? "Foot" : "Hand";
+    public string LimbEndName => _selectedModule == ModulePart.Legs ? T("Foot") : T("Hand");
 
     /// <summary>The selected limb's hand or foot gallery: its own round end, then the library's by category.</summary>
     public ModuleShapeGallery? LimbEndGallery => LimbGallery(LimbPiece.End);
@@ -328,35 +332,36 @@ public sealed partial class CharacterEditorViewModel
             return null;
         var fill = ModuleFill(limb.ColorSlot);
         var end = piece == LimbPiece.End;
-        var (label, noun) = piece switch
+        var legs = part == ModulePart.Legs;
+        var (label, noun, their) = piece switch
         {
-            LimbPiece.End => (LimbEndName, part == ModulePart.Legs ? "feet" : "hands"),
-            LimbPiece.Upper => ("Upper", part == ModulePart.Legs ? "thighs" : "upper arms"),
-            _ => ("Lower", part == ModulePart.Legs ? "shins" : "forearms"),
+            LimbPiece.End => (LimbEndName, legs ? T("feet") : T("hands"), legs ? T("their feet") : T("their hands")),
+            LimbPiece.Upper => (T("Upper"), legs ? T("thighs") : T("upper arms"), legs ? T("their thighs") : T("their upper arms")),
+            _ => (T("Lower"), legs ? T("shins") : T("forearms"), legs ? T("their shins") : T("their forearms")),
         };
         var aspect = end ? 1 : LimbAspect(limb) * 2;
         var shape = ModuleEditing.ShapeOf(limb, piece);
         var current = shape is null ? null : ShapeLibrary.SourceOf(shape);
-        var none = end ? "Round" : "Capsule";
+        var none = end ? T("Round") : T("Capsule");
         var noneIcon = end ? ModuleShapes.Ellipse() : ModuleShapes.RoundedRectangle(0.5);
         var choices = new List<ModuleShapeChoice>
         {
             new(none, part, piece, null, noneIcon, aspect, fill, shape is null,
-                shape is null ? $"{none} - the {noun} now" : $"Plain {none.ToLowerInvariant()} {noun}"),
+                shape is null ? T("{0} - the {1} now", none, noun) : end ? T("Plain round {0}", noun) : T("Plain capsule {0}", noun)),
         };
         var sections = new List<ModuleShapeSection> { new("", choices) };
         var kind = ShapeLibrary.KindFor(part, piece);
         foreach (var category in ShapeLibrary.Categories)
         {
-            var items = ShapeLibrary.ForKind(kind, category).Select(s => new ModuleShapeChoice(s.DisplayName, part, piece, s, s.Shape, aspect, fill, current?.Key == s.Key,
-                current?.Key == s.Key ? $"{s.DisplayName} - the {noun} now" : $"Give the {part.Noun()} {s.DisplayName.ToLowerInvariant()} {noun}")).ToList();
+            var items = ShapeLibrary.ForKind(kind, category).Select(s => new ModuleShapeChoice(T(s.DisplayName), part, piece, s, s.Shape, aspect, fill, current?.Key == s.Key,
+                current?.Key == s.Key ? T("{0} - the {1} now", T(s.DisplayName), noun) : T("Give the {0} {1} {2}", ModuleNames.Noun(part), T(s.DisplayName).ToLowerInvariant(), noun))).ToList();
             if (items.Count > 0)
-                sections.Add(new ModuleShapeSection(ShapeLibrary.DisplayName(category), items));
+                sections.Add(new ModuleShapeSection(T(ShapeLibrary.DisplayName(category)), items));
         }
-        if (MyShapesSection(part, piece, shape, aspect, fill, $"their {noun}") is { } mine)
+        if (MyShapesSection(part, piece, shape, aspect, fill, their) is { } mine)
             sections.Add(mine);
-        return new ModuleShapeGallery(label, shape is null ? none : current?.DisplayName ?? KeptShapeName(shape) ?? "Your own", shape ?? noneIcon, aspect, fill, sections,
-            $"The {part.Noun()}' {noun} - pick another shape", SwapModuleShapeCommand);
+        return new ModuleShapeGallery(label, shape is null ? none : current is null ? KeptShapeName(shape) ?? T("Your own") : T(current.DisplayName), shape ?? noneIcon, aspect, fill, sections,
+            T("The {0}' {1} - pick another shape", ModuleNames.Noun(part), noun), SwapModuleShapeCommand);
     }
 
     public bool IsBothSides
@@ -419,14 +424,14 @@ public sealed partial class CharacterEditorViewModel
     }
 
     /// <summary>What the Colour group says: "Skin" while the part follows it, else its own.</summary>
-    public string ModuleColorNote => SelectedModuleHasOwnColor ? "Its own colour" : "Same as skin";
+    public string ModuleColorNote => SelectedModuleHasOwnColor ? T("Its own colour") : T("Same as skin");
 
     public bool CanRemoveModule => _selectedModule is { } part && Working.Modules is { } body && ModuleEditing.Remove(body, part).IsValid;
 
     /// <summary>Why Remove can't take the part off, or what it does.</summary>
     public string RemoveModuleTip => CanRemoveModule
-        ? $"Take the {SelectedModuleName.ToLowerInvariant()} off - a faint + on the character puts {(SelectedModuleIsLimb ? "them" : "it")} back"
-        : "A character needs a head or a torso to hold the rest together";
+        ? SelectedModuleIsLimb ? T("Take the {0} off - a faint + on the character puts them back", SelectedModuleNoun) : T("Take the {0} off - a faint + on the character puts it back", SelectedModuleNoun)
+        : T("A character needs a head or a torso to hold the rest together");
 
     private void RemoveSelectedModule()
     {
@@ -561,14 +566,14 @@ public sealed partial class CharacterEditorViewModel
             if (!IsModular)
                 return null;
             if (SelectedModuleIsShape)
-                return $"{SelectedModuleName}: pick another shape {Where($"on the {SelectedModuleName} tab", "under " + SelectedModuleName)}, drag it to move it off its place, drag a corner to resize it, or double-click it to edit its points. " +
-                       "Click the background when you're done.";
+                return T("{0}: pick another shape {1}, drag it to move it off its place, drag a corner to resize it, or double-click it to edit its points. Click the background when you're done.", SelectedModuleName, WhereModule);
             if (SelectedModuleIsLimb)
-                return $"{SelectedModuleName}: pick a style and {(SelectedModule == ModulePart.Legs ? "feet" : "hands")}, and set how long and thick they are {Where($"on the {SelectedModuleName} tab", "under " + SelectedModuleName)}. " +
-                       "Pose them on the page by dragging their ends.";
-            var missing = Working.Modules is { } body && ModuleParts.All.Any(p => !ModuleEditing.Has(body, p)) ? " A faint + puts a missing part back." : "";
-            return $"Click a part of the body to change it, or pick a creature {Where("on the Shapes tab", "under Shapes")}.{missing} " +
-                   $"Dress them {Where("on the Look tab", "under Look")}; every panel this character is in updates as you go.";
+                return SelectedModule == ModulePart.Legs
+                    ? T("{0}: pick a style and feet, and set how long and thick they are {1}. Pose them on the page by dragging their ends.", SelectedModuleName, WhereModule)
+                    : T("{0}: pick a style and hands, and set how long and thick they are {1}. Pose them on the page by dragging their ends.", SelectedModuleName, WhereModule);
+            var missing = Working.Modules is { } body && ModuleParts.All.Any(p => !ModuleEditing.Has(body, p)) ? T(" A faint + puts a missing part back.") : "";
+            return T("Click a part of the body to change it, or pick a creature {0}.", Where(T("on the Shapes tab"), T("under Shapes"))) + missing +
+                   T(" Dress them {0}; every panel this character is in updates as you go.", Where(T("on the Look tab"), T("under Look")));
         }
     }
 
@@ -593,7 +598,11 @@ public sealed partial class CharacterEditorViewModel
     private Avalonia.Media.IBrush ModuleFill(string slot) =>
         ModuleNames.Brush(CharacterLooks.Resolve(LookWorking).Color(slot, LookWorking.Skin));
 
-    private static string Article(string name) => ("aeiou".Contains(char.ToLowerInvariant(name[0])) ? "an " : "a ") + name.ToLowerInvariant();
+    /// <summary>Where the selected part's things are: on the ribbon's tab named after it, or under the inspector's section.</summary>
+    private string WhereModule => Where(T("on the {0} tab", SelectedModuleName), T("under {0}", SelectedModuleName));
+
+    /// <summary>"a circle", "an oval": English picks the article by the English name; another language says the name its own way.</summary>
+    private static string Article(string name) => "aeiou".Contains(char.ToLowerInvariant(name[0])) ? T("an {0}", T(name).ToLowerInvariant()) : T("a {0}", T(name).ToLowerInvariant());
 
     private void RaiseSelectedModuleChanged()
     {

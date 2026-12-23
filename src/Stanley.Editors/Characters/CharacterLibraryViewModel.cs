@@ -8,6 +8,7 @@ using Stanley.EditorFramework;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -36,7 +37,7 @@ public sealed partial class CharacterLibraryViewModel : Tool, ICharacterCatalog
 	{
 		_history = history;
 		Id = "Characters";
-		Title = "Characters";
+		Title = T("Characters");
 		CanClose = false;
 		CanFloat = false;
 
@@ -46,7 +47,7 @@ public sealed partial class CharacterLibraryViewModel : Tool, ICharacterCatalog
 			item =>
 			{
 				if ((item ?? Current) is { } source)
-					Show(AddCharacter(source.Character with { Id = CharacterId.New(), Name = source.Name + " (copy)", MyAssetsVersion = null }));
+					Show(AddCharacter(source.Character with { Id = CharacterId.New(), Name = T("{0} (copy)", source.Name), MyAssetsVersion = null }));
 			},
 			item => (item ?? Current) != null
 		);
@@ -196,7 +197,7 @@ public sealed partial class CharacterLibraryViewModel : Tool, ICharacterCatalog
 	}
 
 	public string DrawVariant(CharacterId id, StickerId sticker, string variant, ViewAngle view, object? source) =>
-		Items.FirstOrDefault(i => i.Id == id) is { } item ? item.Editor.DrawVariant(sticker, variant, view, source) : "That character isn't there any more.";
+		Items.FirstOrDefault(i => i.Id == id) is { } item ? item.Editor.DrawVariant(sticker, variant, view, source) : T("That character isn't there any more.");
 
 	// ---------------------------------------------------------------- operations
 
@@ -324,7 +325,7 @@ public sealed partial class CharacterLibraryViewModel : Tool, ICharacterCatalog
 	{
 		for (var n = Items.Count + 1;; n++)
 		{
-			var name = $"Character {n}";
+			var name = T("Character {0}", n);
 			if (Items.All(i => !string.Equals(i.Name, name, StringComparison.CurrentCultureIgnoreCase)))
 				return name;
 		}
