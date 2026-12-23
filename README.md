@@ -33,9 +33,13 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   resizing and re-tiling, with snapping and an optional layout lock that keeps
   geometry fixed while panels stay selectable.
 - **Speech bubbles.** Word-wrapped bubble text that grows the bubble to fit
-  instead of shrinking the letters, with tails and standard bubble styles.
+  instead of shrinking the letters, with tails and eight bubble styles
+  (radio, caption box, burst and wobbly among them), any fill colour, and
+  bubbles joined by a neck for one speaker's second thought.
   Select a word while typing and press Ctrl+B / Ctrl+I to stress just that
   word, in bubbles and free text alike.
+- **Sound effects.** Outlined lettering that arches along a curve - drag a
+  dot to bend it, or start from a one-click BOOM.
 - **Comic lettering fonts.** Seven comic fonts come with Stanley (dialogue,
   handwriting, shouting, sound effects, titles, typewriter, horror - all with
   Polish letters), and a comic keeps a copy of any other font it uses (where the

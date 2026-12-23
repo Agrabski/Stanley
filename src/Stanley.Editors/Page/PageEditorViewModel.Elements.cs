@@ -405,6 +405,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(TextBoxBrush));
         OnPropertyChanged(nameof(TextOutlineBrush));
         OnPropertyChanged(nameof(TextPresetName));
+        OnPropertyChanged(nameof(TextBend));
         OnPropertyChanged(nameof(IsTextFitted));
         OnPropertyChanged(nameof(CurrentElementLayer));
         OnPropertyChanged(nameof(IsElementBehind));
@@ -604,7 +605,7 @@ public sealed partial class PageEditorViewModel
         const double inset = 1.5;
         var index = preset == TextStylePreset.Caption
             ? CreateText(panelId, default, new Rect2D(bounds.Left + inset, bounds.Top + inset, width, TextEditing.MinHeightMm), style, sizedByHand: false)
-            : CreateText(panelId, new Point2D(bounds.MidX, bounds.Top + bounds.Height * (preset == TextStylePreset.SoundEffect ? 0.5 : 0.3)), style: style);
+            : CreateText(panelId, new Point2D(bounds.MidX, bounds.Top + bounds.Height * (TextStylePresets.IsSoundEffect(preset) ? 0.5 : 0.3)), style: style);
         if (index >= 0)
             RequestElementTextEdit(panelId, index);
         return index;

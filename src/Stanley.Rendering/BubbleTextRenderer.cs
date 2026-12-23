@@ -15,15 +15,16 @@ namespace Stanley.Rendering;
 /// </summary>
 public static class BubbleTextRenderer
 {
-    private const float HorizontalPaddingFraction = 0.18f;
-    private const float VerticalPaddingFraction = 0.22f;
+    /// <summary>How much of the box is kept clear on each side: the style's own (<see cref="BubbleStylePresets.TextPadding"/>) - an oval's corners, next to nothing for a caption's box.</summary>
+    private static float HorizontalPaddingFraction(Bubble bubble) => (float)BubbleStylePresets.TextPadding(bubble.Style).Horizontal;
+    private static float VerticalPaddingFraction(Bubble bubble) => (float)BubbleStylePresets.TextPadding(bubble.Style).Vertical;
 
     /// <summary>The box inside the bubble the text is laid out in (its bounding box minus padding), so an editor can put a text box exactly where the lettering goes.</summary>
     public static Rect2D TextArea(Bubble bubble)
     {
         var bounds = AnchorRing.BoundingBox(bubble.Shape.Anchors);
-        var dx = bounds.Width * HorizontalPaddingFraction;
-        var dy = bounds.Height * VerticalPaddingFraction;
+        var dx = bounds.Width * HorizontalPaddingFraction(bubble);
+        var dy = bounds.Height * VerticalPaddingFraction(bubble);
         return new Rect2D(bounds.Left + dx, bounds.Top + dy, bounds.Width - 2 * dx, bounds.Height - 2 * dy);
     }
 
@@ -42,8 +43,8 @@ public static class BubbleTextRenderer
         var skBounds = SKRect.Create(
             (float)bounds.Left, (float)bounds.Top, (float)bounds.Width, (float)bounds.Height);
 
-        var maxWidth = skBounds.Width * (1 - 2 * HorizontalPaddingFraction);
-        var maxHeight = skBounds.Height * (1 - 2 * VerticalPaddingFraction);
+        var maxWidth = skBounds.Width * (1 - 2 * HorizontalPaddingFraction(bubble));
+        var maxHeight = skBounds.Height * (1 - 2 * VerticalPaddingFraction(bubble));
         if (maxWidth <= 0 || maxHeight <= 0)
             return;
 
@@ -95,8 +96,8 @@ public static class BubbleTextRenderer
 
         fontSize = OwnFontSize(bubble, fontSize);
         var bounds = AnchorRing.BoundingBox(bubble.Shape.Anchors);
-        var width0 = (float)bounds.Width * (1 - 2 * HorizontalPaddingFraction);
-        var height0 = (float)bounds.Height * (1 - 2 * VerticalPaddingFraction);
+        var width0 = (float)bounds.Width * (1 - 2 * HorizontalPaddingFraction(bubble));
+        var height0 = (float)bounds.Height * (1 - 2 * VerticalPaddingFraction(bubble));
         if (width0 <= 0 || height0 <= 0)
             return 1f;
 

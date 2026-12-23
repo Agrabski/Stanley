@@ -62,7 +62,9 @@ public sealed record PageCanvasScene(
     /// <summary>The selected character or element can be turned: it shows the round handle over its box.</summary>
     bool CanRotate = false,
     /// <summary>The lines the thing being dragged has come into line with (smart guides, docs/align-and-guides.md).</summary>
-    IReadOnlyList<GuideLine>? AlignGuides = null);
+    IReadOnlyList<GuideLine>? AlignGuides = null,
+    /// <summary>Where the dot that bends the selected text sits (page mm), if it has one (docs/bubble-styles.md §5).</summary>
+    Point2D? TextBendHandle = null);
 
 /// <summary>
 /// The bubble whose text is being typed in the inline editor: drawn without its lettering
@@ -244,7 +246,11 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                 if (_scene.EditingPoints && element is ShapeElement shape)
                     DrawPointEditing(canvas, ElementRotation.Baked(shape));
                 else if (element.Id != _scene.EditingText)
+                {
                     DrawElementSelection(canvas, element);
+                    if (_scene.TextBendHandle is { } bend)
+                        DrawTextBendHandle(canvas, bend);
+                }
             }
             else if (!doc.LayoutLocked)
             {
@@ -344,6 +350,15 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                 canvas.DrawCircle(baseScreen, 8f, current);
             }
         }
+    }
+
+    /// <summary>The dot that arches a text's lines: the same small orange one that curves a tail, since it does the same thing.</summary>
+    private void DrawTextBendHandle(SKCanvas canvas, Point2D at)
+    {
+        using var fill = new SKPaint { Color = TailHandle, IsAntialias = true };
+        using var outline = Stroke(SKColors.White, 1.5f);
+        canvas.DrawCircle(Screen(at), 4.5f, fill);
+        canvas.DrawCircle(Screen(at), 4.5f, outline);
     }
 
     /// <summary>The shortest a tail can be on screen, in pixels, and still have a middle dot: any shorter and it would crowd the ones at its ends.</summary>

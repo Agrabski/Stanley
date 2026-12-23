@@ -9,6 +9,7 @@
              x:DataType="local:PageEditorViewModel">
   <StackPanel Classes="tabContent">
       <DockPanel Classes="group">
+        <StackPanel Orientation="Horizontal">
           <StackPanel Spacing="1" VerticalAlignment="Center">
               <Button Name="CaptionKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Caption}"
@@ -35,7 +36,37 @@
                   </StackPanel>
               </Button>
           </StackPanel>
+          <StackPanel Spacing="1" VerticalAlignment="Center" Margin="2,0,0,0">
+              <Button Name="BoomKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
+                      CommandParameter="{x:Static editing:TextStylePreset.Boom}"
+                      ToolTip.Tip="A sound effect arched like a rainbow, heavy and red" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                      <PathIcon Data="{StaticResource ArchedTextIcon}" /><TextBlock Text="Boom" />
+                  </StackPanel>
+              </Button>
+              <Button Name="ZapKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
+                      CommandParameter="{x:Static editing:TextStylePreset.Zap}"
+                      ToolTip.Tip="A sound effect that sags and slants, thin-edged and electric" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                      <PathIcon Data="{StaticResource BoltIcon}" /><TextBlock Text="Zap" />
+                  </StackPanel>
+              </Button>
+          </StackPanel>
+        </StackPanel>
           <TextBlock Classes="groupLabel" Text="{Binding TextPresetName, StringFormat='Kind: {0}'}" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+      <DockPanel Classes="group">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+              <Slider Name="TextBendSlider" Classes="body" Minimum="-100" Maximum="100" Value="{Binding TextBend}"
+                      local:DragGesture.Target="{Binding}"
+                      ToolTip.Tip="Bend - arch the lettering like a rainbow (right) or let it sag (left); the middle is straight. Or drag the orange dot on the text" />
+              <local:SliderValueBox Width="50" HorizontalAlignment="Center" TextAlignment="Center"
+                                    For="{Binding #TextBendSlider}" Display="{Binding TextBend, StringFormat='{}{0:0}'}" />
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="Bend" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <local:FontGroup Name="TextFontGroup" />

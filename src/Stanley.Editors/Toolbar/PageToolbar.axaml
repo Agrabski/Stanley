@@ -117,7 +117,7 @@
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource SpeechIcon}" />
     </RadioButton>
-    <Button Name="BubbleMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Insert a speech, shout, whisper or thought bubble">
+    <Button Name="BubbleMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Insert a speech, shout, whisper or thought bubble - or a radio bubble, caption box, burst or wobbly one">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
@@ -140,6 +140,27 @@
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Thought}"
                     ToolTip.Tip="Insert a thought bubble into the selected panel">
             <MenuItem.Icon><PathIcon Data="{StaticResource ThoughtIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <Separator />
+          <MenuItem Name="InsertRadioItem" Header="Radio" Command="{Binding InsertBubbleCommand}"
+                    CommandParameter="{x:Static bubbles:BubbleStylePreset.Radio}"
+                    ToolTip.Tip="Insert a radio bubble - a voice from a phone, a radio or a robot">
+            <MenuItem.Icon><PathIcon Data="{StaticResource RadioBubbleIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="InsertCaptionBoxItem" Header="Caption box" Command="{Binding InsertBubbleCommand}"
+                    CommandParameter="{x:Static bubbles:BubbleStylePreset.Caption}"
+                    ToolTip.Tip="Insert a caption box - narration - in the selected panel's corner; it can be given a tail or joined to another">
+            <MenuItem.Icon><PathIcon Data="{StaticResource CaptionIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="InsertBurstItem" Header="Burst" Command="{Binding InsertBubbleCommand}"
+                    CommandParameter="{x:Static bubbles:BubbleStylePreset.Burst}"
+                    ToolTip.Tip="Insert a burst - an explosion of a shout">
+            <MenuItem.Icon><PathIcon Data="{StaticResource BurstIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="InsertWobblyItem" Header="Wobbly" Command="{Binding InsertBubbleCommand}"
+                    CommandParameter="{x:Static bubbles:BubbleStylePreset.Wobbly}"
+                    ToolTip.Tip="Insert a wobbly bubble - a weak, ill or frightened voice">
+            <MenuItem.Icon><PathIcon Data="{StaticResource WobblyIcon}" /></MenuItem.Icon>
           </MenuItem>
         </MenuFlyout>
       </Button.Flyout>
@@ -174,6 +195,16 @@
                     CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}"
                     ToolTip.Tip="Big outlined lettering - BLAM! - in the selected panel">
             <MenuItem.Icon><PathIcon Data="{StaticResource ShoutIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="InsertBoomItem" Header="Boom" Command="{Binding InsertTextCommand}"
+                    CommandParameter="{x:Static editing:TextStylePreset.Boom}"
+                    ToolTip.Tip="A sound effect arched like a rainbow, heavy and red - BOOM! - in the selected panel">
+            <MenuItem.Icon><PathIcon Data="{StaticResource ArchedTextIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Name="InsertZapItem" Header="Zap" Command="{Binding InsertTextCommand}"
+                    CommandParameter="{x:Static editing:TextStylePreset.Zap}"
+                    ToolTip.Tip="A sound effect that sags and slants, thin-edged and electric - ZAP! - in the selected panel">
+            <MenuItem.Icon><PathIcon Data="{StaticResource BoltIcon}" /></MenuItem.Icon>
           </MenuItem>
         </MenuFlyout>
       </Button.Flyout>

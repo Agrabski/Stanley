@@ -124,6 +124,40 @@
                       <PathIcon Data="{StaticResource ThoughtIcon}" /><TextBlock Text="Thought" />
                   </StackPanel>
               </Button>
+              <StackPanel VerticalAlignment="Center" Spacing="1" Margin="2,0,0,0">
+                  <Button Name="InsertRadioButton" Classes="small" Command="{Binding InsertBubbleCommand}"
+                          CommandParameter="{x:Static bubbles:BubbleStylePreset.Radio}"
+                          ToolTip.Tip="Insert a radio bubble - a voice from a phone, a radio or a robot"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource RadioBubbleIcon}" /><TextBlock Text="Radio" />
+                      </StackPanel>
+                  </Button>
+                  <Button Name="InsertCaptionBoxButton" Classes="small" Command="{Binding InsertBubbleCommand}"
+                          CommandParameter="{x:Static bubbles:BubbleStylePreset.Caption}"
+                          ToolTip.Tip="Insert a caption box - narration - in the selected panel's corner; it can be given a tail or joined to another"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="Caption box" />
+                      </StackPanel>
+                  </Button>
+                  <Button Name="InsertBurstButton" Classes="small" Command="{Binding InsertBubbleCommand}"
+                          CommandParameter="{x:Static bubbles:BubbleStylePreset.Burst}"
+                          ToolTip.Tip="Insert a burst - an explosion of a shout"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource BurstIcon}" /><TextBlock Text="Burst" />
+                      </StackPanel>
+                  </Button>
+                  <Button Name="InsertWobblyButton" Classes="small" Command="{Binding InsertBubbleCommand}"
+                          CommandParameter="{x:Static bubbles:BubbleStylePreset.Wobbly}"
+                          ToolTip.Tip="Insert a wobbly bubble - a weak, ill or frightened voice"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource WobblyIcon}" /><TextBlock Text="Wobbly" />
+                      </StackPanel>
+                  </Button>
+              </StackPanel>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Bubbles" />
       </DockPanel>
@@ -152,6 +186,24 @@
                       <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="Sound effect" />
                   </StackPanel>
               </Button>
+              <StackPanel VerticalAlignment="Center" Spacing="1" Margin="2,0,0,0">
+                  <Button Name="InsertBoomButton" Classes="small" Command="{Binding InsertTextCommand}"
+                          CommandParameter="{x:Static editing:TextStylePreset.Boom}"
+                          ToolTip.Tip="A sound effect arched like a rainbow, heavy and red - BOOM! - in the selected panel"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource ArchedTextIcon}" /><TextBlock Text="Boom" />
+                      </StackPanel>
+                  </Button>
+                  <Button Name="InsertZapButton" Classes="small" Command="{Binding InsertTextCommand}"
+                          CommandParameter="{x:Static editing:TextStylePreset.Zap}"
+                          ToolTip.Tip="A sound effect that sags and slants, thin-edged and electric - ZAP! - in the selected panel"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource BoltIcon}" /><TextBlock Text="Zap" />
+                      </StackPanel>
+                  </Button>
+              </StackPanel>
           </StackPanel>
           <TextBlock Classes="groupLabel" Text="Text" />
       </DockPanel>

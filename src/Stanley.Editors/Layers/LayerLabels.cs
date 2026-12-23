@@ -27,6 +27,10 @@ public static class LayerLabels
         BubbleStylePreset.Shout => "Shout bubble",
         BubbleStylePreset.Whisper => "Whisper bubble",
         BubbleStylePreset.Thought => "Thought bubble",
+        BubbleStylePreset.Radio => "Radio bubble",
+        BubbleStylePreset.Caption => "Caption box",
+        BubbleStylePreset.Burst => "Burst bubble",
+        BubbleStylePreset.Wobbly => "Wobbly bubble",
         _ => "Speech bubble"
     };
 
@@ -35,6 +39,10 @@ public static class LayerLabels
         BubbleStylePreset.Shout => "ShoutIcon",
         BubbleStylePreset.Whisper => "WhisperIcon",
         BubbleStylePreset.Thought => "ThoughtIcon",
+        BubbleStylePreset.Radio => "RadioBubbleIcon",
+        BubbleStylePreset.Caption => "CaptionIcon",
+        BubbleStylePreset.Burst => "BurstIcon",
+        BubbleStylePreset.Wobbly => "WobblyIcon",
         _ => "SpeechIcon"
     };
 
