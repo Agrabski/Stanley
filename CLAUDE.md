@@ -205,6 +205,7 @@ A comic says which **project format version** it needs (`formatVersion` in `stan
 `ProjectFormat`, docs/project-format.md): add a line to `ProjectFormat.Changes` with any change to what's saved
 that an older Stanley would lose on saving, and a comic from a newer Stanley opens to look at but is never
 written to (`ProjectRepository.EnsureWritable`, `ComicProject.NeedsNewerStanley`; the CLI refuses).
+**Accessibility** (docs/accessibility.md): controls get their spoken name by mechanism (`AccessibleNames`: label, words, tooltip's head, shortcut) - so **an icon-only button needs a tooltip that starts with what it does and a box or slider a label before it**, or `AccessibilityNameTests` fails; F6 and Tab reach every tool (`KeyboardReach`), Tab on the page goes round its things and the canvas says the selection (`SelectionSpeech`); messages are read out by their class (`Announcements`); a new text brush gets a line in `AccessibilityContrastTests`.
 **No `async void`**: an event handler that awaits is an `async Task` method run through `Guarded.Run`
 (Stanley.EditorFramework; docs/ui-shell.md §7), which logs what it throws and says so in the view's own problem
 line instead of crashing the app.

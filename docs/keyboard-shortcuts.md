@@ -38,7 +38,9 @@ it some.
 ## 4. Rules worth knowing
 
 - **Fixed keys** - Enter, Esc, Delete, Backspace, Space, Tab, F2, the arrows - mean different
-  things by context and can't be given away or changed.
+  things by context and can't be given away or changed. Tab on the page selects the next thing
+  on it; F6 / Shift+F6 (`NextArea`, `PreviousArea`, changeable) go round the window's areas and
+  make its buttons take the keyboard (docs/accessibility.md §3).
 - **Window shortcuts run before a text box sees the key** (Avalonia handles `KeyBindings`
   first), so `ProblemWith` refuses them plain letters, Ctrl+A/C/V/X, and Ctrl+Alt - which is
   AltGr, how Polish and many other keyboards type letters.
