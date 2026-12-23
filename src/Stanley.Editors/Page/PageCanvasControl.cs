@@ -1228,13 +1228,13 @@ public sealed partial class PageCanvasControl : Control
 
             case HitKind.LimbHandle:
                 _dragLimb = hit.Limb;
-                vm.BeginPoseLimb(hit.PanelId!.Value, hit.CharacterIndex, hit.Limb);
+                vm.BeginPoseLimb(hit.PanelId!.Value, hit.CharacterIndex, hit.Limb, page);
                 StartDrag(e, DragKind.PoseLimb);
                 break;
 
             case HitKind.BendHandle:
                 _dragLimb = hit.Limb;
-                vm.BeginPoseBend(hit.PanelId!.Value, hit.CharacterIndex, hit.Limb);
+                vm.BeginPoseBend(hit.PanelId!.Value, hit.CharacterIndex, hit.Limb, page);
                 StartDrag(e, DragKind.PoseBend);
                 break;
 
@@ -1359,7 +1359,7 @@ public sealed partial class PageCanvasControl : Control
                 break;
 
             case DragKind.PoseBend:
-                _viewModel.UpdatePoseBend(_dragPanelId!.Value, _dragCharacterIndex, _dragLimb, page);
+                _viewModel.UpdatePoseBend(_dragPanelId!.Value, _dragCharacterIndex, _dragLimb, page, swing: e.KeyModifiers.HasFlag(KeyModifiers.Shift));
                 break;
 
             case DragKind.PoseLimbElementTip or DragKind.PoseLimbElementJoint when _dragMoved:

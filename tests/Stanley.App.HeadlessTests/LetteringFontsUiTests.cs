@@ -176,6 +176,56 @@ public sealed class LetteringFontsUiTests : IDisposable
         LookTabTests.Snapshot(window, "lettering-fonts-carried");
     }
 
+    /// <summary>
+    /// The CI failure of the first version: the comic's fonts were taken away from Avalonia when the
+    /// next comic was loaded, while text set in them (a font box's previews, the inline editor) was
+    /// still in a window - whose next layout pass then threw "Could not create glyphTypeface".
+    /// </summary>
+    [Fact]
+    public async Task Text_still_set_in_a_comics_font_is_laid_out_after_the_next_comic_is_loaded()
+    {
+        const string family = "Stanley Test Outlived Ui 8cf";
+        var folder = SavedComic("outlived", family, Font());
+        var window = CanvasLayoutHarness.Open();
+        await window.ViewModel.OpenAsync(folder);
+        Dispatcher.UIThread.RunJobs();
+        var comicsFont = LetteringFonts.AvaloniaFamily(family);
+        var label = new TextBlock { Text = "Zażółć", FontFamily = comicsFont };
+        var other = new Window { Content = label };
+        other.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        ComicFonts.Use(null); // what loading a comic without fonts does
+        Assert.False(Lettering.IsAvailable(family));
+        Assert.Equal(LetteringFonts.Inter, LetteringFonts.AvaloniaFamily(family).Name); // nothing new is set in it
+
+        label.Text = "gęślą jaźń"; // the old text is measured again
+        label.InvalidateMeasure();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(comicsFont), out _));
+
+        // And the same comic again doesn't pile up another copy of its fonts.
+        Assert.Empty(ComicFonts.Use(ComicProject.Open(folder)));
+        Assert.Equal(comicsFont, LetteringFonts.AvaloniaFamily(family));
+        other.Close();
+    }
+
+    [Fact]
+    public void A_font_Avalonia_cant_make_is_never_handed_to_it()
+    {
+        CanvasLayoutHarness.Open();
+        const string family = "Stanley Test Unmade Ui 9d0";
+        var face = Assert.Single(FontFiles.Faces(FontBytes));
+
+        // The page can draw it (SkiaSharp has the face), but Avalonia was never given it.
+        Lettering.SetComicFaces([KeyValuePair.Create(family, face)]);
+
+        Assert.True(Lettering.IsFromComic(family));
+        var shown = LetteringFonts.AvaloniaFamily(family);
+        Assert.Equal(LetteringFonts.Inter, shown.Name);
+        Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(shown), out _));
+    }
+
     [Fact]
     public async Task Saving_says_when_a_font_went_into_the_comic_and_when_one_may_not()
     {
