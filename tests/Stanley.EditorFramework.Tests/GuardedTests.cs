@@ -4,6 +4,7 @@ using Xunit;
 namespace Stanley.EditorFramework.Tests;
 
 /// <summary><see cref="Guarded"/>: what an event handler that awaits is run through, so that nothing it throws takes the app down.</summary>
+[Collection("Guarded.Log")]
 public sealed partial class GuardedTests : IDisposable
 {
     private readonly Action<string, Exception>? _before = Guarded.Log;
