@@ -105,7 +105,8 @@ public sealed class LayersViewModel : Tool
     }
 
     /// <summary>Clicking a row selects what it stands for on the page; Shift+click adds a layer to the selection (or drops it), as on the page itself.</summary>
-    public void Pick(LayerRow row, bool additive)
+    /// <param name="keepKeyboard">The list is being gone through with the arrow keys, so the keyboard stays in it.</param>
+    public void Pick(LayerRow row, bool additive, bool keepKeyboard = false)
     {
         if (_editor is not { } editor)
             return;
@@ -136,7 +137,8 @@ public sealed class LayersViewModel : Tool
                 break;
         }
         // The keyboard goes to the page, so Delete and the arrow keys act on what was just picked.
-        editor.FocusPage();
+        if (!keepKeyboard)
+            editor.FocusPage();
     }
 
     /// <summary>Whether a row is being dragged to another place in the list.</summary>
@@ -294,6 +296,9 @@ public sealed class LayersViewModel : Tool
         OnPropertyChanged(nameof(SendBackwardTip));
         OnPropertyChanged(nameof(SendToBackTip));
     }
+
+    /// <summary>Hands the keyboard to the page, to work on what the list has selected.</summary>
+    public void FocusPage() => _editor?.FocusPage();
 
     private void ToggleExpanded(PanelId panel)
     {
