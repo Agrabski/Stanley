@@ -14,7 +14,7 @@ namespace Stanley.App.Documents;
 /// </summary>
 public interface IFileLauncher
 {
-    /// <summary>Opens <paramref name="path"/> the way double-clicking it would. False if nothing could.</summary>
+    /// <summary>Opens <paramref name="path"/> - a file, or a folder - the way double-clicking it would. False if nothing could.</summary>
     Task<bool> OpenAsync(string path);
 
     /// <summary>Shows the folder <paramref name="path"/> is in - with the file picked out, where the file manager can do that. False if nothing could.</summary>
@@ -33,7 +33,9 @@ public sealed class SystemFileLauncher(TopLevel owner) : IFileLauncher
     {
         try
         {
-            return await owner.Launcher.LaunchFileInfoAsync(new FileInfo(path));
+            return Directory.Exists(path)
+                ? await owner.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))
+                : await owner.Launcher.LaunchFileInfoAsync(new FileInfo(path));
         }
         catch (Exception e) when (IsLaunchProblem(e))
         {

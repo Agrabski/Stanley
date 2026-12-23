@@ -63,6 +63,9 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
 - **Layers pane.** A list of the page's panels and everything in them, front to
   back, to pick overlapping things and move them in front of or behind each
   other - a speech bubble behind a character's arm, say.
+- **Export.** A print-size PDF, a numbered picture of each page (PNG, JPEG or
+  WebP), a CBZ for comic reader apps, or one long strip for webcomic sites -
+  of every page, one page or a range, at screen, web or print quality.
 - **Undo/redo** for every editing action.
 - **Multiple issues per comic**, added and switched from File › Info or the
   title bar's issue switcher.
@@ -77,7 +80,9 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   a newer Stanley opens to look at, and is never saved over by an older one.
 - **Command-line interface.** The same `stanley` executable also works from
   the terminal (`stanley init`, `stanley issue add`, `stanley issue list`,
-  `stanley assets import`) for scripting and automation.
+  `stanley assets import`, `stanley export`) for scripting and automation -
+  `stanley export ./MyComic --format cbz --pages 1-3,7 --dpi 150` builds a
+  comic from its git repository with no display.
 
 ## Goals
 

@@ -44,14 +44,14 @@
               <MenuItem Name="MenuSaveAsItem" Header="Save As…" Command="{Binding SaveAsCommand}" editors:Shortcut.For="SaveAs"
                         ToolTip.Tip="Save the comic under another name or somewhere else" />
               <MenuItem Name="MenuExportItem" Header="Export" IsEnabled="{Binding HasDocument}">
-                <MenuItem Name="MenuExportPdfItem" Header="PDF…" Command="{Binding ExportPdfCommand}"
+                <MenuItem Name="MenuExportPdfItem" Header="All pages as PDF…" Command="{Binding ExportPdfCommand}"
                           ToolTip.Tip="Every page, vector, at print size. For printers and sharing." />
-                <MenuItem Name="MenuExportPngItem" Header="PNG…" Command="{Binding ExportPngCommand}"
+                <MenuItem Name="MenuExportPngItem" Header="This page as PNG…" Command="{Binding ExportPngCommand}"
                           ToolTip.Tip="{Binding PngExportText}" />
                 <Separator />
-                <MenuItem Name="MenuExportPageItem" Header="Export in the File view…"
+                <MenuItem Name="MenuExportPageItem" Header="More ways to export…"
                           Command="{Binding OpenBackstageCommand}" CommandParameter="{x:Static app:BackstagePage.Export}"
-                          ToolTip.Tip="PDF and PNG side by side, with what each is for" />
+                          ToolTip.Tip="Pictures of every page, a CBZ for comic readers, one long strip - of all the pages or some, at the quality you choose" />
               </MenuItem>
               <Separator />
               <MenuItem Name="MenuEditItem" Header="Edit" IsEnabled="{Binding HasDocument}">
@@ -188,7 +188,7 @@
       </StackPanel>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-        <TextBlock Name="MessageText" Text="{Binding Message}" ToolTip.Tip="{Binding Message}" Foreground="{DynamicResource StanleyErrorBrush}" FontSize="12"
+        <TextBlock Name="MessageText" Classes="message" Classes.problem="{Binding IsMessageProblem}" Text="{Binding Message}" ToolTip.Tip="{Binding Message}" FontSize="12"
                    VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="260" TextTrimming="CharacterEllipsis" />
         <Button Name="UndoButton" Classes="barTool" Command="{Binding UndoCommand}" ToolTip.Tip="Undo" editors:Shortcut.For="Undo">
           <PathIcon Data="{StaticResource UndoIcon}" />

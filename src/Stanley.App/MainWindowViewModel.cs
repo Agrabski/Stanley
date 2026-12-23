@@ -123,8 +123,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SwitchIssueCommand = new AsyncRelayCommand<IssueId>(SwitchIssueAsync, _ => HasDocument);
         NewIssueCommand = new AsyncRelayCommand(NewIssueAsync, () => HasDocument);
         DeleteIssueCommand = new AsyncRelayCommand<IssueId>(DeleteIssueAsync, _ => HasDocument);
-        ExportPdfCommand = new AsyncRelayCommand(() => ExportAsync("pdf"), () => HasDocument);
-        ExportPngCommand = new AsyncRelayCommand(() => ExportAsync("png"), () => HasDocument);
+        ExportPdfCommand = new AsyncRelayCommand(() => ExportAsync("pdf"), () => HasDocument && !IsExporting);
+        ExportPngCommand = new AsyncRelayCommand(() => ExportAsync("png"), () => HasDocument && !IsExporting);
+        PropertyChanged += OnExportRelevantChange;
         OpenExportCommand = new AsyncRelayCommand(() => LaunchExportAsync(open: true), () => CanLaunchExport);
         ShowExportInFolderCommand = new AsyncRelayCommand(() => LaunchExportAsync(open: false), () => CanLaunchExport);
         DismissExportNoticeCommand = new RelayCommand(DismissExportNotice);
@@ -1114,41 +1115,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ShowBackstage(BackstagePage.New);
     }
 
-    public async Task ExportAsync(string format)
-    {
-        if (_project is null || _navigator is null)
-            return;
-
-        var isPdf = format == "pdf";
-        var current = _navigator.CurrentPage;
-        var path = await _dialogs.PickExportFileAsync(
-            isPdf ? "Export all pages as PDF" : "Export this page as PNG",
-            isPdf ? $"{DocumentTitle}.pdf" : $"{DocumentTitle} - page {current.Number}.png",
-            format,
-            isPdf ? "PDF document" : "PNG image");
-        if (path is null)
-            return;
-
-        try
-        {
-            if (isPdf)
-                ComicProject.ExportPdf(path, _navigator.Pages.Select(p => (p.Editor.PageBounds, p.Editor.Committed, p.Editor.Folio)), CommittedCharacters(), _navigator.IssueLooks,
-                    _pictures?.Files, _project.Fields);
-            else
-                ComicProject.ExportPng(path, current.Editor.PageBounds, current.Editor.Committed, folio: current.Editor.Folio, characters: CommittedCharacters(),
-                    issueLooks: _navigator.IssueLooks, pictures: _pictures?.Files, widthPx: _project.ExportWidthPx, fields: _project.Fields);
-            ClearMessage();
-            AppLog.Info($"Exported \"{DocumentTitle}\" as {format.ToUpperInvariant()} to {path}.");
-            IsBackstageOpen = false;
-            ShowExportNotice(path);
-        }
-        catch (Exception e) when (IsFileProblem(e))
-        {
-            AppLog.Error($"Export to {path} failed.", e);
-            ShowError($"Couldn't export: {e.Message}");
-        }
-    }
-
     // ---------------------------------------------------------------- after exporting
 
     /// <summary>
@@ -1196,7 +1162,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (ExportedPath is not { } path || _launcher is null)
             return;
-        if (!File.Exists(path))
+        var isFolder = Directory.Exists(path); // a picture per page goes into a folder
+        if (!isFolder && !File.Exists(path))
         {
             ShowProblem($"\"{Path.GetFileName(path)}\" isn't there any more - it may have been moved or deleted.");
             DismissExportNotice();
@@ -1204,7 +1171,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         var launched = open ? await _launcher.OpenAsync(path) : await _launcher.ShowInFolderAsync(path);
         if (!launched)
-            ShowProblem(open
+            ShowProblem(open && isFolder ? $"Couldn't open the folder \"{Path.GetFileName(path)}\"."
+                : open
                 ? $"Couldn't open \"{Path.GetFileName(path)}\" - there may be no app set up to open {Path.GetExtension(path).TrimStart('.').ToUpperInvariant()} files."
                 : $"Couldn't show the folder \"{Path.GetFileName(path)}\" is in.");
     }
@@ -1419,8 +1387,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SwitchIssueCommand.NotifyCanExecuteChanged();
         NewIssueCommand.NotifyCanExecuteChanged();
         DeleteIssueCommand.NotifyCanExecuteChanged();
-        ExportPdfCommand.NotifyCanExecuteChanged();
-        ExportPngCommand.NotifyCanExecuteChanged();
+        RefreshExport();
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
     }

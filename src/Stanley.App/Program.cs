@@ -35,6 +35,7 @@ internal static class Program
         root.Add(InitCommand.Build());
         root.Add(IssueCommand.Build());
         root.Add(AssetsCommand.Build());
+        root.Add(ExportCommand.Build());
         return root.Parse(args).Invoke();
     }
 
