@@ -248,3 +248,68 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | fill / outline | wypełnienie / kontur | |
 | font | czcionka | |
 | folder | folder | not „katalog” |
+| module / part (of a shape character) | część | „część „ręce”” - the part's name in quotes, so no sentence needs its case |
+| limb | kończyna | |
+| socket | punkt mocowania | |
+| style (of a sticker) | styl | a hood „W górę” / „W dół” |
+| tier (of panels) | rząd | „Trzy rzędy” |
+| sound effect | efekt dźwiękowy | |
+| print (on clothes) | nadruk | |
+| streak (hair) | pasemko | |
+| fringe | grzywka | |
+
+## 9. Texts from under the UI (the `core` catalogue)
+
+`Stanley.Editing`, `.ProjectModel`, `.Rendering` and `.StickerLibrary` have no window, but most of what
+they say ends up in one. What each kind does:
+
+- **Why an edit was refused** (`EditResult.Failure`) is translated where it's made:
+  `Failure(T("A panel must be at least {0}x{0}mm.", MinPanelSizeMm))`. Nothing reads an `Error` but the
+  status line. The same for a message a user gets as an exception's (`ProjectFormat.NewerMessage`,
+  `ShareFileException.DamagedMessage` - properties, not constants, so they read in the language of the
+  moment; `PageImageTooLargeException`, whose `what` ("Page 3", "The strip") the caller hands over
+  already translated; `MyAssets.SaveTogether`). A `ShareFileException.Reason`, an
+  `SvgTooMuchException` and every "No … with id" are for the log and stay English.
+- **A name made by a method** is translated in it, since everything that calls it shows it:
+  `BubbleStylePresets.Name` / `Description`, `TextStylePresets.Name` / `Description`,
+  `PanelShapeEditing.Name`, `TitlePages.Name` / `Description`, `AssetSync.Differences`.
+- **A name in a static table** stays English there, marked `N("...")`, and is put through `T(name)` where
+  it's shown: `PosePresets`, `ExpressionPresets`, `PanelLayoutPresets`, `ComicTemplates` (name and
+  description), `StickerSlots` (`Label`), `Hairstyles`, `CreaturePresets`, `BundledFonts` (`Use`),
+  `ModulePart.Noun()`, `ParsedArt.Report`'s lines. `BodyParts.Label` is one too, though a method: its
+  callers sort by its English words.
+- **A part's noun in a sentence** (`T("This character has no {0}.", T(part.Noun()))`): Polish would need
+  the noun in another case each time, so the translations name the part in quotes - „Ta postać nie ma
+  części „ręce”.” - and one nominative does for all of them.
+- **What's saved into a comic** is the user's from then on. A new title page's words
+  (`TitlePages.DefaultWords`) and a blank text print's name are written in the UI's language when they're
+  made and never looked at again; `{title}` and `{issue}` are fields, not words. `TextPrints.DefaultText`
+  ("HELLO") is left alone.
+- **What a page draws** (a folio, a title) is the comic, not the UI: `Stanley.Rendering` translates only
+  its messages.
+
+**Names in the library's data.** The starter library's stickers are named in their `sticker.json`
+("Hoodie"), its shapes and pattern tiles by their file names (`rounded-square.json`, `floral.svg`), a
+sticker's styles and a face's expressions by their variant keys (`up`, `halfClosed`). No `T("...")`
+spells any of them out, and a comic stores the English (a worn copy's `Name`, a pose's
+`Expression` keys). They're translated only where shown, each **said of something**, because one
+English word takes different endings in Polish (long sides are „Długie”, a long back „Długi”):
+
+| what | shown through | catalogue key |
+|---|---|---|
+| a library sticker | `LibrarySticker.DisplayName`, `StickerLibrary.DisplayName(sticker)` | `<slot>::<name>` - `top::Hoodie` |
+| a sticker's style | `LookEditing.StyleName(variant)` | `style::Up` |
+| an expression of a face slot, ears or a tail | `ExpressionPresets.VariantName(slot, variant)` | `eyes::Half closed`, `tail::Auto` |
+| a library shape, a shape category | `LibraryShape.DisplayName`, `ShapeLibrary.DisplayName(name)` | `shape::Rounded square`, `shape::Organic` |
+| a library pattern tile | `StickerLibrary.PatternName(fileName)` | `pattern::Floral` |
+
+`StickerLibrary.DisplayName(sticker)` is the one to use for a sticker a character wears: only an
+unmodified library copy still under the library's name is translated; a sticker of the user's own, a
+renamed one, and everything in My Assets read as written. The others pass through anything the
+catalogue hasn't got (a style or a face of the user's own: "Brim back", "My mouth 2").
+
+The guard rails find these keys by asking: `LibraryNames` in the test project (which is why it
+references Stanley.Editing and Stanley.StickerLibrary) runs those same functions in English over the
+library and the expression vocabulary, and `SourceStrings.In` adds what they answer to what it reads from
+the source. So a new library sticker, style, shape or tile fails `Every_text_an_area_shows_has_its_Polish(core)`
+until `core.json` has it, and an entry for one that's gone fails as any stale entry does.
