@@ -248,3 +248,23 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | fill / outline | wypełnienie / kontur | |
 | font | czcionka | |
 | folder | folder | not „katalog” |
+| look (of a character) | wygląd | „Nowy wygląd”, „Wygląd 2”; the default one is „Domyślny” |
+| slot (what a sticker is worn in: Hat, Top…) | kategoria | „Zdejmij wszystko z tej kategorii”, „Jak kategoria” |
+| wardrobe | szafa | |
+| wear / take off / remove (a sticker) | załóż / Zdejmij / Usuń | |
+| hairstyle / fringe / streaks | fryzura / grzywka / pasemka | |
+| dye / tips / roots | farba / końcówki / nasada | |
+| fabric / texture / tile | materiał / tekstura / kafelek | |
+| accent (a scheme's second colour) | akcent | |
+| body type | typ sylwetki | |
+| part (of a body built from shapes) | część | głowa, tułów, ręce, nogi |
+| piece (of hair, of a limb) | element | a limb's two: człony |
+| socket | mocowanie | „Edytuj mocowania” |
+| creature | stwór | |
+| Front / Turned / Side (the view) | Przód / Półprofil / Bok | |
+| forward / back (order in a slot) | Do przodu / Do tyłu | the key is `order::Back` |
+
+In the character editor a part's name inside a sentence (`ModuleNames.Noun`, `ModuleNames.The`) is always
+filled in as a nominative - „Kształt części ({0})”, „Dodaj część: {0}” - because one English word can't be
+declined; write new sentences there the same way. Where something is (`CharacterEditorViewModel.Where`) is a
+whole phrase of its own - „na karcie Wygląd” / „w sekcji Wygląd” - that a sentence takes as `{0}`.
