@@ -3,8 +3,10 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Stanley.App.Commands;
 using Stanley.App.Diagnostics;
+using Stanley.App.Documents;
 using Stanley.App.FileTypes;
 using Stanley.Editors;
+using Stanley.Localization;
 using Velopack;
 
 namespace Stanley.App;
@@ -54,6 +56,12 @@ internal static class Program
             AppLog.Error("Unobserved task exception.", e.Exception);
             e.SetObserved();
         };
+
+        // The UI's language, before any of it is built (docs/localisation.md §4). Only here: the command line
+        // stays in English, and so does every test, which never comes this way.
+        var language = Languages.Resolve(new AppSettings(AppPaths.SettingsFile).Language, SystemLanguage.Detect());
+        Loc.Use(language);
+        AppLog.Info($"UI language: {Loc.Language}.");
 
         try
         {

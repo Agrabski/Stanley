@@ -5,6 +5,7 @@
     <Project Path="src/Stanley.Editing.Abstractions/Stanley.Editing.Abstractions.csproj" />
     <Project Path="src/Stanley.EditorFramework/Stanley.EditorFramework.csproj" />
     <Project Path="src/Stanley.Editors/Stanley.Editors.csproj" />
+    <Project Path="src/Stanley.Localization/Stanley.Localization.csproj" />
     <Project Path="src/Stanley.ProjectModel/Stanley.ProjectModel.csproj" />
     <Project Path="src/Stanley.Rendering/Stanley.Rendering.csproj" />
     <Project Path="src/Stanley.StickerLibrary/Stanley.StickerLibrary.csproj" />
@@ -15,6 +16,7 @@
     <Project Path="tests/Stanley.Editing.Tests/Stanley.Editing.Tests.csproj" />
     <Project Path="tests/Stanley.EditorFramework.Tests/Stanley.EditorFramework.Tests.csproj" />
     <Project Path="tests/Stanley.Editors.Tests/Stanley.Editors.Tests.csproj" />
+    <Project Path="tests/Stanley.Localization.Tests/Stanley.Localization.Tests.csproj" />
     <Project Path="tests/Stanley.ProjectModel.Tests/Stanley.ProjectModel.Tests.csproj" />
     <Project Path="tests/Stanley.Rendering.Tests/Stanley.Rendering.Tests.csproj" />
   </Folder>

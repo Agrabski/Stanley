@@ -5,6 +5,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:app="using:Stanley.App"
              xmlns:documents="using:Stanley.App.Documents"
              xmlns:editors="using:Stanley.Editors"
@@ -13,42 +14,42 @@
   <Grid ColumnDefinitions="200,*" Background="{DynamicResource StanleyBackstageBrush}">
     <Border Classes="backstageRail">
       <StackPanel Margin="0,12,0,0">
-        <Button Name="BackButton" Command="{Binding CloseBackstageCommand}" IsVisible="{Binding HasDocument}" ToolTip.Tip="Back to the page" editors:Shortcut.Keys="Esc" Padding="20,10" Margin="0,0,0,12">
+        <Button Name="BackButton" Command="{Binding CloseBackstageCommand}" IsVisible="{Binding HasDocument}" ToolTip.Tip="{l:T 'Back to the page'}" editors:Shortcut.Keys="Esc" Padding="20,10" Margin="0,0,0,12">
           <PathIcon Data="{StaticResource BackIcon}" Width="22" Height="22" />
         </Button>
         <RadioButton Name="NewPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsNewPage}"
-                     ToolTip.Tip="Start a new comic - the shortcut starts a blank one straight away" editors:Shortcut.For="New">
-          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource NewIcon}" /><TextBlock Text="New" /></StackPanel>
+                     ToolTip.Tip="{l:T 'Start a new comic - the shortcut starts a blank one straight away'}" editors:Shortcut.For="New">
+          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource NewIcon}" /><TextBlock Text="{l:T 'New'}" /></StackPanel>
         </RadioButton>
         <RadioButton Name="OpenPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsOpenPage}"
-                     ToolTip.Tip="Open a comic" editors:Shortcut.For="Open">
-          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="Open" /></StackPanel>
+                     ToolTip.Tip="{l:T 'Open a comic'}" editors:Shortcut.For="Open">
+          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="{l:T 'Open'}" /></StackPanel>
         </RadioButton>
         <Rectangle Height="1" Fill="#40FFFFFF" Margin="20,8" />
         <RadioButton Name="InfoPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsInfoPage}" IsEnabled="{Binding HasDocument}">
-          <TextBlock Text="Info" Margin="26,0,0,0" />
+          <TextBlock Text="{l:T 'Info'}" Margin="26,0,0,0" />
         </RadioButton>
-        <Button Name="SaveButton" Command="{Binding SaveCommand}" ToolTip.Tip="Save" editors:Shortcut.For="Save">
-          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource SaveIcon}" /><TextBlock Text="Save" /></StackPanel>
+        <Button Name="SaveButton" Command="{Binding SaveCommand}" ToolTip.Tip="{l:T 'Save'}" editors:Shortcut.For="Save">
+          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource SaveIcon}" /><TextBlock Text="{l:T 'Save'}" /></StackPanel>
         </Button>
         <RadioButton Name="SaveAsPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSaveAsPage}" IsEnabled="{Binding HasDocument}"
-                     ToolTip.Tip="Save the comic under another name or somewhere else" editors:Shortcut.For="SaveAs">
-          <TextBlock Text="Save As" Margin="26,0,0,0" />
+                     ToolTip.Tip="{l:T 'Save the comic under another name or somewhere else'}" editors:Shortcut.For="SaveAs">
+          <TextBlock Text="{l:T 'Save As'}" Margin="26,0,0,0" />
         </RadioButton>
         <RadioButton Name="ExportPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsExportPage}" IsEnabled="{Binding HasDocument}">
-          <TextBlock Text="Export" Margin="26,0,0,0" />
+          <TextBlock Text="{l:T 'Export'}" Margin="26,0,0,0" />
         </RadioButton>
         <Rectangle Height="1" Fill="#40FFFFFF" Margin="20,8" />
         <Button Name="CloseButton" Command="{Binding CloseDocumentCommand}">
-          <TextBlock Text="Close" Margin="26,0,0,0" />
+          <TextBlock Text="{l:T 'Close'}" Margin="26,0,0,0" />
         </Button>
         <Rectangle Height="1" Fill="#40FFFFFF" Margin="20,8" />
         <RadioButton Name="MyAssetsPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsMyAssetsPage}" IsVisible="{Binding HasMyAssets}"
-                     ToolTip.Tip="Everything you've kept to use again in any comic">
-          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="My Assets" /></StackPanel>
+                     ToolTip.Tip="{l:T 'Everything you\'ve kept to use again in any comic'}">
+          <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource StarIcon}" /><TextBlock Text="{l:T 'My Assets'}" /></StackPanel>
         </RadioButton>
         <RadioButton Name="OptionsPageButton" GroupName="Backstage" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsOptionsPage}">
-          <TextBlock Text="Options" Margin="26,0,0,0" />
+          <TextBlock Text="{l:T 'Options'}" Margin="26,0,0,0" />
         </RadioButton>
       </StackPanel>
     </Border>
@@ -61,34 +62,34 @@
 
         <!-- New: comic book pages (paper + layout), then strip and webcomic templates. -->
         <StackPanel IsVisible="{Binding IsNewPage}">
-          <TextBlock Classes="backstageHeading" Text="New" />
-          <TextBlock Classes="backstageSubheading" Text="Comic book" Margin="0,0,0,8" />
+          <TextBlock Classes="backstageHeading" Text="{l:T 'New'}" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Comic book'}" Margin="0,0,0,8" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,16">
-            <TextBlock Text="Paper" VerticalAlignment="Center" />
+            <TextBlock Text="{l:T 'Paper'}" VerticalAlignment="Center" />
             <ComboBox Name="PaperSizeBox" ItemsSource="{Binding PaperSizes}" SelectedItem="{Binding NewPaperSize}" MinWidth="90" />
-            <TextBlock Text="Pick a starting layout - you can change it any time from the Layout tab." Opacity="0.7" VerticalAlignment="Center" Margin="12,0,0,0" />
+            <TextBlock Text="{l:T 'Pick a starting layout - you can change it any time from the Layout tab.'}" Opacity="0.7" VerticalAlignment="Center" Margin="12,0,0,0" />
           </StackPanel>
           <WrapPanel Name="NewTiles" />
 
-          <TextBlock Classes="backstageSubheading" Text="Comic strips" />
-          <TextBlock Text="Each page is one strip, and every new page starts with the same panels." Opacity="0.7" Margin="0,0,0,12" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Comic strips'}" />
+          <TextBlock Text="{l:T 'Each page is one strip, and every new page starts with the same panels.'}" Opacity="0.7" Margin="0,0,0,12" />
           <WrapPanel Name="StripTiles" />
 
-          <TextBlock Classes="backstageSubheading" Text="Webcomics" />
-          <TextBlock Text="Made to read on screen: File › Export gives each page as a picture at the size shown, or all of them as one long strip, ready to post." Opacity="0.7" Margin="0,0,0,12" TextWrapping="Wrap" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Webcomics'}" />
+          <TextBlock Text="{l:T 'Made to read on screen: File › Export gives each page as a picture at the size shown, or all of them as one long strip, ready to post.'}" Opacity="0.7" Margin="0,0,0,12" TextWrapping="Wrap" />
           <WrapPanel Name="WebcomicTiles" />
         </StackPanel>
 
         <!-- Open -->
         <StackPanel IsVisible="{Binding IsOpenPage}">
-          <TextBlock Classes="backstageHeading" Text="Open" />
+          <TextBlock Classes="backstageHeading" Text="{l:T 'Open'}" />
 
           <!-- Crash recovery, like Word's Document Recovery pane. -->
           <Border Name="RecoveredSection" IsVisible="{Binding HasRecovered}" Background="{DynamicResource StanleyNoticeBackgroundBrush}" BorderBrush="{DynamicResource StanleyNoticeBorderBrush}" BorderThickness="1"
                   CornerRadius="4" Padding="16,12" Margin="0,0,0,24" MaxWidth="720" HorizontalAlignment="Left">
             <StackPanel Spacing="8">
-              <TextBlock Text="Recovered" FontSize="15" FontWeight="SemiBold" />
-              <TextBlock Text="Stanley didn't shut down properly last time. This unsaved work was kept - open it to carry on, then save." TextWrapping="Wrap" FontSize="13" />
+              <TextBlock Text="{l:T 'Recovered'}" FontSize="15" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T 'Stanley didn\'t shut down properly last time. This unsaved work was kept - open it to carry on, then save.'}" TextWrapping="Wrap" FontSize="13" />
               <ItemsControl Name="RecoveredList" ItemsSource="{Binding RecoveredEntries}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="documents:RecoveredComic">
@@ -99,9 +100,9 @@
                           <Run Text="{Binding SavedAtText}" /><Run Text=" · " /><Run Text="{Binding LocationText}" />
                         </TextBlock>
                       </StackPanel>
-                      <Button Grid.Column="1" Classes="accent" Content="Open" VerticalAlignment="Center"
+                      <Button Grid.Column="1" Classes="accent" Content="{l:T 'Open'}" VerticalAlignment="Center"
                               Command="{Binding $parent[ItemsControl].((app:MainWindowViewModel)DataContext).OpenRecoveredCommand}" CommandParameter="{Binding}" />
-                      <Button Grid.Column="2" Classes="danger" Content="Discard" VerticalAlignment="Center"
+                      <Button Grid.Column="2" Classes="danger" Content="{l:T 'Discard'}" VerticalAlignment="Center"
                               Command="{Binding $parent[ItemsControl].((app:MainWindowViewModel)DataContext).DiscardRecoveredCommand}" CommandParameter="{Binding}" />
                     </Grid>
                   </DataTemplate>
@@ -111,11 +112,11 @@
           </Border>
 
           <Button Name="BrowseOpenButton" Command="{Binding OpenCommand}" Padding="14,10">
-            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="Browse for a comic folder…" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="{l:T 'Browse for a comic folder…'}" /></StackPanel>
           </Button>
-          <TextBlock Text="A Stanley comic is a folder (the one containing stanley.json)." Opacity="0.7" Margin="0,8,0,0" />
-          <TextBlock Classes="backstageSubheading" Text="Recent" />
-          <TextBlock Text="Comics you open or save show up here." Opacity="0.7" IsVisible="{Binding !HasRecent}" />
+          <TextBlock Text="{l:T 'A Stanley comic is a folder (the one containing stanley.json).'}" Opacity="0.7" Margin="0,8,0,0" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Recent'}" />
+          <TextBlock Text="{l:T 'Comics you open or save show up here.'}" Opacity="0.7" IsVisible="{Binding !HasRecent}" />
           <ItemsControl Name="RecentList" ItemsSource="{Binding RecentEntries}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="app:RecentProjectEntry">
@@ -135,28 +136,28 @@
 
         <!-- Info -->
         <StackPanel IsVisible="{Binding IsInfoPage}">
-          <TextBlock Classes="backstageHeading" Text="Info" />
+          <TextBlock Classes="backstageHeading" Text="{l:T 'Info'}" />
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="24" RowSpacing="12" MaxWidth="640" HorizontalAlignment="Left">
-            <TextBlock Text="Title" VerticalAlignment="Center" Opacity="0.7" />
+            <TextBlock Text="{l:T 'Title'}" VerticalAlignment="Center" Opacity="0.7" />
             <TextBox Name="TitleBox" Grid.Column="1" Text="{Binding DocumentTitle}" MinWidth="320" />
-            <TextBlock Grid.Row="1" Text="Issue" VerticalAlignment="Center" Opacity="0.7" />
+            <TextBlock Grid.Row="1" Text="{l:T 'Issue'}" VerticalAlignment="Center" Opacity="0.7" />
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-              <TextBox Name="IssueNumberBox" Text="{Binding IssueNumber}" Width="80" ToolTip.Tip="The issue's number - 1, 0, 1.5 or whatever you print" />
-              <TextBox Name="IssueTitleBox" Text="{Binding IssueTitle}" Width="220" PlaceholderText="Issue title (optional)" ToolTip.Tip="The issue's own title, if it has one - e.g. Annual" />
+              <TextBox Name="IssueNumberBox" Text="{Binding IssueNumber}" Width="80" ToolTip.Tip="{l:T 'The issue\'s number - 1, 0, 1.5 or whatever you print'}" />
+              <TextBox Name="IssueTitleBox" Text="{Binding IssueTitle}" Width="220" PlaceholderText="{l:T 'Issue title (optional)'}" ToolTip.Tip="{l:T 'The issue\'s own title, if it has one - e.g. Annual'}" />
             </StackPanel>
-            <TextBlock Grid.Row="2" Grid.Column="1" Text="Texts on the pages show these wherever they have {title} or {issue} - a title page does, and Text › Fields adds them to any text."
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{l:T 'Texts on the pages show these wherever they have {title} or {issue} - a title page does, and Text › Fields adds them to any text.'}"
                        TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,-6,0,0" />
-            <TextBlock Grid.Row="3" Text="Location" Opacity="0.7" />
+            <TextBlock Grid.Row="3" Text="{l:T 'Location'}" Opacity="0.7" />
             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LocationText}" TextWrapping="Wrap" />
-            <TextBlock Grid.Row="4" Text="Page size" Opacity="0.7" />
+            <TextBlock Grid.Row="4" Text="{l:T 'Page size'}" Opacity="0.7" />
             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding PageSizeText}" />
-            <TextBlock Grid.Row="5" Text="Contents" Opacity="0.7" />
+            <TextBlock Grid.Row="5" Text="{l:T 'Contents'}" Opacity="0.7" />
             <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding PanelCountText}" />
-            <TextBlock Grid.Row="6" Text="Status" Opacity="0.7" />
+            <TextBlock Grid.Row="6" Text="{l:T 'Status'}" Opacity="0.7" />
             <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding DocumentCaption}" />
           </Grid>
 
-          <TextBlock Classes="backstageSubheading" Text="Issues" Margin="0,24,0,8" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Issues'}" Margin="0,24,0,8" />
           <ItemsControl Name="IssuesList" ItemsSource="{Binding Issues}" MaxWidth="640" HorizontalAlignment="Left">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="app:IssueEntry">
@@ -164,14 +165,14 @@
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" />
-                      <TextBlock Text="(current)" FontSize="12" Opacity="0.7" IsVisible="{Binding IsCurrent}" />
+                      <TextBlock Text="{l:T '(current)'}" FontSize="12" Opacity="0.7" IsVisible="{Binding IsCurrent}" />
                     </StackPanel>
                     <TextBlock Text="{Binding PageCountText}" FontSize="12" Opacity="0.75" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsCurrent}">
-                    <Button Content="Open" VerticalAlignment="Center"
+                    <Button Content="{l:T 'Open'}" VerticalAlignment="Center"
                             Command="{Binding $parent[ItemsControl].((app:MainWindowViewModel)DataContext).SwitchIssueCommand}" CommandParameter="{Binding Id}" />
-                    <Button Content="Delete" VerticalAlignment="Center" ToolTip.Tip="Delete this issue - its pages, panels and pictures. Can't be undone."
+                    <Button Content="{l:T 'Delete'}" VerticalAlignment="Center" ToolTip.Tip="{l:T 'Delete this issue - its pages, panels and pictures. Can\'t be undone.'}"
                             Command="{Binding $parent[ItemsControl].((app:MainWindowViewModel)DataContext).DeleteIssueCommand}" CommandParameter="{Binding Id}" />
                   </StackPanel>
                 </Grid>
@@ -179,29 +180,29 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <Button Name="NewIssueInfoButton" Command="{Binding NewIssueCommand}" Padding="14,10" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource NewIcon}" /><TextBlock Text="New issue" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource NewIcon}" /><TextBlock Text="{l:T 'New issue'}" /></StackPanel>
           </Button>
         </StackPanel>
 
         <!-- Save As -->
         <StackPanel IsVisible="{Binding IsSaveAsPage}">
-          <TextBlock Classes="backstageHeading" Text="Save As" />
-          <TextBlock Text="Current location" Opacity="0.7" />
+          <TextBlock Classes="backstageHeading" Text="{l:T 'Save As'}" />
+          <TextBlock Text="{l:T 'Current location'}" Opacity="0.7" />
           <TextBlock Text="{Binding LocationText}" Margin="0,4,0,20" TextWrapping="Wrap" />
           <Button Name="BrowseSaveAsButton" Command="{Binding SaveAsCommand}" Padding="14,10">
-            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="Browse…" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource FolderIcon}" /><TextBlock Text="{l:T 'Browse…'}" /></StackPanel>
           </Button>
-          <TextBlock Text="Name the comic and choose where it goes: it's saved as a folder of that name (a new comic takes the name as its title, too). The whole comic is copied - nothing at the old location changes."
+          <TextBlock Text="{l:T 'Name the comic and choose where it goes: it\'s saved as a folder of that name (a new comic takes the name as its title, too). The whole comic is copied - nothing at the old location changes.'}"
                      Opacity="0.7" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
         </StackPanel>
 
         <!-- Export (docs/export.md): what, which pages, how sharp - starting as "the whole comic as a PDF", so the button alone is enough. -->
         <StackPanel IsVisible="{Binding IsExportPage}">
-          <TextBlock Classes="backstageHeading" Text="Export" />
+          <TextBlock Classes="backstageHeading" Text="{l:T 'Export'}" />
 
-          <TextBlock Classes="backstageSubheading" Text="What" Margin="0,0,0,8" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'What'}" Margin="0,0,0,8" />
           <ListBox Name="ExportKindList" ItemsSource="{Binding ExportKinds}" SelectedItem="{Binding SelectedExportKind}" SelectionMode="Single,AlwaysSelected"
-                   Background="Transparent" HorizontalAlignment="Left" AutomationProperties.Name="What to export" IsEnabled="{Binding !IsExporting}">
+                   Background="Transparent" HorizontalAlignment="Left" AutomationProperties.Name="{l:T 'What to export'}" IsEnabled="{Binding !IsExporting}">
             <ListBox.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
             </ListBox.ItemsPanel>
@@ -215,32 +216,32 @@
             </ListBox.ItemTemplate>
           </ListBox>
 
-          <TextBlock Classes="backstageSubheading" Text="Pages" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Pages'}" />
           <StackPanel Orientation="Horizontal" Spacing="18" IsEnabled="{Binding !IsExporting}">
             <RadioButton Name="ExportAllPagesButton" GroupName="ExportPages" IsChecked="{Binding ExportAllPages}" Content="{Binding ExportAllPagesText}" />
             <RadioButton Name="ExportCurrentPageButton" GroupName="ExportPages" IsChecked="{Binding ExportCurrentPage}" Content="{Binding ExportCurrentPageText}"
-                         ToolTip.Tip="Only the page you were working on" />
+                         ToolTip.Tip="{l:T 'Only the page you were working on'}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <RadioButton Name="ExportPageRangeButton" GroupName="ExportPages" IsChecked="{Binding ExportPageRange}" Content="Pages" />
+              <RadioButton Name="ExportPageRangeButton" GroupName="ExportPages" IsChecked="{Binding ExportPageRange}" Content="{l:T 'Pages'}" />
               <TextBox Name="ExportRangeBox" Text="{Binding ExportRangeText}" PlaceholderText="1-3, 7" Width="130" VerticalAlignment="Center"
-                       AutomationProperties.Name="Pages to export" ToolTip.Tip="Page numbers and ranges, with commas between: 1-3, 7. &quot;5-&quot; is page 5 to the end." />
+                       AutomationProperties.Name="{l:T 'Pages to export'}" ToolTip.Tip="{l:T 'Page numbers and ranges, with commas between: 1-3, 7. &quot;5-&quot; is page 5 to the end.'}" />
             </StackPanel>
           </StackPanel>
 
           <StackPanel IsVisible="{Binding ExportMakesPictures}" IsEnabled="{Binding !IsExporting}">
-            <TextBlock Classes="backstageSubheading" Text="Quality" />
+            <TextBlock Classes="backstageSubheading" Text="{l:T 'Quality'}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <ComboBox Name="ExportQualityBox" ItemsSource="{Binding ExportQualities}" SelectedItem="{Binding SelectedExportQuality}" MinWidth="230"
-                        AutomationProperties.Name="Quality" ToolTip.Tip="How many pixels the pictures get. Print for anything going on paper; Web or Screen for smaller files.">
+                        AutomationProperties.Name="{l:T 'Quality'}" ToolTip.Tip="{l:T 'How many pixels the pictures get. Print for anything going on paper; Web or Screen for smaller files.'}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="app:ExportQualityChoice">
                     <TextBlock><Run Text="{Binding Name}" /><Run Text="  -  " Foreground="Gray" /><Run Text="{Binding Hint}" Foreground="Gray" /></TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBlock Text="Picture type" VerticalAlignment="Center" Margin="16,0,0,0" />
+              <TextBlock Text="{l:T 'Picture type'}" VerticalAlignment="Center" Margin="16,0,0,0" />
               <ComboBox Name="ExportImageFormatBox" ItemsSource="{Binding ExportImageFormats}" SelectedItem="{Binding SelectedExportImageFormat}" MinWidth="200"
-                        AutomationProperties.Name="Picture type" ToolTip.Tip="PNG keeps every pixel exact. JPEG and WebP make much smaller files.">
+                        AutomationProperties.Name="{l:T 'Picture type'}" ToolTip.Tip="{l:T 'PNG keeps every pixel exact. JPEG and WebP make much smaller files.'}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="app:ExportImageChoice">
                     <TextBlock><Run Text="{Binding Name}" /><Run Text="  -  " Foreground="Gray" /><Run Text="{Binding Hint}" Foreground="Gray" /></TextBlock>
@@ -256,17 +257,17 @@
                      TextWrapping="Wrap" Margin="0,24,0,12" />
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Button Name="ExportButton" Classes="accent" Command="{Binding ExportCommand}" Padding="22,10" MinWidth="130" HorizontalContentAlignment="Center"
-                    ToolTip.Tip="Choose where it goes, and export">
-              <TextBlock Text="Export…" FontSize="15" />
+                    ToolTip.Tip="{l:T 'Choose where it goes, and export'}">
+              <TextBlock Text="{l:T 'Export…'}" FontSize="15" />
             </Button>
             <StackPanel Name="ExportProgressPanel" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsExporting}" VerticalAlignment="Center">
               <ProgressBar Name="ExportProgressBar" Minimum="0" Maximum="1" Value="{Binding ExportProgress}" Width="220" Height="6" VerticalAlignment="Center"
-                           AutomationProperties.Name="Export progress" />
+                           AutomationProperties.Name="{l:T 'Export progress'}" />
               <TextBlock Name="ExportProgressText" Text="{Binding ExportProgressText}" VerticalAlignment="Center" />
-              <Button Name="CancelExportButton" Content="Cancel" Command="{Binding CancelExportCommand}" ToolTip.Tip="Stop exporting" />
+              <Button Name="CancelExportButton" Content="{l:T 'Cancel'}" Command="{Binding CancelExportCommand}" ToolTip.Tip="{l:T 'Stop exporting'}" />
             </StackPanel>
           </StackPanel>
-          <TextBlock Text="You can keep working while a long export runs: it exports the comic as it was when you pressed Export." IsVisible="{Binding IsExporting}"
+          <TextBlock Text="{l:T 'You can keep working while a long export runs: it exports the comic as it was when you pressed Export.'}" IsVisible="{Binding IsExporting}"
                      Opacity="0.7" Margin="0,10,0,0" TextWrapping="Wrap" />
         </StackPanel>
 
@@ -276,28 +277,28 @@
           <editors:AssetImportView Name="AssetImportView" DataContext="{Binding MyAssetsPage}" x:DataType="editors:MyAssetsPageViewModel" IsVisible="{Binding IsImporting, FallbackValue=False}" />
           <StackPanel Name="MyAssetsPanel" DataContext="{Binding MyAssetsPage}" x:DataType="editors:MyAssetsPageViewModel" IsVisible="{Binding !IsImporting, FallbackValue=False}">
             <DockPanel>
-              <Button Name="AddFromFileButton" DockPanel.Dock="Right" Content="Add from file…" Command="{Binding AddFromFileCommand}" VerticalAlignment="Top" Margin="12,6,0,0"
-                      ToolTip.Tip="Open a .stpack file someone sent you - or drop it on the window. You see what's in it before anything is added" />
-              <TextBlock Classes="backstageHeading" Text="My Assets" />
+              <Button Name="AddFromFileButton" DockPanel.Dock="Right" Content="{l:T 'Add from file…'}" Command="{Binding AddFromFileCommand}" VerticalAlignment="Top" Margin="12,6,0,0"
+                      ToolTip.Tip="{l:T 'Open a .stpack file someone sent you - or drop it on the window. You see what\'s in it before anything is added'}" />
+              <TextBlock Classes="backstageHeading" Text="{l:T 'My Assets'}" />
             </DockPanel>
             <!-- What was just shared or added, with the one thing likely wanted next. -->
             <Border Name="MyAssetsNoticeBar" IsVisible="{Binding HasNotice}" Padding="12,8" Margin="0,0,0,16" CornerRadius="4"
                     Background="{DynamicResource StanleyNoticeBackgroundBrush}" BorderBrush="{DynamicResource StanleyNoticeBorderBrush}" BorderThickness="1">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
-                  <Button Name="ShowSharedFileButton" Content="Show in folder" Command="{Binding ShowSharedFileCommand}" IsVisible="{Binding CanShowSharedFile}" />
-                  <Button Name="AddToComicButton" Classes="accent" Content="Add to this comic" Command="{Binding AddToComicCommand}" IsVisible="{Binding CanAddToComic}"
-                          ToolTip.Tip="Its characters join this comic, and its groups go on the page you're on. One Undo takes it back" />
-                  <Button Name="DismissNoticeButton" Content="Close" Command="{Binding DismissNoticeCommand}" />
+                  <Button Name="ShowSharedFileButton" Content="{l:T 'Show in folder'}" Command="{Binding ShowSharedFileCommand}" IsVisible="{Binding CanShowSharedFile}" />
+                  <Button Name="AddToComicButton" Classes="accent" Content="{l:T 'Add to this comic'}" Command="{Binding AddToComicCommand}" IsVisible="{Binding CanAddToComic}"
+                          ToolTip.Tip="{l:T 'Its characters join this comic, and its groups go on the page you\'re on. One Undo takes it back'}" />
+                  <Button Name="DismissNoticeButton" Content="{l:T 'Close'}" Command="{Binding DismissNoticeCommand}" />
                 </StackPanel>
                 <TextBlock Name="MyAssetsNoticeText" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
               </DockPanel>
             </Border>
             <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" HorizontalAlignment="Left" Margin="0,0,0,16"
-                       Text="Things you keep here can go into any comic: right-click a group on a page, a character in the Characters pane or a part of a character built from shapes and choose Keep in My Assets, which stickers, patterns, backgrounds and poses of your own have too. Each comic keeps its own copy, so nothing here is needed to open one." />
+                       Text="{l:T 'Things you keep here can go into any comic: right-click a group on a page, a character in the Characters pane or a part of a character built from shapes and choose Keep in My Assets, which stickers, patterns, backgrounds and poses of your own have too. Each comic keeps its own copy, so nothing here is needed to open one.'}" />
             <!-- What the open comic uses that has a newer version here (docs/asset-packs.md §6.4). -->
             <StackPanel Name="MyAssetsUpdatesPanel" IsVisible="{Binding Updates.HasItems, FallbackValue=False}" Margin="0,0,0,16" Spacing="8">
-              <TextBlock Text="Updated since this comic used them" FontWeight="SemiBold" />
+              <TextBlock Text="{l:T 'Updated since this comic used them'}" FontWeight="SemiBold" />
               <ItemsControl Name="MyAssetsUpdatesList" ItemsSource="{Binding Updates.Items}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -325,7 +326,7 @@
             </WrapPanel>
             <!-- Packs (docs/asset-packs.md §6.2): a chip each, once there are any. One opens to what's in it, and tiles can be dropped on it. -->
             <DockPanel Name="MyAssetsPacksRow" IsVisible="{Binding HasPacks}" Margin="0,0,0,6">
-              <TextBlock DockPanel.Dock="Left" Text="Packs" FontSize="12" Opacity="0.7" Margin="0,5,10,0" />
+              <TextBlock DockPanel.Dock="Left" Text="{l:T 'Packs'}" FontSize="12" Opacity="0.7" Margin="0,5,10,0" />
               <ItemsControl Name="MyAssetsPackChips" ItemsSource="{Binding Packs}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -333,12 +334,12 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="editors:MyAssetPack">
                     <RadioButton Classes="chip packChip" GroupName="MyAssetsKind" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsOpen}" Margin="0,0,6,6"
-                                 DragDrop.AllowDrop="True" ToolTip.Tip="Click to see what's in it - or drag things onto it to add them">
+                                 DragDrop.AllowDrop="True" ToolTip.Tip="{l:T 'Click to see what\'s in it - or drag things onto it to add them'}">
                       <RadioButton.ContextMenu>
                         <ContextMenu>
-                          <MenuItem Header="Rename" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RenamePackCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Share…" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.SharePackCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Delete pack" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.DeletePackCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Rename'}" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RenamePackCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Share…'}" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.SharePackCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Delete pack'}" Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.DeletePackCommand}" CommandParameter="{Binding}" />
                         </ContextMenu>
                       </RadioButton.ContextMenu>
                       <TextBlock Text="{Binding Text}" MaxWidth="260" TextTrimming="CharacterEllipsis" />
@@ -354,21 +355,21 @@
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
                   <Button Name="ConfirmRemoveAssetButton" Classes="danger" Content="{Binding ConfirmRemoveText}" Command="{Binding ConfirmRemoveCommand}" />
-                  <Button Content="Cancel" Command="{Binding CancelRemoveCommand}" />
+                  <Button Content="{l:T 'Cancel'}" Command="{Binding CancelRemoveCommand}" />
                 </StackPanel>
                 <TextBlock Text="{Binding RemovalQuestion}" TextWrapping="Wrap" VerticalAlignment="Center" />
               </DockPanel>
             </Border>
             <TextBlock Name="MyAssetsEmptyText" IsVisible="{Binding IsEmpty}" Opacity="0.7" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"
-                       Text="Nothing kept yet. Group a few shapes, texts or pictures on a page (select them, then Home › Group) and right-click the group - or right-click a character - and choose Keep in My Assets." />
+                       Text="{l:T 'Nothing kept yet. Group a few shapes, texts or pictures on a page (select them, then Home › Group) and right-click the group - or right-click a character - and choose Keep in My Assets.'}" />
             <StackPanel Name="MyAssetsOpenPackBar" Orientation="Horizontal" Spacing="8" Margin="0,4,0,8" IsVisible="{Binding HasOpenPack}">
               <TextBlock Name="OpenPackNameText" Text="{Binding OpenPackName}" IsVisible="{Binding IsNotEditingPackName}" FontSize="16" FontWeight="SemiBold"
                          MaxWidth="420" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
               <TextBox Name="OpenPackNameBox" Text="{Binding OpenPackName, UpdateSourceTrigger=LostFocus}" IsVisible="{Binding IsEditingPackName}" MinWidth="220"
                        PropertyChanged="AssetNamePropertyChanged" KeyDown="PackNameKeyDown" />
-              <Button Name="RenamePackButton" Content="Rename" FontSize="12" Command="{Binding RenamePackCommand}" IsVisible="{Binding IsNotEditingPackName}" />
-              <Button Name="SharePackButton" Content="Share…" FontSize="12" Command="{Binding SharePackCommand}" ToolTip.Tip="Save the pack and everything in it as one file, to send to someone" />
-              <Button Name="DeletePackButton" Content="Delete pack" FontSize="12" Command="{Binding DeletePackCommand}" ToolTip.Tip="What's in it stays in My Assets" />
+              <Button Name="RenamePackButton" Content="{l:T 'Rename'}" FontSize="12" Command="{Binding RenamePackCommand}" IsVisible="{Binding IsNotEditingPackName}" />
+              <Button Name="SharePackButton" Content="{l:T 'Share…'}" FontSize="12" Command="{Binding SharePackCommand}" ToolTip.Tip="{l:T 'Save the pack and everything in it as one file, to send to someone'}" />
+              <Button Name="DeletePackButton" Content="{l:T 'Delete pack'}" FontSize="12" Command="{Binding DeletePackCommand}" ToolTip.Tip="{l:T 'What\'s in it stays in My Assets'}" />
             </StackPanel>
             <!-- What's picked, or what picking is for: one row either way, so the grid stays put as things are picked. -->
             <Panel MinHeight="32" Margin="0,0,0,10" IsVisible="{Binding !IsEmpty}">
@@ -377,22 +378,22 @@
               <StackPanel Name="MyAssetsSelectionBar" Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSelection}">
                 <TextBlock Name="MyAssetsSelectionText" Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsNotNamingPack}">
-                  <Button Name="NewPackButton" Classes="accent" Content="New pack…" FontSize="12" Command="{Binding NewPackCommand}" />
-                  <DropDownButton Name="AddToPackButton" Content="Add to pack" FontSize="12" IsVisible="{Binding HasPacks}" Click="AddToPackClick" />
-                  <Button Name="TakeOutOfPackButton" Content="Take out of this pack" FontSize="12" Command="{Binding TakeOutOfPackCommand}" IsVisible="{Binding HasOpenPack}"
-                          ToolTip.Tip="They stay in My Assets" />
-                  <Button Name="ShareSelectionButton" Content="Share…" FontSize="12" Command="{Binding ShareSelectionCommand}" ToolTip.Tip="Save them as one file, to send to someone" />
-                  <Button Name="ClearSelectionButton" Content="Clear" FontSize="12" Command="{Binding ClearSelectionCommand}" ToolTip.Tip="Select none of them" />
+                  <Button Name="NewPackButton" Classes="accent" Content="{l:T 'New pack…'}" FontSize="12" Command="{Binding NewPackCommand}" />
+                  <DropDownButton Name="AddToPackButton" Content="{l:T 'Add to pack'}" FontSize="12" IsVisible="{Binding HasPacks}" Click="AddToPackClick" />
+                  <Button Name="TakeOutOfPackButton" Content="{l:T 'Take out of this pack'}" FontSize="12" Command="{Binding TakeOutOfPackCommand}" IsVisible="{Binding HasOpenPack}"
+                          ToolTip.Tip="{l:T 'They stay in My Assets'}" />
+                  <Button Name="ShareSelectionButton" Content="{l:T 'Share…'}" FontSize="12" Command="{Binding ShareSelectionCommand}" ToolTip.Tip="{l:T 'Save them as one file, to send to someone'}" />
+                  <Button Name="ClearSelectionButton" Content="{l:T 'Clear'}" FontSize="12" Command="{Binding ClearSelectionCommand}" ToolTip.Tip="{l:T 'Select none of them'}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsNamingPack}">
                   <TextBox Name="NewPackNameBox" Text="{Binding NewPackName}" MinWidth="220" IsVisible="{Binding IsNamingPack}"
                            PropertyChanged="AssetNamePropertyChanged" KeyDown="NewPackNameKeyDown" />
-                  <Button Name="MakePackButton" Classes="accent" Content="Make pack" FontSize="12" Command="{Binding MakePackCommand}" />
-                  <Button Content="Cancel" FontSize="12" Command="{Binding CancelNewPackCommand}" />
+                  <Button Name="MakePackButton" Classes="accent" Content="{l:T 'Make pack'}" FontSize="12" Command="{Binding MakePackCommand}" />
+                  <Button Content="{l:T 'Cancel'}" FontSize="12" Command="{Binding CancelNewPackCommand}" />
                 </StackPanel>
               </StackPanel>
             </Panel>
-            <TextBlock IsVisible="{Binding IsFilteredEmpty}" Opacity="0.7" Text="Nothing here yet." />
+            <TextBlock IsVisible="{Binding IsFilteredEmpty}" Opacity="0.7" Text="{l:T 'Nothing here yet.'}" />
             <ItemsControl Name="MyAssetsGrid" ItemsSource="{Binding Tiles}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -402,11 +403,11 @@
                   <Panel Classes="assetTile" Width="140" Height="176" Margin="0,0,10,10">
                     <Panel.ContextMenu>
                       <ContextMenu Opened="AssetMenuOpened">
-                        <MenuItem Name="AddToPackItem" Header="Add to pack" />
-                        <MenuItem Name="ShareItem" Header="Share…" Click="ShareAssetClick" />
-                        <MenuItem Header="Rename" IsVisible="{Binding CanRename}"
+                        <MenuItem Name="AddToPackItem" Header="{l:T 'Add to pack'}" />
+                        <MenuItem Name="ShareItem" Header="{l:T 'Share…'}" Click="ShareAssetClick" />
+                        <MenuItem Header="{l:T 'Rename'}" IsVisible="{Binding CanRename}"
                                   Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RenameCommand}" CommandParameter="{Binding}" />
-                        <MenuItem Header="Remove from My Assets"
+                        <MenuItem Header="{l:T 'Remove from My Assets'}"
                                   Command="{Binding $parent[app:Backstage].((app:MainWindowViewModel)DataContext).MyAssetsPage.RemoveCommand}" CommandParameter="{Binding}" />
                       </ContextMenu>
                     </Panel.ContextMenu>
@@ -433,39 +434,55 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Opacity="0.6" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
-                       Text="{Binding FolderText, StringFormat='Kept in {0} - change where in Options.'}" />
+                       Text="{Binding FolderText, StringFormat={l:T 'Kept in {0} - change where in Options.'}}" />
           </StackPanel>
         </Panel>
 
         <!-- Options -->
         <StackPanel IsVisible="{Binding IsOptionsPage}">
-          <TextBlock Classes="backstageHeading" Text="Options" />
-          <TextBlock Classes="backstageSubheading" Text="Appearance" Margin="0,0,0,8" />
+          <TextBlock Classes="backstageHeading" Text="{l:T 'Options'}" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Appearance'}" Margin="0,0,0,8" />
           <StackPanel Spacing="4">
-            <RadioButton Name="SystemThemeButton" GroupName="Theme" IsChecked="{Binding IsSystemTheme}" Content="Match my system (light or dark)" />
-            <RadioButton Name="LightThemeButton" GroupName="Theme" IsChecked="{Binding IsLightTheme}" Content="Light" />
-            <RadioButton Name="DarkThemeButton" GroupName="Theme" IsChecked="{Binding IsDarkTheme}" Content="Dark" />
+            <RadioButton Name="SystemThemeButton" GroupName="Theme" IsChecked="{Binding IsSystemTheme}" Content="{l:T 'Match my system (light or dark)'}" />
+            <RadioButton Name="LightThemeButton" GroupName="Theme" IsChecked="{Binding IsLightTheme}" Content="{l:T 'Light'}" />
+            <RadioButton Name="DarkThemeButton" GroupName="Theme" IsChecked="{Binding IsDarkTheme}" Content="{l:T 'Dark'}" />
           </StackPanel>
-          <TextBlock Text="Pages always stay white, so what you see is what prints." Opacity="0.7" Margin="0,8,0,0" />
+          <TextBlock Text="{l:T 'Pages always stay white, so what you see is what prints.'}" Opacity="0.7" Margin="0,8,0,0" />
 
-          <TextBlock Classes="backstageSubheading" Text="Layout" Margin="0,24,0,8" />
+          <!-- Each language under its own name, so it can be found by someone who can't read the one showing. -->
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Language'}" Margin="0,24,0,8" />
+          <ComboBox Name="LanguageBox" ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding SelectedLanguage}" MinWidth="220"
+                    AutomationProperties.Name="{l:T 'Language'}" ToolTip.Tip="{l:T 'The language of Stanley\'s menus and buttons - what you write in your comic is up to you'}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="app:LanguageChoice">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <StackPanel Name="LanguageRestartNote" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding IsLanguageRestartPending}">
+            <TextBlock Text="{l:T 'The new language applies the next time Stanley starts.'}" VerticalAlignment="Center" Opacity="0.8" />
+            <Button Name="LanguageRestartButton" Content="{l:T 'Restart now'}" Command="{Binding RestartCommand}"
+                    ToolTip.Tip="{l:T 'Close Stanley - asking about unsaved changes first - and start it again in the new language'}" />
+          </StackPanel>
+
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Layout'}" Margin="0,24,0,8" />
           <StackPanel Spacing="4">
             <RadioButton Name="RibbonLayoutButton" GroupName="InterfaceLayout" IsChecked="{Binding IsRibbonLayout}"
-                         Content="Ribbon - tabs of tools above the page, like Word" />
+                         Content="{l:T 'Ribbon - tabs of tools above the page, like Word'}" />
             <RadioButton Name="CanvasLayoutButton" GroupName="InterfaceLayout" IsChecked="{Binding IsCanvasLayout}"
-                         Content="Canvas - tools along the top, pages and layers on the left, what's selected on the right, like Figma" />
+                         Content="{l:T 'Canvas - tools along the top, pages and layers on the left, what\'s selected on the right, like Figma'}" />
           </StackPanel>
           <StackPanel Name="LayoutRestartNote" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding IsLayoutRestartPending}">
-            <TextBlock Text="The new layout applies the next time Stanley starts." VerticalAlignment="Center" Opacity="0.8" />
-            <Button Name="RestartButton" Content="Restart now" Command="{Binding RestartCommand}"
-                    ToolTip.Tip="Close Stanley - asking about unsaved changes first - and start it again in the new layout" />
+            <TextBlock Text="{l:T 'The new layout applies the next time Stanley starts.'}" VerticalAlignment="Center" Opacity="0.8" />
+            <Button Name="RestartButton" Content="{l:T 'Restart now'}" Command="{Binding RestartCommand}"
+                    ToolTip.Tip="{l:T 'Close Stanley - asking about unsaved changes first - and start it again in the new layout'}" />
           </StackPanel>
 
-          <TextBlock Classes="backstageSubheading" Text="Keyboard shortcuts" Margin="0,24,0,8" />
-          <Expander Name="ShortcutsExpander" Header="See or change them" DataContext="{Binding Shortcuts}" x:DataType="app:ShortcutsOptions"
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Keyboard shortcuts'}" Margin="0,24,0,8" />
+          <Expander Name="ShortcutsExpander" Header="{l:T 'See or change them'}" DataContext="{Binding Shortcuts}" x:DataType="app:ShortcutsOptions"
                     HorizontalAlignment="Left" MaxWidth="980" PropertyChanged="ShortcutsExpanderPropertyChanged">
             <StackPanel Spacing="8">
-              <TextBlock TextWrapping="Wrap" Opacity="0.7" Text="Click a shortcut's keys, then press the ones you'd rather use. Buttons and menus show the new ones straight away." />
+              <TextBlock TextWrapping="Wrap" Opacity="0.7" Text="{l:T 'Click a shortcut\'s keys, then press the ones you\'d rather use. Buttons and menus show the new ones straight away.'}" />
               <ItemsControl Name="ShortcutGroups" ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -484,9 +501,9 @@
                               <ToggleButton Grid.Column="1" Classes="shortcutKeysButton" Content="{Binding KeysText}" IsChecked="{Binding IsRecording, Mode=OneWay}"
                                             Command="{Binding RecordCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                             LostFocus="ShortcutLostFocus"
-                                            AutomationProperties.Name="{Binding Name}" ToolTip.Tip="Click, then press the new keys" />
+                                            AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{l:T 'Click, then press the new keys'}" />
                               <Button Grid.Column="2" Content="↺" Command="{Binding ResetCommand}" IsVisible="{Binding IsCustom}" Background="Transparent"
-                                      Padding="6,4" ToolTip.Tip="{Binding ResetTip}" AutomationProperties.Name="Reset" />
+                                      Padding="6,4" ToolTip.Tip="{Binding ResetTip}" AutomationProperties.Name="{l:T 'Reset'}" />
                               <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
                                          TextWrapping="Wrap" FontSize="12" Margin="0,2,0,6" />
                             </Grid>
@@ -497,45 +514,45 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Button Name="ResetShortcutsButton" Content="Reset all" Command="{Binding ResetAllCommand}" IsEnabled="{Binding HasCustom}" ToolTip.Tip="Every shortcut back to how it came" />
+              <Button Name="ResetShortcutsButton" Content="{l:T 'Reset all'}" Command="{Binding ResetAllCommand}" IsEnabled="{Binding HasCustom}" ToolTip.Tip="{l:T 'Every shortcut back to how it came'}" />
             </StackPanel>
           </Expander>
 
-          <TextBlock Classes="backstageSubheading" Text="Updates" Margin="0,24,0,8" />
-          <CheckBox Name="AutoCheckForUpdatesBox" Content="Check for updates automatically" IsChecked="{Binding AutoCheckForUpdates}" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'Updates'}" Margin="0,24,0,8" />
+          <CheckBox Name="AutoCheckForUpdatesBox" Content="{l:T 'Check for updates automatically'}" IsChecked="{Binding AutoCheckForUpdates}" />
           <StackPanel Spacing="4" Margin="0,8,0,0">
-            <RadioButton Name="StableChannelButton" GroupName="UpdateChannel" IsChecked="{Binding IsStableChannel}" Content="Stable - tagged releases only" />
-            <RadioButton Name="NightlyChannelButton" GroupName="UpdateChannel" IsChecked="{Binding IsNightlyChannel}" Content="Nightly - every change to develop, for testers" />
+            <RadioButton Name="StableChannelButton" GroupName="UpdateChannel" IsChecked="{Binding IsStableChannel}" Content="{l:T 'Stable - tagged releases only'}" />
+            <RadioButton Name="NightlyChannelButton" GroupName="UpdateChannel" IsChecked="{Binding IsNightlyChannel}" Content="{l:T 'Nightly - every change to develop, for testers'}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-            <TextBlock Text="GitHub token (optional)" VerticalAlignment="Center" />
+            <TextBlock Text="{l:T 'GitHub token (optional)'}" VerticalAlignment="Center" />
             <TextBox Name="GithubTokenBox" Text="{Binding GithubToken}" PasswordChar="•" Width="320"
-                      PlaceholderText="Only needed to avoid GitHub's rate limit, or for a private fork" />
+                      PlaceholderText="{l:T 'Only needed to avoid GitHub\'s rate limit, or for a private fork'}" />
           </StackPanel>
           <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" Margin="0,4,0,0"
-                      Text="Stanley is a public repository, so checking for updates works out of the box. Add a personal access token only if you hit GitHub's rate limit for anonymous requests, or if you're running a private fork. It's kept on this machine only, and only ever sent to GitHub." />
+                      Text="{l:T 'Stanley is a public repository, so checking for updates works out of the box. Add a personal access token only if you hit GitHub\'s rate limit for anonymous requests, or if you\'re running a private fork. It\'s kept on this machine only, and only ever sent to GitHub.'}" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-            <Button Name="CheckForUpdatesButton" Content="Check now" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding CanCheckForUpdates}" />
-            <Button Name="InstallUpdateButton" Content="Install and restart" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding HasUpdateAvailable}" />
+            <Button Name="CheckForUpdatesButton" Content="{l:T 'Check now'}" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding CanCheckForUpdates}" />
+            <Button Name="InstallUpdateButton" Content="{l:T 'Install and restart'}" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding HasUpdateAvailable}" />
             <TextBlock Name="UpdateStatusText" Text="{Binding UpdateStatus}" VerticalAlignment="Center" Opacity="0.8" />
           </StackPanel>
 
-          <TextBlock Classes="backstageSubheading" Text="SVG editor" Margin="0,24,0,8" />
+          <TextBlock Classes="backstageSubheading" Text="{l:T 'SVG editor'}" Margin="0,24,0,8" />
           <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" Margin="0,0,0,8"
-                      Text="What Character &gt; Look &gt; Draw your own... and Edit drawing... open sticker art in - a vector editor, such as Inkscape. Stanley never guesses at the operating system's default app for SVG files, which is often just a viewer." />
+                      Text="{l:T 'What Character &gt; Look &gt; Draw your own... and Edit drawing... open sticker art in - a vector editor, such as Inkscape. Stanley never guesses at the operating system\'s default app for SVG files, which is often just a viewer.'}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Name="SvgEditorPathText" Text="{Binding SvgEditorPath, TargetNullValue='Not set up yet', FallbackValue='Not set up yet'}" VerticalAlignment="Center" />
-            <Button Name="ChooseSvgEditorButton" Content="Change..." Command="{Binding ChooseSvgEditorCommand}" />
+            <Button Name="ChooseSvgEditorButton" Content="{l:T 'Change...'}" Command="{Binding ChooseSvgEditorCommand}" />
           </StackPanel>
 
           <StackPanel IsVisible="{Binding HasMyAssets}">
-            <TextBlock Classes="backstageSubheading" Text="My Assets" Margin="0,24,0,8" />
+            <TextBlock Classes="backstageSubheading" Text="{l:T 'My Assets'}" Margin="0,24,0,8" />
             <TextBlock TextWrapping="Wrap" Opacity="0.7" MaxWidth="640" Margin="0,0,0,8"
-                        Text="The folder the things you keep for every comic live in. Put it somewhere that's backed up or synced - or in a git repository, if you'd like its history. What's already in the old folder stays there." />
+                        Text="{l:T 'The folder the things you keep for every comic live in. Put it somewhere that\'s backed up or synced - or in a git repository, if you\'d like its history. What\'s already in the old folder stays there.'}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock Name="MyAssetsFolderText" Text="{Binding MyAssetsFolderText}" VerticalAlignment="Center" />
-              <Button Name="ChooseMyAssetsFolderButton" Content="Change..." Command="{Binding ChooseMyAssetsFolderCommand}" />
-              <Button Content="Show folder" Command="{Binding ShowMyAssetsFolderCommand}" />
+              <Button Name="ChooseMyAssetsFolderButton" Content="{l:T 'Change...'}" Command="{Binding ChooseMyAssetsFolderCommand}" />
+              <Button Content="{l:T 'Show folder'}" Command="{Binding ShowMyAssetsFolderCommand}" />
             </StackPanel>
           </StackPanel>
         </StackPanel>

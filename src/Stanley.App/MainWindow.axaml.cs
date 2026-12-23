@@ -6,6 +6,7 @@ using Stanley.App.Documents;
 using Stanley.App.Updates;
 using Stanley.EditorFramework;
 using Stanley.Editors;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App;
 
@@ -80,7 +81,7 @@ public partial class MainWindow : Window
             e.DragEffects = DragDropEffects.None; // nothing here takes it
     }
 
-    private void OnFileDrop(object? sender, DragEventArgs e) => Guarded.Run(() => OnFileDropAsync(e), "open the dropped file", ViewModel.ReportProblem);
+    private void OnFileDrop(object? sender, DragEventArgs e) => Guarded.Run(() => OnFileDropAsync(e), N("open the dropped file"), ViewModel.ReportProblem);
 
     private async Task OnFileDropAsync(DragEventArgs e)
     {
@@ -91,7 +92,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>A <c>.stpack</c> file the system asked Stanley to open: shows what's in it, once the window is there to show it in.</summary>
-    public void OpenShareFile(string path) => Guarded.Run(() => OpenShareFileAsync(path), $"open {Path.GetFileName(path)}", ViewModel.ReportProblem);
+    public void OpenShareFile(string path) => Guarded.Run(() => OpenShareFileAsync(path), N("open {0}"), ViewModel.ReportProblem, Path.GetFileName(path));
 
     private async Task OpenShareFileAsync(string path)
     {

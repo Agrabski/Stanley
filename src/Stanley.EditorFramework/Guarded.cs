@@ -1,3 +1,5 @@
+using static Stanley.Localization.Loc;
+
 namespace Stanley.EditorFramework;
 
 /// <summary>
@@ -19,12 +21,14 @@ public static class Guarded
     /// <summary>
     /// Runs <paramref name="body"/>; nothing it throws, before or after its first await, leaves here.
     /// </summary>
-    /// <param name="doing">What it does, to follow "Couldn't": "add the dropped picture".</param>
+    /// <param name="doing">What it does, to follow "Couldn't": "add the dropped picture". In English, marked for the catalogues
+    /// with <c>N("...")</c> (docs/localisation.md §3): the log gets it as written, the user in the UI's language.</param>
     /// <param name="tell">Shows the user a problem ("Couldn't add the dropped picture: ..."); called where the handler was, on the UI thread.</param>
-    public static void Run(Func<Task> body, string doing, Action<string>? tell) => _ = RunAsync(body, doing, tell);
+    /// <param name="doingArgs">What fills <paramref name="doing"/>'s <c>{0}</c>, <c>{1}</c>... if it has any: a file's name.</param>
+    public static void Run(Func<Task> body, string doing, Action<string>? tell, params object?[] doingArgs) => _ = RunAsync(body, doing, tell, doingArgs);
 
     /// <summary><see cref="Run"/>, for a caller that waits for it to finish. Never throws, and never ends cancelled or faulted.</summary>
-    public static async Task RunAsync(Func<Task> body, string doing, Action<string>? tell)
+    public static async Task RunAsync(Func<Task> body, string doing, Action<string>? tell, params object?[] doingArgs)
     {
         try
         {
@@ -36,12 +40,13 @@ public static class Guarded
         }
         catch (Exception e)
         {
-            Report(e, doing, tell);
+            Report(e, doing, doingArgs, tell);
         }
     }
 
-    private static void Report(Exception e, string doing, Action<string>? tell)
+    private static void Report(Exception e, string english, object?[] args, Action<string>? tell)
     {
+        var doing = args.Length == 0 ? english : string.Format(System.Globalization.CultureInfo.InvariantCulture, english, args);
         try
         {
             Log?.Invoke($"Couldn't {doing}: an exception left an event handler.", e);
@@ -52,7 +57,7 @@ public static class Guarded
         }
         try
         {
-            tell?.Invoke($"Couldn't {doing}: {e.Message}");
+            tell?.Invoke(T("Couldn't {0}: {1}", args.Length == 0 ? T(english) : T(english, args), e.Message));
         }
         catch (Exception telling)
         {
