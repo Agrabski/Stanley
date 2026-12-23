@@ -14,8 +14,8 @@ namespace Stanley.App;
 /// </summary>
 public sealed partial class MainWindowViewModel
 {
-    /// <summary>How long the note about a write to My Assets stays before going away by itself.</summary>
-    public static readonly TimeSpan MyAssetsNoticeDuration = TimeSpan.FromSeconds(15);
+    /// <summary>How long the note about a write to My Assets stays before going away by itself - long enough to get to its Undo with the keyboard (F6), as the export notice is.</summary>
+    public static readonly TimeSpan MyAssetsNoticeDuration = TimeSpan.FromSeconds(30);
 
     private MyAssetsUpdates? _myAssetsUpdates;
     private MyAssetsWrite? _lastMyAssetsWrite;

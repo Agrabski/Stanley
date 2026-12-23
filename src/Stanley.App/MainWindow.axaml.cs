@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Stanley.App.Documents;
 using Stanley.App.Updates;
 using Stanley.EditorFramework;
@@ -65,6 +67,12 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnFileDragOver, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(DragDrop.DropEvent, OnFileDrop, RoutingStrategies.Bubble, handledEventsToo: true);
 
+        // F6 and Shift+F6 step between the window's areas, and every button can be reached from the keyboard (docs/accessibility.md).
+        LiveAnnouncer.Attach(this, (Panel)Content!); // messages and toasts are read out through it
+        var reach = KeyboardReach.Attach(this, Areas);
+        _nextArea = new CommunityToolkit.Mvvm.Input.RelayCommand(reach.Next);
+        _previousArea = new CommunityToolkit.Mvvm.Input.RelayCommand(reach.Previous);
+
         BindShortcuts();
         KeyboardShortcuts.Current.Changed += OnShortcutsChanged;
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
@@ -72,6 +80,26 @@ public partial class MainWindow : Window
     }
 
     internal TabRenamer TabRenamer { get; }
+
+    private readonly CommunityToolkit.Mvvm.Input.IRelayCommand _nextArea;
+    private readonly CommunityToolkit.Mvvm.Input.IRelayCommand _previousArea;
+
+    /// <summary>
+    /// The window's areas in the order F6 goes round them: the bars along the top, then the panes
+    /// and the page from left to right, then the inspector. The File view, while it's open, is the only one.
+    /// </summary>
+    private IReadOnlyList<Control> Areas()
+    {
+        if (ViewModel.IsBackstageOpen)
+            return [BackstageView];
+        var panes = this.GetVisualDescendants().OfType<Control>()
+            .Where(c => c is PageNavigatorView or CharacterLibraryView or LayersView or PageEditorView or CharacterEditorView && c.IsEffectivelyVisible)
+            .Select(pane => (Pane: pane, At: pane.TranslatePoint(default, this) ?? default))
+            .OrderBy(p => Math.Round(p.At.X)).ThenBy(p => p.At.Y).Select(p => p.Pane);
+        // A toast showing is the last stop, so its buttons (Open, Show in folder, Undo, Close) can be reached too.
+        Control?[] areas = [CanvasTopBarControl, CanvasTopBarControl is null ? TitleBar : null, CanvasTopBarControl is null ? RibbonBar : null, .. panes, InspectorControl, ExportNotice, MyAssetsNotice];
+        return [.. areas.OfType<Control>()];
+    }
 
     private void OnFileDragOver(object? sender, DragEventArgs e)
     {
@@ -136,6 +164,8 @@ public partial class MainWindow : Window
                 "New" => (ViewModel.NewCommand, null),
                 "Open" => (ViewModel.OpenBackstageCommand, BackstagePage.Open),
                 "File" => (ViewModel.OpenBackstageCommand, null),
+                "NextArea" => (_nextArea, null),
+                "PreviousArea" => (_previousArea, null),
                 _ => throw new InvalidOperationException($"The window doesn't know the shortcut \"{shortcut.Id}\".")
             };
             foreach (var gesture in shortcut.Gestures)

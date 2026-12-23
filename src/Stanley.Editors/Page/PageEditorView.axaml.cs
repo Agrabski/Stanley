@@ -49,6 +49,8 @@ public partial class PageEditorView : UserControl
 
         PageCanvas.ViewChanged += OnCanvasViewChanged;
 
+        // Its placeholder ("Type…") is no name to read out; this is, and beats the derived one (docs/accessibility.md §2).
+        Avalonia.Automation.AutomationProperties.SetName(InlineTextEditor, "Words of the bubble or text");
         InlineTextEditor.AddHandler(KeyDownEvent, OnInlineEditorKeyDown, RoutingStrategies.Tunnel);
         InlineTextEditor.LostFocus += (_, _) => EndTextEdit(commit: true);
         InlineTextEditor.TextChanged += (_, _) => OnInlineTextChanged();

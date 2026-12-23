@@ -12,8 +12,17 @@ using Stanley.ProjectModel.Issues;
 namespace Stanley.Editors;
 
 /// <summary>One entry in the page navigator: a page's id, its editor (which holds its content and undo), and its 1-based position.</summary>
-public sealed class PageItem : ObservableObject
+public sealed class PageItem : ObservableObject, IAccessibleName
 {
+    /// <summary>What a screen reader calls the page: "Page 3", "Title page", then the name it was given if any.</summary>
+    public string AccessibleName
+    {
+        get
+        {
+            var place = Editor.Committed.IsTitlePage ? "Title page" : $"Page {Number.ToString(System.Globalization.CultureInfo.CurrentCulture)}";
+            return Editor.Committed.Name is { } name ? $"{place}, {name}" : place;
+        }
+    }
 
     public PageItem(PageId id, PageEditorViewModel editor)
     {

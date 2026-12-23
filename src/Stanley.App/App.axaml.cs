@@ -11,7 +11,11 @@ namespace Stanley.App;
 
 public partial class App : Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AccessibleNames.Register(); // before any control exists: every one gets a name for screen readers
+        AvaloniaXamlLoader.Load(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

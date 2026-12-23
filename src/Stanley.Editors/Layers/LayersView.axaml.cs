@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -26,11 +27,75 @@ public partial class LayersView : UserControl
     {
         InitializeComponent();
 
+        // Their tooltips say why they're off as often as what they do, so they can't be named after them.
+        AutomationProperties.SetName(BringToFrontButton, "Bring to front");
+        AutomationProperties.SetName(BringForwardButton, "Bring forward");
+        AutomationProperties.SetName(SendBackwardButton, "Send backward");
+        AutomationProperties.SetName(SendToBackButton, "Send to back");
+
         // handledEventsToo: a row's expander button handles its own click; the list still sees every press.
         LayerList.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         LayerList.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
         LayerList.AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         LayerList.AddHandler(PointerCaptureLostEvent, (_, _) => EndPress(), RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // The list by keyboard (docs/accessibility.md §3): F6 or Tab gets here, the arrows go through the rows.
+        LayerList.Focusable = true;
+        KeyboardNavigation.SetIsTabStop(LayerList, true);
+        AutomationProperties.SetName(LayerList, "Layers");
+        AutomationProperties.SetHelpText(LayerList, "Up and Down go through the layers, Left and Right close and open a panel, Ctrl+Up and Ctrl+Down move a layer forward or back, Enter goes to the page.");
+        LayerList.KeyDown += OnListKeyDown;
+    }
+
+    // The row the arrow keys are on: the background's row never shows as selected (its panel's does), so the selection alone can't say.
+    private int _keyboardRow = -1;
+
+    private void OnListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not LayersViewModel vm || vm.Rows.Count == 0 || vm.IsDragging)
+            return;
+        var rows = vm.Rows;
+        var at = _keyboardRow >= 0 && _keyboardRow < rows.Count && (rows[_keyboardRow].IsSelected || rows[_keyboardRow].Kind == LayerRowKind.Background)
+            ? _keyboardRow
+            : rows.ToList().FindIndex(row => row.IsSelected);
+        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        switch (e.Key)
+        {
+            case Key.Up when ctrl:
+                Run(vm.BringForwardCommand);
+                break;
+            case Key.Down when ctrl:
+                Run(vm.SendBackwardCommand);
+                break;
+            case Key.Up or Key.Down or Key.Home or Key.End:
+                var to = e.Key switch
+                {
+                    Key.Home => 0,
+                    Key.End => rows.Count - 1,
+                    Key.Up => at < 0 ? 0 : Math.Max(0, at - 1),
+                    _ => Math.Min(rows.Count - 1, at + 1)
+                };
+                _keyboardRow = to;
+                vm.Pick(rows[to], additive: false, keepKeyboard: true);
+                (LayerList.ContainerFromIndex(to) as Control)?.BringIntoView();
+                break;
+            // A panel's row opens with Right and closes with Left, as a tree does.
+            case Key.Left or Key.Right when at >= 0 && rows[at] is { IsPanel: true } panel && panel.IsExpanded == (e.Key == Key.Left):
+                Run(panel.ToggleCommand);
+                break;
+            case Key.Enter:
+                vm.FocusPage();
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+
+        static void Run(System.Windows.Input.ICommand? command)
+        {
+            if (command?.CanExecute(null) == true)
+                command.Execute(null);
+        }
     }
 
     /// <summary>Exposed for headless UI tests.</summary>

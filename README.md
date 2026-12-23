@@ -81,6 +81,10 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   that can be reused across comics.
 - **Keyboard-discoverable UI.** Holding Ctrl shows every on-screen button's
   shortcut, like Office's KeyTips.
+- **Usable without a mouse, and with a screen reader in mind.** F6 goes round
+  the window's areas, Tab and the arrows reach every tool, Tab on the page goes
+  round what's on it; every control has a spoken name, the page says what's
+  selected and messages are read out. Not yet tried with a real screen reader.
 - **Self-updating.** Built-in update checking and installing on a Stable or
   Nightly channel.
 - **In your language.** Stanley's window comes up in Polish on a Polish system

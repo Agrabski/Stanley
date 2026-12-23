@@ -183,6 +183,7 @@ public sealed partial class PageCanvasControl : Control
             _fitMode = true;
             InvalidateArrange();
             InvalidateVisual();
+            Speak(null);
         }
     }
 
@@ -304,6 +305,7 @@ public sealed partial class PageCanvasControl : Control
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        Speak(e.PropertyName);
         if (e.PropertyName is nameof(PageEditorViewModel.Working) or nameof(PageEditorViewModel.Committed)
             or nameof(PageEditorViewModel.SelectedPanelId) or nameof(PageEditorViewModel.SelectedBubbleIndex)
             or nameof(PageEditorViewModel.ActiveGuides) or nameof(PageEditorViewModel.ActiveAlignGuides) or nameof(PageEditorViewModel.Grid)
@@ -1726,7 +1728,7 @@ public sealed partial class PageCanvasControl : Control
     {
         base.OnKeyDown(e);
         var vm = _viewModel;
-        if (vm == null)
+        if (vm == null || OnSelectionKey(vm, e))
             return;
 
         var step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 5.0 : 1.0;

@@ -141,6 +141,8 @@ public sealed class KeyboardShortcuts
         new("ZoomOut", "Zoom out", "Zoom", ShortcutScope.Page, "Ctrl+OemMinus"),
         new("FitPage", "Fit page", "Zoom", ShortcutScope.Page, "Ctrl+D0"),
         new("ActualSize", "Actual size", "Zoom", ShortcutScope.Page, "Ctrl+D1"),
+        new("NextArea", "Next area of the window", "Keyboard", ShortcutScope.Window, "F6"),
+        new("PreviousArea", "Previous area of the window", "Keyboard", ShortcutScope.Window, "Shift+F6"),
     ];
 
     /// <summary>Any shortcut's keys changed, or <see cref="IsRecording"/> did.</summary>
