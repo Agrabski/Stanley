@@ -28,6 +28,18 @@ public static class SelectionSpeech
         return $"{page}, {panelName}: {ThingName(editor, panel, item)}, {things.IndexOf(item) + 1} of {Count(things.Count, "thing")}";
     }
 
+    /// <summary>
+    /// What the status bar is saying beyond its usual hint, to be said after the selection: a
+    /// refused edit's reason - in red there, "Problem:" here, since colour says nothing aloud -
+    /// or a notice.
+    /// </summary>
+    public static string Status(PageEditorViewModel editor) =>
+        (editor.LastError is { Length: > 0 } problem ? $". {ProblemPrefix}{problem}" : "")
+        + (editor.Notice is { Length: > 0 } notice ? $". {notice}" : "");
+
+    /// <summary>What a problem is called aloud, where a sighted person sees red.</summary>
+    public const string ProblemPrefix = "Problem: ";
+
     /// <summary>"Panel 2" or "Thought cloud", numbered as the Layers pane numbers them.</summary>
     public static string PanelName(PageEditorViewModel editor, ProjectModel.Ids.PanelId id)
     {

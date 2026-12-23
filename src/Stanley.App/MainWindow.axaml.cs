@@ -67,6 +67,7 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnFileDrop, RoutingStrategies.Bubble, handledEventsToo: true);
 
         // F6 and Shift+F6 step between the window's areas, and every button can be reached from the keyboard (docs/accessibility.md).
+        LiveAnnouncer.Attach(this, (Panel)Content!); // messages and toasts are read out through it
         var reach = KeyboardReach.Attach(this, Areas);
         _nextArea = new CommunityToolkit.Mvvm.Input.RelayCommand(reach.Next);
         _previousArea = new CommunityToolkit.Mvvm.Input.RelayCommand(reach.Previous);
@@ -94,7 +95,8 @@ public partial class MainWindow : Window
             .Where(c => c is PageNavigatorView or CharacterLibraryView or LayersView or PageEditorView or CharacterEditorView && c.IsEffectivelyVisible)
             .Select(pane => (Pane: pane, At: pane.TranslatePoint(default, this) ?? default))
             .OrderBy(p => Math.Round(p.At.X)).ThenBy(p => p.At.Y).Select(p => p.Pane);
-        Control?[] areas = [CanvasTopBarControl, CanvasTopBarControl is null ? TitleBar : null, CanvasTopBarControl is null ? RibbonBar : null, .. panes, InspectorControl];
+        // A toast showing is the last stop, so its buttons (Open, Show in folder, Undo, Close) can be reached too.
+        Control?[] areas = [CanvasTopBarControl, CanvasTopBarControl is null ? TitleBar : null, CanvasTopBarControl is null ? RibbonBar : null, .. panes, InspectorControl, ExportNotice, MyAssetsNotice];
         return [.. areas.OfType<Control>()];
     }
 

@@ -15,7 +15,7 @@ public sealed partial class PageCanvasControl
     private string? _spoken;
 
     /// <summary>What a screen reader is told the page shows now: the page and what's selected on it.</summary>
-    public string Spoken => _viewModel is { } vm ? SelectionSpeech.Describe(vm) : "Page";
+    public string Spoken => _viewModel is { } vm ? SelectionSpeech.Describe(vm) + SelectionSpeech.Status(vm) : "Page";
 
     protected override AutomationPeer OnCreateAutomationPeer() => new PageCanvasAutomationPeer(this);
 
@@ -28,7 +28,8 @@ public sealed partial class PageCanvasControl
     {
         if (changed is not (null or nameof(PageEditorViewModel.SelectedPanelId) or nameof(PageEditorViewModel.SelectedBubbleIndex)
             or nameof(PageEditorViewModel.SelectedCharacterIndex) or nameof(PageEditorViewModel.SelectedElementIndex)
-            or nameof(PageEditorViewModel.SelectionCount) or nameof(PageEditorViewModel.Committed) or nameof(PageEditorViewModel.TabName)))
+            or nameof(PageEditorViewModel.SelectionCount) or nameof(PageEditorViewModel.Committed) or nameof(PageEditorViewModel.TabName)
+            or nameof(PageEditorViewModel.Hint) or nameof(PageEditorViewModel.LastError)))
             return;
         if (_speechPending)
             return;

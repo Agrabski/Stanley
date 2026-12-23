@@ -67,6 +67,9 @@ public sealed partial class PageEditorViewModel
         _ => IsPartOfSelection(stop.Panel, elementIndex: item.Index)
     };
 
+    /// <summary>What the status bar says in place of its usual hint just now (<see cref="ShowNotice"/>), if anything - a screen reader is told it too.</summary>
+    public string? Notice => _notice;
+
     private void Go(SelectionStop stop)
     {
         switch (stop.Item)

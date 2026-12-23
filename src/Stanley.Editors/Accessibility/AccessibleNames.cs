@@ -25,6 +25,12 @@ public static class AccessibleNames
     private static readonly AttachedProperty<IDisposable?> GivenProperty =
         AvaloniaProperty.RegisterAttached<Control, IDisposable?>("Given", typeof(AccessibleNames));
 
+    private static readonly AttachedProperty<bool> ChoiceWatchedProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("ChoiceWatched", typeof(AccessibleNames));
+
+    /// <summary>What's added to the name of the item chosen in a gallery, which the eye knows by its frame and tick.</summary>
+    public const string Chosen = ", chosen";
+
     private static readonly HashSet<Control> Waiting = [];
     private static bool _registered;
 
@@ -37,10 +43,18 @@ public static class AccessibleNames
         if (_registered)
             return;
         _registered = true;
+        Announcements.Register();
         Control.LoadedEvent.AddClassHandler<Control>((control, _) =>
         {
-            if (Speaks(control))
-                Refresh(control);
+            if (!Speaks(control))
+                return;
+            // The chosen one of a gallery (class "worn": framed, tinted, ticked) says so too, as it comes and goes.
+            if (control.Classes.Contains("choice") && !control.GetValue(ChoiceWatchedProperty))
+            {
+                control.SetValue(ChoiceWatchedProperty, true);
+                control.Classes.CollectionChanged += (_, _) => Again(control);
+            }
+            Refresh(control);
         });
         ToolTip.TipProperty.Changed.AddClassHandler<Control>((control, _) => Again(control));
         Shortcut.ForProperty.Changed.AddClassHandler<Control>((control, _) => Again(control));
@@ -112,6 +126,8 @@ public static class AccessibleNames
     {
         var tip = TipText(control);
         var name = IsInput(control) ? InputName(control, tip) : ActionName(control, tip);
+        if (name is not null && control.Classes.Contains("choice") && control.Classes.Contains("worn"))
+            name += Chosen;
         // A box inside another control (a number box's, a font size box's) is that control to the person using it.
         if (name is null && Owner(control) is { } owner)
         {
