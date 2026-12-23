@@ -121,12 +121,38 @@ internal static class StickerCovers
             yield break;
         var (a, b) = (from * length, to * length);
         var upper = limb.UpperLength;
-        var top = a < upper ? SegmentAlong(limb.Upper.Inflated(ease), a, Math.Min(b, upper), capStart: a <= 0, capEnd: b > upper, layer) : null;
-        var bottom = b > upper ? SegmentAlong(limb.Lower.Inflated(ease), Math.Max(a, upper) - upper, b - upper, capStart: a < upper, capEnd: false, layer, offset: upper) : null;
+        var (thigh, shin) = (limb.Upper.Inflated(ease), limb.Lower.Inflated(ease));
+        var top = a < upper ? SegmentAlong(thigh, a, Math.Min(b, upper), capStart: a <= 0, capEnd: b > upper, layer) : null;
+        var bottom = b > upper ? SegmentAlong(shin, Math.Max(a, upper) - upper, b - upper, capStart: a < upper, capEnd: false, layer, offset: upper) : null;
+        // The round end a piece has at the joint is there to fill the outside of a bent elbow or knee, and
+        // reaches the joint's radius past it - further than a garment that ends just past the joint (or
+        // starts just before it) does, where it stuck out beyond the square hem as a half-round blob (#189).
+        if (top is not null && bottom is not null && b - upper < thigh.ToRadius)
+            top = WithoutEndPast(top, thigh.To, AngleOf(thigh.From, thigh.To), AngleOf(shin.From, shin.To), b - upper);
+        if (top is not null && bottom is not null && a > 0 && upper - a < shin.FromRadius)
+            bottom = WithoutEndPast(bottom, shin.From, AngleOf(shin.To, shin.From), AngleOf(thigh.To, thigh.From), upper - a);
         if (top is not null)
             yield return top;
         if (bottom is not null)
             yield return top is null ? bottom : CutAtJoint(bottom, top, limb);
+    }
+
+    /// <summary>
+    /// A segment's piece without what of its round end at <paramref name="joint"/> - the part beyond the
+    /// joint, going <paramref name="along"/> (degrees) - lies more than <paramref name="reach"/> past the
+    /// joint the way the other segment goes (<paramref name="hemAlong"/>): beyond that segment's hem. Only
+    /// the round end is cut, never the segment itself, which a folded limb can lay across that line.
+    /// </summary>
+    private static PartPiece WithoutEndPast(PartPiece piece, Point2D joint, double along, double hemAlong, double reach)
+    {
+        using var beyondJoint = Rect(0, -Far, Far, Far);
+        using var end = FigureGeometry.Transformed(beyondJoint, Frame(joint, along));
+        using var beyondHem = Rect((float)reach, -Far, Far, Far);
+        using var past = FigureGeometry.Transformed(beyondHem, Frame(joint, hemAlong));
+        using var both = FigureGeometry.Combine(end, past, SKPathOp.Intersect);
+        var cut = piece with { Path = FigureGeometry.Combine(piece.Path, both, SKPathOp.Difference) };
+        piece.Path.Dispose();
+        return cut;
     }
 
     /// <summary>
