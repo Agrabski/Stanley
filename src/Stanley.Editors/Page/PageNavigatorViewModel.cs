@@ -8,6 +8,7 @@ using Stanley.EditorFramework;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -57,7 +58,7 @@ public sealed class PageItem : ObservableObject, IAccessibleName
     {
         get
         {
-            var place = Editor.Committed.IsTitlePage ? "Title" : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            var place = Editor.Committed.IsTitlePage ? T("Title") : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
             return Editor.Committed.Name is { } name ? $"{place} · {name}" : place;
         }
     }
@@ -104,7 +105,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         _characters = characters;
         _pageNumbering = pageNumbering ?? PageNumbering.Off;
         Id = "Pages";
-        Title = "Pages";
+        Title = T("Pages");
         CanClose = false;
         CanFloat = false;
 

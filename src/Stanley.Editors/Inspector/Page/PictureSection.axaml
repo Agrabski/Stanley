@@ -5,26 +5,27 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PictureSection"
              x:DataType="local:PageEditorViewModel" IsVisible="{Binding IsPictureContext}">
   <StackPanel>
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Layer" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Layer'}" />
         <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
           <RadioButton Name="PictureBehindButton" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
                        HorizontalAlignment="Stretch" IsChecked="{Binding IsElementBehind}"
-                       ToolTip.Tip="Scenery: drawn behind the panel's characters">
+                       ToolTip.Tip="{l:T 'Scenery: drawn behind the panel\'s characters'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
             </StackPanel>
           </RadioButton>
           <RadioButton Name="PictureInFrontButton" Grid.Column="1" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
                        HorizontalAlignment="Stretch" IsChecked="{Binding IsElementInFront}"
-                       ToolTip.Tip="Foreground: drawn in front of the panel's characters (bubbles stay on top)">
+                       ToolTip.Tip="{l:T 'Foreground: drawn in front of the panel\'s characters (bubbles stay on top)'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
             </StackPanel>
           </RadioButton>
         </Grid>
@@ -33,17 +34,13 @@
 
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Order" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Order'}" />
         <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
           <Button Name="PictureToFrontButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
                   Command="{Binding BringToFrontCommand}"
-                  ToolTip.Tip="In front of everything in the panel except bubbles">
-            To front
-          </Button>
+                  ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}" Content="{l:T 'To front'}" />
           <Button Name="PictureToBackButton" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
-                  Command="{Binding SendToBackCommand}" ToolTip.Tip="Behind everything in the panel">
-            To back
-          </Button>
+                  Command="{Binding SendToBackCommand}" ToolTip.Tip="{l:T 'Behind everything in the panel'}" Content="{l:T 'To back'}" />
         </Grid>
       </StackPanel>
     </Border>

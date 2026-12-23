@@ -3,6 +3,7 @@ using Stanley.Editing;
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -33,9 +34,9 @@ public interface ITitlePageHost
 /// <summary>A title page design on offer in Insert › Title page.</summary>
 public sealed record TitlePageChoice(TitlePageDesign Design)
 {
-    public string Name => TitlePages.Name(Design);
+    public string Name => T(TitlePages.Name(Design));
 
-    public string Description => TitlePages.Description(Design);
+    public string Description => T(TitlePages.Description(Design));
 }
 
 public sealed partial class PageEditorViewModel
@@ -78,7 +79,7 @@ public sealed partial class PageEditorViewModel
     }
 
     /// <summary>What Remove title page takes away, said on the button.</summary>
-    public string RemoveTitlePageText => IsOwnTitlePage ? "Remove this issue's title page" : "Remove the title page from every issue";
+    public string RemoveTitlePageText => IsOwnTitlePage ? T("Remove this issue's title page") : T("Remove the title page from every issue");
 
     /// <summary>What the page shown is, for the status bar: the comic's title page is shared, so editing it changes every issue's.</summary>
     public bool IsComicTitlePage => Working.TitlePage == TitlePageScope.Comic;

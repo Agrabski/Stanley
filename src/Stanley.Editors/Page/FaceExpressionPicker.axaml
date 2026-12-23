@@ -1,12 +1,13 @@
 <!-- The expressions of a face on its own: the same presets and mixer a character's Face gallery has, each tile the selected face as a click would leave it. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.FaceExpressionPicker"
              x:DataType="local:PageEditorViewModel">
   <StackPanel Spacing="4" Width="452">
     <local:ElementGallery Name="FacePresets" Choices="{Binding FaceExpressionChoices}" IsVisible="{Binding HasFaceExpressionChoices}" />
-    <TextBlock Text="Mix your own" FontSize="11" FontWeight="SemiBold" Margin="1,4,0,0" IsVisible="{Binding HasFaceExpressionChoices}" />
+    <TextBlock Text="{l:T 'Mix your own'}" FontSize="11" FontWeight="SemiBold" Margin="1,4,0,0" IsVisible="{Binding HasFaceExpressionChoices}" />
     <ItemsControl Name="FaceMixer" ItemsSource="{Binding FaceExpressionRows}">
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="local:ElementChoiceRow">

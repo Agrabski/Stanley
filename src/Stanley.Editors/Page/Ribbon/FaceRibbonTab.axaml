@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.FaceRibbonTab"
              x:DataType="local:PageEditorViewModel">
   <StackPanel Classes="tabContent">
     <DockPanel Classes="group">
       <StackPanel Orientation="Horizontal" Spacing="2">
-        <DropDownButton Name="FaceExpressionButton" Classes="slotGallery" Width="92" ToolTip.Tip="Happy, sad, surprised... or mix your own" IsVisible="{Binding HasFaceExpressions}">
+        <DropDownButton Name="FaceExpressionButton" Classes="slotGallery" Width="92" ToolTip.Tip="{l:T 'Happy, sad, surprised... or mix your own'}" IsVisible="{Binding HasFaceExpressions}">
           <StackPanel Spacing="2">
             <PathIcon Data="{StaticResource FaceIcon}" Width="20" Height="20" />
             <TextBlock Text="{Binding FaceExpressionName}" FontSize="11" HorizontalAlignment="Center" />
@@ -17,10 +18,10 @@
             </Flyout>
           </DropDownButton.Flyout>
         </DropDownButton>
-        <DropDownButton Name="FaceFeaturesButton" Classes="slotGallery" Width="92" ToolTip.Tip="Which eyes, brows, nose and mouth it has">
+        <DropDownButton Name="FaceFeaturesButton" Classes="slotGallery" Width="92" ToolTip.Tip="{l:T 'Which eyes, brows, nose and mouth it has'}">
           <StackPanel Spacing="2">
             <PathIcon Data="{StaticResource CharacterIcon}" Width="20" Height="20" />
-            <TextBlock Text="Features" FontSize="11" HorizontalAlignment="Center" />
+            <TextBlock Text="{l:T 'Features'}" FontSize="11" HorizontalAlignment="Center" />
           </StackPanel>
           <DropDownButton.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
@@ -29,18 +30,18 @@
           </DropDownButton.Flyout>
         </DropDownButton>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Face" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Face'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
     <DockPanel Classes="group" IsVisible="{Binding HasFaceEyes}">
       <Grid ColumnDefinitions="Auto,Auto,52" RowDefinitions="24,24" ColumnSpacing="6">
-        <TextBlock Text="Apart" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Text="{l:T 'Apart'}" FontSize="12" VerticalAlignment="Center" />
         <Slider Name="FaceEyeSpacingSlider" Grid.Column="1" Classes="body" Width="120" Minimum="50" Maximum="500" Value="{Binding FaceEyeSpacing}"
-                IsEnabled="{Binding CanSpaceFaceEyes}" local:DragGesture.Target="{Binding}" ToolTip.Tip="How far apart the eyes are" />
+                IsEnabled="{Binding CanSpaceFaceEyes}" local:DragGesture.Target="{Binding}" ToolTip.Tip="{l:T 'How far apart the eyes are'}" />
         <local:SliderValueBox Grid.Column="2" For="{Binding #FaceEyeSpacingSlider}" Display="{Binding FaceEyeSpacing, StringFormat='{}{0:0}%'}" />
-        <CheckBox Name="OneEyeBox" Grid.Row="1" Grid.ColumnSpan="3" Content="Just one eye" IsChecked="{Binding IsOneEyed}" />
+        <CheckBox Name="OneEyeBox" Grid.Row="1" Grid.ColumnSpan="3" Content="{l:T 'Just one eye'}" IsChecked="{Binding IsOneEyed}" />
       </Grid>
-      <TextBlock Classes="groupLabel" Text="Eyes" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Eyes'}" />
     </DockPanel>
     <Rectangle Classes="divider" IsVisible="{Binding HasFaceEyes}" />
     <DockPanel Classes="group" IsVisible="{Binding HasFaceColors}">
@@ -51,54 +52,48 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="local:FaceColorChoice">
             <local:ColorMenuButton Label="{Binding Label}" Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding Default}"
-                                   Command="{Binding Set}" NoneLabel="As drawn" MoreLabel="More Colors…"
+                                   Command="{Binding Set}" NoneLabel="{l:T 'As drawn'}" MoreLabel="{l:T 'More Colors…'}"
                                    CurrentColor="{Binding Current}" ToolTip.Tip="{Binding Tip}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Colours" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Colours'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
     <DockPanel Classes="group">
       <StackPanel Orientation="Horizontal">
         <RadioButton Name="FaceBehindButton" Classes="tool" GroupName="FaceLayer" Theme="{StaticResource {x:Type ToggleButton}}"
-                     IsChecked="{Binding IsElementBehind}" ToolTip.Tip="Scenery: drawn behind the panel's characters">
+                     IsChecked="{Binding IsElementBehind}" ToolTip.Tip="{l:T 'Scenery: drawn behind the panel\'s characters'}">
           <StackPanel>
-            <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+            <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
           </StackPanel>
         </RadioButton>
         <RadioButton Name="FaceInFrontButton" Classes="tool" GroupName="FaceLayer" Theme="{StaticResource {x:Type ToggleButton}}"
-                     IsChecked="{Binding IsElementInFront}" ToolTip.Tip="Foreground: drawn in front of the panel's characters (bubbles stay on top)">
+                     IsChecked="{Binding IsElementInFront}" ToolTip.Tip="{l:T 'Foreground: drawn in front of the panel\'s characters (bubbles stay on top)'}">
           <StackPanel>
-            <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+            <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
           </StackPanel>
         </RadioButton>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Layer" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Layer'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
     <DockPanel Classes="group">
       <StackPanel Orientation="Horizontal">
         <StackPanel VerticalAlignment="Center" Spacing="1">
           <Button Classes="small" Command="{Binding BringToFrontCommand}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="In front of everything in the panel except bubbles">
-            To front
-          </Button>
+                  ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}" Content="{l:T 'To front'}" />
           <Button Classes="small" Command="{Binding SendToBackCommand}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="Behind everything in the panel">
-            To back
-          </Button>
-          <Button Name="FlipFaceButton" Classes="small" Command="{Binding FlipElementCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Mirror it">
-            Flip
-          </Button>
+                  ToolTip.Tip="{l:T 'Behind everything in the panel'}" Content="{l:T 'To back'}" />
+          <Button Name="FlipFaceButton" Classes="small" Command="{Binding FlipElementCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="{l:T 'Mirror it'}" Content="{l:T 'Flip'}" />
         </StackPanel>
-        <Button Name="DeleteFaceButton" Classes="tool" Command="{Binding DeleteSelectionCommand}" ToolTip.Tip="Delete it" local:Shortcut.Keys="Del">
+        <Button Name="DeleteFaceButton" Classes="tool" Command="{Binding DeleteSelectionCommand}" ToolTip.Tip="{l:T 'Delete it'}" local:Shortcut.Keys="Del">
           <StackPanel>
-            <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+            <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
           </StackPanel>
         </Button>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Arrange" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Arrange'}" />
     </DockPanel>
   </StackPanel>
 </UserControl>

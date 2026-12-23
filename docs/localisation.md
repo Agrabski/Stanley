@@ -266,7 +266,6 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | behind / with body / in front (a limb) | z tyłu / z ciałem / z przodu | |
 | town house / cottage / apartments / skyscraper | kamienica / domek / blok mieszkalny / wieżowiec | |
 | module / part (of a shape character) | część | „część „ręce”” - the part's name in quotes, so no sentence needs its case |
-| limb | kończyna | |
 | socket | mocowanie / punkt mocowania | „Edytuj mocowania” |
 | style (of a sticker) | styl | a hood „W górę” / „W dół” |
 | tier (of panels) | rząd | „Trzy rzędy” |
@@ -283,13 +282,41 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | body type | typ sylwetki | |
 | piece (of hair, of a limb) | element | a limb's two: człony |
 | creature | stwór | |
-| Front / Turned / Side (the view) | Przód / Półprofil / Bok | |
+| Front / Turned / Side (the view) | Przód / Ukos / Bok | „Widok z przodu / z ukosa / z boku” |
 | forward / back (order in a slot) | Do przodu / Do tyłu | the key is `order::Back` |
+| speech / shout / whisper / thought bubble | Mowa / Krzyk / Szept / Myśl | the Layers pane says „Dymek mowy” |
+| radio / wobbly / burst bubble | Radio / Drżący / Wybuch | |
+| caption | narracja | „Ramka narracji” for the bubble kind |
+| tail (of a bubble) | ogonek | Dodaj ogonek, Usuń ogonek |
+| thought cloud | chmurka myśli | |
+| speed lines | linie ruchu | |
+| scenery | sceneria | Shuffle: Losuj; Fullness: Gęstość |
+| freeform (shape) | dowolny kształt | |
+| edit points; smooth / corner point | Edytuj punkty; gładki / narożny | |
+| 3D shape | kształt 3D | Convert to shapes: Zamień na kształty |
+| bring forward / send backward | Przesuń do przodu / Przesuń do tyłu | |
+| foreground / background (layer) | pierwszy plan / tło | |
+| border (of a panel) | obramowanie | |
+| gutter / margin | odstęp / margines | |
+| pose / expression | poza / mina | Mix your own: Złóż własną |
+| flip / mirror | Odbij / Odbij lustrzanie | |
+| limb, arm, leg | kończyna, ręka, noga | Faces and limbs: Twarze i kończyny |
+| align / distribute | Wyrównaj / Rozłóż | |
+| resize together | Zmieniaj rozmiar razem | |
+| fit to text | Dopasuj do tekstu | |
+| page numbers / title page | numery stron / strona tytułowa | |
 
 In the character editor a part's name inside a sentence (`ModuleNames.Noun`, `ModuleNames.The`) is always
 filled in as a nominative - „Kształt części ({0})”, „Dodaj część: {0}” - because one English word can't be
 declined; write new sentences there the same way. Where something is (`CharacterEditorViewModel.Where`) is a
 whole phrase of its own - „na karcie Wygląd” / „w sekcji Wygląd” - that a sentence takes as `{0}`.
+
+Where a label has less room than its English (a ribbon button, an inspector row's 44 px label), give that
+one place a `short` context instead of widening it - `{l:T 'Align', Context=short}` is „Równaj”, the menus'
+plain `Align` stays „Wyrównaj” (so far: `Pan`, `Shape Fill`, `Shape Outline`, `Title page`, `Align`). The
+same goes for a word that is two things in Polish: `panels::Layout` (Układ, the tab and the inspector's
+header) beside the app's `Layout` (Układ okna), `noun::Group` (Grupa) beside the command (Grupuj),
+`align::Centre`, `text::Plain`, `walls::Plain`.
 
 ## 9. Texts from under the UI (the `core` catalogue)
 

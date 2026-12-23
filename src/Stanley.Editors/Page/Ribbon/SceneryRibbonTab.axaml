@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.SceneryRibbonTab"
              x:DataType="local:PageEditorViewModel">
@@ -7,12 +8,12 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="ShuffleSceneryButton" Classes="tool" Command="{Binding ShuffleGeneratedCommand}"
-                      ToolTip.Tip="A different one, with the same settings and in the same place">
+                      ToolTip.Tip="{l:T 'A different one, with the same settings and in the same place'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="Shuffle" />
+                      <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="{l:T 'Shuffle'}" />
                   </StackPanel>
               </Button>
-              <DropDownButton Name="SceneryKindButton" Classes="slotGallery" Content="Kind" ToolTip.Tip="Make it another kind, in its place">
+              <DropDownButton Name="SceneryKindButton" Classes="slotGallery" Content="{l:T 'Kind'}" ToolTip.Tip="{l:T 'Make it another kind, in its place'}">
                   <DropDownButton.Flyout>
                       <Flyout Placement="BottomEdgeAlignedLeft">
                           <local:GeneratorTiles Name="SceneryKindGallery" ItemsSource="{Binding GeneratorKindChoices}" Pick="{Binding SetGeneratorKindCommand}" />
@@ -25,43 +26,43 @@
       <Rectangle Classes="divider" />
       <DockPanel Classes="group" IsVisible="{Binding IsPlantContext}">
           <Grid ColumnDefinitions="Auto,Auto,52" ColumnSpacing="6" VerticalAlignment="Center">
-              <TextBlock Text="Fullness" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Fullness'}" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="PlantFullnessSlider" Grid.Column="1" Classes="body" Width="150" Minimum="0" Maximum="100"
                       Value="{Binding PlantFullness}" local:DragGesture.Target="{Binding}"
-                      ToolTip.Tip="From sparse to lush: more leaves, branches or blossoms" />
+                      ToolTip.Tip="{l:T 'From sparse to lush: more leaves, branches or blossoms'}" />
               <local:SliderValueBox Grid.Column="2" For="{Binding #PlantFullnessSlider}" Display="{Binding PlantFullness, StringFormat='{}{0:0}%'}" />
           </Grid>
-          <TextBlock Classes="groupLabel" Text="Size" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Size'}" />
       </DockPanel>
       <DockPanel Classes="group" IsVisible="{Binding IsBuildingContext}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Grid ColumnDefinitions="Auto,Auto,52" RowDefinitions="Auto,Auto" ColumnSpacing="6" VerticalAlignment="Center">
-              <TextBlock Grid.Row="0" Text="Floors" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="0" Text="{l:T 'Floors'}" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="BuildingFloorsSlider" Grid.Row="0" Grid.Column="1" Classes="body" Width="130" Minimum="{Binding MinBuildingFloors}" Maximum="{Binding MaxBuildingFloors}"
                       Value="{Binding BuildingFloors}" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
-                      local:DragGesture.Target="{Binding}" ToolTip.Tip="How many storeys" />
+                      local:DragGesture.Target="{Binding}" ToolTip.Tip="{l:T 'How many storeys'}" />
               <local:SliderValueBox Grid.Row="0" Grid.Column="2" For="{Binding #BuildingFloorsSlider}" Display="{Binding BuildingFloors, StringFormat='{}{0:0}'}" />
-              <TextBlock Grid.Row="1" Text="Width" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Text="{l:T 'Width'}" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="BuildingBaysSlider" Grid.Row="1" Grid.Column="1" Classes="body" Width="130" Minimum="{Binding MinBuildingBays}" Maximum="{Binding MaxBuildingBays}"
                       Value="{Binding BuildingBays}" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True"
-                      local:DragGesture.Target="{Binding}" ToolTip.Tip="How many windows wide" />
+                      local:DragGesture.Target="{Binding}" ToolTip.Tip="{l:T 'How many windows wide'}" />
               <local:SliderValueBox Grid.Row="1" Grid.Column="2" For="{Binding #BuildingBaysSlider}" Display="{Binding BuildingBays, StringFormat='{}{0:0}'}" />
             </Grid>
-              <DropDownButton Name="BuildingRoofButton" Classes="slotGallery" Width="88" Content="Roof" ToolTip.Tip="What it has on top">
+              <DropDownButton Name="BuildingRoofButton" Classes="slotGallery" Width="88" Content="{l:T 'Roof'}" ToolTip.Tip="{l:T 'What it has on top'}">
               <DropDownButton.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
                   <local:GeneratorTiles ItemsSource="{Binding BuildingRoofChoices}" Pick="{Binding SetBuildingPartCommand}" />
                 </Flyout>
               </DropDownButton.Flyout>
             </DropDownButton>
-              <DropDownButton Name="BuildingWallsButton" Classes="slotGallery" Width="88" Content="Walls" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="What it is built of">
+              <DropDownButton Name="BuildingWallsButton" Classes="slotGallery" Width="88" Content="{l:T 'Walls'}" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="{l:T 'What it is built of'}">
               <DropDownButton.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
                   <local:GeneratorTiles ItemsSource="{Binding BuildingWallChoices}" Pick="{Binding SetBuildingPartCommand}" />
                 </Flyout>
               </DropDownButton.Flyout>
             </DropDownButton>
-              <DropDownButton Name="BuildingWindowsButton" Classes="slotGallery" Width="104" Content="Windows" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="What kind of windows it has">
+              <DropDownButton Name="BuildingWindowsButton" Classes="slotGallery" Width="104" Content="{l:T 'Windows'}" IsVisible="{Binding HasBuildingWalls}" ToolTip.Tip="{l:T 'What kind of windows it has'}">
               <DropDownButton.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
                   <local:GeneratorTiles ItemsSource="{Binding BuildingWindowChoices}" Pick="{Binding SetBuildingPartCommand}" />
@@ -69,23 +70,23 @@
               </DropDownButton.Flyout>
             </DropDownButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Building" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Building'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Spacing="4" VerticalAlignment="Center">
               <local:ColorMenuButton Name="SceneryColorButton" Label="{Binding GeneratorColorLabel}"
                                      Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorColorHex}"
-                                     Command="{Binding SetGeneratorColorCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                                     Command="{Binding SetGeneratorColorCommand}" NoneLabel="{l:T 'Automatic'}" MoreLabel="{l:T 'More Colors…'}"
                                      CurrentColor="{Binding GeneratorColor}"
-                                     ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+                                     ToolTip.Tip="{l:T 'Automatic lets Shuffle pick one that suits'}" />
               <local:ColorMenuButton Name="SceneryAccentButton" Label="{Binding GeneratorAccentLabel}" IsVisible="{Binding HasGeneratorAccent}"
                                      Icon="{StaticResource ShapeFillIcon}" DefaultColor="{Binding GeneratorAccentHex}"
-                                     Command="{Binding SetGeneratorAccentCommand}" NoneLabel="Automatic" MoreLabel="More Colors…"
+                                     Command="{Binding SetGeneratorAccentCommand}" NoneLabel="{l:T 'Automatic'}" MoreLabel="{l:T 'More Colors…'}"
                                      CurrentColor="{Binding GeneratorAccent}"
-                                     ToolTip.Tip="Automatic lets Shuffle pick one that suits" />
+                                     ToolTip.Tip="{l:T 'Automatic lets Shuffle pick one that suits'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Colors" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Colors'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

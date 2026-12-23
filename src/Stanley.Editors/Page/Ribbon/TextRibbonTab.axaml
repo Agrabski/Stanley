@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -13,139 +14,139 @@
           <StackPanel Spacing="1" VerticalAlignment="Center">
               <Button Name="CaptionKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Caption}"
-                      ToolTip.Tip="Narration in a box" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="{l:T 'Narration in a box'}" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="Caption" />
+                      <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="{l:T 'Caption'}" />
                   </StackPanel>
               </Button>
               <Button Name="PlainKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Plain}"
-                      ToolTip.Tip="Bare lettering" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="{l:T 'Bare lettering'}" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Plain" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Plain', Context=text}" />
                   </StackPanel>
               </Button>
               <Button Name="SoundEffectKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}"
-                      ToolTip.Tip="Big, bold and outlined" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="{l:T 'Big, bold and outlined'}" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="Sound effect" />
+                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="{l:T 'Sound effect'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
           <StackPanel Spacing="1" VerticalAlignment="Center" Margin="2,0,0,0">
               <Button Name="BoomKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Boom}"
-                      ToolTip.Tip="A sound effect arched like a rainbow, heavy and red" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="{l:T 'A sound effect arched like a rainbow, heavy and red'}" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource ArchedTextIcon}" /><TextBlock Text="Boom" />
+                      <PathIcon Data="{StaticResource ArchedTextIcon}" /><TextBlock Text="{l:T 'Boom'}" />
                   </StackPanel>
               </Button>
               <Button Name="ZapKindButton" Classes="small" Command="{Binding ApplyTextPresetCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Zap}"
-                      ToolTip.Tip="A sound effect that sags and slants, thin-edged and electric" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="{l:T 'A sound effect that sags and slants, thin-edged and electric'}" HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource BoltIcon}" /><TextBlock Text="Zap" />
+                      <PathIcon Data="{StaticResource BoltIcon}" /><TextBlock Text="{l:T 'Zap'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
         </StackPanel>
-          <TextBlock Classes="groupLabel" Text="{Binding TextPresetName, StringFormat='Kind: {0}'}" />
+          <TextBlock Classes="groupLabel" Text="{Binding TextPresetName, StringFormat={l:T 'Kind: {0}'}}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel VerticalAlignment="Center" Spacing="2">
               <Slider Name="TextBendSlider" Classes="body" Minimum="-100" Maximum="100" Value="{Binding TextBend}"
                       local:DragGesture.Target="{Binding}"
-                      ToolTip.Tip="Bend - arch the lettering like a rainbow (right) or let it sag (left); the middle is straight. Or drag the orange dot on the text" />
+                      ToolTip.Tip="{l:T 'Bend - arch the lettering like a rainbow (right) or let it sag (left); the middle is straight. Or drag the orange dot on the text'}" />
               <local:SliderValueBox Width="50" HorizontalAlignment="Center" TextAlignment="Center"
                                     For="{Binding #TextBendSlider}" Display="{Binding TextBend, StringFormat='{}{0:0}'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Bend" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Bend'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <local:FontGroup Name="TextFontGroup" />
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Spacing="2" Margin="0,4,0,0">
-              <local:ColorMenuButton Name="TextBoxFillButton" Label="Shape Fill"
+              <local:ColorMenuButton Name="TextBoxFillButton" Label="{l:T 'Shape Fill'}"
                                      Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
-                                     Command="{Binding SetBoxFillCommand}" NoneLabel="No Fill"
-                                     MoreLabel="More Fill Colors…"
+                                     Command="{Binding SetBoxFillCommand}" NoneLabel="{l:T 'No Fill'}"
+                                     MoreLabel="{l:T 'More Fill Colors…'}"
                                      CurrentColor="{Binding CurrentTextStyle.BoxFill}"
-                                     ToolTip.Tip="Shape Fill - a box behind the text, as for a caption, or none" />
-              <local:ColorMenuButton Name="TextBoxOutlineButton" Label="Shape Outline"
+                                     ToolTip.Tip="{l:T 'Shape Fill - a box behind the text, as for a caption, or none'}" />
+              <local:ColorMenuButton Name="TextBoxOutlineButton" Label="{l:T 'Shape Outline'}"
                                      Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
-                                     Command="{Binding SetBoxOutlineCommand}" NoneLabel="No Outline"
-                                     MoreLabel="More Outline Colors…"
+                                     Command="{Binding SetBoxOutlineCommand}" NoneLabel="{l:T 'No Outline'}"
+                                     MoreLabel="{l:T 'More Outline Colors…'}"
                                      CurrentColor="{Binding CurrentTextStyle.BoxStroke}"
                                      WeightCommand="{Binding SetBoxWeightCommand}"
                                      CurrentWeight="{Binding CurrentTextStyle.BoxStrokeWidthMm}"
                                      DashCommand="{Binding SetBoxDashCommand}"
                                      CurrentDash="{Binding CurrentTextStyle.BoxDash}"
-                                     ToolTip.Tip="Shape Outline - the border round the text's box: colour, weight and dashes" />
+                                     ToolTip.Tip="{l:T 'Shape Outline - the border round the text\'s box: colour, weight and dashes'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Shape Styles" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Shape Styles'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Spacing="2" Margin="0,4,0,0">
-              <local:ColorMenuButton Name="TextFillButton" Label="Text Fill"
+              <local:ColorMenuButton Name="TextFillButton" Label="{l:T 'Text Fill'}"
                                      Icon="{StaticResource TextFillIcon}" DefaultColor="#ff0000"
-                                     Command="{Binding SetTextColorCommand}" NoneLabel="No Fill"
-                                     MoreLabel="More Fill Colors…"
+                                     Command="{Binding SetTextColorCommand}" NoneLabel="{l:T 'No Fill'}"
+                                     MoreLabel="{l:T 'More Fill Colors…'}"
                                      CurrentColor="{Binding CurrentTextStyle.Color}"
-                                     ToolTip.Tip="Text Fill - the letters' colour (No Fill leaves hollow letters, only their outline showing)" />
-              <local:ColorMenuButton Name="TextOutlineButton" Label="Text Outline"
+                                     ToolTip.Tip="{l:T 'Text Fill - the letters\' colour (No Fill leaves hollow letters, only their outline showing)'}" />
+              <local:ColorMenuButton Name="TextOutlineButton" Label="{l:T 'Text Outline'}"
                                      Icon="{StaticResource TextFillIcon}" IconOutlined="True"
                                      DefaultColor="#000000"
-                                     Command="{Binding SetTextOutlineCommand}" NoneLabel="No Outline"
-                                     MoreLabel="More Outline Colors…"
+                                     Command="{Binding SetTextOutlineCommand}" NoneLabel="{l:T 'No Outline'}"
+                                     MoreLabel="{l:T 'More Outline Colors…'}"
                                      CurrentColor="{Binding CurrentTextStyle.Outline}"
                                      WeightCommand="{Binding SetTextOutlineWeightCommand}"
                                      CurrentWeight="{Binding CurrentTextStyle.OutlineWidthMm}"
-                                     ToolTip.Tip="Text Outline - an outline round every letter, as for a sound effect: colour and weight" />
+                                     ToolTip.Tip="{l:T 'Text Outline - an outline round every letter, as for a sound effect: colour and weight'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Text Styles" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Text Styles'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="EditElementTextButton" Classes="tool" Command="{Binding EditTextCommand}"
-                      ToolTip.Tip="Edit the words - or double-click the text" local:Shortcut.Keys="Enter">
+                      ToolTip.Tip="{l:T 'Edit the words - or double-click the text'}" local:Shortcut.Keys="Enter">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Edit text" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Edit text'}" />
                   </StackPanel>
               </Button>
               <ToggleButton Name="FitToTextButton" Classes="tool" IsChecked="{Binding IsTextFitted}"
-                            ToolTip.Tip="The box is always just as big as its words: it grows and shrinks as you type. Drag one of its handles to size it yourself again">
+                            ToolTip.Tip="{l:T 'The box is always just as big as its words: it grows and shrinks as you type. Drag one of its handles to size it yourself again'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource FitTextIcon}" /><TextBlock Text="Fit to text" />
+                      <PathIcon Data="{StaticResource FitTextIcon}" /><TextBlock Text="{l:T 'Fit to text'}" />
                   </StackPanel>
               </ToggleButton>
               <RadioButton Name="TextBehindButton" Classes="tool" GroupName="TextLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementBehind}"
-                           ToolTip.Tip="Behind the panel's characters - a sign on a wall">
+                           ToolTip.Tip="{l:T 'Behind the panel\'s characters - a sign on a wall'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+                      <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="TextInFrontButton" Classes="tool" GroupName="TextLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementInFront}"
-                           ToolTip.Tip="In front of the panel's characters (bubbles stay on top)">
+                           ToolTip.Tip="{l:T 'In front of the panel\'s characters (bubbles stay on top)'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+                      <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Text" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Text'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <!-- Fields, like Word's: Stanley fills them in from File › Info. The buttons don't take the keyboard, so while typing they go in at the caret. -->
@@ -166,30 +167,26 @@
                   </DataTemplate>
               </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Classes="groupLabel" Text="Fields" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Fields'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <StackPanel VerticalAlignment="Center" Spacing="1">
                   <Button Classes="small" Command="{Binding BringToFrontCommand}"
-                          ToolTip.Tip="In front of everything in the panel except bubbles"
-                          HorizontalAlignment="Stretch">
-                      To front
-                  </Button>
+                          ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}"
+                          HorizontalAlignment="Stretch" Content="{l:T 'To front'}" />
                   <Button Classes="small" Command="{Binding SendToBackCommand}"
-                          ToolTip.Tip="Behind everything in the panel" HorizontalAlignment="Stretch">
-                      To back
-                  </Button>
+                          ToolTip.Tip="{l:T 'Behind everything in the panel'}" HorizontalAlignment="Stretch" Content="{l:T 'To back'}" />
               </StackPanel>
               <Button Name="DeleteTextButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
-                      ToolTip.Tip="Delete this text" local:Shortcut.Keys="Del">
+                      ToolTip.Tip="{l:T 'Delete this text'}" local:Shortcut.Keys="Del">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Arrange" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Arrange'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

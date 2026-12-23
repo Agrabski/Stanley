@@ -11,6 +11,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -61,8 +62,8 @@
                  IsChecked="{Binding IsSelectTool}" local:Shortcut.For="Select">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Select   V" />
-          <TextBlock Text="Select, move and resize panels and bubbles - hold Alt and drag to pull a copy away" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Select   V'}" />
+          <TextBlock Text="{l:T 'Select, move and resize panels and bubbles - hold Alt and drag to pull a copy away'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource PointerIcon}" />
@@ -71,8 +72,8 @@
                  IsChecked="{Binding IsPanTool}" local:Shortcut.For="Pan">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Pan   H" />
-          <TextBlock Text="Move around the page - or hold Space and drag, with any tool" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Pan   H'}" />
+          <TextBlock Text="{l:T 'Move around the page - or hold Space and drag, with any tool'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource PanToolIcon}" />
@@ -84,22 +85,22 @@
                  IsChecked="{Binding IsPanelTool}" local:Shortcut.For="Panel">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Panel   P" />
-          <TextBlock Text="Draw a new panel by dragging on the page" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Panel   P'}" />
+          <TextBlock Text="{l:T 'Draw a new panel by dragging on the page'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource PanelToolIcon}" />
     </RadioButton>
-    <Button Name="PanelMenuButton" Classes="barTool toolMenu" ToolTip.Tip="New panel or thought cloud">
+    <Button Name="PanelMenuButton" Classes="barTool toolMenu" ToolTip.Tip="{l:T 'New panel or thought cloud'}">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-          <MenuItem Name="DrawPanelItem" Header="Panel" Command="{Binding DrawPanelCommand}" local:Shortcut.For="Panel"
-                    ToolTip.Tip="Drag on the page to draw a new panel">
+          <MenuItem Name="DrawPanelItem" Header="{l:T 'Panel'}" Command="{Binding DrawPanelCommand}" local:Shortcut.For="Panel"
+                    ToolTip.Tip="{l:T 'Drag on the page to draw a new panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource PanelToolIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertThoughtCloudItem" Header="Thought cloud" Command="{Binding InsertThoughtCloudCommand}"
-                    ToolTip.Tip="A cloud-shaped panel for what a character imagines - floats over the layout, and works like any other panel">
+          <MenuItem Name="InsertThoughtCloudItem" Header="{l:T 'Thought cloud'}" Command="{Binding InsertThoughtCloudCommand}"
+                    ToolTip.Tip="{l:T 'A cloud-shaped panel for what a character imagines - floats over the layout, and works like any other panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource ThoughtCloudIcon}" /></MenuItem.Icon>
           </MenuItem>
         </MenuFlyout>
@@ -111,55 +112,55 @@
                  IsChecked="{Binding IsBubbleTool}" local:Shortcut.For="Bubble">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Bubble   B" />
-          <TextBlock Text="Click inside a panel to add a speech bubble" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Bubble   B'}" />
+          <TextBlock Text="{l:T 'Click inside a panel to add a speech bubble'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource SpeechIcon}" />
     </RadioButton>
-    <Button Name="BubbleMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Insert a speech, shout, whisper or thought bubble - or a radio bubble, caption box, burst or wobbly one">
+    <Button Name="BubbleMenuButton" Classes="barTool toolMenu" ToolTip.Tip="{l:T 'Insert a speech, shout, whisper or thought bubble - or a radio bubble, caption box, burst or wobbly one'}">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-          <MenuItem Name="InsertSpeechItem" Header="Speech" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertSpeechItem" Header="{l:T 'Speech'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Speech}"
-                    ToolTip.Tip="Insert a speech bubble into the selected panel">
+                    ToolTip.Tip="{l:T 'Insert a speech bubble into the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource SpeechIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertShoutItem" Header="Shout" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertShoutItem" Header="{l:T 'Shout'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Shout}"
-                    ToolTip.Tip="Insert a shout bubble into the selected panel">
+                    ToolTip.Tip="{l:T 'Insert a shout bubble into the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource ShoutIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertWhisperItem" Header="Whisper" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertWhisperItem" Header="{l:T 'Whisper'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Whisper}"
-                    ToolTip.Tip="Insert a whisper bubble into the selected panel">
+                    ToolTip.Tip="{l:T 'Insert a whisper bubble into the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource WhisperIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertThoughtBubbleItem" Header="Thought" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertThoughtBubbleItem" Header="{l:T 'Thought'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Thought}"
-                    ToolTip.Tip="Insert a thought bubble into the selected panel">
+                    ToolTip.Tip="{l:T 'Insert a thought bubble into the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource ThoughtIcon}" /></MenuItem.Icon>
           </MenuItem>
           <Separator />
-          <MenuItem Name="InsertRadioItem" Header="Radio" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertRadioItem" Header="{l:T 'Radio'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Radio}"
-                    ToolTip.Tip="Insert a radio bubble - a voice from a phone, a radio or a robot">
+                    ToolTip.Tip="{l:T 'Insert a radio bubble - a voice from a phone, a radio or a robot'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource RadioBubbleIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertCaptionBoxItem" Header="Caption box" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertCaptionBoxItem" Header="{l:T 'Caption box'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Caption}"
-                    ToolTip.Tip="Insert a caption box - narration - in the selected panel's corner; it can be given a tail or joined to another">
+                    ToolTip.Tip="{l:T 'Insert a caption box - narration - in the selected panel\'s corner; it can be given a tail or joined to another'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource CaptionIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertBurstItem" Header="Burst" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertBurstItem" Header="{l:T 'Burst'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Burst}"
-                    ToolTip.Tip="Insert a burst - an explosion of a shout">
+                    ToolTip.Tip="{l:T 'Insert a burst - an explosion of a shout'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource BurstIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertWobblyItem" Header="Wobbly" Command="{Binding InsertBubbleCommand}"
+          <MenuItem Name="InsertWobblyItem" Header="{l:T 'Wobbly'}" Command="{Binding InsertBubbleCommand}"
                     CommandParameter="{x:Static bubbles:BubbleStylePreset.Wobbly}"
-                    ToolTip.Tip="Insert a wobbly bubble - a weak, ill or frightened voice">
+                    ToolTip.Tip="{l:T 'Insert a wobbly bubble - a weak, ill or frightened voice'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource WobblyIcon}" /></MenuItem.Icon>
           </MenuItem>
         </MenuFlyout>
@@ -171,39 +172,39 @@
                  IsChecked="{Binding IsTextTool}" local:Shortcut.For="Text">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Text   T" />
-          <TextBlock Text="Click inside a panel to type a caption or other text there" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Text   T'}" />
+          <TextBlock Text="{l:T 'Click inside a panel to type a caption or other text there'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource TextIcon}" />
     </RadioButton>
-    <Button Name="TextMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Insert a caption, text or sound effect">
+    <Button Name="TextMenuButton" Classes="barTool toolMenu" ToolTip.Tip="{l:T 'Insert a caption, text or sound effect'}">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-          <MenuItem Name="InsertCaptionItem" Header="Caption" Command="{Binding InsertTextCommand}"
+          <MenuItem Name="InsertCaptionItem" Header="{l:T 'Caption'}" Command="{Binding InsertTextCommand}"
                     CommandParameter="{x:Static editing:TextStylePreset.Caption}"
-                    ToolTip.Tip="A narration box in the corner of the selected panel - start typing">
+                    ToolTip.Tip="{l:T 'A narration box in the corner of the selected panel - start typing'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource CaptionIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertPlainTextItem" Header="Text" Command="{Binding InsertTextCommand}"
+          <MenuItem Name="InsertPlainTextItem" Header="{l:T 'Text'}" Command="{Binding InsertTextCommand}"
                     CommandParameter="{x:Static editing:TextStylePreset.Plain}"
-                    ToolTip.Tip="Plain lettering in the selected panel - a sign, a label, a note">
+                    ToolTip.Tip="{l:T 'Plain lettering in the selected panel - a sign, a label, a note'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource TextIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertSoundEffectItem" Header="Sound effect" Command="{Binding InsertTextCommand}"
+          <MenuItem Name="InsertSoundEffectItem" Header="{l:T 'Sound effect'}" Command="{Binding InsertTextCommand}"
                     CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}"
-                    ToolTip.Tip="Big outlined lettering - BLAM! - in the selected panel">
+                    ToolTip.Tip="{l:T 'Big outlined lettering - BLAM! - in the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource ShoutIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertBoomItem" Header="Boom" Command="{Binding InsertTextCommand}"
+          <MenuItem Name="InsertBoomItem" Header="{l:T 'Boom'}" Command="{Binding InsertTextCommand}"
                     CommandParameter="{x:Static editing:TextStylePreset.Boom}"
-                    ToolTip.Tip="A sound effect arched like a rainbow, heavy and red - BOOM! - in the selected panel">
+                    ToolTip.Tip="{l:T 'A sound effect arched like a rainbow, heavy and red - BOOM! - in the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource ArchedTextIcon}" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="InsertZapItem" Header="Zap" Command="{Binding InsertTextCommand}"
+          <MenuItem Name="InsertZapItem" Header="{l:T 'Zap'}" Command="{Binding InsertTextCommand}"
                     CommandParameter="{x:Static editing:TextStylePreset.Zap}"
-                    ToolTip.Tip="A sound effect that sags and slants, thin-edged and electric - ZAP! - in the selected panel">
+                    ToolTip.Tip="{l:T 'A sound effect that sags and slants, thin-edged and electric - ZAP! - in the selected panel'}">
             <MenuItem.Icon><PathIcon Data="{StaticResource BoltIcon}" /></MenuItem.Icon>
           </MenuItem>
         </MenuFlyout>
@@ -218,8 +219,8 @@
                    IsChecked="{Binding IsRectangleTool}" local:Shortcut.For="Rectangle">
         <ToolTip.Tip>
           <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Rectangle   R" />
-            <TextBlock Text="Drag to draw a rectangle - Shift for a square" />
+            <TextBlock Classes="tipTitle" Text="{l:T 'Rectangle   R'}" />
+            <TextBlock Text="{l:T 'Drag to draw a rectangle - Shift for a square'}" />
           </StackPanel>
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource RectangleIcon}" />
@@ -228,8 +229,8 @@
                    IsChecked="{Binding IsEllipseTool}" local:Shortcut.For="Ellipse" IsVisible="False">
         <ToolTip.Tip>
           <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Ellipse   E" />
-            <TextBlock Text="Drag to draw an ellipse - Shift for a circle" />
+            <TextBlock Classes="tipTitle" Text="{l:T 'Ellipse   E'}" />
+            <TextBlock Text="{l:T 'Drag to draw an ellipse - Shift for a circle'}" />
           </StackPanel>
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource EllipseIcon}" />
@@ -238,8 +239,8 @@
                    IsChecked="{Binding IsLineTool}" local:Shortcut.For="Line" IsVisible="False">
         <ToolTip.Tip>
           <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Line   L" />
-            <TextBlock Text="Drag to draw a straight line - Shift keeps it level or at 45°" />
+            <TextBlock Classes="tipTitle" Text="{l:T 'Line   L'}" />
+            <TextBlock Text="{l:T 'Drag to draw a straight line - Shift keeps it level or at 45°'}" />
           </StackPanel>
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource LineIcon}" />
@@ -248,52 +249,52 @@
                    IsChecked="{Binding IsSolidTool}" IsVisible="False">
         <ToolTip.Tip>
           <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="3D shape" />
-            <TextBlock Text="Drag to draw a shape that looks solid - Shift for equal sides, a click for a standard size" />
+            <TextBlock Classes="tipTitle" Text="{l:T '3D shape'}" />
+            <TextBlock Text="{l:T 'Drag to draw a shape that looks solid - Shift for equal sides, a click for a standard size'}" />
           </StackPanel>
         </ToolTip.Tip>
         <local:SolidPicture Kind="{Binding NewSolidKind}" Width="18" Height="18" />
       </RadioButton>
     </Panel>
-    <Button Name="ShapeMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Shapes - rectangle, ellipse, line, and 3D ones: box, cylinder, cone...">
+    <Button Name="ShapeMenuButton" Classes="barTool toolMenu" ToolTip.Tip="{l:T 'Shapes - rectangle, ellipse, line, and 3D ones: box, cylinder, cone...'}">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-          <MenuItem Name="RectangleToolItem" Header="Rectangle" local:Shortcut.For="Rectangle" ToggleType="Radio" GroupName="CanvasShapeTool"
+          <MenuItem Name="RectangleToolItem" Header="{l:T 'Rectangle'}" local:Shortcut.For="Rectangle" ToggleType="Radio" GroupName="CanvasShapeTool"
                     IsChecked="{Binding IsRectangleTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Rectangle}"
-                    ToolTip.Tip="Drag to draw a rectangle - Shift for a square" />
-          <MenuItem Name="EllipseToolItem" Header="Ellipse" local:Shortcut.For="Ellipse" ToggleType="Radio" GroupName="CanvasShapeTool"
+                    ToolTip.Tip="{l:T 'Drag to draw a rectangle - Shift for a square'}" />
+          <MenuItem Name="EllipseToolItem" Header="{l:T 'Ellipse'}" local:Shortcut.For="Ellipse" ToggleType="Radio" GroupName="CanvasShapeTool"
                     IsChecked="{Binding IsEllipseTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Ellipse}"
-                    ToolTip.Tip="Drag to draw an ellipse - Shift for a circle" />
-          <MenuItem Name="LineToolItem" Header="Line" local:Shortcut.For="Line" ToggleType="Radio" GroupName="CanvasShapeTool"
+                    ToolTip.Tip="{l:T 'Drag to draw an ellipse - Shift for a circle'}" />
+          <MenuItem Name="LineToolItem" Header="{l:T 'Line'}" local:Shortcut.For="Line" ToggleType="Radio" GroupName="CanvasShapeTool"
                     IsChecked="{Binding IsLineTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Line}"
-                    ToolTip.Tip="Drag to draw a straight line - Shift keeps it level or at 45°" />
+                    ToolTip.Tip="{l:T 'Drag to draw a straight line - Shift keeps it level or at 45°'}" />
           <Separator />
-          <MenuItem Name="BoxToolItem" Header="Box" Command="{Binding UseSolidToolCommand}"
-                    CommandParameter="{x:Static geometry:SolidKind.Box}" ToolTip.Tip="Drag to draw a box - Shift for a cube. Pick the angle it's seen from in the inspector">
+          <MenuItem Name="BoxToolItem" Header="{l:T 'Box'}" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Box}" ToolTip.Tip="{l:T 'Drag to draw a box - Shift for a cube. Pick the angle it\'s seen from in the inspector'}">
             <MenuItem.Icon><local:SolidPicture Kind="Box" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="CylinderToolItem" Header="Cylinder" Command="{Binding UseSolidToolCommand}"
-                    CommandParameter="{x:Static geometry:SolidKind.Cylinder}" ToolTip.Tip="Drag to draw a cylinder - a can, a column, a coin">
+          <MenuItem Name="CylinderToolItem" Header="{l:T 'Cylinder'}" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Cylinder}" ToolTip.Tip="{l:T 'Drag to draw a cylinder - a can, a column, a coin'}">
             <MenuItem.Icon><local:SolidPicture Kind="Cylinder" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="ConeToolItem" Header="Cone" Command="{Binding UseSolidToolCommand}"
-                    CommandParameter="{x:Static geometry:SolidKind.Cone}" ToolTip.Tip="Drag to draw a cone">
+          <MenuItem Name="ConeToolItem" Header="{l:T 'Cone'}" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Cone}" ToolTip.Tip="{l:T 'Drag to draw a cone'}">
             <MenuItem.Icon><local:SolidPicture Kind="Cone" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="SphereToolItem" Header="Sphere" Command="{Binding UseSolidToolCommand}"
-                    CommandParameter="{x:Static geometry:SolidKind.Sphere}" ToolTip.Tip="Drag to draw a ball - Shift keeps it round">
+          <MenuItem Name="SphereToolItem" Header="{l:T 'Sphere'}" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Sphere}" ToolTip.Tip="{l:T 'Drag to draw a ball - Shift keeps it round'}">
             <MenuItem.Icon><local:SolidPicture Kind="Sphere" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="PyramidToolItem" Header="Pyramid" Command="{Binding UseSolidToolCommand}"
-                    CommandParameter="{x:Static geometry:SolidKind.Pyramid}" ToolTip.Tip="Drag to draw a pyramid">
+          <MenuItem Name="PyramidToolItem" Header="{l:T 'Pyramid'}" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Pyramid}" ToolTip.Tip="{l:T 'Drag to draw a pyramid'}">
             <MenuItem.Icon><local:SolidPicture Kind="Pyramid" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem Name="PrismToolItem" Header="Prism" Command="{Binding UseSolidToolCommand}"
-                    CommandParameter="{x:Static geometry:SolidKind.Prism}" ToolTip.Tip="Drag to draw a prism - a roof, a tent, a wedge">
+          <MenuItem Name="PrismToolItem" Header="{l:T 'Prism'}" Command="{Binding UseSolidToolCommand}"
+                    CommandParameter="{x:Static geometry:SolidKind.Prism}" ToolTip.Tip="{l:T 'Drag to draw a prism - a roof, a tent, a wedge'}">
             <MenuItem.Icon><local:SolidPicture Kind="Prism" /></MenuItem.Icon>
           </MenuItem>
         </MenuFlyout>
@@ -306,8 +307,8 @@
                    IsChecked="{Binding IsDrawTool}" local:Shortcut.For="Draw">
         <ToolTip.Tip>
           <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Draw   D" />
-            <TextBlock Text="Draw freehand inside a panel - end where you started to close and fill the shape" />
+            <TextBlock Classes="tipTitle" Text="{l:T 'Draw   D'}" />
+            <TextBlock Text="{l:T 'Draw freehand inside a panel - end where you started to close and fill the shape'}" />
           </StackPanel>
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource PenIcon}" />
@@ -316,25 +317,25 @@
                    IsChecked="{Binding IsFreeformTool}" local:Shortcut.For="Freeform" IsVisible="False">
         <ToolTip.Tip>
           <StackPanel Classes="toolTip">
-            <TextBlock Classes="tipTitle" Text="Freeform   F" />
-            <TextBlock Text="Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line" />
+            <TextBlock Classes="tipTitle" Text="{l:T 'Freeform   F'}" />
+            <TextBlock Text="{l:T 'Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line'}" />
           </StackPanel>
         </ToolTip.Tip>
         <PathIcon Data="{StaticResource FreeformIcon}" />
       </RadioButton>
     </Panel>
-    <Button Name="DrawMenuButton" Classes="barTool toolMenu" ToolTip.Tip="Drawing - freehand, or point by point">
+    <Button Name="DrawMenuButton" Classes="barTool toolMenu" ToolTip.Tip="{l:T 'Drawing - freehand, or point by point'}">
       <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
       <Button.Flyout>
         <MenuFlyout Placement="BottomEdgeAlignedLeft">
-          <MenuItem Name="DrawToolItem" Header="Draw" local:Shortcut.For="Draw" ToggleType="Radio" GroupName="CanvasDrawTool"
+          <MenuItem Name="DrawToolItem" Header="{l:T 'Draw'}" local:Shortcut.For="Draw" ToggleType="Radio" GroupName="CanvasDrawTool"
                     IsChecked="{Binding IsDrawTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Draw}"
-                    ToolTip.Tip="Draw freehand inside a panel" />
-          <MenuItem Name="FreeformToolItem" Header="Freeform" local:Shortcut.For="Freeform" ToggleType="Radio" GroupName="CanvasDrawTool"
+                    ToolTip.Tip="{l:T 'Draw freehand inside a panel'}" />
+          <MenuItem Name="FreeformToolItem" Header="{l:T 'Freeform'}" local:Shortcut.For="Freeform" ToggleType="Radio" GroupName="CanvasDrawTool"
                     IsChecked="{Binding IsFreeformTool, Mode=OneWay}"
                     Command="{Binding UseToolCommand}" CommandParameter="{x:Static local:PageEditorTool.Freeform}"
-                    ToolTip.Tip="Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line" />
+                    ToolTip.Tip="{l:T 'Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line'}" />
         </MenuFlyout>
       </Button.Flyout>
     </Button>
@@ -343,8 +344,8 @@
     <Button Name="InsertPictureButton" Classes="barTool" Command="{Binding InsertPictureCommand}">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Picture" />
-          <TextBlock Text="Place a picture from a file (PNG, JPEG, SVG...) in the selected panel - behind or in front of the characters" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Picture'}" />
+          <TextBlock Text="{l:T 'Place a picture from a file (PNG, JPEG, SVG...) in the selected panel - behind or in front of the characters'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource BackgroundIcon}" />
@@ -352,15 +353,15 @@
     <Button Name="InsertSpeedLinesButton" Classes="barTool" Command="{Binding InsertSpeedLinesCommand}">
       <ToolTip.Tip>
         <StackPanel Classes="toolTip">
-          <TextBlock Classes="tipTitle" Text="Speed lines" />
-          <TextBlock Text="A burst of lines radiating out from a point, in the selected panel - drag the clear circle to where they should converge" />
+          <TextBlock Classes="tipTitle" Text="{l:T 'Speed lines'}" />
+          <TextBlock Text="{l:T 'A burst of lines radiating out from a point, in the selected panel - drag the clear circle to where they should converge'}" />
         </StackPanel>
       </ToolTip.Tip>
       <PathIcon Data="{StaticResource SpeedLinesIcon}" />
     </Button>
 
     <!-- Insert ▾: the ribbon's Insert galleries, one page at a time. -->
-    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="Insert a character, a face, an arm or a leg, a background, scenery, a title page or something from My Assets">
+    <Button Name="InsertButton" Classes="barTool" ToolTip.Tip="{l:T 'Insert a character, a face, an arm or a leg, a background, scenery, a title page or something from My Assets'}">
       <StackPanel Orientation="Horizontal">
         <PathIcon Data="{StaticResource PlusIcon}" />
         <PathIcon Classes="chevron" Data="{StaticResource ChevronDownIcon}" />
@@ -370,20 +371,20 @@
           <StackPanel Name="InsertPages" Spacing="10" MinWidth="360">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <RadioButton Name="InsertCharactersPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
-                           Content="Characters" IsVisible="{Binding HasCharacterCatalog}" IsChecked="True" />
+                           Content="{l:T 'Characters'}" IsVisible="{Binding HasCharacterCatalog}" IsChecked="True" />
               <RadioButton Name="InsertFacesPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
-                           Content="Faces and limbs" />
+                           Content="{l:T 'Faces and limbs'}" />
               <RadioButton Name="InsertBackgroundPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
-                           Content="Background" />
+                           Content="{l:T 'Background'}" />
               <RadioButton Name="InsertSceneryPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
-                           Content="Scenery" />
+                           Content="{l:T 'Scenery'}" />
               <RadioButton Name="InsertTitlePagePage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
-                           Content="Title page" IsVisible="{Binding HasTitlePageHost}" />
+                           Content="{l:T 'Title page'}" IsVisible="{Binding HasTitlePageHost}" />
               <RadioButton Name="InsertMyAssetsPage" Classes="insertPage" GroupName="CanvasInsertPage" Theme="{StaticResource {x:Type ToggleButton}}"
                            IsVisible="{Binding HasMyAssets}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <PathIcon Data="{StaticResource StarIcon}" Width="11" Height="11" />
-                  <TextBlock Text="My Assets" />
+                  <TextBlock Text="{l:T 'My Assets'}" />
                 </StackPanel>
               </RadioButton>
             </StackPanel>
@@ -404,7 +405,7 @@
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).InsertCharacterCommand}"
                               CommandParameter="{Binding}"
-                              ToolTip.Tip="{Binding Name, StringFormat='Put {0} in the selected panel (or drag from the Characters pane)'}">
+                              ToolTip.Tip="{Binding Name, StringFormat={l:T 'Put {0} in the selected panel (or drag from the Characters pane)'}}">
                         <DockPanel>
                           <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="10"
                                      HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -416,20 +417,20 @@
                 </ItemsControl>
               </ScrollViewer>
               <TextBlock Classes="insertHint" IsVisible="{Binding !HasCharacterChoices}" MaxWidth="360" HorizontalAlignment="Left"
-                         Text="No characters yet. Make one here, then shape its body - double-click it on the page." />
+                         Text="{l:T 'No characters yet. Make one here, then shape its body - double-click it on the page.'}" />
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <Button Name="NewCharacterButton" Classes="small" Command="{Binding NewCharacterCommand}" HorizontalAlignment="Left"
-                        ToolTip.Tip="Create a new character and put it in the selected panel - double-click it to shape its body">
+                        ToolTip.Tip="{l:T 'Create a new character and put it in the selected panel - double-click it to shape its body'}">
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <PathIcon Data="{StaticResource CharacterIcon}" />
-                    <TextBlock Text="New character" />
+                    <TextBlock Text="{l:T 'New character'}" />
                   </StackPanel>
                 </Button>
                 <Button Name="NewShapeCharacterButton" Classes="small" Command="{Binding NewShapeCharacterCommand}" HorizontalAlignment="Left"
-                        ToolTip.Tip="Build a new character from shapes - a head, a body, arms and legs, each swapped in a click - put it in the selected panel and open it">
+                        ToolTip.Tip="{l:T 'Build a new character from shapes - a head, a body, arms and legs, each swapped in a click - put it in the selected panel and open it'}">
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <PathIcon Data="{StaticResource ShapesCharacterIcon}" />
-                    <TextBlock Text="From shapes" />
+                    <TextBlock Text="{l:T 'From shapes'}" />
                   </StackPanel>
                 </Button>
               </StackPanel>
@@ -452,7 +453,7 @@
             <StackPanel Spacing="8" IsVisible="{Binding #InsertSceneryPage.IsChecked}">
               <local:SceneryGallery Name="InsertSceneryGallery" />
               <TextBlock Classes="insertHint" MaxWidth="390" HorizontalAlignment="Left"
-                         Text="Goes in the selected panel, behind the characters. Every one is different - its settings, and Shuffle for another, are in the inspector." />
+                         Text="{l:T 'Goes in the selected panel, behind the characters. Every one is different - its settings, and Shuffle for another, are in the inspector.'}" />
             </StackPanel>
 
             <!-- Title page: Word's Cover Page gallery - a title page at the front of the comic; picking again redoes it, keeping its words. -->
@@ -480,11 +481,11 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock Classes="insertHint" MaxWidth="350" HorizontalAlignment="Left"
-                         Text="The comic's title page opens every issue, each showing its own issue number. Everything on it stays editable - words, colours, the background." />
+                         Text="{l:T 'The comic\'s title page opens every issue, each showing its own issue number. Everything on it stays editable - words, colours, the background.'}" />
               <CheckBox Name="OwnTitlePageBox" IsChecked="{Binding IsOwnTitlePage, Mode=TwoWay}"
                         IsEnabled="{Binding HasTitlePage}" Focusable="False"
-                        ToolTip.Tip="This issue gets a title page of its own - a copy of the comic's to change freely. Untick to go back to the comic's.">
-                <TextBlock Text="Only this issue - the other issues keep the comic's title page" TextWrapping="Wrap" MaxWidth="320" />
+                        ToolTip.Tip="{l:T 'This issue gets a title page of its own - a copy of the comic\'s to change freely. Untick to go back to the comic\'s.'}">
+                <TextBlock Text="{l:T 'Only this issue - the other issues keep the comic\'s title page'}" TextWrapping="Wrap" MaxWidth="320" />
               </CheckBox>
               <Button Name="RemoveTitlePageButton" Classes="small" Command="{Binding RemoveTitlePageCommand}" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -508,7 +509,7 @@
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                               Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).InsertObjectGroupCommand}"
                               CommandParameter="{Binding}"
-                              ToolTip.Tip="{Binding Name, StringFormat='Put {0} in the selected panel'}">
+                              ToolTip.Tip="{Binding Name, StringFormat={l:T 'Put {0} in the selected panel'}}">
                         <DockPanel>
                           <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="11"
                                      HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -522,7 +523,7 @@
                 </ItemsControl>
               </ScrollViewer>
               <TextBlock Classes="insertHint" IsVisible="{Binding HasNothingToInsertFromMyAssets}"
-                         Text="Nothing kept yet. Group a few things on a page, right-click the group and choose Keep in My Assets - it'll be here in every comic." />
+                         Text="{l:T 'Nothing kept yet. Group a few things on a page, right-click the group and choose Keep in My Assets - it\'ll be here in every comic.'}" />
             </StackPanel>
           </StackPanel>
         </Flyout>

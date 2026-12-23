@@ -4,6 +4,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -76,12 +77,12 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>What the font box says for a font this computer doesn't have - its name is kept, and it's drawn in the default until it's installed.</summary>
     public string? FontPlaceholder =>
-        CurrentFontFamily is { } family && !Lettering.IsAvailable(family) ? $"{family} (missing)" : null;
+        CurrentFontFamily is { } family && !Lettering.IsAvailable(family) ? T("{0} (missing)", family) : null;
 
     public string FontTip =>
         CurrentFontFamily is { } family && !Lettering.IsAvailable(family)
-            ? $"Font - {family} isn't on this computer or kept with the comic, so it's shown in {Lettering.DefaultFamily}; install it and it comes back."
-            : "Font - for the selected bubble or text, and what you add next. The ones that come with Stanley look the same on every computer; one from this computer is copied into the comic when you save.";
+            ? T("Font - {0} isn't on this computer or kept with the comic, so it's shown in {1}; install it and it comes back.", family, Lettering.DefaultFamily)
+            : T("Font - for the selected bubble or text, and what you add next. The ones that come with Stanley look the same on every computer; one from this computer is copied into the comic when you save.");
 
     /// <summary>The letters' size in points, as the font size box shows it (as in Word).</summary>
     public double TextSizePt => CurrentLettering.SizePt;

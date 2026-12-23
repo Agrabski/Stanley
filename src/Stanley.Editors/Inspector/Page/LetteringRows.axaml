@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.LetteringRows"
              x:DataType="local:PageEditorViewModel">
@@ -18,31 +19,31 @@
     <DockPanel>
       <local:FontSizeBox Name="SizeBox" DockPanel.Dock="Left" Value="{Binding TextSizePt}" Sizes="{Binding TextSizeChoices}"
                          Command="{Binding SetTextSizeCommand}"
-                         ToolTip.Tip="Font Size - in points, as in Word: pick one, or type any size and press Enter" />
+                         ToolTip.Tip="{l:T 'Font Size - in points, as in Word: pick one, or type any size and press Enter'}" />
       <StackPanel Classes="iconRow" DockPanel.Dock="Right">
-        <ToggleButton Name="BoldButton" Classes="iconButton" IsChecked="{Binding IsTextBold}" ToolTip.Tip="Bold - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Bold"
-                      FontSize="14" FontWeight="Bold" Content="B" />
-        <ToggleButton Name="ItalicButton" Classes="iconButton" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="Italic - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Italic"
-                      FontSize="14" FontWeight="SemiBold" FontStyle="Italic" Content="I" />
+        <ToggleButton Name="BoldButton" Classes="iconButton" IsChecked="{Binding IsTextBold}" ToolTip.Tip="{l:T 'Bold - the selected words while typing, else the whole bubble or text'}" local:Shortcut.For="Bold"
+                      FontSize="14" FontWeight="Bold" Content="{l:T 'B'}" />
+        <ToggleButton Name="ItalicButton" Classes="iconButton" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="{l:T 'Italic - the selected words while typing, else the whole bubble or text'}" local:Shortcut.For="Italic"
+                      FontSize="14" FontWeight="SemiBold" FontStyle="Italic" Content="{l:T 'I'}" />
       </StackPanel>
       <StackPanel Classes="iconRow" Margin="4,0,0,0">
-        <Button Name="BiggerButton" Classes="iconButton" Command="{Binding BiggerTextCommand}" ToolTip.Tip="Bigger letters"
-                FontWeight="SemiBold" Content="A+" />
-        <Button Name="SmallerButton" Classes="iconButton" Command="{Binding SmallerTextCommand}" ToolTip.Tip="Smaller letters"
-                Content="A−" />
+        <Button Name="BiggerButton" Classes="iconButton" Command="{Binding BiggerTextCommand}" ToolTip.Tip="{l:T 'Bigger letters'}"
+                FontWeight="SemiBold" Content="{l:T 'A+'}" />
+        <Button Name="SmallerButton" Classes="iconButton" Command="{Binding SmallerTextCommand}" ToolTip.Tip="{l:T 'Smaller letters'}"
+                Content="{l:T 'A−'}" />
       </StackPanel>
     </DockPanel>
     <StackPanel Classes="iconRow">
       <RadioButton Name="AlignLeftButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
-                   IsChecked="{Binding IsTextAlignLeft}" ToolTip.Tip="Line up on the left">
+                   IsChecked="{Binding IsTextAlignLeft}" ToolTip.Tip="{l:T 'Line up on the left'}">
         <PathIcon Data="{StaticResource AlignLeftIcon}" />
       </RadioButton>
       <RadioButton Name="AlignCenterButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
-                   IsChecked="{Binding IsTextAlignCenter}" ToolTip.Tip="Centre each line">
+                   IsChecked="{Binding IsTextAlignCenter}" ToolTip.Tip="{l:T 'Centre each line'}">
         <PathIcon Data="{StaticResource AlignCenterIcon}" />
       </RadioButton>
       <RadioButton Name="AlignRightButton" Classes="iconButton" Theme="{StaticResource {x:Type ToggleButton}}"
-                   IsChecked="{Binding IsTextAlignRight}" ToolTip.Tip="Line up on the right">
+                   IsChecked="{Binding IsTextAlignRight}" ToolTip.Tip="{l:T 'Line up on the right'}">
         <PathIcon Data="{StaticResource AlignRightIcon}" />
       </RadioButton>
     </StackPanel>

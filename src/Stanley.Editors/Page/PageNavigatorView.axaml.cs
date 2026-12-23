@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -201,13 +202,13 @@ public partial class PageNavigatorView : UserControl
         {
             ItemsSource = new Control[]
             {
-                Item("New page after", vm.AddPageCommand),
-                Item("Duplicate page", vm.DuplicatePageCommand, shortcut: "Duplicate"),
+                Item(T("New page after"), vm.AddPageCommand),
+                Item(T("Duplicate page"), vm.DuplicatePageCommand, shortcut: "Duplicate"),
                 new Separator(),
-                Item("Move earlier", vm.MovePageUpCommand, "Ctrl+Left"),
-                Item("Move later", vm.MovePageDownCommand, "Ctrl+Right"),
+                Item(T("Move earlier"), vm.MovePageUpCommand, "Ctrl+Left"),
+                Item(T("Move later"), vm.MovePageDownCommand, "Ctrl+Right"),
                 new Separator(),
-                Item("Delete page", vm.DeletePageCommand, "Delete")
+                Item(T("Delete page"), vm.DeletePageCommand, "Delete")
             }
         };
         menu.Open(PageList);

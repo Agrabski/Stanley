@@ -1,6 +1,7 @@
 using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -31,8 +32,8 @@ public sealed partial class PageEditorViewModel
             .Select(w =>
             {
                 var current = w.Asset.Sticker.VariantFor(w.Slot, expression, w.Variant);
-                return new PanelStickerStyles(w.Asset.Id, w.Asset.Sticker.Name,
-                    w.Asset.Sticker.Variants.Select(v => new PanelStyleChoice(v, LookEditing.StyleName(v), v == current)).ToList());
+                return new PanelStickerStyles(w.Asset.Id, T(w.Asset.Sticker.Name),
+                    w.Asset.Sticker.Variants.Select(v => new PanelStyleChoice(v, T(LookEditing.StyleName(v)), v == current)).ToList());
             })
             .ToList();
     }

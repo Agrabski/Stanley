@@ -8,12 +8,13 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PageInspector"
              x:DataType="local:PageEditorViewModel">
   <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Name="Sections">
-      <TextBlock Name="TitleText" Classes="inspectorTitle" Text="Page" />
+      <TextBlock Name="TitleText" Classes="inspectorTitle" Text="{l:T 'Page'}" />
       <local:ArrangeSection Name="ArrangeProperties" />
       <local:PanelSection Name="PanelProperties" />
       <local:CharacterSection Name="CharacterProperties" />

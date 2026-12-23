@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:editing="using:Stanley.Editing"
              x:Class="Stanley.Editors.TextSection"
@@ -20,40 +21,40 @@
   <StackPanel>
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Kind" IsVisible="{Binding IsTextContext}" />
-        <TextBlock Name="NewTextHeader" Classes="sectionHeader" Text="New text" IsVisible="{Binding !IsTextContext}" />
-        <TextBlock Classes="inspectorHint" Text="How the next text you add looks."
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Kind'}" IsVisible="{Binding IsTextContext}" />
+        <TextBlock Name="NewTextHeader" Classes="sectionHeader" Text="{l:T 'New text'}" IsVisible="{Binding !IsTextContext}" />
+        <TextBlock Classes="inspectorHint" Text="{l:T 'How the next text you add looks.'}"
                    IsVisible="{Binding !IsTextContext}" />
         <DockPanel>
           <TextBlock Name="TextKindName" DockPanel.Dock="Right" Classes="propertyLabel" Width="NaN" Text="{Binding TextPresetName}" />
           <StackPanel Classes="iconRow">
             <Button Name="CaptionKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
-                    CommandParameter="{x:Static editing:TextStylePreset.Caption}" ToolTip.Tip="Caption - narration in a box">
+                    CommandParameter="{x:Static editing:TextStylePreset.Caption}" ToolTip.Tip="{l:T 'Caption - narration in a box'}">
               <PathIcon Data="{StaticResource CaptionIcon}" />
             </Button>
             <Button Name="PlainKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
-                    CommandParameter="{x:Static editing:TextStylePreset.Plain}" ToolTip.Tip="Plain - bare lettering">
+                    CommandParameter="{x:Static editing:TextStylePreset.Plain}" ToolTip.Tip="{l:T 'Plain - bare lettering'}">
               <PathIcon Data="{StaticResource TextIcon}" />
             </Button>
             <Button Name="SoundEffectKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
-                    CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}" ToolTip.Tip="Sound effect - big, bold and outlined">
+                    CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}" ToolTip.Tip="{l:T 'Sound effect - big, bold and outlined'}">
               <PathIcon Data="{StaticResource ShoutIcon}" />
             </Button>
             <Button Name="BoomKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
-                    CommandParameter="{x:Static editing:TextStylePreset.Boom}" ToolTip.Tip="Boom - a sound effect arched like a rainbow, heavy and red">
+                    CommandParameter="{x:Static editing:TextStylePreset.Boom}" ToolTip.Tip="{l:T 'Boom - a sound effect arched like a rainbow, heavy and red'}">
               <PathIcon Data="{StaticResource ArchedTextIcon}" />
             </Button>
             <Button Name="ZapKindButton" Classes="iconButton" Command="{Binding ApplyTextPresetCommand}"
-                    CommandParameter="{x:Static editing:TextStylePreset.Zap}" ToolTip.Tip="Zap - a sound effect that sags and slants, thin-edged and electric">
+                    CommandParameter="{x:Static editing:TextStylePreset.Zap}" ToolTip.Tip="{l:T 'Zap - a sound effect that sags and slants, thin-edged and electric'}">
               <PathIcon Data="{StaticResource BoltIcon}" />
             </Button>
           </StackPanel>
         </DockPanel>
         <Button Name="EditElementTextButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                 IsVisible="{Binding IsTextContext}" Command="{Binding EditTextCommand}"
-                ToolTip.Tip="Edit the words - or double-click the text" local:Shortcut.Keys="Enter">
+                ToolTip.Tip="{l:T 'Edit the words - or double-click the text'}" local:Shortcut.Keys="Enter">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Edit text" />
+            <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Edit text'}" />
           </StackPanel>
         </Button>
       </StackPanel>
@@ -61,80 +62,80 @@
 
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Lettering" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Lettering'}" />
         <local:LetteringRows Name="TextLettering" />
       </StackPanel>
     </Border>
 
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Letters" />
-        <local:ColorMenuButton Name="TextFillButton" Label="Text Fill"
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Letters'}" />
+        <local:ColorMenuButton Name="TextFillButton" Label="{l:T 'Text Fill'}"
                                Icon="{StaticResource TextFillIcon}" DefaultColor="#ff0000"
-                               Command="{Binding SetTextColorCommand}" NoneLabel="No Fill"
-                               MoreLabel="More Fill Colors…"
+                               Command="{Binding SetTextColorCommand}" NoneLabel="{l:T 'No Fill'}"
+                               MoreLabel="{l:T 'More Fill Colors…'}"
                                CurrentColor="{Binding CurrentTextStyle.Color}"
-                               ToolTip.Tip="Text Fill - the letters' colour (No Fill leaves hollow letters, only their outline showing)" />
-        <local:ColorMenuButton Name="TextOutlineButton" Label="Text Outline"
+                               ToolTip.Tip="{l:T 'Text Fill - the letters\' colour (No Fill leaves hollow letters, only their outline showing)'}" />
+        <local:ColorMenuButton Name="TextOutlineButton" Label="{l:T 'Text Outline'}"
                                Icon="{StaticResource TextFillIcon}" IconOutlined="True"
                                DefaultColor="#000000"
-                               Command="{Binding SetTextOutlineCommand}" NoneLabel="No Outline"
-                               MoreLabel="More Outline Colors…"
+                               Command="{Binding SetTextOutlineCommand}" NoneLabel="{l:T 'No Outline'}"
+                               MoreLabel="{l:T 'More Outline Colors…'}"
                                CurrentColor="{Binding CurrentTextStyle.Outline}"
                                WeightCommand="{Binding SetTextOutlineWeightCommand}"
                                CurrentWeight="{Binding CurrentTextStyle.OutlineWidthMm}"
-                               ToolTip.Tip="Text Outline - an outline round every letter, as for a sound effect: colour and weight" />
+                               ToolTip.Tip="{l:T 'Text Outline - an outline round every letter, as for a sound effect: colour and weight'}" />
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Bend" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Bend'}" />
           <local:SliderValueBox DockPanel.Dock="Right" Width="50" Margin="8,0,0,0" TextAlignment="Right"
                      For="{Binding #TextBendSlider}" Display="{Binding TextBend, StringFormat='{}{0:0}'}" />
           <Slider Name="TextBendSlider" Minimum="-100" Maximum="100" Value="{Binding TextBend}"
                   local:DragGesture.Target="{Binding}"
-                  ToolTip.Tip="Arch the lettering like a rainbow (right) or let it sag (left); the middle is straight. Or drag the orange dot on the text" />
+                  ToolTip.Tip="{l:T 'Arch the lettering like a rainbow (right) or let it sag (left); the middle is straight. Or drag the orange dot on the text'}" />
         </DockPanel>
       </StackPanel>
     </Border>
 
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Box" />
-        <local:ColorMenuButton Name="TextBoxFillButton" Label="Shape Fill"
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Box'}" />
+        <local:ColorMenuButton Name="TextBoxFillButton" Label="{l:T 'Shape Fill'}"
                                Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
-                               Command="{Binding SetBoxFillCommand}" NoneLabel="No Fill"
-                               MoreLabel="More Fill Colors…"
+                               Command="{Binding SetBoxFillCommand}" NoneLabel="{l:T 'No Fill'}"
+                               MoreLabel="{l:T 'More Fill Colors…'}"
                                CurrentColor="{Binding CurrentTextStyle.BoxFill}"
-                               ToolTip.Tip="Shape Fill - a box behind the text, as for a caption, or none" />
-        <local:ColorMenuButton Name="TextBoxOutlineButton" Label="Shape Outline"
+                               ToolTip.Tip="{l:T 'Shape Fill - a box behind the text, as for a caption, or none'}" />
+        <local:ColorMenuButton Name="TextBoxOutlineButton" Label="{l:T 'Shape Outline'}"
                                Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
-                               Command="{Binding SetBoxOutlineCommand}" NoneLabel="No Outline"
-                               MoreLabel="More Outline Colors…"
+                               Command="{Binding SetBoxOutlineCommand}" NoneLabel="{l:T 'No Outline'}"
+                               MoreLabel="{l:T 'More Outline Colors…'}"
                                CurrentColor="{Binding CurrentTextStyle.BoxStroke}"
                                WeightCommand="{Binding SetBoxWeightCommand}"
                                CurrentWeight="{Binding CurrentTextStyle.BoxStrokeWidthMm}"
                                DashCommand="{Binding SetBoxDashCommand}"
                                CurrentDash="{Binding CurrentTextStyle.BoxDash}"
-                               ToolTip.Tip="Shape Outline - the border round the text's box: colour, weight and dashes" />
-        <CheckBox Name="FitToTextButton" Content="Fit to text" IsChecked="{Binding IsTextFitted}"
-                  ToolTip.Tip="The box is always just as big as its words: it grows and shrinks as you type. Drag one of its handles to size it yourself again" />
+                               ToolTip.Tip="{l:T 'Shape Outline - the border round the text\'s box: colour, weight and dashes'}" />
+        <CheckBox Name="FitToTextButton" Content="{l:T 'Fit to text'}" IsChecked="{Binding IsTextFitted}"
+                  ToolTip.Tip="{l:T 'The box is always just as big as its words: it grows and shrinks as you type. Drag one of its handles to size it yourself again'}" />
       </StackPanel>
     </Border>
 
     <Border Classes="inspectorSection">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Layer" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Layer'}" />
         <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
           <RadioButton Name="TextBehindButton" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
                        HorizontalAlignment="Stretch" IsChecked="{Binding IsElementBehind}"
-                       ToolTip.Tip="Behind the panel's characters - a sign on a wall">
+                       ToolTip.Tip="{l:T 'Behind the panel\'s characters - a sign on a wall'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+              <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
             </StackPanel>
           </RadioButton>
           <RadioButton Name="TextInFrontButton" Grid.Column="1" Classes="inspectorButton" Theme="{StaticResource {x:Type ToggleButton}}"
                        HorizontalAlignment="Stretch" IsChecked="{Binding IsElementInFront}"
-                       ToolTip.Tip="In front of the panel's characters (bubbles stay on top)">
+                       ToolTip.Tip="{l:T 'In front of the panel\'s characters (bubbles stay on top)'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+              <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
             </StackPanel>
           </RadioButton>
         </Grid>
@@ -144,7 +145,7 @@
     <!-- Fields, like Word's: Stanley fills them in from File › Info. The buttons don't take the keyboard, so while typing they go in at the caret. -->
     <Border Classes="inspectorSection" IsVisible="{Binding IsTextContext}">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Fields" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Fields'}" />
         <ItemsControl Name="FieldButtons" ItemsSource="{Binding TextFieldChoices}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -170,17 +171,13 @@
 
     <Border Classes="inspectorSection" IsVisible="{Binding IsTextContext}">
       <StackPanel Spacing="6">
-        <TextBlock Classes="sectionHeader" Text="Order" />
+        <TextBlock Classes="sectionHeader" Text="{l:T 'Order'}" />
         <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
           <Button Name="TextToFrontButton" Classes="inspectorButton" HorizontalAlignment="Stretch"
                   Command="{Binding BringToFrontCommand}"
-                  ToolTip.Tip="In front of everything in the panel except bubbles">
-            To front
-          </Button>
+                  ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}" Content="{l:T 'To front'}" />
           <Button Name="TextToBackButton" Grid.Column="1" Classes="inspectorButton" HorizontalAlignment="Stretch"
-                  Command="{Binding SendToBackCommand}" ToolTip.Tip="Behind everything in the panel">
-            To back
-          </Button>
+                  Command="{Binding SendToBackCommand}" ToolTip.Tip="{l:T 'Behind everything in the panel'}" Content="{l:T 'To back'}" />
         </Grid>
       </StackPanel>
     </Border>

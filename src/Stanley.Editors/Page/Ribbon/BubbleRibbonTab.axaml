@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -13,81 +14,81 @@
           <StackPanel Spacing="1">
               <RadioButton Name="SpeechStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSpeechStyle}"
-                           ToolTip.Tip="Rounded speech bubble" HorizontalAlignment="Stretch"
+                           ToolTip.Tip="{l:T 'Rounded speech bubble'}" HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource SpeechIcon}" /><TextBlock Text="Speech" />
+                      <PathIcon Data="{StaticResource SpeechIcon}" /><TextBlock Text="{l:T 'Speech'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="ShoutStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsShoutStyle}"
-                           ToolTip.Tip="Spiky shout bubble" HorizontalAlignment="Stretch"
+                           ToolTip.Tip="{l:T 'Spiky shout bubble'}" HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="Shout" />
+                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="{l:T 'Shout'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="WhisperStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsWhisperStyle}"
-                           ToolTip.Tip="Dashed whisper bubble" HorizontalAlignment="Stretch"
+                           ToolTip.Tip="{l:T 'Dashed whisper bubble'}" HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource WhisperIcon}" /><TextBlock Text="Whisper" />
+                      <PathIcon Data="{StaticResource WhisperIcon}" /><TextBlock Text="{l:T 'Whisper'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="ThoughtStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsThoughtStyle}"
-                           ToolTip.Tip="Cloud-shaped thought bubble" HorizontalAlignment="Stretch"
+                           ToolTip.Tip="{l:T 'Cloud-shaped thought bubble'}" HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource ThoughtIcon}" /><TextBlock Text="Thought" />
+                      <PathIcon Data="{StaticResource ThoughtIcon}" /><TextBlock Text="{l:T 'Thought'}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
           <StackPanel Spacing="1" Margin="2,0,0,0">
               <RadioButton Name="RadioStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsRadioStyle}"
-                           ToolTip.Tip="Radio bubble - a voice from a phone, a radio or a robot, with a lightning-bolt tail"
+                           ToolTip.Tip="{l:T 'Radio bubble - a voice from a phone, a radio or a robot, with a lightning-bolt tail'}"
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource RadioBubbleIcon}" /><TextBlock Text="Radio" />
+                      <PathIcon Data="{StaticResource RadioBubbleIcon}" /><TextBlock Text="{l:T 'Radio'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="CaptionStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsCaptionStyle}"
-                           ToolTip.Tip="Caption box - narration, with no tail until you add one"
+                           ToolTip.Tip="{l:T 'Caption box - narration, with no tail until you add one'}"
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="Caption" />
+                      <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="{l:T 'Caption'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="BurstStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsBurstStyle}"
-                           ToolTip.Tip="Burst - an explosion of a shout"
+                           ToolTip.Tip="{l:T 'Burst - an explosion of a shout'}"
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource BurstIcon}" /><TextBlock Text="Burst" />
+                      <PathIcon Data="{StaticResource BurstIcon}" /><TextBlock Text="{l:T 'Burst'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="WobblyStyleButton" Classes="small" GroupName="BubbleTabStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsWobblyStyle}"
-                           ToolTip.Tip="Wobbly bubble - a weak, ill or frightened voice"
+                           ToolTip.Tip="{l:T 'Wobbly bubble - a weak, ill or frightened voice'}"
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource WobblyIcon}" /><TextBlock Text="Wobbly" />
+                      <PathIcon Data="{StaticResource WobblyIcon}" /><TextBlock Text="{l:T 'Wobbly'}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
-          <local:ColorMenuButton Name="BubbleFillButton" Label="Fill" VerticalAlignment="Top" Margin="4,0,0,0"
+          <local:ColorMenuButton Name="BubbleFillButton" Label="{l:T 'Fill'}" VerticalAlignment="Top" Margin="4,0,0,0"
                                  Icon="{StaticResource ShapeFillIcon}" DefaultColor="#fff4c2"
-                                 Command="{Binding SetBubbleFillCommand}" NoneLabel="Automatic"
-                                 MoreLabel="More Fill Colors…"
+                                 Command="{Binding SetBubbleFillCommand}" NoneLabel="{l:T 'Automatic'}"
+                                 MoreLabel="{l:T 'More Fill Colors…'}"
                                  CurrentColor="{Binding CurrentBubbleFill}"
-                                 ToolTip.Tip="Fill - the colour inside the bubble. Automatic is its style's own: white, or a caption's pale yellow" />
+                                 ToolTip.Tip="{l:T 'Fill - the colour inside the bubble. Automatic is its style\'s own: white, or a caption\'s pale yellow'}" />
         </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Style" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Style'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <local:FontGroup Name="BubbleFontGroup" />
@@ -95,36 +96,30 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="EditTextButton" Classes="tool" Command="{Binding EditTextCommand}"
-                      ToolTip.Tip="Edit the bubble's text - or double-click the bubble"
+                      ToolTip.Tip="{l:T 'Edit the bubble\'s text - or double-click the bubble'}"
                       local:Shortcut.Keys="Enter">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Edit text" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Edit text'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Text" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Text'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel VerticalAlignment="Center" Spacing="1">
               <Button Name="AddTailButton" Classes="small" Command="{Binding AddTailCommand}"
-                      ToolTip.Tip="Add another tail - drag its orange tip onto the speaker"
-                      HorizontalAlignment="Stretch">
-                  Add tail
-              </Button>
+                      ToolTip.Tip="{l:T 'Add another tail - drag its orange tip onto the speaker'}"
+                      HorizontalAlignment="Stretch" Content="{l:T 'Add tail'}" />
               <Button Name="RemoveTailButton" Classes="small" Command="{Binding RemoveTailCommand}"
                       ToolTip.Tip="{Binding RemoveTailTip}" ToolTip.ShowOnDisabled="True"
-                      HorizontalAlignment="Stretch">
-                  Remove tail
-              </Button>
+                      HorizontalAlignment="Stretch" Content="{l:T 'Remove tail'}" />
               <ToggleButton Name="CurvedTailButton" Classes="small" IsChecked="{Binding IsCurrentTailCurved}"
                             IsEnabled="{Binding SelectedBubbleHasTails}"
-                            ToolTip.Tip="Curve the tail round to the speaker - or drag the small orange dot in its middle"
-                            HorizontalAlignment="Stretch">
-                  Curved
-              </ToggleButton>
+                            ToolTip.Tip="{l:T 'Curve the tail round to the speaker - or drag the small orange dot in its middle'}"
+                            HorizontalAlignment="Stretch" Content="{l:T 'Curved'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Tails" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Tails'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
@@ -133,36 +128,30 @@
                       Content="{Binding JoinBubblesLabel}" ToolTip.Tip="{Binding JoinBubblesTip}"
                       HorizontalAlignment="Stretch" />
               <Button Name="SeparateBubblesButton" Classes="small" Command="{Binding SeparateBubblesCommand}"
-                      ToolTip.Tip="Take this bubble out of the ones it's joined to - it stays where it is"
-                      ToolTip.ShowOnDisabled="True" HorizontalAlignment="Stretch">
-                  Separate
-              </Button>
+                      ToolTip.Tip="{l:T 'Take this bubble out of the ones it\'s joined to - it stays where it is'}"
+                      ToolTip.ShowOnDisabled="True" HorizontalAlignment="Stretch" Content="{l:T 'Separate'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Joined" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Joined'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <StackPanel VerticalAlignment="Center" Spacing="1">
                   <Button Name="BringToFrontButton" Classes="small" Command="{Binding BringToFrontCommand}"
-                          ToolTip.Tip="Draw this bubble above the others in its panel"
-                          HorizontalAlignment="Stretch">
-                      To front
-                  </Button>
+                          ToolTip.Tip="{l:T 'Draw this bubble above the others in its panel'}"
+                          HorizontalAlignment="Stretch" Content="{l:T 'To front'}" />
                   <Button Name="SendToBackButton" Classes="small" Command="{Binding SendToBackCommand}"
-                          ToolTip.Tip="Draw this bubble below the others in its panel"
-                          HorizontalAlignment="Stretch">
-                      To back
-                  </Button>
+                          ToolTip.Tip="{l:T 'Draw this bubble below the others in its panel'}"
+                          HorizontalAlignment="Stretch" Content="{l:T 'To back'}" />
               </StackPanel>
               <Button Name="DeleteBubbleButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
-                      ToolTip.Tip="Delete this bubble" local:Shortcut.Keys="Del">
+                      ToolTip.Tip="{l:T 'Delete this bubble'}" local:Shortcut.Keys="Del">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Arrange" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Arrange'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

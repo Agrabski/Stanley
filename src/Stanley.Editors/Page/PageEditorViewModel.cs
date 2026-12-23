@@ -9,6 +9,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -561,10 +562,10 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     /// <summary>What the Page Numbers button says under its name.</summary>
     public string PageNumbersSummary => CurrentNumbering.Position switch
     {
-        PageNumberPosition.BottomCenter => "Bottom, centred",
-        PageNumberPosition.BottomOuter => "Bottom, outer",
-        PageNumberPosition.TopOuter => "Top, outer",
-        _ => "None"
+        PageNumberPosition.BottomCenter => T("Bottom, centred"),
+        PageNumberPosition.BottomOuter => T("Bottom, outer"),
+        PageNumberPosition.TopOuter => T("Top, outer"),
+        _ => T("None")
     };
 
     /// <summary>Page Numbers › Remove page numbers.</summary>
@@ -661,8 +662,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
 
     /// <summary>Tooltip for Insert › Background: what it does, or - while it is disabled - why and how to enable it.</summary>
     public string InsertBackgroundTip => HasSelectedPanel
-        ? "Fill the selected panel behind everything in it: a colour or a sky"
-        : "Select a panel first (click one, or anything in one) to set its background";
+        ? T("Fill the selected panel behind everything in it: a colour or a sky")
+        : T("Select a panel first (click one, or anything in one) to set its background");
     public bool HasSelectedBubble => SelectedBubble is not null;
     public bool HasSelectedCharacter => SelectedCharacter is not null;
     public bool HasSelection => HasSelectedPanel;
@@ -681,10 +682,10 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     /// <summary>The Remove tail button's tooltip: which tail it takes off, and how to pick another.</summary>
     public string RemoveTailTip => SelectedBubble?.Tails.Count switch
     {
-        null => "Select a bubble to remove one of its tails",
-        0 => "This bubble has no tail to remove",
-        1 => "Remove the bubble's tail",
-        _ => "Remove the ringed tail - click another tail's orange dot to pick that one instead (or right-click a tail)"
+        null => T("Select a bubble to remove one of its tails"),
+        0 => T("This bubble has no tail to remove"),
+        1 => T("Remove the bubble's tail"),
+        _ => T("Remove the ringed tail - click another tail's orange dot to pick that one instead (or right-click a tail)")
     };
 
     /// <summary>Makes <paramref name="tailIndex"/> of the selected bubble the one Remove tail takes off.</summary>
@@ -790,7 +791,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     /// <summary>The bubble style picker is useful for the selected bubble and for the bubble tool's next bubble.</summary>
     public bool ShowBubbleStyle => HasSelectedBubble || IsBubbleTool;
 
-    public string BubbleContextTitle => HasSelectedBubble ? "BUBBLE" : "NEW BUBBLE";
+    public string BubbleContextTitle => HasSelectedBubble ? T("BUBBLE") : T("NEW BUBBLE");
 
     public Panel? SelectedPanel =>
         _selectedPanelId is { } id && Working.Panels.TryGetValue(id, out var panel) ? panel : null;
@@ -807,7 +808,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
 
     /// <summary>The selected character's name, for the contextual tab.</summary>
     public string SelectedCharacterName =>
-        SelectedCharacter is { } instance && CharacterSnapshot.TryGetValue(instance.CharacterId, out var character) ? character.Name : "Missing character";
+        SelectedCharacter is { } instance && CharacterSnapshot.TryGetValue(instance.CharacterId, out var character) ? character.Name : T("Missing character");
 
     public event Action? SelectionChanged;
 
@@ -1200,62 +1201,64 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     private string Where(string ribbon, string canvas) => UsesInspector ? canvas : ribbon;
 
     /// <summary>A one-line "what can I do here" for the status bar, so nothing depends on having read a manual.</summary>
-    public string Hint => ReadingPicture is { } reading ? $"Reading {reading}…" : _notice ?? Tool switch
+    public string Hint => ReadingPicture is { } reading ? T("Reading {0}…", reading) : _notice ?? Tool switch
     {
-        _ when _isRotating => $"Turned {SelectedRotation:0.#}° - Shift keeps to every 15°, Alt turns freely past the right angles.",
-        PageEditorTool.Panel => "Drag on the page to draw a panel. Edges snap to the margins and a gutter away from other panels (hold Alt to place freely).",
-        PageEditorTool.Bubble => "Click inside a panel to add a bubble there, or drag to size it. The bubble stays inside that panel.",
-        PageEditorTool.Pan => "Drag to move around the page. Ctrl+scroll zooms.",
-        PageEditorTool.Draw => $"Drag inside a panel to draw; end where you started to close the shape (it fills). {Where("Pick colours on the Home tab", "Pick its colours in the inspector")} · Esc when done.",
-        PageEditorTool.Line => "Drag inside a panel to draw a straight line (Shift keeps it level, upright or at 45°).",
-        PageEditorTool.Rectangle or PageEditorTool.Ellipse => "Drag inside a panel to draw the shape (Shift for a square or circle), or click for a standard size.",
-        PageEditorTool.Solid => $"Drag inside a panel to draw the {SolidKindName.ToLowerInvariant()} (Shift for equal sides), or click for a standard size.",
-        PageEditorTool.Freeform => "Click inside a panel to place points one by one - drag as you place one to curve it (Shift keeps it level or at 45°). Click the first point to close the shape, double-click or Enter to finish a line · Backspace takes the last point back.",
-        PageEditorTool.Text => "Click inside a panel to type there, or drag to size the text box first.",
-        _ when SelectionIsOneGroup => $"A group of {SelectionCount} - drag to move it together, Delete removes it{HintFor("Ungroup", "takes it apart")}.",
-        _ when HasMultiSelection => $"{SelectionCount} selected - drag to move them together{HintFor("Group", "groups them")}{HintFor("Copy", "copies them")}, Delete removes them, Shift+click adds or removes.",
-        _ when IsEditingPoints => "Editing points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done.",
-        _ when !HasMultiSelection && SelectedElement is GroupElement => $"Drag to move the group (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it{HintFor("Ungroup", "takes it apart")} · Delete removes it.",
-        _ when HasSelectedShape => $"Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · double-click or Enter to edit its points · {Where("Home or Shape tab for colours", "colours in the inspector")} · Delete removes it.",
-        _ when HasSelectedSolid => $"Drag to move the {SolidKindName.ToLowerInvariant()} (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · {Where("Shape tab", "the inspector")} for the angle it's seen from and its colours · Delete removes it.",
-        _ when IsPictureContext => $"Drag to move the picture · drag a handle to resize it (it keeps its shape) · {Where("Picture tab", "the inspector")}: behind or in front of the characters · Delete removes it.",
-        _ when IsGeneratedContext => $"Shuffle and its settings are {Where("on the Scenery tab", "in the inspector")} · drag to move it (Alt+drag for a copy), a handle to resize, the round one to turn it{HintFor("Ungroup", "takes it apart into shapes to edit by hand")} · Delete removes it.",
-        _ when IsSpeedLinesContext => $"Drag the clear circle to move where the lines radiate from · drag a handle to resize it · {Where("Speed Lines tab", "the inspector")} for colour, count and thickness · Delete removes it.",
-        _ when IsFaceContext => $"Drag to move the {LayerLabels.ElementName(SelectedElement!).ToLowerInvariant()} · a corner to resize, an edge to stretch it, the round one to turn it · {Where("Face tab", "the inspector")} for expressions, eyes and colours · Shift+click what it's on, then {KeyboardShortcuts.Current["Group"].Text}, to keep them together · Delete removes it.",
-        _ when IsLimbContext => $"Drag the green dots to bend it: the {LimbEndLabel.ToLowerInvariant()} reaches, the {(LimbEndLabel == "Foot" ? "knee" : "elbow")} swings it all · drag it to move it (Alt+drag for a copy) · a handle to resize, the round one to turn it · {Where("Limb tab", "the inspector")} for its look · Delete removes it.",
-        _ when HasSelectedText => $"Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box, the round one to turn it · double-click or Enter to edit · {Where("Text tab", "the inspector")} for size and style · Delete removes it.",
-        _ when HasSelectedCharacter => $"Pick a pose {Where("on the Character tab", "in the inspector")}, or drag the dots: {PoseDots()} · drag the body to move (Alt+drag for a copy){(CanResizeTogether ? $" · a corner to resize {(ResizeTogether ? "everyone (Shift: just this one)" : "it (Shift: everyone)")}" : " · a corner to resize it")}, the round handle over it to turn it.",
-        _ when SelectedBubble is { Tails.Count: > 1 } => "Remove tail takes off the ringed tail - click another tail's orange dot to pick it · drag a dot to aim its tail, its middle one to curve it · drag the bubble to move it (Ctrl takes the tails along) · Enter edits text · Delete removes the bubble.",
-        _ when HasSelectedBubble => "Drag to move the bubble (hold Ctrl to take its tail along, Alt to drag off a copy) · drag the orange dot to aim a tail, the small one in its middle to curve it · double-click or Enter to edit text · Delete removes it.",
-        _ when HasSelectedPanel && Working.LayoutLocked => $"Layout is locked - this panel can't be moved or resized. Double-click inside it to add a bubble, or double-click a character in the Characters pane to put it here. Unlock {Where("on the Layout tab", "in the menu's View › Lock layout")}.",
-        _ when SelectedPanelSlants.Count > 0 => "Half of a slanted split - drag the orange dots at the slant's ends to lean it, or the slanted gutter to move it · drag the panel to move it, an edge or corner to resize · Delete removes it.",
-        _ when IsSelectedPanelCloud => "Thought cloud - drag the last dot to point at whoever's thinking · drag a corner to resize · it floats over the layout, so re-tiling leaves it be.",
-        _ when HasSelectedPanel => $"Drag to move the panel (Alt+drag drags off a copy) · drag an edge, corner or gutter to resize · {Where("split it or pick a layout from the ribbon · Home › Shape Fill colours it", "split or colour it in the inspector")} · Delete removes it.",
-        _ when IsComicTitlePage => $"The comic's title page - every issue opens with it, showing its own {{issue}}. To change it for this issue alone: {Where("Insert › Title page", "the inspector's Title page, with nothing selected,")} › Only this issue.",
-        _ when Working.LayoutLocked => $"Layout is locked - click a panel to select it (or a bubble or character to edit it). Double-click inside a panel to add a bubble. Unlock {Where("on the Layout tab", "in the inspector")}.",
-        _ => $"Pick a page layout {Where("from the ribbon", "in the inspector")}, or click a panel to select it. Double-click inside a panel to add a speech bubble; {Where("Insert › Character", "the toolbar's Insert menu")} adds a character. Hold Ctrl to see every button's shortcut."
+        _ when _isRotating => T("Turned {0:0.#}° - Shift keeps to every 15°, Alt turns freely past the right angles.", SelectedRotation),
+        PageEditorTool.Panel => T("Drag on the page to draw a panel. Edges snap to the margins and a gutter away from other panels (hold Alt to place freely)."),
+        PageEditorTool.Bubble => T("Click inside a panel to add a bubble there, or drag to size it. The bubble stays inside that panel."),
+        PageEditorTool.Pan => T("Drag to move around the page. Ctrl+scroll zooms."),
+        PageEditorTool.Draw => Where(T("Drag inside a panel to draw; end where you started to close the shape (it fills). Pick colours on the Home tab · Esc when done."), T("Drag inside a panel to draw; end where you started to close the shape (it fills). Pick its colours in the inspector · Esc when done.")),
+        PageEditorTool.Line => T("Drag inside a panel to draw a straight line (Shift keeps it level, upright or at 45°)."),
+        PageEditorTool.Rectangle or PageEditorTool.Ellipse => T("Drag inside a panel to draw the shape (Shift for a square or circle), or click for a standard size."),
+        PageEditorTool.Solid => T("Drag inside a panel to draw the {0} (Shift for equal sides), or click for a standard size.", SolidKindName.ToLowerInvariant()),
+        PageEditorTool.Freeform => T("Click inside a panel to place points one by one - drag as you place one to curve it (Shift keeps it level or at 45°). Click the first point to close the shape, double-click or Enter to finish a line · Backspace takes the last point back."),
+        PageEditorTool.Text => T("Click inside a panel to type there, or drag to size the text box first."),
+        _ when SelectionIsOneGroup => T("A group of {0} - drag to move it together, Delete removes it{1}.", SelectionCount, HintFor("Ungroup", N(", {0} takes it apart"))),
+        _ when HasMultiSelection => T("{0} selected - drag to move them together{1}{2}, Delete removes them, Shift+click adds or removes.", SelectionCount, HintFor("Group", N(", {0} groups them")), HintFor("Copy", N(", {0} copies them"))),
+        _ when IsEditingPoints => T("Editing points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done."),
+        _ when !HasMultiSelection && SelectedElement is GroupElement => T("Drag to move the group (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it{0} · Delete removes it.", HintFor("Ungroup", N(", {0} takes it apart"))),
+        _ when HasSelectedShape => Where(T("Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · double-click or Enter to edit its points · Home or Shape tab for colours · Delete removes it."), T("Drag to move the shape (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · double-click or Enter to edit its points · colours in the inspector · Delete removes it.")),
+        _ when HasSelectedSolid => Where(T("Drag to move the {0} (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · Shape tab for the angle it's seen from and its colours · Delete removes it.", SolidKindName.ToLowerInvariant()), T("Drag to move the {0} (Alt+drag drags off a copy) · drag a handle to resize, the round one to turn it · the inspector for the angle it's seen from and its colours · Delete removes it.", SolidKindName.ToLowerInvariant())),
+        _ when IsPictureContext => Where(T("Drag to move the picture · drag a handle to resize it (it keeps its shape) · Picture tab: behind or in front of the characters · Delete removes it."), T("Drag to move the picture · drag a handle to resize it (it keeps its shape) · the inspector: behind or in front of the characters · Delete removes it.")),
+        _ when IsGeneratedContext => Where(T("Shuffle and its settings are on the Scenery tab · drag to move it (Alt+drag for a copy), a handle to resize, the round one to turn it{0} · Delete removes it.", HintFor("Ungroup", N(", {0} takes it apart into shapes to edit by hand"))), T("Shuffle and its settings are in the inspector · drag to move it (Alt+drag for a copy), a handle to resize, the round one to turn it{0} · Delete removes it.", HintFor("Ungroup", N(", {0} takes it apart into shapes to edit by hand")))),
+        _ when IsSpeedLinesContext => Where(T("Drag the clear circle to move where the lines radiate from · drag a handle to resize it · Speed Lines tab for colour, count and thickness · Delete removes it."), T("Drag the clear circle to move where the lines radiate from · drag a handle to resize it · the inspector for colour, count and thickness · Delete removes it.")),
+        _ when IsFaceContext => Where(T("Drag to move the {0} · a corner to resize, an edge to stretch it, the round one to turn it · Face tab for expressions, eyes and colours · Shift+click what it's on, then {1}, to keep them together · Delete removes it.", LayerLabels.ElementName(SelectedElement!).ToLowerInvariant(), KeyboardShortcuts.Current["Group"].Text), T("Drag to move the {0} · a corner to resize, an edge to stretch it, the round one to turn it · the inspector for expressions, eyes and colours · Shift+click what it's on, then {1}, to keep them together · Delete removes it.", LayerLabels.ElementName(SelectedElement!).ToLowerInvariant(), KeyboardShortcuts.Current["Group"].Text)),
+        _ when IsLimbContext => SelectedLimb?.Part == LimbPart.Leg
+            ? Where(T("Drag the green dots to bend it: the foot reaches, the knee swings it all · drag it to move it (Alt+drag for a copy) · a handle to resize, the round one to turn it · Limb tab for its look · Delete removes it."), T("Drag the green dots to bend it: the foot reaches, the knee swings it all · drag it to move it (Alt+drag for a copy) · a handle to resize, the round one to turn it · the inspector for its look · Delete removes it."))
+            : Where(T("Drag the green dots to bend it: the hand reaches, the elbow swings it all · drag it to move it (Alt+drag for a copy) · a handle to resize, the round one to turn it · Limb tab for its look · Delete removes it."), T("Drag the green dots to bend it: the hand reaches, the elbow swings it all · drag it to move it (Alt+drag for a copy) · a handle to resize, the round one to turn it · the inspector for its look · Delete removes it.")),
+        _ when HasSelectedText => Where(T("Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box, the round one to turn it · double-click or Enter to edit · Text tab for size and style · Delete removes it."), T("Drag to move the text (Alt+drag drags off a copy) · drag a handle to resize its box, the round one to turn it · double-click or Enter to edit · the inspector for size and style · Delete removes it.")),
+        _ when HasSelectedCharacter => Where(T("Pick a pose on the Character tab, or drag the dots: {0} · drag the body to move (Alt+drag for a copy) · {1}, the round handle over it to turn it.", PoseDots(), (!CanResizeTogether ? T("a corner to resize it") : ResizeTogether ? T("a corner to resize everyone (Shift: just this one)") : T("a corner to resize it (Shift: everyone)"))), T("Pick a pose in the inspector, or drag the dots: {0} · drag the body to move (Alt+drag for a copy) · {1}, the round handle over it to turn it.", PoseDots(), (!CanResizeTogether ? T("a corner to resize it") : ResizeTogether ? T("a corner to resize everyone (Shift: just this one)") : T("a corner to resize it (Shift: everyone)")))),
+        _ when SelectedBubble is { Tails.Count: > 1 } => T("Remove tail takes off the ringed tail - click another tail's orange dot to pick it · drag a dot to aim its tail, its middle one to curve it · drag the bubble to move it (Ctrl takes the tails along) · Enter edits text · Delete removes the bubble."),
+        _ when HasSelectedBubble => T("Drag to move the bubble (hold Ctrl to take its tail along, Alt to drag off a copy) · drag the orange dot to aim a tail, the small one in its middle to curve it · double-click or Enter to edit text · Delete removes it."),
+        _ when HasSelectedPanel && Working.LayoutLocked => Where(T("Layout is locked - this panel can't be moved or resized. Double-click inside it to add a bubble, or double-click a character in the Characters pane to put it here. Unlock on the Layout tab."), T("Layout is locked - this panel can't be moved or resized. Double-click inside it to add a bubble, or double-click a character in the Characters pane to put it here. Unlock in the menu's View › Lock layout.")),
+        _ when SelectedPanelSlants.Count > 0 => T("Half of a slanted split - drag the orange dots at the slant's ends to lean it, or the slanted gutter to move it · drag the panel to move it, an edge or corner to resize · Delete removes it."),
+        _ when IsSelectedPanelCloud => T("Thought cloud - drag the last dot to point at whoever's thinking · drag a corner to resize · it floats over the layout, so re-tiling leaves it be."),
+        _ when HasSelectedPanel => Where(T("Drag to move the panel (Alt+drag drags off a copy) · drag an edge, corner or gutter to resize · split it or pick a layout from the ribbon · Home › Shape Fill colours it · Delete removes it."), T("Drag to move the panel (Alt+drag drags off a copy) · drag an edge, corner or gutter to resize · split or colour it in the inspector · Delete removes it.")),
+        _ when IsComicTitlePage => Where(T("The comic's title page - every issue opens with it, showing its own {issue}. To change it for this issue alone: Insert › Title page › Only this issue."), T("The comic's title page - every issue opens with it, showing its own {issue}. To change it for this issue alone: the inspector's Title page, with nothing selected, › Only this issue.")),
+        _ when Working.LayoutLocked => Where(T("Layout is locked - click a panel to select it (or a bubble or character to edit it). Double-click inside a panel to add a bubble. Unlock on the Layout tab."), T("Layout is locked - click a panel to select it (or a bubble or character to edit it). Double-click inside a panel to add a bubble. Unlock in the inspector.")),
+        _ => Where(T("Pick a page layout from the ribbon, or click a panel to select it. Double-click inside a panel to add a speech bubble; Insert › Character adds a character. Hold Ctrl to see every button's shortcut."), T("Pick a page layout in the inspector, or click a panel to select it. Double-click inside a panel to add a speech bubble; the toolbar's Insert menu adds a character. Hold Ctrl to see every button's shortcut."))
     };
 
     /// <summary>", Ctrl+G groups them" with whatever keys that is now, or nothing without any.</summary>
     private static string HintFor(string shortcut, string does) =>
-        KeyboardShortcuts.Current[shortcut].Text is { Length: > 0 } keys ? $", {keys} {does}" : "";
+        KeyboardShortcuts.Current[shortcut].Text is { Length: > 0 } keys ? T(does, keys) : "";
 
     /// <summary>What the selected character's posing dots do, naming only the parts it has (a body built from shapes may leave some out).</summary>
     private string PoseDots()
     {
         if (SelectedCharacter is not { } instance || !CharacterSnapshot.TryGetValue(instance.CharacterId, out var character))
-            return "hands/feet to reach, hips to crouch (feet stay put), chest to lean, head to tilt";
+            return string.Join(", ", T("hands/feet to reach"), T("hips to crouch (feet stay put)"), T("chest to lean"), T("head to tilt"));
         var limbs = CharacterPosing.Limbs(character, instance);
         var (arms, legs) = (limbs.Any(l => !IsLeg(l)), limbs.Any(IsLeg));
         var trunk = CharacterPosing.TrunkParts(character);
         var dots = new List<string>();
         if (arms || legs)
-            dots.Add((arms && legs ? "hands/feet" : arms ? "hands" : "feet") + " to reach");
-        dots.Add(legs ? "hips to crouch (feet stay put)" : "hips to lift or shift it");
+            dots.Add(arms && legs ? T("hands/feet to reach") : arms ? T("hands to reach") : T("feet to reach"));
+        dots.Add(legs ? T("hips to crouch (feet stay put)") : T("hips to lift or shift it"));
         if (trunk.Contains(TrunkPart.Chest))
-            dots.Add("chest to lean");
+            dots.Add(T("chest to lean"));
         if (trunk.Contains(TrunkPart.Head))
-            dots.Add("head to tilt");
+            dots.Add(T("head to tilt"));
         return string.Join(", ", dots);
 
         static bool IsLeg(Limb limb) => limb is Limb.LeftLeg or Limb.RightLeg;
@@ -1425,13 +1428,13 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     {
         if (Working.LayoutLocked)
         {
-            Apply(EditResult<PageDocument>.Failure("Layout is locked."));
+            Apply(EditResult<PageDocument>.Failure(T("Layout is locked.")));
             return;
         }
 
         if (!Working.Panels.TryGetValue(id, out var panel))
         {
-            Apply(EditResult<PageDocument>.Failure($"Unknown panel '{id}'."));
+            Apply(EditResult<PageDocument>.Failure(T("Unknown panel '{0}'.", id)));
             return;
         }
 
@@ -1483,7 +1486,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     {
         if (Working.LayoutLocked)
         {
-            Apply(EditResult<PageDocument>.Failure("Layout is locked."));
+            Apply(EditResult<PageDocument>.Failure(T("Layout is locked.")));
             return;
         }
 
@@ -1570,7 +1573,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     {
         if (Working.LayoutLocked)
         {
-            Apply(EditResult<PageDocument>.Failure("Layout is locked."));
+            Apply(EditResult<PageDocument>.Failure(T("Layout is locked.")));
             return;
         }
 
@@ -1828,7 +1831,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     {
         Apply(EditPanel(Working, panelId, p =>
             bubbleIndex < 0 || bubbleIndex >= p.Bubbles.Count
-                ? EditResult<Panel>.Failure("No such bubble.")
+                ? EditResult<Panel>.Failure(T("No such bubble."))
                 : EditResult<Panel>.Success(p with { Bubbles = BubbleJoining.Without(p.Bubbles, [bubbleIndex]) })));
         if (Equals(_selectedPanelId, panelId) && _selectedBubbleIndex == bubbleIndex)
             Select(panelId);
@@ -2258,8 +2261,8 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         {
             if (SelectedCharacter is not { } instance || SelectedCharacterDefinition is not { } character)
                 return "";
-            var name = CharacterLooks.Revision(character, LookOf(instance))?.Name ?? "Default";
-            return instance.RevisionOverride is null ? name : name + " (panel)";
+            var name = CharacterLooks.Revision(character, LookOf(instance))?.Name ?? T("Default");
+            return instance.RevisionOverride is null ? name : T("{0} (panel)", name);
         }
     }
 
@@ -2273,9 +2276,9 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             var issueLook = IssueLooks.TryGetValue(character.Id, out var l) ? l : (CharacterRevisionId?)null;
             var choices = new List<LookChoice>
             {
-                new($"Issue: {CharacterLooks.Revision(character, issueLook)?.Name ?? "Default"}", null, instance.RevisionOverride is null,
+                new(T("Issue: {0}", CharacterLooks.Revision(character, issueLook)?.Name ?? T("Default")), null, instance.RevisionOverride is null,
                     LookEditing.Project(character, CharacterLooks.Revision(character, issueLook))),
-                new("Default", CharacterLooks.DefaultLook, instance.RevisionOverride == CharacterLooks.DefaultLook, character),
+                new(T("Default"), CharacterLooks.DefaultLook, instance.RevisionOverride == CharacterLooks.DefaultLook, character),
             };
             choices.AddRange(character.Revisions.Values.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(r => new LookChoice(r.Name, r.Id, instance.RevisionOverride == r.Id, LookEditing.Project(character, r))));
@@ -2291,7 +2294,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
             if (SelectedCharacterDefinition is not { } character)
                 return [];
             var current = IssueLooks.TryGetValue(character.Id, out var l) ? l : (CharacterRevisionId?)null;
-            return new[] { new LookChoice("Default", null, current is null || !character.Revisions.ContainsKey(current.Value), character) }
+            return new[] { new LookChoice(T("Default"), null, current is null || !character.Revisions.ContainsKey(current.Value), character) }
                 .Concat(character.Revisions.Values.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(r => new LookChoice(r.Name, r.Id, current == r.Id, LookEditing.Project(character, r))))
                 .ToList();
@@ -2398,7 +2401,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
 
     /// <summary>The selected character's expression, for the gallery button: a preset's name, a saved face's, or "Custom" for a mix.</summary>
     public string SelectedExpressionName => SelectedCharacter is { } instance
-        ? ExpressionPresets.Of(instance.Pose)?.Name ?? (SelectedCharacterDefinition is { } character ? SavedFaces.Of(character, instance.Pose)?.Name : null) ?? "Custom"
+        ? (ExpressionPresets.Of(instance.Pose) is { } preset ? T(preset.Name) : null) ?? (SelectedCharacterDefinition is { } character ? SavedFaces.Of(character, instance.Pose)?.Name : null) ?? T("Custom")
         : "";
 
     public IRelayCommand<ExpressionPresetChoice> ApplyExpressionCommand { get; }
@@ -2499,7 +2502,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     {
         Apply(EditPanel(Working, panelId, p =>
             index < 0 || index >= p.CharacterInstances.Count
-                ? EditResult<Panel>.Failure("No such character.")
+                ? EditResult<Panel>.Failure(T("No such character."))
                 : EditResult<Panel>.Success(p with { CharacterInstances = p.CharacterInstances.Where((_, i) => i != index).ToList() })));
         if (Equals(_selectedPanelId, panelId) && _selectedCharacterIndex == index)
             Select(panelId);
@@ -2568,7 +2571,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         EditPanel(document, panelId, panel =>
         {
             if (index < 0 || index >= panel.CharacterInstances.Count)
-                return EditResult<Panel>.Failure("No such character.");
+                return EditResult<Panel>.Failure(T("No such character."));
             var list = panel.CharacterInstances.ToList();
             var edited = edit(list[index]);
             list[index] = CharacterPlacementEditing.KeepReachable(edited, InstanceExtent(edited), Bounds(panel));
@@ -2596,7 +2599,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
     private static EditResult<PageDocument> EditPanel(PageDocument document, PanelId id, Func<Panel, EditResult<Panel>> edit)
     {
         if (!document.Panels.TryGetValue(id, out var panel))
-            return EditResult<PageDocument>.Failure($"Unknown panel '{id}'.");
+            return EditResult<PageDocument>.Failure(T("Unknown panel '{0}'.", id));
 
         var result = edit(panel);
         if (!result.IsValid)
@@ -2616,7 +2619,7 @@ public sealed partial class PageEditorViewModel : EditorViewModel<PageDocument>,
         return EditPanel(document, panelId, panel =>
         {
             if (bubbleIndex < 0 || bubbleIndex >= panel.Bubbles.Count)
-                return EditResult<Panel>.Failure("No such bubble.");
+                return EditResult<Panel>.Failure(T("No such bubble."));
 
             var panelBounds = Bounds(panel);
             var result = edit(panel.Bubbles[bubbleIndex], panelBounds);

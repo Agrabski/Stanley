@@ -5,14 +5,15 @@ using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
 /// <summary>One bubble style in a gallery: its name, what it's for (the tooltip) and its icon's resource key.</summary>
 public sealed record BubbleStyleChoice(BubbleStylePreset Style)
 {
-    public string Name => BubbleStylePresets.Name(Style);
-    public string Description => BubbleStylePresets.Description(Style);
+    public string Name => T(BubbleStylePresets.Name(Style));
+    public string Description => T(BubbleStylePresets.Description(Style));
     public string Icon => LayerLabels.BubbleIcon(Style);
 }
 
@@ -43,7 +44,7 @@ public sealed partial class PageEditorViewModel
     public bool IsWobblyStyle { get => CurrentBubbleStyle == BubbleStylePreset.Wobbly; set => SetStyleFlag(BubbleStylePreset.Wobbly, value); }
 
     /// <summary>The selected bubble's style (or the next bubble's) as the galleries name it.</summary>
-    public string CurrentBubbleStyleName => BubbleStylePresets.Name(CurrentBubbleStyle);
+    public string CurrentBubbleStyleName => T(BubbleStylePresets.Name(CurrentBubbleStyle));
 
     private void RaiseBubbleStylesChanged()
     {
@@ -115,11 +116,11 @@ public sealed partial class PageEditorViewModel
     /// <summary>Whether Join would join what's selected (two or more bubbles) rather than add a bubble to the one selected.</summary>
     private bool JoinsSelection => SelectedBubbleIndices().Count > 1;
 
-    public string JoinBubblesLabel => JoinsSelection ? "Join" : "Add joined";
+    public string JoinBubblesLabel => JoinsSelection ? T("Join") : T("Add joined");
 
     public string JoinBubblesTip => JoinsSelection
-        ? "Join the selected bubbles into one balloon, with a neck from each to the next - one speaker, pausing"
-        : "Add a second bubble joined to this one by a neck - for a pause in what's being said. (Or Shift+click two bubbles and join those.)";
+        ? T("Join the selected bubbles into one balloon, with a neck from each to the next - one speaker, pausing")
+        : T("Add a second bubble joined to this one by a neck - for a pause in what's being said. (Or Shift+click two bubbles and join those.)");
 
     /// <summary>Whether the bubble at <paramref name="bubbleIndex"/> is joined to another - for the Layers pane and the canvas.</summary>
     public bool IsBubbleJoined(PanelId panelId, int bubbleIndex) =>
@@ -141,7 +142,7 @@ public sealed partial class PageEditorViewModel
     {
         Apply(EditPanel(Working, panelId, p => BubbleJoining.Join(p.Bubbles, indices) is { IsValid: true } joined
             ? EditResult<Panel>.Success(p with { Bubbles = joined.Value })
-            : EditResult<Panel>.Failure("Pick two or more bubbles to join.")));
+            : EditResult<Panel>.Failure(T("Pick two or more bubbles to join."))));
         RaiseBubbleStylesChanged();
     }
 
@@ -216,7 +217,7 @@ public sealed partial class PageEditorViewModel
             {
                 var result = EditElementInPanel(Working, _selectedPanelId!.Value, _selectedElementIndex, e => e is TextElement text
                     ? EditResult<PanelElement>.Success(TextEditing.SetBend(text, bend))
-                    : EditResult<PanelElement>.Failure("That isn't text."));
+                    : EditResult<PanelElement>.Failure(T("That isn't text.")));
                 if (IsGestureActive)
                     UpdateGesture(result);
                 else
@@ -242,5 +243,5 @@ public sealed partial class PageEditorViewModel
     public void UpdateBendText(PanelId panelId, int index, Point2D pointer) =>
         UpdateGesture(EditElementInPanel(Committed, panelId, index, e => e is TextElement text
             ? EditResult<PanelElement>.Success(TextEditing.BendTo(text, pointer))
-            : EditResult<PanelElement>.Failure("That isn't text.")));
+            : EditResult<PanelElement>.Failure(T("That isn't text."))));
 }

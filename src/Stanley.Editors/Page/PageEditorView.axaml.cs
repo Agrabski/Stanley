@@ -11,6 +11,7 @@ using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Storage;
 using Stanley.Rendering;
 using Stanley.EditorFramework;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -22,8 +23,8 @@ namespace Stanley.Editors;
 /// </summary>
 public partial class PageEditorView : UserControl
 {
-    private const string DialogueHint = "Type the dialogue · Enter = done · Shift+Enter = new line · Esc = cancel";
-    private const string TextHint = "Type the text - {title} and {issue} show the comic's title and issue number · Enter = done · Shift+Enter = new line · Esc = cancel";
+    private static string DialogueHint => T("Type the dialogue · Enter = done · Shift+Enter = new line · Esc = cancel");
+    private static string TextHint => T("Type the text - {title} and {issue} show the comic's title and issue number · Enter = done · Shift+Enter = new line · Esc = cancel");
 
     /// <summary>
     /// The page draws lettering glyph by glyph (SkiaSharp, no text shaper: <see cref="Lettering"/>),
@@ -107,7 +108,7 @@ public partial class PageEditorView : UserControl
         PageCanvas.ViewModel = ViewModel;
         if (ViewModel is { } vm)
         {
-            PageInfoText.Text = $"{DescribePaper(vm.PageBounds)} · {vm.PageBounds.Width:0.#} × {vm.PageBounds.Height:0.#} mm";
+            PageInfoText.Text = T("{0} · {1:0.#} × {2:0.#} mm", DescribePaper(vm.PageBounds), vm.PageBounds.Width, vm.PageBounds.Height);
         }
         UpdateZoomText();
     }
@@ -153,9 +154,9 @@ public partial class PageEditorView : UserControl
             if (Math.Abs(paper.WidthMm - page.Width) < 0.5 && Math.Abs(paper.HeightMm - page.Height) < 0.5)
                 return size.ToString();
             if (Math.Abs(paper.HeightMm - page.Width) < 0.5 && Math.Abs(paper.WidthMm - page.Height) < 0.5)
-                return $"{size} landscape";
+                return T("{0} landscape", size);
         }
-        return Editing.ComicTemplates.Matching(new ProjectModel.PageSize(page.Width, page.Height))?.Name ?? "Custom";
+        return Editing.ComicTemplates.Matching(new ProjectModel.PageSize(page.Width, page.Height)) is { } template ? T(template.Name) : T("Custom");
     }
 
     // ---------------------------------------------------------------- view
@@ -190,7 +191,7 @@ public partial class PageEditorView : UserControl
 
     /// <summary>Picks a picture file for the view model (Insert › Picture, Background › Picture…) and hands it over.</summary>
     private void OnPictureImportRequested(PictureImportRequest request) =>
-        Guarded.Run(() => ImportPictureAsync(request), "add the picture", message => ViewModel?.ShowProblem(message));
+        Guarded.Run(() => ImportPictureAsync(request), N("add the picture"), message => ViewModel?.ShowProblem(message));
 
     private async Task ImportPictureAsync(PictureImportRequest request)
     {
@@ -198,9 +199,9 @@ public partial class PageEditorView : UserControl
             return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = request.AsBackground ? "Choose a picture to fill the panel" : "Choose a picture to place in the panel",
+            Title = request.AsBackground ? T("Choose a picture to fill the panel") : T("Choose a picture to place in the panel"),
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("Pictures") { Patterns = IssueArt.Extensions.Select(e => "*." + e).ToList() }],
+            FileTypeFilter = [new FilePickerFileType(T("Pictures")) { Patterns = IssueArt.Extensions.Select(e => "*." + e).ToList() }],
         });
         if (files is not [var picked])
             return;
@@ -213,7 +214,7 @@ public partial class PageEditorView : UserControl
         }
         catch (IOException e)
         {
-            ErrorText.Text = $"Couldn't read {picked.Name}: {e.Message}";
+            ErrorText.Text = T("Couldn't read {0}: {1}", picked.Name, e.Message);
             ErrorText.IsVisible = true;
         }
         PageCanvas.Focus();
@@ -459,7 +460,7 @@ public partial class PageEditorView : UserControl
     private static string StressHint()
     {
         var keys = new[] { KeyboardShortcuts.Current["Bold"].Text, KeyboardShortcuts.Current["Italic"].Text }.Where(k => k.Length > 0).ToList();
-        return keys.Count == 0 ? "" : $" · select words and press {string.Join(" / ", keys)} to stress them";
+        return keys.Count == 0 ? "" : T(" · select words and press {0} to stress them", string.Join(" / ", keys));
     }
 
     /// <summary>Hands the spans to the editor's presenter, which letters them.</summary>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -12,15 +13,15 @@
       <!-- Word's Cover Page gallery: a title page at the front of the comic; picking again redoes it, keeping its words. -->
       <DockPanel Classes="group" IsVisible="{Binding HasTitlePageHost}">
           <DropDownButton Name="TitlePageButton" Classes="slotGallery"
-                          ToolTip.Tip="Start every issue with the comic's title page: pick a design, then double-click its words to retype them. Picking another design redoes it and keeps its words.">
+                          ToolTip.Tip="{l:T 'Start every issue with the comic\'s title page: pick a design, then double-click its words to retype them. Picking another design redoes it and keeps its words.'}">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource TitlePageIcon}" Width="20" Height="20" />
-                  <TextBlock Text="Title page" FontSize="11" HorizontalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Title page', Context=short}" FontSize="11" HorizontalAlignment="Center" />
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft">
                       <StackPanel Spacing="8">
-                          <TextBlock Text="Title page" FontWeight="SemiBold" />
+                          <TextBlock Text="{l:T 'Title page'}" FontWeight="SemiBold" />
                           <ItemsControl Name="TitlePageGallery" ItemsSource="{Binding TitlePageChoices}">
                               <ItemsControl.ItemsPanel>
                                   <ItemsPanelTemplate>
@@ -47,14 +48,14 @@
                               </ItemsControl.ItemTemplate>
                           </ItemsControl>
                           <TextBlock
-                              Text="The comic's title page opens every issue, each showing its own issue number. Everything on it stays editable - words, colours, the background."
+                              Text="{l:T 'The comic\'s title page opens every issue, each showing its own issue number. Everything on it stays editable - words, colours, the background.'}"
                               FontSize="11" Opacity="0.7" TextWrapping="Wrap" MaxWidth="350"
                               HorizontalAlignment="Left" />
                           <CheckBox Name="OwnTitlePageBox" IsChecked="{Binding IsOwnTitlePage, Mode=TwoWay}"
                                     IsEnabled="{Binding HasTitlePage}" Focusable="False"
-                                    ToolTip.Tip="This issue gets a title page of its own - a copy of the comic's to change freely. Untick to go back to the comic's.">
+                                    ToolTip.Tip="{l:T 'This issue gets a title page of its own - a copy of the comic\'s to change freely. Untick to go back to the comic\'s.'}">
                               <TextBlock
-                                  Text="Only this issue - the other issues keep the comic's title page"
+                                  Text="{l:T 'Only this issue - the other issues keep the comic\'s title page'}"
                                   TextWrapping="Wrap" MaxWidth="320" />
                           </CheckBox>
                           <Button Name="RemoveTitlePageButton" Classes="small"
@@ -68,29 +69,29 @@
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>
-          <TextBlock Classes="groupLabel" Text="Pages" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Pages'}" />
       </DockPanel>
       <Rectangle Classes="divider" IsVisible="{Binding HasTitlePageHost}" />
 
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="DrawPanelButton" Classes="tool" Command="{Binding DrawPanelCommand}"
-                      ToolTip.Tip="Drag on the page to draw a new panel" local:Shortcut.For="Panel">
+                      ToolTip.Tip="{l:T 'Drag on the page to draw a new panel'}" local:Shortcut.For="Panel">
                   <StackPanel>
                       <PathIcon
                           Data="M2,2 H22 V22 H2 Z M4,4 V11 H11 V4 Z M13,4 V11 H20 V4 Z M4,13 V20 H20 V13 Z" />
-                      <TextBlock Text="Panel" />
+                      <TextBlock Text="{l:T 'Panel'}" />
                   </StackPanel>
               </Button>
               <Button Name="InsertThoughtCloudButton" Classes="tool" Command="{Binding InsertThoughtCloudCommand}"
-                      ToolTip.Tip="A cloud-shaped panel for what a character imagines - floats over the layout, and works like any other panel">
+                      ToolTip.Tip="{l:T 'A cloud-shaped panel for what a character imagines - floats over the layout, and works like any other panel'}">
                   <StackPanel>
                       <PathIcon Data="{StaticResource ThoughtCloudIcon}" />
-                      <TextBlock Text="Thought cloud" />
+                      <TextBlock Text="{l:T 'Thought cloud'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Panels" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Panels'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -98,68 +99,68 @@
           <StackPanel Orientation="Horizontal">
               <Button Name="InsertSpeechButton" Classes="tool" Command="{Binding InsertBubbleCommand}"
                       CommandParameter="{x:Static bubbles:BubbleStylePreset.Speech}"
-                      ToolTip.Tip="Insert a speech bubble into the selected panel">
+                      ToolTip.Tip="{l:T 'Insert a speech bubble into the selected panel'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource SpeechIcon}" /><TextBlock Text="Speech" />
+                      <PathIcon Data="{StaticResource SpeechIcon}" /><TextBlock Text="{l:T 'Speech'}" />
                   </StackPanel>
               </Button>
               <Button Name="InsertShoutButton" Classes="tool" Command="{Binding InsertBubbleCommand}"
                       CommandParameter="{x:Static bubbles:BubbleStylePreset.Shout}"
-                      ToolTip.Tip="Insert a shout bubble into the selected panel">
+                      ToolTip.Tip="{l:T 'Insert a shout bubble into the selected panel'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="Shout" />
+                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="{l:T 'Shout'}" />
                   </StackPanel>
               </Button>
               <Button Name="InsertWhisperButton" Classes="tool" Command="{Binding InsertBubbleCommand}"
                       CommandParameter="{x:Static bubbles:BubbleStylePreset.Whisper}"
-                      ToolTip.Tip="Insert a whisper bubble into the selected panel">
+                      ToolTip.Tip="{l:T 'Insert a whisper bubble into the selected panel'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource WhisperIcon}" /><TextBlock Text="Whisper" />
+                      <PathIcon Data="{StaticResource WhisperIcon}" /><TextBlock Text="{l:T 'Whisper'}" />
                   </StackPanel>
               </Button>
               <Button Name="InsertThoughtBubbleButton" Classes="tool" Command="{Binding InsertBubbleCommand}"
                       CommandParameter="{x:Static bubbles:BubbleStylePreset.Thought}"
-                      ToolTip.Tip="Insert a thought bubble into the selected panel">
+                      ToolTip.Tip="{l:T 'Insert a thought bubble into the selected panel'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource ThoughtIcon}" /><TextBlock Text="Thought" />
+                      <PathIcon Data="{StaticResource ThoughtIcon}" /><TextBlock Text="{l:T 'Thought'}" />
                   </StackPanel>
               </Button>
               <StackPanel VerticalAlignment="Center" Spacing="1" Margin="2,0,0,0">
                   <Button Name="InsertRadioButton" Classes="small" Command="{Binding InsertBubbleCommand}"
                           CommandParameter="{x:Static bubbles:BubbleStylePreset.Radio}"
-                          ToolTip.Tip="Insert a radio bubble - a voice from a phone, a radio or a robot"
+                          ToolTip.Tip="{l:T 'Insert a radio bubble - a voice from a phone, a radio or a robot'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource RadioBubbleIcon}" /><TextBlock Text="Radio" />
+                          <PathIcon Data="{StaticResource RadioBubbleIcon}" /><TextBlock Text="{l:T 'Radio'}" />
                       </StackPanel>
                   </Button>
                   <Button Name="InsertCaptionBoxButton" Classes="small" Command="{Binding InsertBubbleCommand}"
                           CommandParameter="{x:Static bubbles:BubbleStylePreset.Caption}"
-                          ToolTip.Tip="Insert a caption box - narration - in the selected panel's corner; it can be given a tail or joined to another"
+                          ToolTip.Tip="{l:T 'Insert a caption box - narration - in the selected panel\'s corner; it can be given a tail or joined to another'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="Caption box" />
+                          <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="{l:T 'Caption box'}" />
                       </StackPanel>
                   </Button>
                   <Button Name="InsertBurstButton" Classes="small" Command="{Binding InsertBubbleCommand}"
                           CommandParameter="{x:Static bubbles:BubbleStylePreset.Burst}"
-                          ToolTip.Tip="Insert a burst - an explosion of a shout"
+                          ToolTip.Tip="{l:T 'Insert a burst - an explosion of a shout'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource BurstIcon}" /><TextBlock Text="Burst" />
+                          <PathIcon Data="{StaticResource BurstIcon}" /><TextBlock Text="{l:T 'Burst'}" />
                       </StackPanel>
                   </Button>
                   <Button Name="InsertWobblyButton" Classes="small" Command="{Binding InsertBubbleCommand}"
                           CommandParameter="{x:Static bubbles:BubbleStylePreset.Wobbly}"
-                          ToolTip.Tip="Insert a wobbly bubble - a weak, ill or frightened voice"
+                          ToolTip.Tip="{l:T 'Insert a wobbly bubble - a weak, ill or frightened voice'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource WobblyIcon}" /><TextBlock Text="Wobbly" />
+                          <PathIcon Data="{StaticResource WobblyIcon}" /><TextBlock Text="{l:T 'Wobbly'}" />
                       </StackPanel>
                   </Button>
               </StackPanel>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Bubbles" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Bubbles'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -167,45 +168,45 @@
           <StackPanel Orientation="Horizontal">
               <Button Name="InsertCaptionButton" Classes="tool" Command="{Binding InsertTextCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Caption}"
-                      ToolTip.Tip="A narration box in the corner of the selected panel - start typing">
+                      ToolTip.Tip="{l:T 'A narration box in the corner of the selected panel - start typing'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="Caption" />
+                      <PathIcon Data="{StaticResource CaptionIcon}" /><TextBlock Text="{l:T 'Caption'}" />
                   </StackPanel>
               </Button>
               <Button Name="InsertPlainTextButton" Classes="tool" Command="{Binding InsertTextCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.Plain}"
-                      ToolTip.Tip="Plain lettering in the selected panel - a sign, a label, a note">
+                      ToolTip.Tip="{l:T 'Plain lettering in the selected panel - a sign, a label, a note'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Text" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Text'}" />
                   </StackPanel>
               </Button>
               <Button Name="InsertSoundEffectButton" Classes="tool" Command="{Binding InsertTextCommand}"
                       CommandParameter="{x:Static editing:TextStylePreset.SoundEffect}"
-                      ToolTip.Tip="Big outlined lettering - BLAM! - in the selected panel">
+                      ToolTip.Tip="{l:T 'Big outlined lettering - BLAM! - in the selected panel'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="Sound effect" />
+                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="{l:T 'Sound effect'}" />
                   </StackPanel>
               </Button>
               <StackPanel VerticalAlignment="Center" Spacing="1" Margin="2,0,0,0">
                   <Button Name="InsertBoomButton" Classes="small" Command="{Binding InsertTextCommand}"
                           CommandParameter="{x:Static editing:TextStylePreset.Boom}"
-                          ToolTip.Tip="A sound effect arched like a rainbow, heavy and red - BOOM! - in the selected panel"
+                          ToolTip.Tip="{l:T 'A sound effect arched like a rainbow, heavy and red - BOOM! - in the selected panel'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource ArchedTextIcon}" /><TextBlock Text="Boom" />
+                          <PathIcon Data="{StaticResource ArchedTextIcon}" /><TextBlock Text="{l:T 'Boom'}" />
                       </StackPanel>
                   </Button>
                   <Button Name="InsertZapButton" Classes="small" Command="{Binding InsertTextCommand}"
                           CommandParameter="{x:Static editing:TextStylePreset.Zap}"
-                          ToolTip.Tip="A sound effect that sags and slants, thin-edged and electric - ZAP! - in the selected panel"
+                          ToolTip.Tip="{l:T 'A sound effect that sags and slants, thin-edged and electric - ZAP! - in the selected panel'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource BoltIcon}" /><TextBlock Text="Zap" />
+                          <PathIcon Data="{StaticResource BoltIcon}" /><TextBlock Text="{l:T 'Zap'}" />
                       </StackPanel>
                   </Button>
               </StackPanel>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Text" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Text'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -213,111 +214,111 @@
           <StackPanel Orientation="Horizontal">
               <RadioButton Name="InsertDrawButton" Classes="tool" GroupName="InsertShapeTool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
-                           IsChecked="{Binding IsDrawTool}" ToolTip.Tip="Draw freehand inside a panel"
+                           IsChecked="{Binding IsDrawTool}" ToolTip.Tip="{l:T 'Draw freehand inside a panel'}"
                            local:Shortcut.For="Draw">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource PenIcon}" /><TextBlock Text="Draw" />
+                      <PathIcon Data="{StaticResource PenIcon}" /><TextBlock Text="{l:T 'Draw'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="InsertFreeformButton" Classes="tool" GroupName="InsertShapeTool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsFreeformTool}"
-                           ToolTip.Tip="Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line"
+                           ToolTip.Tip="{l:T 'Build your own shape point by point: click to place each one (drag as you place it to curve the outline), click the first point to close the shape, double-click or Enter to finish a line'}"
                            local:Shortcut.For="Freeform">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource FreeformIcon}" /><TextBlock Text="Freeform" />
+                      <PathIcon Data="{StaticResource FreeformIcon}" /><TextBlock Text="{l:T 'Freeform'}" />
                   </StackPanel>
               </RadioButton>
               <StackPanel Spacing="1" VerticalAlignment="Center">
                   <RadioButton Name="InsertLineButton" Classes="small" GroupName="InsertShapeTool"
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsLineTool}"
-                               ToolTip.Tip="Drag to draw a straight line - Shift keeps it level or at 45°"
+                               ToolTip.Tip="{l:T 'Drag to draw a straight line - Shift keeps it level or at 45°'}"
                                local:Shortcut.For="Line" HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource LineIcon}" /><TextBlock Text="Line" />
+                          <PathIcon Data="{StaticResource LineIcon}" /><TextBlock Text="{l:T 'Line'}" />
                       </StackPanel>
                   </RadioButton>
                   <RadioButton Name="InsertRectangleButton" Classes="small" GroupName="InsertShapeTool"
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsRectangleTool}"
-                               ToolTip.Tip="Drag to draw a rectangle - Shift for a square"
+                               ToolTip.Tip="{l:T 'Drag to draw a rectangle - Shift for a square'}"
                                local:Shortcut.For="Rectangle" HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource RectangleIcon}" /><TextBlock Text="Rectangle" />
+                          <PathIcon Data="{StaticResource RectangleIcon}" /><TextBlock Text="{l:T 'Rectangle'}" />
                       </StackPanel>
                   </RadioButton>
                   <RadioButton Name="InsertEllipseButton" Classes="small" GroupName="InsertShapeTool"
                                Theme="{StaticResource {x:Type ToggleButton}}"
                                IsChecked="{Binding IsEllipseTool}"
-                               ToolTip.Tip="Drag to draw an ellipse - Shift for a circle"
+                               ToolTip.Tip="{l:T 'Drag to draw an ellipse - Shift for a circle'}"
                                local:Shortcut.For="Ellipse" HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource EllipseIcon}" /><TextBlock Text="Ellipse" />
+                          <PathIcon Data="{StaticResource EllipseIcon}" /><TextBlock Text="{l:T 'Ellipse'}" />
                       </StackPanel>
                   </RadioButton>
               </StackPanel>
               <DropDownButton Name="InsertSolidButton" Classes="slotGallery" Width="92"
-                              ToolTip.Tip="Shapes that look solid - pick one, then drag it out in a panel">
+                              ToolTip.Tip="{l:T 'Shapes that look solid - pick one, then drag it out in a panel'}">
                   <StackPanel Spacing="2">
                       <local:SolidPicture Kind="{Binding NewSolidKind}" Width="20" Height="20" />
-                      <TextBlock Text="3D shape" FontSize="11" HorizontalAlignment="Center" />
+                      <TextBlock Text="{l:T '3D shape'}" FontSize="11" HorizontalAlignment="Center" />
                   </StackPanel>
                   <DropDownButton.Flyout>
                       <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                          <MenuItem Header="Box" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Box}">
+                          <MenuItem Header="{l:T 'Box'}" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Box}">
                               <MenuItem.Icon><local:SolidPicture Kind="Box" /></MenuItem.Icon>
                           </MenuItem>
-                          <MenuItem Header="Cylinder" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Cylinder}">
+                          <MenuItem Header="{l:T 'Cylinder'}" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Cylinder}">
                               <MenuItem.Icon><local:SolidPicture Kind="Cylinder" /></MenuItem.Icon>
                           </MenuItem>
-                          <MenuItem Header="Cone" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Cone}">
+                          <MenuItem Header="{l:T 'Cone'}" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Cone}">
                               <MenuItem.Icon><local:SolidPicture Kind="Cone" /></MenuItem.Icon>
                           </MenuItem>
-                          <MenuItem Header="Sphere" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Sphere}">
+                          <MenuItem Header="{l:T 'Sphere'}" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Sphere}">
                               <MenuItem.Icon><local:SolidPicture Kind="Sphere" /></MenuItem.Icon>
                           </MenuItem>
-                          <MenuItem Header="Pyramid" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Pyramid}">
+                          <MenuItem Header="{l:T 'Pyramid'}" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Pyramid}">
                               <MenuItem.Icon><local:SolidPicture Kind="Pyramid" /></MenuItem.Icon>
                           </MenuItem>
-                          <MenuItem Header="Prism" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Prism}">
+                          <MenuItem Header="{l:T 'Prism'}" Command="{Binding UseSolidToolCommand}" CommandParameter="{x:Static geometry:SolidKind.Prism}">
                               <MenuItem.Icon><local:SolidPicture Kind="Prism" /></MenuItem.Icon>
                           </MenuItem>
                       </MenuFlyout>
                   </DropDownButton.Flyout>
               </DropDownButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Shapes" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Shapes'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
       <DockPanel Classes="group">
           <Button Name="InsertPictureButton" Classes="tool" Command="{Binding InsertPictureCommand}"
-                  ToolTip.Tip="Place a picture from a file (PNG, JPEG, SVG...) in the selected panel - behind or in front of the characters">
+                  ToolTip.Tip="{l:T 'Place a picture from a file (PNG, JPEG, SVG...) in the selected panel - behind or in front of the characters'}">
               <StackPanel>
-                  <PathIcon Data="{StaticResource BackgroundIcon}" /><TextBlock Text="Picture" />
+                  <PathIcon Data="{StaticResource BackgroundIcon}" /><TextBlock Text="{l:T 'Picture'}" />
               </StackPanel>
           </Button>
-          <TextBlock Classes="groupLabel" Text="Pictures" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Pictures'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
       <!-- Insert › From My Assets (docs/asset-packs.md §6.3): a group kept from any comic, dropped in the selected panel as Paste would. -->
       <DockPanel Classes="group" IsVisible="{Binding HasMyAssets}">
           <DropDownButton Name="InsertFromMyAssetsButton" Classes="slotGallery" Width="96"
-                          ToolTip.Tip="Put something you kept in My Assets - from this comic or any other - in the selected panel">
+                          ToolTip.Tip="{l:T 'Put something you kept in My Assets - from this comic or any other - in the selected panel'}">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource StarIcon}" Width="20" Height="20" />
-                  <TextBlock Text="My Assets" FontSize="11" HorizontalAlignment="Center" />
+                  <TextBlock Text="{l:T 'My Assets'}" FontSize="11" HorizontalAlignment="Center" />
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft">
                       <StackPanel Spacing="8" MaxWidth="420">
                           <local:PackPicker Name="InsertPacks" DataContext="{Binding Packs}" />
-                          <TextBlock Text="Object groups" FontWeight="SemiBold" />
+                          <TextBlock Text="{l:T 'Object groups'}" FontWeight="SemiBold" />
                           <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasMyAssetsObjectGroups}">
                               <ItemsControl Name="MyAssetsGroupGallery" ItemsSource="{Binding MyAssetsObjectGroups}">
                                   <ItemsControl.ItemsPanel>
@@ -329,7 +330,7 @@
                                                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                                   Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).InsertObjectGroupCommand}"
                                                   CommandParameter="{Binding}"
-                                                  ToolTip.Tip="{Binding Name, StringFormat='Put {0} in the selected panel'}">
+                                                  ToolTip.Tip="{Binding Name, StringFormat={l:T 'Put {0} in the selected panel'}}">
                                               <DockPanel>
                                                   <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="11"
                                                              HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -343,21 +344,21 @@
                               </ItemsControl>
                           </ScrollViewer>
                           <TextBlock IsVisible="{Binding HasNothingToInsertFromMyAssets}" TextWrapping="Wrap" FontSize="11" Opacity="0.7"
-                                     Text="Nothing kept yet. Group a few things on a page, right-click the group and choose Keep in My Assets - it'll be here in every comic." />
+                                     Text="{l:T 'Nothing kept yet. Group a few things on a page, right-click the group and choose Keep in My Assets - it\'ll be here in every comic.'}" />
                       </StackPanel>
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>
-          <TextBlock Classes="groupLabel" Text="Reuse" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Reuse'}" />
       </DockPanel>
       <Rectangle Classes="divider" IsVisible="{Binding HasMyAssets}" />
 
       <DockPanel Classes="group">
           <DropDownButton Name="InsertFacesAndLimbsButton" Classes="slotGallery" Width="100"
-                          ToolTip.Tip="A face, eyes, a mouth, an arm or a leg of no character - to put on anything">
+                          ToolTip.Tip="{l:T 'A face, eyes, a mouth, an arm or a leg of no character - to put on anything'}">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource FaceIcon}" Width="20" Height="20" />
-                  <TextBlock Text="Faces, limbs" FontSize="11" HorizontalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Faces, limbs'}" FontSize="11" HorizontalAlignment="Center" />
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="wide">
@@ -365,27 +366,27 @@
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>
-          <TextBlock Classes="groupLabel" Text="Parts" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Parts'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
       <DockPanel Classes="group">
           <Button Name="InsertSpeedLinesButton" Classes="tool" Command="{Binding InsertSpeedLinesCommand}"
-                  ToolTip.Tip="A burst of lines radiating out from a point, in the selected panel - drag the clear circle to where they should converge">
+                  ToolTip.Tip="{l:T 'A burst of lines radiating out from a point, in the selected panel - drag the clear circle to where they should converge'}">
               <StackPanel>
-                  <PathIcon Data="{StaticResource SpeedLinesIcon}" /><TextBlock Text="Speed lines" />
+                  <PathIcon Data="{StaticResource SpeedLinesIcon}" /><TextBlock Text="{l:T 'Speed lines'}" />
               </StackPanel>
           </Button>
-          <TextBlock Classes="groupLabel" Text="Effects" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Effects'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
       <DockPanel Classes="group">
           <DropDownButton Name="InsertSceneryButton" Classes="slotGallery" Width="88"
-                          ToolTip.Tip="Plants and buildings Stanley draws for you, each one different - put in the selected panel, behind the characters">
+                          ToolTip.Tip="{l:T 'Plants and buildings Stanley draws for you, each one different - put in the selected panel, behind the characters'}">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource SceneryIcon}" Width="20" Height="20" />
-                  <TextBlock Text="Scenery" FontSize="11" HorizontalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Scenery'}" FontSize="11" HorizontalAlignment="Center" />
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft">
@@ -393,7 +394,7 @@
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>
-          <TextBlock Classes="groupLabel" Text="Scenery" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Scenery'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -403,7 +404,7 @@
                           ToolTip.Tip="{Binding InsertBackgroundTip}" ToolTip.ShowOnDisabled="True">
               <StackPanel Spacing="2">
                   <PathIcon Data="{StaticResource BackgroundIcon}" Width="20" Height="20" />
-                  <TextBlock Text="Background" FontSize="11" HorizontalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Background'}" FontSize="11" HorizontalAlignment="Center" />
               </StackPanel>
               <DropDownButton.Flyout>
                   <Flyout Placement="BottomEdgeAlignedLeft">
@@ -414,7 +415,7 @@
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>
-          <TextBlock Classes="groupLabel" Text="Backgrounds" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Backgrounds'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -435,7 +436,7 @@
                                       HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                       Command="{Binding $parent[ItemsControl].((local:PageEditorViewModel)DataContext).InsertCharacterCommand}"
                                       CommandParameter="{Binding}"
-                                      ToolTip.Tip="{Binding Name, StringFormat='Put {0} in the selected panel (or drag from the Characters pane)'}">
+                                      ToolTip.Tip="{Binding Name, StringFormat={l:T 'Put {0} in the selected panel (or drag from the Characters pane)'}}">
                                   <DockPanel>
                                       <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" FontSize="9"
                                                  HorizontalAlignment="Center"
@@ -448,20 +449,20 @@
                   </ItemsControl>
               </ScrollViewer>
               <Button Name="NewCharacterButton" Classes="tool" Command="{Binding NewCharacterCommand}"
-                      ToolTip.Tip="Create a new character and put it in the selected panel - double-click it to shape its body">
+                      ToolTip.Tip="{l:T 'Create a new character and put it in the selected panel - double-click it to shape its body'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="New character" />
+                      <PathIcon Data="{StaticResource CharacterIcon}" /><TextBlock Text="{l:T 'New character'}" />
                   </StackPanel>
               </Button>
               <!-- The other way to make one (docs/shape-characters.md §9.1): opens it straight away, on the creature presets. -->
               <Button Name="NewShapeCharacterButton" Classes="tool" Command="{Binding NewShapeCharacterCommand}"
-                      ToolTip.Tip="Build a new character from shapes - a head, a body, arms and legs, each swapped in a click - put it in the selected panel and open it">
+                      ToolTip.Tip="{l:T 'Build a new character from shapes - a head, a body, arms and legs, each swapped in a click - put it in the selected panel and open it'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource ShapesCharacterIcon}" /><TextBlock Text="From shapes" />
+                      <PathIcon Data="{StaticResource ShapesCharacterIcon}" /><TextBlock Text="{l:T 'From shapes'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Characters" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Characters'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

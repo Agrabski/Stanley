@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -9,42 +10,42 @@
              x:DataType="local:PageEditorViewModel">
   <StackPanel Classes="tabContent">
       <DockPanel Classes="group">
-          <local:ColorMenuButton Name="SpeedLinesColorButton" Label="Color"
+          <local:ColorMenuButton Name="SpeedLinesColorButton" Label="{l:T 'Color'}"
                                  Icon="{StaticResource ShapeFillIcon}" DefaultColor="#1c1c1c"
-                                 Command="{Binding SetSpeedLinesColorCommand}" MoreLabel="More Colors…"
+                                 Command="{Binding SetSpeedLinesColorCommand}" MoreLabel="{l:T 'More Colors…'}"
                                  CurrentColor="{Binding CurrentSpeedLinesStyle.Color}"
-                                 ToolTip.Tip="The lines' colour" />
-          <TextBlock Classes="groupLabel" Text="Speed Lines Styles" />
+                                 ToolTip.Tip="{l:T 'The lines\' colour'}" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Speed Lines Styles'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <Grid ColumnDefinitions="Auto,Auto,52" RowDefinitions="24,24" ColumnSpacing="6">
-              <TextBlock Text="Lines" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Lines'}" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="SpeedLinesCountSlider" Grid.Column="1" Classes="body" Width="150" Minimum="8"
                       Maximum="300" Value="{Binding SpeedLinesCount}"
                       local:DragGesture.Target="{Binding}"
-                      ToolTip.Tip="How many lines radiate out - few for a subtle nudge, many for a full burst" />
+                      ToolTip.Tip="{l:T 'How many lines radiate out - few for a subtle nudge, many for a full burst'}" />
               <local:SliderValueBox Grid.Column="2" For="{Binding #SpeedLinesCountSlider}" Display="{Binding SpeedLinesCount, StringFormat='{}{0:0}'}"
                          />
-              <TextBlock Grid.Row="1" Text="Thickness" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Text="{l:T 'Thickness'}" FontSize="12" VerticalAlignment="Center" />
               <Slider Name="SpeedLinesThicknessSlider" Grid.Row="1" Grid.Column="1" Classes="body"
                       Width="150" Minimum="0.2" Maximum="4" Value="{Binding SpeedLinesThickness}"
                       local:DragGesture.Target="{Binding}"
-                      ToolTip.Tip="How wide each line is at its outer end" />
+                      ToolTip.Tip="{l:T 'How wide each line is at its outer end'}" />
               <local:SliderValueBox Grid.Row="1" Grid.Column="2"
-                         For="{Binding #SpeedLinesThicknessSlider}" Display="{Binding SpeedLinesThickness, StringFormat='{}{0:0.0}mm'}" />
+                         For="{Binding #SpeedLinesThicknessSlider}" Display="{Binding SpeedLinesThickness, StringFormat={l:T '\{0:0.0}mm'}}" />
           </Grid>
-          <TextBlock Classes="groupLabel" Text="Lines" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Lines'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <Button Name="ShuffleSpeedLinesButton" Classes="tool" Command="{Binding ShuffleSpeedLinesCommand}"
-                  ToolTip.Tip="A fresh, differently jittered burst - same colour, count and thickness">
+                  ToolTip.Tip="{l:T 'A fresh, differently jittered burst - same colour, count and thickness'}">
               <StackPanel>
-                  <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="Shuffle" />
+                  <PathIcon Data="{StaticResource ShuffleIcon}" /><TextBlock Text="{l:T 'Shuffle'}" />
               </StackPanel>
           </Button>
-          <TextBlock Classes="groupLabel" Text="Randomness" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Randomness'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
@@ -52,44 +53,40 @@
               <RadioButton Name="SpeedLinesBehindButton" Classes="tool" GroupName="SpeedLinesLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementBehind}"
-                           ToolTip.Tip="Scenery: drawn behind the panel's characters">
+                           ToolTip.Tip="{l:T 'Scenery: drawn behind the panel\'s characters'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="Background" />
+                      <PathIcon Data="{StaticResource BehindIcon}" /><TextBlock Text="{l:T 'Background'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="SpeedLinesInFrontButton" Classes="tool" GroupName="SpeedLinesLayer"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsElementInFront}"
-                           ToolTip.Tip="Foreground: drawn in front of the panel's characters (bubbles stay on top)">
+                           ToolTip.Tip="{l:T 'Foreground: drawn in front of the panel\'s characters (bubbles stay on top)'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="Foreground" />
+                      <PathIcon Data="{StaticResource InFrontIcon}" /><TextBlock Text="{l:T 'Foreground'}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Layer" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Layer'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <StackPanel VerticalAlignment="Center" Spacing="1">
                   <Button Classes="small" Command="{Binding BringToFrontCommand}"
-                          ToolTip.Tip="In front of everything in the panel except bubbles"
-                          HorizontalAlignment="Stretch">
-                      To front
-                  </Button>
+                          ToolTip.Tip="{l:T 'In front of everything in the panel except bubbles'}"
+                          HorizontalAlignment="Stretch" Content="{l:T 'To front'}" />
                   <Button Classes="small" Command="{Binding SendToBackCommand}"
-                          ToolTip.Tip="Behind everything in the panel" HorizontalAlignment="Stretch">
-                      To back
-                  </Button>
+                          ToolTip.Tip="{l:T 'Behind everything in the panel'}" HorizontalAlignment="Stretch" Content="{l:T 'To back'}" />
               </StackPanel>
               <Button Name="DeleteSpeedLinesButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
-                      ToolTip.Tip="Delete these speed lines" local:Shortcut.Keys="Del">
+                      ToolTip.Tip="{l:T 'Delete these speed lines'}" local:Shortcut.Keys="Del">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Arrange" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Arrange'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

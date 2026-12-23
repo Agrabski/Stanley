@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -38,16 +39,16 @@ public partial class ArrangeSection : UserControl
     /// which is worth saying: it stays in the Characters pane.
     /// </summary>
     public static string DeleteTip(PageEditorViewModel vm) =>
-        vm.HasMultiSelection ? "Delete what's selected"
-        : vm.IsCharacterContext ? "Remove from this panel (the character itself stays in the Characters pane)"
-        : vm.IsBubbleContext ? "Delete this bubble"
-        : vm.IsTextContext ? "Delete this text"
-        : vm.IsPictureContext ? "Delete this picture"
-        : vm.IsGeneratedContext ? $"Delete this {vm.GeneratorName.ToLowerInvariant()}"
-        : vm.IsSpeedLinesContext ? "Delete these speed lines"
-        : vm.IsShapeContext ? "Delete this shape"
-        : vm.IsFaceContext ? "Delete this face"
-        : vm.IsLimbContext ? $"Delete this {LayerLabels.ElementName(vm.SelectedElement!).ToLowerInvariant()}"
-        : vm.IsPanelContext ? "Delete this panel and its bubbles"
-        : "Delete what's selected";
+        vm.HasMultiSelection ? T("Delete what's selected")
+        : vm.IsCharacterContext ? T("Remove from this panel (the character itself stays in the Characters pane)")
+        : vm.IsBubbleContext ? T("Delete this bubble")
+        : vm.IsTextContext ? T("Delete this text")
+        : vm.IsPictureContext ? T("Delete this picture")
+        : vm.IsGeneratedContext ? T("Delete this {0}", vm.GeneratorName.ToLowerInvariant())
+        : vm.IsSpeedLinesContext ? T("Delete these speed lines")
+        : vm.IsShapeContext ? T("Delete this shape")
+        : vm.IsFaceContext ? T("Delete this face")
+        : vm.IsLimbContext ? T("Delete this {0}", LayerLabels.ElementName(vm.SelectedElement!).ToLowerInvariant())
+        : vm.IsPanelContext ? T("Delete this panel and its bubbles")
+        : T("Delete what's selected");
 }
