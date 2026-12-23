@@ -248,3 +248,33 @@ there's an obvious one (Plik, Edycja, Widok, Zapisz jako…, Cofnij, Ponów, Wyt
 | fill / outline | wypełnienie / kontur | |
 | font | czcionka | |
 | folder | folder | not „katalog” |
+| speech / shout / whisper / thought bubble | Mowa / Krzyk / Szept / Myśl | the Layers pane says „Dymek mowy” |
+| radio / wobbly / burst bubble | Radio / Drżący / Wybuch | |
+| caption | narracja | „Ramka narracji” for the bubble kind |
+| sound effect | efekt dźwiękowy | |
+| tail (of a bubble) | ogonek | Dodaj ogonek, Usuń ogonek |
+| thought cloud | chmurka myśli | |
+| speed lines | linie ruchu | |
+| scenery | sceneria | Shuffle: Losuj; Fullness: Gęstość |
+| freeform (shape) | dowolny kształt | |
+| edit points; smooth / corner point | Edytuj punkty; gładki / narożny | |
+| 3D shape | kształt 3D | Convert to shapes: Zamień na kształty |
+| bring forward / send backward | Przesuń do przodu / Przesuń do tyłu | |
+| foreground / background (layer) | pierwszy plan / tło | |
+| border (of a panel) | obramowanie | |
+| gutter / margin | odstęp / margines | |
+| pose / expression | poza / mina | Mix your own: Złóż własną |
+| front / turned / side (view) | Przód / Ukos / Bok | „Widok z przodu / z ukosa / z boku” |
+| flip / mirror | Odbij / Odbij lustrzanie | |
+| limb, arm, leg | kończyna, ręka, noga | Faces and limbs: Twarze i kończyny |
+| align / distribute | Wyrównaj / Rozłóż | |
+| resize together | Zmieniaj rozmiar razem | |
+| fit to text | Dopasuj do tekstu | |
+| page numbers / title page | numery stron / strona tytułowa | |
+
+Where a label has less room than its English (a ribbon button, an inspector row's 44 px label), give that
+one place a `short` context instead of widening it - `{l:T 'Align', Context=short}` is „Równaj”, the menus'
+plain `Align` stays „Wyrównaj” (so far: `Pan`, `Shape Fill`, `Shape Outline`, `Title page`, `Align`). The
+same goes for a word that is two things in Polish: `panels::Layout` (Układ, the tab and the inspector's
+header) beside the app's `Layout` (Układ okna), `noun::Group` (Grupa) beside the command (Grupuj),
+`align::Centre`, `text::Plain`, `walls::Plain`.
