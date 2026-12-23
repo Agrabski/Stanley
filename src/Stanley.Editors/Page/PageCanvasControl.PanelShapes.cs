@@ -13,16 +13,10 @@ public sealed partial class PageCanvasControl
     private PanelSlant? _dragSlant;
     private SlantGrip _dragSlantGrip;
 
-    /// <summary>
-    /// A slanted gutter under <paramref name="p"/>: one of the dots at the ends of the selected
-    /// half's slants (they show only then), else any slant's gutter - but not one dragged level
-    /// again, which is an ordinary gutter and found as one.
-    /// </summary>
-    private Hit? SlantAt(Point2D p, double tol)
+    /// <summary>One of the dots at the ends of the selected half's slants under <paramref name="p"/> - they show, and can be grabbed, only while it's selected (none on a locked layout).</summary>
+    private Hit? SlantEndAt(Point2D p, double tol)
     {
         var vm = _viewModel!;
-        if (vm.Working.LayoutLocked)
-            return null;
         foreach (var slant in vm.SelectedPanelSlants)
         {
             if (Dist(slant.StartPoint, p) <= tol)
@@ -30,7 +24,17 @@ public sealed partial class PageCanvasControl
             if (Dist(slant.EndPoint, p) <= tol)
                 return new Hit(HitKind.SlantEnd, vm.SelectedPanelId, Slant: slant, Grip: SlantGrip.End);
         }
-        return PanelSlants.FindAt(vm.Working.Panels.Values, p, EdgeBandPx / _zoom) is { } under && Math.Abs(under.Start - under.End) > 0.5
+        return null;
+    }
+
+    /// <summary>
+    /// A slanted gutter under <paramref name="p"/>, to drag as a whole - but not one dragged level
+    /// again, which is an ordinary gutter and found as one (so it takes the panels lined up along it too).
+    /// </summary>
+    private Hit? SlantBodyAt(Point2D p)
+    {
+        var doc = _viewModel!.Working;
+        return !doc.LayoutLocked && PanelSlants.FindAt(doc.Panels.Values, p, EdgeBandPx / _zoom) is { } under && Math.Abs(under.Start - under.End) > 0.5
             ? new Hit(HitKind.SlantBody, Slant: under, Grip: SlantGrip.Whole)
             : null;
     }

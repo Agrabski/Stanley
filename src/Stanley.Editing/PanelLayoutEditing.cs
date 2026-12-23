@@ -7,12 +7,12 @@ using Stanley.ProjectModel.Issues;
 namespace Stanley.Editing;
 
 /// <summary>
-/// Editing operations for a page's panel layout. Scoped to axis-aligned rectangular
-/// panels - the default a panel-layout editor creates and resizes - so a resize always
-/// replaces a panel's shape with a fresh <see cref="PanelShapes.Rectangle"/> at the new
-/// bounds, whatever shape it had before. An arbitrary hand-edited <see cref="PanelShape"/>
-/// is still the escape hatch for panel outlines beyond what this editor covers; it just
-/// isn't draggable through these operations.
+/// Editing operations for a page's panel layout. Everything here works on a panel's box -
+/// the box of its outline's points - whatever its outline is: a resize gives the panel its
+/// outline at the new box (<see cref="PanelShapeEditing.Resized"/>: a fresh
+/// <see cref="PanelShapes.Rectangle"/> for the usual panel, the same shape made again for a
+/// cloud or a gallery shape, a slanted or hand-edited outline following its box -
+/// docs/panel-shapes.md).
 ///
 /// A panel's bubbles, characters and elements belong to it: a move or resize carries them
 /// along as one picture, scaled with the panel (<see cref="PanelContentScale"/>), and keeps

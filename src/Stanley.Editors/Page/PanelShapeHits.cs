@@ -29,9 +29,10 @@ public static class PanelShapeHits
     }
 
     /// <summary>
-    /// Which edges of its box a press on a shaped panel's border resizes: within
-    /// <paramref name="band"/> of the outline, the edges of the third of the box the press is in
-    /// (the right of an ellipse drags its right edge, its lower right both) - none further in.
+    /// Which edges of its box a press on a shaped panel's border resizes, where the border runs
+    /// inside the box rather than along it: within <paramref name="band"/> of the outline, the
+    /// edges of the third of the box the press is in (the lower right of an ellipse drags its
+    /// right and bottom edges, a slanted side the edge it's nearest) - none further in.
     /// </summary>
     public static RectEdges BorderEdges(Panel panel, Point2D p, double band)
     {

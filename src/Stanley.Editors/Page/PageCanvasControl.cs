@@ -536,9 +536,9 @@ public sealed partial class PageCanvasControl : Control
                 return new Hit(HitKind.TrailBase, trailPanel);
         }
 
-        // A slant between two halves: its ends' dots, then the slanted gutter itself (docs/panel-shapes.md).
-        if (SlantAt(p, tol) is { } slantHit)
-            return slantHit;
+        // The dots at the ends of the selected half's slants (docs/panel-shapes.md).
+        if (SlantEndAt(p, tol) is { } slantEnd)
+            return slantEnd;
 
         // A locked layout offers no panel handles, edges or gutters to grab.
         foreach (var id in doc.LayoutLocked ? [] : doc.PanelOrder)
@@ -555,6 +555,10 @@ public sealed partial class PageCanvasControl : Control
         // her feet) - the gutter itself, between the panels, is still there to drag.
         if (StackedAt(p) is { } stacked)
             return stacked;
+
+        // A slanted gutter is a gutter too, and comes first: its two halves' boxes can lie a gutter apart as well.
+        if (SlantBodyAt(p) is { } slantBody)
+            return slantBody;
 
         if (!doc.LayoutLocked && PanelGutters.FindAt(doc.Panels.Values, p, EdgeBandPx / _zoom) is { } gutter)
             return new Hit(HitKind.Gutter, Gutter: gutter);
@@ -576,8 +580,8 @@ public sealed partial class PageCanvasControl : Control
                 if (bounds.Right - p.X <= band) edges |= RectEdges.Right;
                 if (p.Y - bounds.Top <= band) edges |= RectEdges.Top;
                 if (bounds.Bottom - p.Y <= band) edges |= RectEdges.Bottom;
-                // A panel that isn't a rectangle is resized by its border, wherever that runs inside its box.
-                if (PanelShapeHits.IsShaped(panel))
+                // A panel that isn't a rectangle is resized by its border too, where that runs inside its box.
+                if (edges == RectEdges.None && PanelShapeHits.IsShaped(panel))
                     edges = PanelShapeHits.BorderEdges(panel, p, band);
                 if (edges != RectEdges.None)
                     return new Hit(HitKind.PanelEdge, id, Edges: edges);
