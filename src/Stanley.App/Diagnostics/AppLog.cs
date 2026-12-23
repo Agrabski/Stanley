@@ -18,7 +18,7 @@ public static class AppLog
     private static string? _directory;
 
     /// <summary>Today's log file, or null when logging isn't initialised.</summary>
-    public static string? CurrentFile => _directory is null ? null : FileFor(DateTime.Now);
+    public static string? CurrentFile => _directory is { } directory ? FileFor(directory, DateTime.Now) : null;
 
     public static void Initialize(string directory)
     {
@@ -45,7 +45,8 @@ public static class AppLog
 
     private static void Write(string level, string message, Exception? exception)
     {
-        if (_directory is null)
+        // Read once: another thread may stop logging between the check and the write.
+        if (_directory is not { } directory)
             return;
 
         var line = new StringBuilder()
@@ -59,7 +60,7 @@ public static class AppLog
         {
             try
             {
-                File.AppendAllText(FileFor(DateTime.Now), line.ToString());
+                File.AppendAllText(FileFor(directory, DateTime.Now), line.ToString());
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -68,8 +69,8 @@ public static class AppLog
         }
     }
 
-    private static string FileFor(DateTime day) =>
-        Path.Combine(_directory!, $"stanley-{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.log");
+    private static string FileFor(string directory, DateTime day) =>
+        Path.Combine(directory, $"stanley-{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.log");
 
     private static void PruneOldFiles(string directory)
     {

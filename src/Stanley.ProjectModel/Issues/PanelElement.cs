@@ -147,6 +147,14 @@ public sealed record TextElement(ElementId Id, ElementLayer Layer, Rect2D Bounds
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool FitToText { get; init; }
+
+    /// <summary>
+    /// The stretches of <see cref="Text"/> lettered differently from the rest - one stressed
+    /// word in bold italics (see <see cref="EmphasisSpan"/>). Null, and absent from the file,
+    /// when nothing is.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<EmphasisSpan>? Emphasis { get; init; }
 }
 
 /// <summary>

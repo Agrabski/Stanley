@@ -122,6 +122,8 @@ public sealed class KeyboardShortcuts
         new("AlignBottom", "Align bottom", "Arrange", ShortcutScope.Page, "Alt+S"),
         new("DistributeHorizontally", "Distribute horizontally", "Arrange", ShortcutScope.Page, ""),
         new("DistributeVertically", "Distribute vertically", "Arrange", ShortcutScope.Page, ""),
+        new("Bold", "Bold", "Lettering", ShortcutScope.Page, "Ctrl+B"),
+        new("Italic", "Italic", "Lettering", ShortcutScope.Page, "Ctrl+I"),
         new("Select", "Select", "Tools", ShortcutScope.Page, "V"),
         new("Pan", "Pan", "Tools", ShortcutScope.Page, "H"),
         new("Panel", "Panel", "Tools", ShortcutScope.Page, "P"),
