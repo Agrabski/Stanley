@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Stanley.Editing;
 using Stanley.Editors;
 using Stanley.EditorFramework;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App;
 
@@ -35,11 +36,11 @@ public partial class Backstage : UserControl
                     Children =
                     {
                         new LayoutPresetPreview { Preset = preset, Width = 76, Height = 108, HorizontalAlignment = HorizontalAlignment.Center },
-                        new TextBlock { Text = isBlank ? "Blank page" : preset.Name, HorizontalAlignment = HorizontalAlignment.Center, FontSize = 12 }
+                        new TextBlock { Text = isBlank ? T("Blank page") : T(preset.Name), HorizontalAlignment = HorizontalAlignment.Center, FontSize = 12 }
                     }
                 }
             };
-            ToolTip.SetTip(tile, isBlank ? "A new comic with one panel filling the page" : $"A new comic laid out as {preset.Name.ToLowerInvariant()}");
+            ToolTip.SetTip(tile, isBlank ? T("A new comic with one panel filling the page") : T("A new comic laid out as {0}", T(preset.Name).ToLowerInvariant()));
             tile.Click += (_, _) => (DataContext as MainWindowViewModel)?.NewCommand.Execute(isBlank ? null : preset);
             NewTiles.Children.Add(tile);
         }
@@ -60,12 +61,12 @@ public partial class Backstage : UserControl
                     Children =
                     {
                         new LayoutPresetPreview { Preset = template.Layout, PageSize = template.Trim.Size, Grid = template.Grid, Width = 104, Height = 90 },
-                        new TextBlock { Text = template.Name, HorizontalAlignment = HorizontalAlignment.Center, FontSize = 12 },
+                        new TextBlock { Text = T(template.Name), HorizontalAlignment = HorizontalAlignment.Center, FontSize = 12 },
                         new TextBlock { Text = size, HorizontalAlignment = HorizontalAlignment.Center, FontSize = 11, Opacity = 0.7 }
                     }
                 }
             };
-            ToolTip.SetTip(tile, template.Description);
+            ToolTip.SetTip(tile, T(template.Description));
             tile.Click += (_, _) => (DataContext as MainWindowViewModel)?.NewFromTemplateCommand.Execute(template);
             (template.Kind == ComicTemplateKind.Strip ? StripTiles : WebcomicTiles).Children.Add(tile);
         }
@@ -100,7 +101,7 @@ public partial class Backstage : UserControl
                 : null;
 
     /// <summary>A tile dragged onto a pack goes in it - with everything else that's picked, if it is too.</summary>
-    private void OnAssetMoved(object? sender, PointerEventArgs e) => Guarded.Run(() => OnAssetMovedAsync(e), "drag that", TellProblem);
+    private void OnAssetMoved(object? sender, PointerEventArgs e) => Guarded.Run(() => OnAssetMovedAsync(e), N("drag that"), TellProblem);
 
     private async Task OnAssetMovedAsync(PointerEventArgs e)
     {
@@ -148,7 +149,7 @@ public partial class Backstage : UserControl
 
     /// <summary>A tile's right-click menu: Add to pack lists the packs there are now.</summary>
     /// <summary>A tile's Share…: it, or - like dragging one - all that are picked if it's one of them.</summary>
-    private void ShareAssetClick(object? sender, RoutedEventArgs e) => Guarded.Run(() => ShareAssetAsync(sender), "share that", TellProblem);
+    private void ShareAssetClick(object? sender, RoutedEventArgs e) => Guarded.Run(() => ShareAssetAsync(sender), N("share that"), TellProblem);
 
     private async Task ShareAssetAsync(object? sender)
     {
@@ -162,9 +163,9 @@ public partial class Backstage : UserControl
             || menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.Name == "AddToPackItem") is not { } add)
             return;
         var members = page.MembersAt(tile);
-        add.Header = members.Count > 1 ? $"Add {members.Count} selected to pack" : "Add to pack";
+        add.Header = members.Count > 1 ? T("Add {0} selected to pack", members.Count) : T("Add to pack");
         add.ItemsSource = PackMenus.PutIn(page.Packs.Select(p => p.Pack).ToList(), pack => MyAssetsPageViewModel.AreIn(pack, members), pack => page.Toggle(pack, members),
-            "New pack…", () => page.StartNewPack(tile));
+            T("New pack…"), () => page.StartNewPack(tile));
     }
 
     /// <summary>The same for everything picked, from the button above the grid.</summary>
@@ -174,7 +175,7 @@ public partial class Backstage : UserControl
             return;
         var members = page.SelectedMembers;
         PackMenus.Open(AddToPackButton, PackMenus.PutIn(page.Packs.Select(p => p.Pack).ToList(), pack => MyAssetsPageViewModel.AreIn(pack, members),
-            pack => page.Toggle(pack, members), "New pack…", () => page.NewPackCommand.Execute(null)));
+            pack => page.Toggle(pack, members), T("New pack…"), () => page.NewPackCommand.Execute(null)));
     }
 
     /// <summary>The new pack's name: Enter makes it, Esc leaves it.</summary>

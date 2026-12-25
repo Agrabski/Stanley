@@ -2,6 +2,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 namespace Stanley.Editors;
 
 /// <summary>
@@ -17,5 +18,5 @@ namespace Stanley.Editors;
 /// <param name="Angle">The stage's view, front or side.</param>
 public sealed record StickerStyleChoice(StickerId Sticker, string Variant, string Label, CharacterDefinition Preview, bool IsCurrent, bool Closeup, PoseData? Pose, ViewAngle Angle)
 {
-	public string Tip => IsCurrent ? $"{Label} - wearing it this way" : $"Wear it {Label.ToLowerInvariant()}";
+	public string Tip => IsCurrent ? T("{0} - wearing it this way", Label) : T("Wear it {0}", Label.ToLowerInvariant());
 }

@@ -4,8 +4,9 @@
 (**Edit Points**), and a new one built point by point (Insert › **Freeform**). This
 doc covers how both fit into the page editor. It doesn't cover the other drawing
 tools (Draw, Line, Rectangle, Ellipse, which only *produce* shapes), styling
-(Shape Fill / Shape Outline), or panels' and bubbles' outlines, which use the same
-anchor model but can't be point-edited yet (§6). See `CLAUDE.md` for the
+(Shape Fill / Shape Outline), or bubbles' outlines, which use the same anchor model
+but can't be point-edited yet (§6). A panel's outline is edited with this same mode
+(Panel › Edit Outline): docs/panel-shapes.md. See `CLAUDE.md` for the
 project's overall priorities.
 
 ## 1. The problem, from the user's side
@@ -170,10 +171,10 @@ move, resize and restyle.
 
 ## 6. Not done yet
 
-- **Panels and bubbles.** `PanelShape` and `BubbleShape` are the same anchor
-  rings. Editing their points would give custom panel shapes, but every layout
-  operation (gutters, snapping, splitting, `PanelContentScale`) assumes a panel's
-  box. Bubbles regenerate their outline from their style on resize.
+- **Bubbles.** `BubbleShape` is the same anchor ring, but a bubble regenerates its
+  outline from its style on resize. (Panels are done: Edit Outline runs this mode on
+  a panel's outline, the panel keeping its place in the grid by its box -
+  docs/panel-shapes.md.)
 - **Selecting several points at once** (rubber band, Shift+click) to move them
   together.
 - **Bending an edge by dragging it** (Figma's bend tool). For now, pressing the

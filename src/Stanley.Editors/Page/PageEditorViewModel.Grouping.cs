@@ -2,6 +2,7 @@ using Stanley.Editing;
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -141,7 +142,7 @@ public sealed partial class PageEditorViewModel
         Apply(EditPanel(Working, panelId, p =>
         {
             if (oldIndex < 0 || oldIndex >= p.Elements.Count || p.Elements[oldIndex] is not GroupElement)
-                return EditResult<Panel>.Failure("No such group.");
+                return EditResult<Panel>.Failure(T("No such group."));
             var elements = new List<PanelElement>(p.Elements);
             elements.RemoveAt(oldIndex);
             elements.InsertRange(oldIndex, children);

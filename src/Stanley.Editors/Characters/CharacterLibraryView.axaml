@@ -13,6 +13,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.CharacterLibraryView"
              x:DataType="local:CharacterLibraryViewModel">
@@ -82,34 +83,34 @@
                 <StackPanel Spacing="4">
                     <Button Name="NewCharacterButton" Command="{Binding NewCharacterCommand}" HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
-                            ToolTip.Tip="Create a character with a human body, and shape it with sliders">
+                            ToolTip.Tip="{l:T 'Create a character with a human body, and shape it with sliders'}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Data="{StaticResource NewIcon}" Width="14" Height="14" />
-                            <TextBlock Text="New character" />
+                            <TextBlock Text="{l:T 'New character'}" />
                         </StackPanel>
                     </Button>
                     <Button Name="NewShapeCharacterButton" Command="{Binding NewShapeCharacterCommand}" HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
-                            ToolTip.Tip="A new character built from shapes - a head, a body, arms and legs, each swapped in a click">
+                            ToolTip.Tip="{l:T 'A new character built from shapes - a head, a body, arms and legs, each swapped in a click'}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Data="{StaticResource ShapesCharacterIcon}" Width="14" Height="14" />
-                            <TextBlock Text="New from shapes" />
+                            <TextBlock Text="{l:T 'New from shapes'}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
                 <!-- Reuse a character: the ones kept in My Assets and the ones in your other recent comics (docs/my-characters.md §4.2). -->
                 <DropDownButton Name="AddCharacterButton" IsVisible="{Binding HasMyAssets}" HorizontalAlignment="Stretch"
-                                ToolTip.Tip="Add a character you kept in My Assets, or one from another of your comics">
+                                ToolTip.Tip="{l:T 'Add a character you kept in My Assets, or one from another of your comics'}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="{StaticResource StarIcon}" Width="14" Height="14" />
-                        <TextBlock Text="Reuse a character" />
+                        <TextBlock Text="{l:T 'Reuse a character'}" />
                     </StackPanel>
                     <DropDownButton.Flyout>
                         <Flyout Placement="TopEdgeAlignedLeft" Opening="OnGalleryOpening">
                             <ScrollViewer MaxHeight="460" Width="360" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Name="CharacterGalleryPanel" Spacing="6">
                                     <local:PackPicker Name="CharacterPacks" DataContext="{Binding Packs}" />
-                                    <TextBlock Text="My Assets" FontWeight="SemiBold" IsVisible="{Binding HasGalleryMyAssets}" />
+                                    <TextBlock Text="{l:T 'My Assets'}" FontWeight="SemiBold" IsVisible="{Binding HasGalleryMyAssets}" />
                                     <ItemsControl Name="MyAssetsCharacters" ItemsSource="{Binding GalleryMyAssets}" IsVisible="{Binding HasGalleryMyAssets}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -119,7 +120,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="local:OtherComicCharacters">
                                                 <StackPanel Spacing="4" Margin="0,4,0,0">
-                                                    <TextBlock Text="{Binding Title, StringFormat='From {0}'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Title, StringFormat={l:T 'From {0}'}}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                     <ItemsControl ItemsSource="{Binding Characters}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -130,7 +131,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <TextBlock IsVisible="{Binding IsGalleryEmpty}" TextWrapping="Wrap" Opacity="0.7" FontSize="12"
-                                               Text="Nothing to add yet. Right-click a character and choose Keep in My Assets to use them in any comic - characters in your other recent comics show up here too." />
+                                               Text="{l:T 'Nothing to add yet. Right-click a character and choose Keep in My Assets to use them in any comic - characters in your other recent comics show up here too.'}" />
                                 </StackPanel>
                             </ScrollViewer>
                         </Flyout>
@@ -139,7 +140,7 @@
             </StackPanel>
         </Border>
         <Grid>
-            <TextBlock Text="No characters yet. Create one, then double-click it or drag it onto a panel."
+            <TextBlock Text="{l:T 'No characters yet. Create one, then double-click it or drag it onto a panel.'}"
                        TextWrapping="Wrap" Opacity="0.7" FontSize="12"
                        Margin="12" IsVisible="{Binding HasNoCharacters}" />
             <ListBox Name="CharacterList" ItemsSource="{Binding Items}" SelectedItem="{Binding Current, Mode=OneWay}"
@@ -148,7 +149,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="local:CharacterItem">
                         <DockPanel
-                            ToolTip.Tip="Double-click to put this character on the page · drag it onto a panel to place it there · click the pencil (or press Enter) to edit its body">
+                            ToolTip.Tip="{l:T 'Double-click to put this character on the page · drag it onto a panel to place it there · click the pencil (or press Enter) to edit its body'}">
                             <Border DockPanel.Dock="Left" Width="40" Height="56" Margin="0,0,8,0" CornerRadius="3"
                                     Background="White"
                                     BorderBrush="{DynamicResource StanleyThumbBorderBrush}" BorderThickness="1">
@@ -157,8 +158,8 @@
                             <Button DockPanel.Dock="Right" Classes="editBody"
                                     Command="{Binding $parent[UserControl].((local:CharacterLibraryViewModel)DataContext).EditCharacterCommand}"
                                     CommandParameter="{Binding}"
-                                    ToolTip.Tip="Edit this character's body (Enter)"
-                                    AutomationProperties.Name="Edit body">
+                                    ToolTip.Tip="{l:T 'Edit this character\'s body (Enter)'}"
+                                    AutomationProperties.Name="{l:T 'Edit body'}">
                                 <PathIcon Data="{StaticResource PenIcon}" Width="13" Height="13" />
                             </Button>
                             <PathIcon DockPanel.Dock="Right" Data="{StaticResource StarIcon}" Width="12" Height="12" Margin="4,0,0,0"
@@ -166,8 +167,8 @@
                                       ToolTip.Tip="{Binding StarTip}" />
                             <!-- In the star's place while My Assets has a newer version (docs/asset-packs.md §6.4): both side by side, one click to choose. -->
                             <Button DockPanel.Dock="Right" Classes="assetUpdated" Margin="4,0,0,0" VerticalAlignment="Center" Focusable="False"
-                                    IsVisible="{Binding HasUpdate}" Content="Updated"
-                                    ToolTip.Tip="Changed in My Assets since - click to compare the two">
+                                    IsVisible="{Binding HasUpdate}" Content="{l:T 'Updated'}"
+                                    ToolTip.Tip="{l:T 'Changed in My Assets since - click to compare the two'}">
                                 <Button.Flyout>
                                     <Flyout Placement="RightEdgeAlignedTop" ShowMode="Transient">
                                         <local:AssetUpdateCard Width="270" DataContext="{Binding Update}" />

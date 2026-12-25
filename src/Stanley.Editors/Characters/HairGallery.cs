@@ -1,5 +1,6 @@
 using Stanley.ProjectModel.Characters;
 using Stanley.StickerLibrary;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -24,10 +25,10 @@ public sealed record HairstyleChoice(string Label, Hairstyle? Style, StickerAsse
 	public bool Closeup => true;
 
 	public string Tip =>
-		IsBald ? "Take all the hair off"
-		: IsWorn ? $"{Label} - wearing it"
-		: Own is not null ? $"{Label} - {(IsKept ? "a whole hairstyle from My Assets" : "a whole hairstyle of this character's own")}; it replaces the hair"
-		: $"{Label} - replaces the hair with a hairstyle made of pieces; the colours stay";
+		IsBald ? T("Take all the hair off")
+		: IsWorn ? T("{0} - wearing it", Label)
+		: Own is not null ? (IsKept ? T("{0} - a whole hairstyle from My Assets; it replaces the hair", Label) : T("{0} - a whole hairstyle of this character's own; it replaces the hair", Label))
+		: T("{0} - replaces the hair with a hairstyle made of pieces; the colours stay", Label);
 }
 
 /// <summary>The Hairstyles tab of the Hair flyout: bald, the presets, then this character's own whole hairstyles.</summary>

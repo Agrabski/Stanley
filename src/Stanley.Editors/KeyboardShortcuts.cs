@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -101,46 +102,48 @@ public sealed class KeyboardShortcuts
     /// <summary>In the order File › Options lists them.</summary>
     public IReadOnlyList<ShortcutEntry> All { get; } =
     [
-        new("New", "New comic", "Comic", ShortcutScope.Window, "Ctrl+N"),
-        new("Open", "Open", "Comic", ShortcutScope.Window, "Ctrl+O"),
-        new("Save", "Save", "Comic", ShortcutScope.Window, "Ctrl+S"),
-        new("SaveAs", "Save As", "Comic", ShortcutScope.Window, "Ctrl+Shift+S, F12"),
-        new("File", "File view", "Comic", ShortcutScope.Window, "Alt+F"),
-        new("Undo", "Undo", "Edit", ShortcutScope.Window, "Ctrl+Z"),
-        new("Redo", "Redo", "Edit", ShortcutScope.Window, "Ctrl+Y, Ctrl+Shift+Z"),
-        new("Cut", "Cut", "Edit", ShortcutScope.Page, "Ctrl+X"),
-        new("Copy", "Copy", "Edit", ShortcutScope.Page, "Ctrl+C"),
-        new("Paste", "Paste", "Edit", ShortcutScope.Page, "Ctrl+V"),
-        new("Duplicate", "Duplicate", "Edit", ShortcutScope.Page, "Ctrl+D"),
-        new("Group", "Group", "Edit", ShortcutScope.Page, "Ctrl+G"),
-        new("Ungroup", "Ungroup", "Edit", ShortcutScope.Page, "Ctrl+Shift+G"),
-        new("AlignLeft", "Align left", "Arrange", ShortcutScope.Page, "Alt+A"),
-        new("AlignCentre", "Align centre", "Arrange", ShortcutScope.Page, "Alt+H"),
-        new("AlignRight", "Align right", "Arrange", ShortcutScope.Page, "Alt+D"),
-        new("AlignTop", "Align top", "Arrange", ShortcutScope.Page, "Alt+W"),
-        new("AlignMiddle", "Align middle", "Arrange", ShortcutScope.Page, "Alt+V"),
-        new("AlignBottom", "Align bottom", "Arrange", ShortcutScope.Page, "Alt+S"),
-        new("DistributeHorizontally", "Distribute horizontally", "Arrange", ShortcutScope.Page, ""),
-        new("DistributeVertically", "Distribute vertically", "Arrange", ShortcutScope.Page, ""),
-        new("Bold", "Bold", "Lettering", ShortcutScope.Page, "Ctrl+B"),
-        new("Italic", "Italic", "Lettering", ShortcutScope.Page, "Ctrl+I"),
-        new("Select", "Select", "Tools", ShortcutScope.Page, "V"),
-        new("Pan", "Pan", "Tools", ShortcutScope.Page, "H"),
-        new("Panel", "Panel", "Tools", ShortcutScope.Page, "P"),
-        new("Bubble", "Bubble", "Tools", ShortcutScope.Page, "B"),
-        new("Text", "Text", "Tools", ShortcutScope.Page, "T"),
-        new("Draw", "Draw", "Tools", ShortcutScope.Page, "D"),
-        new("Freeform", "Freeform", "Tools", ShortcutScope.Page, "F"),
-        new("Line", "Line", "Tools", ShortcutScope.Page, "L"),
-        new("Rectangle", "Rectangle", "Tools", ShortcutScope.Page, "R"),
-        new("Ellipse", "Ellipse", "Tools", ShortcutScope.Page, "E"),
-        new("FrontView", "Front view", "Selected character", ShortcutScope.Character, "F"),
-        new("TurnedView", "Turned view", "Selected character", ShortcutScope.Character, "Q"),
-        new("SideView", "Side view", "Selected character", ShortcutScope.Character, "S"),
-        new("ZoomIn", "Zoom in", "Zoom", ShortcutScope.Page, "Ctrl+OemPlus"),
-        new("ZoomOut", "Zoom out", "Zoom", ShortcutScope.Page, "Ctrl+OemMinus"),
-        new("FitPage", "Fit page", "Zoom", ShortcutScope.Page, "Ctrl+D0"),
-        new("ActualSize", "Actual size", "Zoom", ShortcutScope.Page, "Ctrl+D1"),
+        new("New", N("New comic"), N("Comic"), ShortcutScope.Window, "Ctrl+N"),
+        new("Open", N("Open"), N("Comic"), ShortcutScope.Window, "Ctrl+O"),
+        new("Save", N("Save"), N("Comic"), ShortcutScope.Window, "Ctrl+S"),
+        new("SaveAs", N("Save As"), N("Comic"), ShortcutScope.Window, "Ctrl+Shift+S, F12"),
+        new("File", N("File view"), N("Comic"), ShortcutScope.Window, "Alt+F"),
+        new("Undo", N("Undo"), N("Edit"), ShortcutScope.Window, "Ctrl+Z"),
+        new("Redo", N("Redo"), N("Edit"), ShortcutScope.Window, "Ctrl+Y, Ctrl+Shift+Z"),
+        new("Cut", N("Cut"), N("Edit"), ShortcutScope.Page, "Ctrl+X"),
+        new("Copy", N("Copy"), N("Edit"), ShortcutScope.Page, "Ctrl+C"),
+        new("Paste", N("Paste"), N("Edit"), ShortcutScope.Page, "Ctrl+V"),
+        new("Duplicate", N("Duplicate"), N("Edit"), ShortcutScope.Page, "Ctrl+D"),
+        new("Group", N("Group"), N("Edit"), ShortcutScope.Page, "Ctrl+G"),
+        new("Ungroup", N("Ungroup"), N("Edit"), ShortcutScope.Page, "Ctrl+Shift+G"),
+        new("AlignLeft", N("Align left"), N("Arrange"), ShortcutScope.Page, "Alt+A"),
+        new("AlignCentre", N("Align centre"), N("Arrange"), ShortcutScope.Page, "Alt+H"),
+        new("AlignRight", N("Align right"), N("Arrange"), ShortcutScope.Page, "Alt+D"),
+        new("AlignTop", N("Align top"), N("Arrange"), ShortcutScope.Page, "Alt+W"),
+        new("AlignMiddle", N("Align middle"), N("Arrange"), ShortcutScope.Page, "Alt+V"),
+        new("AlignBottom", N("Align bottom"), N("Arrange"), ShortcutScope.Page, "Alt+S"),
+        new("DistributeHorizontally", N("Distribute horizontally"), N("Arrange"), ShortcutScope.Page, ""),
+        new("DistributeVertically", N("Distribute vertically"), N("Arrange"), ShortcutScope.Page, ""),
+        new("Bold", N("Bold"), N("Lettering"), ShortcutScope.Page, "Ctrl+B"),
+        new("Italic", N("Italic"), N("Lettering"), ShortcutScope.Page, "Ctrl+I"),
+        new("Select", N("Select"), N("Tools"), ShortcutScope.Page, "V"),
+        new("Pan", N("Pan"), N("Tools"), ShortcutScope.Page, "H"),
+        new("Panel", N("Panel"), N("Tools"), ShortcutScope.Page, "P"),
+        new("Bubble", N("Bubble"), N("Tools"), ShortcutScope.Page, "B"),
+        new("Text", N("Text"), N("Tools"), ShortcutScope.Page, "T"),
+        new("Draw", N("Draw"), N("Tools"), ShortcutScope.Page, "D"),
+        new("Freeform", N("Freeform"), N("Tools"), ShortcutScope.Page, "F"),
+        new("Line", N("Line"), N("Tools"), ShortcutScope.Page, "L"),
+        new("Rectangle", N("Rectangle"), N("Tools"), ShortcutScope.Page, "R"),
+        new("Ellipse", N("Ellipse"), N("Tools"), ShortcutScope.Page, "E"),
+        new("FrontView", N("Front view"), N("Selected character"), ShortcutScope.Character, "F"),
+        new("TurnedView", N("Turned view"), N("Selected character"), ShortcutScope.Character, "Q"),
+        new("SideView", N("Side view"), N("Selected character"), ShortcutScope.Character, "S"),
+        new("ZoomIn", N("Zoom in"), N("Zoom"), ShortcutScope.Page, "Ctrl+OemPlus"),
+        new("ZoomOut", N("Zoom out"), N("Zoom"), ShortcutScope.Page, "Ctrl+OemMinus"),
+        new("FitPage", N("Fit page"), N("Zoom"), ShortcutScope.Page, "Ctrl+D0"),
+        new("ActualSize", N("Actual size"), N("Zoom"), ShortcutScope.Page, "Ctrl+D1"),
+        new("NextArea", N("Next area of the window"), N("Keyboard"), ShortcutScope.Window, "F6"),
+        new("PreviousArea", N("Previous area of the window"), N("Keyboard"), ShortcutScope.Window, "Shift+F6"),
     ];
 
     /// <summary>Any shortcut's keys changed, or <see cref="IsRecording"/> did.</summary>
@@ -180,7 +183,7 @@ public sealed class KeyboardShortcuts
     public static string? ProblemWith(ShortcutEntry entry, KeyGesture gesture)
     {
         if (FixedKeys.Contains(gesture.Key))
-            return $"{TextOf(gesture)} is taken: Enter, Esc, Delete, Space, Tab, F2 and the arrows keep their own jobs.";
+            return T("{0} is taken: Enter, Esc, Delete, Space, Tab, F2 and the arrows keep their own jobs.", TextOf(gesture));
         if (entry.Scope != ShortcutScope.Window)
             return null;
 
@@ -188,11 +191,11 @@ public sealed class KeyboardShortcuts
         var ctrl = gesture.KeyModifiers.HasFlag(KeyModifiers.Control);
         var alt = gesture.KeyModifiers.HasFlag(KeyModifiers.Alt);
         if (!ctrl && !alt && gesture.Key is < Key.F1 or > Key.F24)
-            return $"{entry.Name} works while you're typing too, so it needs Ctrl, Alt or a function key.";
+            return T("{0} works while you're typing too, so it needs Ctrl, Alt or a function key.", T(entry.Name));
         if (ctrl && alt)
-            return $"{TextOf(gesture)} types a letter like ą or € on some keyboards.";
+            return T("{0} types a letter like ą or € on some keyboards.", TextOf(gesture));
         if (gesture.KeyModifiers == KeyModifiers.Control && gesture.Key is Key.A or Key.C or Key.V or Key.X)
-            return $"{TextOf(gesture)} is needed for the text you're typing.";
+            return T("{0} is needed for the text you're typing.", TextOf(gesture));
         return null;
     }
 

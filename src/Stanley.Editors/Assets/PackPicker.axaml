@@ -5,17 +5,18 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PackPicker"
              x:DataType="local:ComicPacks">
   <StackPanel Spacing="4" IsVisible="{Binding HasChoices, FallbackValue=False}">
-    <TextBlock Text="Packs" FontWeight="SemiBold" />
+    <TextBlock Text="{l:T 'Packs'}" FontWeight="SemiBold" />
     <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
       <ItemsControl Name="PackList" ItemsSource="{Binding Choices}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="local:PackChoice">
             <DockPanel Margin="0,3">
-              <Button DockPanel.Dock="Right" Classes="addPack" Content="Add all" FontSize="12" Padding="10,4" Margin="8,0,0,0" VerticalAlignment="Center" Focusable="False"
+              <Button DockPanel.Dock="Right" Classes="addPack" Content="{l:T 'Add all'}" FontSize="12" Padding="10,4" Margin="8,0,0,0" VerticalAlignment="Center" Focusable="False"
                       Command="{Binding AddCommand}" ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True" />
               <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding Previews}" VerticalAlignment="Center" Margin="0,0,8,0">
                 <ItemsControl.ItemsPanel>

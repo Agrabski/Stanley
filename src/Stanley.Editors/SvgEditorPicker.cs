@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -28,12 +29,12 @@ public static class SvgEditorPicker
             ShowInTaskbar = false
         };
 
-        var pathBox = new TextBox { Width = 320, Text = current, PlaceholderText = "Path to an SVG editor" };
+        var pathBox = new TextBox { Width = 320, Text = current, PlaceholderText = T("Path to an SVG editor") };
 
-        var browseButton = new Button { Content = "Browse..." };
+        var browseButton = new Button { Content = T("Browse...") };
         browseButton.Click += async (_, _) =>
         {
-            var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Choose an SVG editor", AllowMultiple = false });
+            var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = T("Choose an SVG editor"), AllowMultiple = false });
             if (files is [var picked] && picked.TryGetLocalPath() is { } path)
                 pathBox.Text = path;
         };
@@ -41,14 +42,13 @@ public static class SvgEditorPicker
         var content = new StackPanel { Margin = new Avalonia.Thickness(24), Spacing = 12, MaxWidth = 420 };
         content.Children.Add(new TextBlock
         {
-            Text = "Choose the program Stanley opens sticker art in to draw - a vector editor; Inkscape is a good free one. " +
-                   "Stanley never guesses: the operating system's default app for SVG files is often just a viewer.",
+            Text = T("Choose the program Stanley opens sticker art in to draw - a vector editor; Inkscape is a good free one. Stanley never guesses: the operating system's default app for SVG files is often just a viewer."),
             TextWrapping = TextWrapping.Wrap
         });
 
         if (candidates.Count > 0)
         {
-            content.Children.Add(new TextBlock { Text = "Found on this computer:", Opacity = 0.7 });
+            content.Children.Add(new TextBlock { Text = T("Found on this computer:"), Opacity = 0.7 });
             foreach (var candidate in candidates)
             {
                 var button = new Button
@@ -65,11 +65,11 @@ public static class SvgEditorPicker
         {
             content.Children.Add(new TextBlock
             {
-                Text = "Nothing was found on this computer. Inkscape is a good free one to start with.",
+                Text = T("Nothing was found on this computer. Inkscape is a good free one to start with."),
                 Opacity = 0.7,
                 TextWrapping = TextWrapping.Wrap
             });
-            var getInkscape = new Button { Content = "Get Inkscape (inkscape.org)" };
+            var getInkscape = new Button { Content = T("Get Inkscape (inkscape.org)") };
             getInkscape.Click += (_, _) =>
             {
                 try
@@ -100,7 +100,7 @@ public static class SvgEditorPicker
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 8,
-            Children = { MakeButton("Use this", isDefault: true), MakeButton("Cancel", isCancel: true) }
+            Children = { MakeButton(T("Use this"), isDefault: true), MakeButton(T("Cancel"), isCancel: true) }
         });
         dialog.Content = content;
 

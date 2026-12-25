@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -58,10 +59,10 @@ public sealed partial class PageEditorViewModel
 
     private static string NameOf(HeadDirection direction) => direction switch
     {
-        HeadDirection.Left => "Look left",
-        HeadDirection.PartlyLeft => "Look partly left",
-        HeadDirection.PartlyRight => "Look partly right",
-        HeadDirection.Right => "Look right",
-        _ => "Look at the reader"
+        HeadDirection.Left => T("Look left"),
+        HeadDirection.PartlyLeft => T("Look partly left"),
+        HeadDirection.PartlyRight => T("Look partly right"),
+        HeadDirection.Right => T("Look right"),
+        _ => T("Look at the reader")
     };
 }

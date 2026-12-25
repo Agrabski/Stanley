@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -63,12 +64,12 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
         var (newPeople, newGroups) = (people.Where(c => !HasCharacter(c.Id)).ToList(), groups.Where(g => !HasGroup(g.Id)).ToList());
         var here = total - newPeople.Count - newGroups.Count;
         var canPlace = Page.Working.PanelOrder.Count > 0;
-        var tip = here == total ? "This comic has everything in it already"
-            : newGroups.Count == 0 ? $"Add {Contents(newPeople.Count, 0)} to this comic's characters"
-            : newPeople.Count == 0 ? $"Put {Contents(0, newGroups.Count)} in the selected panel"
-            : $"Add {Contents(newPeople.Count, 0)} to this comic's characters, and put {Contents(0, newGroups.Count)} in the selected panel";
+        var tip = here == total ? T("This comic has everything in it already")
+            : newGroups.Count == 0 ? T("Add {0} to this comic's characters", Contents(newPeople.Count, 0))
+            : newPeople.Count == 0 ? T("Put {0} in the selected panel", Contents(0, newGroups.Count))
+            : T("Add {0} to this comic's characters, and put {1} in the selected panel", Contents(newPeople.Count, 0), Contents(0, newGroups.Count));
         return new PackChoice(pack,
-            Contents(people.Count, groups.Count) + (here == 0 ? "" : here == total ? " - all in this comic" : $" - {here} already in this comic"),
+            here == 0 ? Contents(people.Count, groups.Count) : here == total ? T("{0} - all in this comic", Contents(people.Count, groups.Count)) : T("{0} - {1} already in this comic", Contents(people.Count, groups.Count), here),
             people.Select(c => new PackPreview(c, null)).Concat(groups.Select(g => new PackPreview(null, g))).Take(PreviewCount).ToList(),
             tip,
             new RelayCommand(() => AddAll(pack.Id), () => newPeople.Count > 0 || newGroups.Count > 0 && canPlace));
@@ -130,7 +131,7 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
             }
         }
         if (people.Count + placed > 0)
-            library.Announce($"{name} added to this comic", undo: null); // the comic's own Undo does that
+            library.Announce(T("{0} added to this comic", name), undo: null); // the comic's own Undo does that
         Refresh();
         return people.Count + placed;
     }
@@ -148,7 +149,7 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
     }
 
     /// <summary>What <see cref="Keep"/> calls a pack of its own: after the comic, or "New pack" while that has no name.</summary>
-    public string NewPackName => library.NextPackName(ComicName ?? "New pack");
+    public string NewPackName => library.NextPackName(ComicName ?? T("New pack"));
 
     /// <summary>The comic's name; null while it has none of its own.</summary>
     internal string? ComicName =>
@@ -236,7 +237,7 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
             return null;
 
         var contents = Contents(members.Count(m => m.Kind == AssetKind.Character), members.Distinct().Count(m => m.Kind == AssetKind.ObjectGroup));
-        library.Announce(into is null ? $"{pack.Name} saved to My Assets" : $"{contents} put in {pack.Name}", !allUndoable || undos.Count == 0 ? null : () =>
+        library.Announce(into is null ? T("{0} saved to My Assets", pack.Name) : T("{0} put in {1}", contents, pack.Name), !allUndoable || undos.Count == 0 ? null : () =>
         {
             library.Batch(() =>
             {
@@ -264,14 +265,14 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
             return;
         var takeOut = pack.Members.Contains(member);
         if ((takeOut ? library.TakeOutOfPack(id, [member]) : library.AddToPack(id, [member])) is { } undo)
-            library.Announce(takeOut ? $"{name} taken out of {pack.Name}" : $"{name} put in {pack.Name}", undo);
+            library.Announce(takeOut ? T("{0} taken out of {1}", name, pack.Name) : T("{0} put in {1}", name, pack.Name), undo);
     });
 
     /// <summary>A pack of its own for a kept thing, to be filled and named on File › My Assets.</summary>
     public void PutInNewPack(AssetPackMember member, string name) => Try(() =>
     {
-        var pack = library.NewPack("New pack", [member], out var undo);
-        library.Announce($"{name} put in {pack.Name}", undo);
+        var pack = library.NewPack(T("New pack"), [member], out var undo);
+        library.Announce(T("{0} put in {1}", name, pack.Name), undo);
     });
 
     private void Try(Action write)
@@ -282,20 +283,13 @@ public sealed class ComicPacks(MyAssetsLibrary library, EditorHistory history, P
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            characters.ReportKeepFailed($"Couldn't change My Assets: {e.Message}");
+            characters.ReportKeepFailed(T("Couldn't change My Assets: {0}", e.Message));
         }
     }
 
     /// <summary>"2 characters, 1 group" - leaving out what there's none of.</summary>
     internal static string Contents(int characters, int groups) => string.Join(", ", new[]
     {
-        Count(characters, "character"), Count(groups, "group")
+        characters == 0 ? null : Tn(characters, "{0} character", "{0} characters"), groups == 0 ? null : Tn(groups, "{0} group", "{0} groups")
     }.OfType<string>());
-
-    private static string? Count(int count, string noun) => count switch
-    {
-        0 => null,
-        1 => $"1 {noun}",
-        _ => $"{count} {noun}s"
-    };
 }

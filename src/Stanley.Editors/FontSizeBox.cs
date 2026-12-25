@@ -39,6 +39,7 @@ public sealed class FontSizeBox : UserControl
         {
             Focusable = false,
             Flyout = _menu,
+            [ToolTip.TipProperty] = "Usual sizes",
             Width = 18,
             MinHeight = 0,
             Padding = new Thickness(0),

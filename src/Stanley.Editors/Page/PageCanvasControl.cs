@@ -10,6 +10,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.Rendering;
 using Stanley.EditorFramework;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -19,7 +20,7 @@ namespace Stanley.Editors;
 /// millimetre-to-screen transform (<see cref="Zoom"/> pixels per mm plus a pan offset),
 /// so every handle and hit radius is a constant size on screen whatever the zoom.
 /// </summary>
-public sealed class PageCanvasControl : Control
+public sealed partial class PageCanvasControl : Control
 {
     /// <summary>Pixels per millimetre at 100% - the page on screen at its real printed size on a standard 96 DPI display.</summary>
     public const double ActualSizeZoom = 96.0 / 25.4;
@@ -121,7 +122,7 @@ public sealed class PageCanvasControl : Control
         e.Handled = true;
     }
 
-    private void OnDrop(object? sender, DragEventArgs e) => Guarded.Run(() => OnDropAsync(e), "add what was dropped", message => _viewModel?.ShowProblem(message));
+    private void OnDrop(object? sender, DragEventArgs e) => Guarded.Run(() => OnDropAsync(e), N("add what was dropped"), message => _viewModel?.ShowProblem(message));
 
     private async Task OnDropAsync(DragEventArgs e)
     {
@@ -183,6 +184,7 @@ public sealed class PageCanvasControl : Control
             _fitMode = true;
             InvalidateArrange();
             InvalidateVisual();
+            Speak(null);
         }
     }
 
@@ -304,6 +306,7 @@ public sealed class PageCanvasControl : Control
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        Speak(e.PropertyName);
         if (e.PropertyName is nameof(PageEditorViewModel.Working) or nameof(PageEditorViewModel.Committed)
             or nameof(PageEditorViewModel.SelectedPanelId) or nameof(PageEditorViewModel.SelectedBubbleIndex)
             or nameof(PageEditorViewModel.ActiveGuides) or nameof(PageEditorViewModel.ActiveAlignGuides) or nameof(PageEditorViewModel.Grid)
@@ -369,7 +372,8 @@ public sealed class PageCanvasControl : Control
             _drag == DragKind.None ? _freeformPointer : null,
             _viewModel.CurrentTailIndex,
             _viewModel.CanRotate,
-            _viewModel.ActiveAlignGuides)));
+            _viewModel.ActiveAlignGuides,
+            _editingText is null ? _viewModel.TextBendHandle : null)));
     }
 
     /// <summary>The Freeform tool's shape so far, in the current pen - closed (and filled) when the pointer is on the first point, where a click closes it.</summary>
@@ -402,6 +406,7 @@ public sealed class PageCanvasControl : Control
         TailTarget,
         TailBase,
         TailBend,
+        TextBend,
         TrailTarget,
         TrailBase,
         BubbleHandle,
@@ -415,6 +420,8 @@ public sealed class PageCanvasControl : Control
         RotateHandle,
         PanelCorner,
         Gutter,
+        SlantEnd,
+        SlantBody,
         BubbleBody,
         ElementBody,
         CharacterBody,
@@ -436,7 +443,9 @@ public sealed class PageCanvasControl : Control
         int PointIndex = -1,
         HandleSide Side = HandleSide.Out,
         int Segment = -1,
-        double T = 0);
+        double T = 0,
+        PanelSlant? Slant = null,
+        SlantGrip Grip = SlantGrip.Whole);
 
     /// <summary>
     /// What's under a point, in priority order: while a shape's points are being edited, the
@@ -507,6 +516,9 @@ public sealed class PageCanvasControl : Control
         // A shape whose points are being edited has its points to grab instead of a box to resize.
         if (vm.SelectedElement is { } element && vm.SelectedPanelId is { } elementPanel && element.Id != _editingText && !vm.IsEditingPoints)
         {
+            // Before the box's own handles: a text bent as far as it goes has its dot near one of them.
+            if (vm.TextBendHandle is { } textBend && Dist(textBend, p) <= tol)
+                return new Hit(HitKind.TextBend, elementPanel, ElementIndex: vm.SelectedElementIndex);
             if (vm.LimbElementHandles is [var limbTip, var limbJoint])
             {
                 if (Dist(limbTip, p) <= tol)
@@ -536,12 +548,16 @@ public sealed class PageCanvasControl : Control
                 return new Hit(HitKind.TrailBase, trailPanel);
         }
 
+        // The dots at the ends of the selected half's slants (docs/panel-shapes.md).
+        if (SlantEndAt(p, tol) is { } slantEnd)
+            return slantEnd;
+
         // A locked layout offers no panel handles, edges or gutters to grab.
         foreach (var id in doc.LayoutLocked ? [] : doc.PanelOrder)
         {
             if (!doc.Panels.TryGetValue(id, out var panel))
                 continue;
-            var edges = HitHandles(AnchorRing.BoundingBox(panel.Shape.Anchors), p, tol, includeMidpoints: false);
+            var edges = PanelCornerAt(panel, p, tol);
             if (edges != RectEdges.None)
                 return new Hit(HitKind.PanelCorner, id, Edges: edges);
         }
@@ -551,6 +567,10 @@ public sealed class PageCanvasControl : Control
         // her feet) - the gutter itself, between the panels, is still there to drag.
         if (StackedAt(p) is { } stacked)
             return stacked;
+
+        // A slanted gutter is a gutter too, and comes first: its two halves' boxes can lie a gutter apart as well.
+        if (SlantBodyAt(p) is { } slantBody)
+            return slantBody;
 
         if (!doc.LayoutLocked && PanelGutters.FindAt(doc.Panels.Values, p, EdgeBandPx / _zoom) is { } gutter)
             return new Hit(HitKind.Gutter, Gutter: gutter);
@@ -562,7 +582,7 @@ public sealed class PageCanvasControl : Control
             if (!doc.Panels.TryGetValue(id, out var panel))
                 continue;
             var bounds = AnchorRing.BoundingBox(panel.Shape.Anchors);
-            if (!Contains(bounds, p))
+            if (!PanelShapeHits.Contains(panel, p))
                 continue;
 
             if (!doc.LayoutLocked)
@@ -572,6 +592,9 @@ public sealed class PageCanvasControl : Control
                 if (bounds.Right - p.X <= band) edges |= RectEdges.Right;
                 if (p.Y - bounds.Top <= band) edges |= RectEdges.Top;
                 if (bounds.Bottom - p.Y <= band) edges |= RectEdges.Bottom;
+                // A panel that isn't a rectangle is resized by its border too, where that runs inside its box.
+                if (edges == RectEdges.None && PanelShapeHits.IsShaped(panel))
+                    edges = PanelShapeHits.BorderEdges(panel, p, band);
                 if (edges != RectEdges.None)
                     return new Hit(HitKind.PanelEdge, id, Edges: edges);
             }
@@ -633,7 +656,7 @@ public sealed class PageCanvasControl : Control
         for (var i = doc.PanelOrder.Count - 1; i >= 0; i--)
         {
             var id = doc.PanelOrder[i];
-            if (!doc.Panels.TryGetValue(id, out var panel) || !Contains(AnchorRing.BoundingBox(panel.Shape.Anchors), p))
+            if (!doc.Panels.TryGetValue(id, out var panel) || !PanelShapeHits.Contains(panel, p))
                 continue;
             var order = ProjectModel.Issues.PanelStack.Order(panel);
             for (var s = order.Count - 1; s >= 0; s--)
@@ -688,24 +711,23 @@ public sealed class PageCanvasControl : Control
         var items = new List<Control>();
         if (limb is not { } part || vm.SelectedCharacter is not { } instance)
             return items;
-        var label = ProjectModel.Characters.BodyParts.Label(part, instance.Pose.ViewAngle, instance.Placement.Mirrored);
+        var label = T(ProjectModel.Characters.BodyParts.Label(part, instance.Pose.ViewAngle, instance.Placement.Mirrored));
         var neighbours = vm.LimbNeighbours(panelId, index, part);
         foreach (var inFront in new[] { true, false })
         {
-            var where = inFront ? "in front of" : "behind";
             var choices = neighbours.Where(n => inFront ? !n.IsInFront : !n.IsBehind).ToList();
             if (neighbours.Count == 1 && choices.Count == 1)
-                items.Add(Item($"{label} {where} {choices[0].Name}", () => vm.PutLimbNextTo(panelId, index, part, choices[0], inFront)));
+                items.Add(Item(inFront ? T("{0} in front of {1}", label, choices[0].Name) : T("{0} behind {1}", label, choices[0].Name), () => vm.PutLimbNextTo(panelId, index, part, choices[0], inFront)));
             else if (choices.Count > 0)
             {
-                var menu = new MenuItem { Header = $"{label} {where}" };
-                menu.ItemsSource = new List<Control> { Item("Everything it touches", () => vm.PutLimb(panelId, index, part, inFront)), new Separator() }
+                var menu = new MenuItem { Header = inFront ? T("{0} in front of", label) : T("{0} behind", label) };
+                menu.ItemsSource = new List<Control> { Item(T("Everything it touches"), () => vm.PutLimb(panelId, index, part, inFront)), new Separator() }
                     .Concat(choices.Select(n => Item(char.ToUpperInvariant(n.Name[0]) + n.Name[1..], () => vm.PutLimbNextTo(panelId, index, part, n, inFront)))).ToList();
                 items.Add(menu);
             }
         }
         if (vm.IsLimbLifted(panelId, index, part))
-            items.Add(Item($"Put the {char.ToLowerInvariant(label[0])}{label[1..]} back with the body", () => vm.PutLimbBack(panelId, index, part)));
+            items.Add(Item(T("Put the {0} back with the body", char.ToLowerInvariant(label[0]) + label[1..]), () => vm.PutLimbBack(panelId, index, part)));
         return items;
     }
 
@@ -716,7 +738,7 @@ public sealed class PageCanvasControl : Control
     /// </summary>
     private MenuItem PanelOnlyMenu(PageEditorViewModel vm, ProjectModel.Ids.PanelId panelId, int index)
     {
-        var menu = new MenuItem { Header = "This panel only" };
+        var menu = new MenuItem { Header = T("This panel only") };
         var items = new List<object>();
         if (vm.PanelView(panelId, index) is { } shown)
         {
@@ -724,22 +746,22 @@ public sealed class PageCanvasControl : Control
             if (worn.Count > 0)
                 items.Add(new MenuItem
                 {
-                    Header = "Take off",
-                    ItemsSource = worn.Select(w => Item(w.Asset.Sticker.Name, () => vm.EditPanelLook(panelId, index, c => LookEditing.TakeOff(c, w.Asset.Id)))).ToList()
+                    Header = T("Take off"),
+                    ItemsSource = worn.Select(w => Item(T(w.Asset.Sticker.Name), () => vm.EditPanelLook(panelId, index, c => LookEditing.TakeOff(c, w.Asset.Id)))).ToList()
                 });
             var spare = shown.Wardrobe.Stickers.Values.Where(a => worn.All(w => w.Asset.Id != a.Id)).OrderBy(a => a.Sticker.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             if (spare.Count > 0)
                 items.Add(new MenuItem
                 {
-                    Header = "Put on",
-                    ItemsSource = spare.Select(a => Item(a.Sticker.Name, () => vm.EditPanelLook(panelId, index, c => LookEditing.Wear(c, a)))).ToList()
+                    Header = T("Put on"),
+                    ItemsSource = spare.Select(a => Item(T(a.Sticker.Name), () => vm.EditPanelLook(panelId, index, c => LookEditing.Wear(c, a)))).ToList()
                 });
             // How things are worn: the hood up for this shot, the cap turned backwards.
             var styled = vm.PanelStyles(panelId, index);
             if (styled.Count > 0)
                 items.Add(new MenuItem
                 {
-                    Header = "Style",
+                    Header = T("Style"),
                     ItemsSource = styled.Select(s => new MenuItem
                     {
                         Header = s.Name,
@@ -756,22 +778,22 @@ public sealed class PageCanvasControl : Control
             var slots = inUse.Take(hairAt + 1).Concat(pieces).Concat(inUse.Skip(hairAt + 1)).ToList();
             items.Add(new MenuItem
             {
-                Header = "Colour",
+                Header = T("Colour"),
                 ItemsSource = slots.Select(slot => new MenuItem
                 {
-                    Header = CharacterEditorViewModel.ColorSlotLabel(slot),
+                    Header = T(CharacterEditorViewModel.ColorSlotLabel(slot)),
                     ItemsSource = CharacterEditorViewModel.Palette(slot)
-                        .Select(p => Item(p.Name, () => vm.EditPanelLook(panelId, index, c => LookEditing.SetColor(c, slot, p.Color)))).ToList()
+                        .Select(p => Item(T(p.Name), () => vm.EditPanelLook(panelId, index, c => LookEditing.SetColor(c, slot, p.Color)))).ToList()
                 }).ToList()
             });
             var fabricSlots = slots.Where(slot => slot is not (ProjectModel.Characters.CharacterDefinition.SkinSlot or "eyes")).ToList();
             if (fabricSlots.Count > 0)
                 items.Add(new MenuItem
                 {
-                    Header = "Pattern",
+                    Header = T("Pattern"),
                     ItemsSource = fabricSlots.Select(slot => new MenuItem
                     {
-                        Header = CharacterEditorViewModel.ColorSlotLabel(slot),
+                        Header = T(CharacterEditorViewModel.ColorSlotLabel(slot)),
                         ItemsSource = PanelPatterns(slot)
                             .Select(p => Item(p.Name, () => vm.EditPanelLook(panelId, index, c => LookEditing.SetFabric(c, slot,
                                 p.Kind is { } kind ? new ProjectModel.Characters.Fabric(new ProjectModel.Characters.PatternFill(kind, DyeColors(kind))) : new ProjectModel.Characters.Fabric()))))
@@ -779,7 +801,7 @@ public sealed class PageCanvasControl : Control
                     }).ToList()
                 });
         }
-        var clear = Item("Back to the look", () => vm.ClearPanelLook(panelId, index));
+        var clear = Item(T("Back to the look"), () => vm.ClearPanelLook(panelId, index));
         clear.IsEnabled = vm.Working.Panels.TryGetValue(panelId, out var panel) && index < panel.CharacterInstances.Count && panel.CharacterInstances[index].Overrides is not null;
         items.Add(new Separator());
         items.Add(clear);
@@ -792,13 +814,13 @@ public sealed class PageCanvasControl : Control
         slot == ProjectModel.Characters.StickerSlots.Hair || ProjectModel.Characters.StickerSlots.HairFollowers.Contains(slot)
             ?
             [
-                ("Plain", null), ("Streaks", ProjectModel.Characters.PatternKind.Streaks), ("Tips", ProjectModel.Characters.PatternKind.Tips),
-                ("Roots", ProjectModel.Characters.PatternKind.Roots), ("Ombré", ProjectModel.Characters.PatternKind.Ombre), ("Rainbow", ProjectModel.Characters.PatternKind.Rainbow),
+                (T("Plain"), null), (T("Streaks"), ProjectModel.Characters.PatternKind.Streaks), (T("Tips"), ProjectModel.Characters.PatternKind.Tips),
+                (T("Roots"), ProjectModel.Characters.PatternKind.Roots), (T("Ombré"), ProjectModel.Characters.PatternKind.Ombre), (T("Rainbow"), ProjectModel.Characters.PatternKind.Rainbow),
             ]
             :
             [
-                ("Plain", null), ("Stripes", ProjectModel.Characters.PatternKind.Stripes), ("Checks", ProjectModel.Characters.PatternKind.Checks),
-                ("Plaid", ProjectModel.Characters.PatternKind.Plaid), ("Dots", ProjectModel.Characters.PatternKind.Dots),
+                (T("Plain"), null), (T("Stripes"), ProjectModel.Characters.PatternKind.Stripes), (T("Checks"), ProjectModel.Characters.PatternKind.Checks),
+                (T("Plaid"), ProjectModel.Characters.PatternKind.Plaid), (T("Dots"), ProjectModel.Characters.PatternKind.Dots),
             ];
 
     /// <summary>A dye picked from the menu comes in a vivid purple (Rainbow in its own six); a pattern takes its default colours.</summary>
@@ -834,7 +856,7 @@ public sealed class PageCanvasControl : Control
         var doc = _viewModel!.Working;
         for (var i = doc.PanelOrder.Count - 1; i >= 0; i--)
         {
-            if (doc.Panels.TryGetValue(doc.PanelOrder[i], out var panel) && Contains(AnchorRing.BoundingBox(panel.Shape.Anchors), p))
+            if (doc.Panels.TryGetValue(doc.PanelOrder[i], out var panel) && PanelShapeHits.Contains(panel, p))
                 return doc.PanelOrder[i];
         }
         return null;
@@ -1052,6 +1074,11 @@ public sealed class PageCanvasControl : Control
                     vm.SelectElement(shapePanel, hit.ElementIndex);
                     vm.IsEditingPoints = true;
                     return;
+                // A double-click on a panel's border edits its outline, as one on a shape edits its points.
+                case HitKind.PanelEdge or HitKind.PanelCorner or HitKind.Gutter or HitKind.SlantBody when BorderPanelAt(page) is { } borderPanel:
+                    vm.Select(borderPanel);
+                    vm.IsEditingOutline = true;
+                    return;
                 case HitKind.PanelBody when hit.PanelId is { } emptyPanel:
                     var index = vm.CreateBubble(emptyPanel, page);
                     if (index >= 0)
@@ -1167,6 +1194,11 @@ public sealed class PageCanvasControl : Control
                 StartDrag(e, DragKind.DragGutter);
                 break;
 
+            case HitKind.SlantEnd or HitKind.SlantBody:
+                StartSlantDrag(hit);
+                StartDrag(e, DragKind.DragSlant);
+                break;
+
             case HitKind.BubbleBody:
                 vm.Select(hit.PanelId, hit.BubbleIndex);
                 StartDrag(e, DragKind.PendingMoveBubble);
@@ -1176,6 +1208,11 @@ public sealed class PageCanvasControl : Control
                 _dragStartFrame = vm.SelectedFrame!.Value;
                 vm.BeginResizeElement(hit.PanelId!.Value, hit.ElementIndex);
                 StartDrag(e, DragKind.ResizeElement);
+                break;
+
+            case HitKind.TextBend:
+                vm.BeginBendText(hit.PanelId!.Value, hit.ElementIndex);
+                StartDrag(e, DragKind.BendText);
                 break;
 
             case HitKind.RotateHandle:
@@ -1396,6 +1433,10 @@ public sealed class PageCanvasControl : Control
                 _viewModel.UpdateDragBoundary(_dragGutter.Drag, _dragGutter.Position + along, snap);
                 break;
 
+            case DragKind.DragSlant:
+                DragSlant(dx, dy, snap);
+                break;
+
             case DragKind.CreatePanel:
                 _rubberBand = RectFromPoints(_pressPage, page);
                 _viewModel.UpdateCreatePanel(_rubberBand.Value, snap);
@@ -1426,6 +1467,10 @@ public sealed class PageCanvasControl : Control
             case DragKind.ResizeElement:
                 var inFrame = RotatedRect.Rotate(new Point2D(dx, dy), default, -_dragStartFrame.Rotation);
                 _viewModel.UpdateResizeElement(_dragPanelId!.Value, _dragElementIndex, MoveEdges(_dragStartFrame.Rect, _dragEdges, inFrame.X, inFrame.Y));
+                break;
+
+            case DragKind.BendText when _dragMoved:
+                _viewModel.UpdateBendText(_dragPanelId!.Value, _dragElementIndex, page);
                 break;
 
             case DragKind.Rotate when _dragMoved:
@@ -1554,10 +1599,10 @@ public sealed class PageCanvasControl : Control
                 break;
 
             case DragKind.MoveBubble or DragKind.MovePanel or DragKind.ResizePanel or DragKind.ResizeBubble
-                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter
+                or DragKind.MoveTailTarget or DragKind.SlideTailAttachment or DragKind.BendTail or DragKind.MoveTrailTarget or DragKind.SlideTrailAttachment or DragKind.DragGutter or DragKind.DragSlant
                 or DragKind.MoveCharacter or DragKind.ResizeCharacter or DragKind.PoseLimb or DragKind.PoseBend or DragKind.PoseTrunk
                 or DragKind.PoseLimbElementTip or DragKind.PoseLimbElementJoint
-                or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup
+                or DragKind.MoveElement or DragKind.ResizeElement or DragKind.MoveGroup or DragKind.BendText
                 or DragKind.MovePoint or DragKind.MoveHandle or DragKind.InsertPoint:
                 vm.EndGesture(commit);
                 if (kind == DragKind.InsertPoint && commit && !_dragMoved)
@@ -1683,7 +1728,7 @@ public sealed class PageCanvasControl : Control
     {
         base.OnKeyDown(e);
         var vm = _viewModel;
-        if (vm == null)
+        if (vm == null || OnSelectionKey(vm, e))
             return;
 
         var step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 5.0 : 1.0;
@@ -1847,15 +1892,19 @@ public sealed class PageCanvasControl : Control
         {
             // Cut, Copy, Paste and Duplicate take the whole selection, as Group does.
             items.AddRange(ClipboardItems(vm));
-            var group = Item("Group", () => vm.GroupSelectionCommand.Execute(null), shortcut: "Group");
+            var group = Item(T("Group"), () => vm.GroupSelectionCommand.Execute(null), shortcut: "Group");
             group.IsEnabled = vm.GroupSelectionCommand.CanExecute(null);
             items.Add(group);
             if (vm.UngroupSelectionCommand.CanExecute(null))
-                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
+                items.Add(Item(T("Ungroup"), () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
+            if (vm.JoinBubblesLabel == T("Join"))
+                items.Add(Item(T("Join bubbles"), () => vm.JoinBubblesCommand.Execute(null)));
+            if (vm.SeparateBubblesCommand.CanExecute(null))
+                items.Add(Item(T("Separate bubbles"), () => vm.SeparateBubblesCommand.Execute(null)));
             if (AlignMenus.For(vm) is { } alignAll)
                 items.Add(alignAll);
             if (vm is { CanKeepAll: true, Packs: { } packs })
-                items.Add(new MenuItem { Header = $"{vm.KeepAllText} in My Assets", ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepSelection(vm, into)) });
+                items.Add(new MenuItem { Header = T("{0} in My Assets", vm.KeepAllText), ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepSelection(vm, into)) });
             return items;
         }
 
@@ -1864,28 +1913,36 @@ public sealed class PageCanvasControl : Control
             var index = hit.BubbleIndex;
             vm.Select(bubblePanel, index);
             items.AddRange(ClipboardItems(vm));
-            items.Add(Item("Edit text", () => _viewModel!.RequestTextEdit(bubblePanel, index), "Enter"));
-            var styles = new MenuItem { Header = "Style" };
-            styles.ItemsSource = Enum.GetValues<BubbleStylePreset>()
-                .Select(style => Item(style.ToString(), () => vm.SetBubbleStyle(bubblePanel, index, style)))
+            items.Add(Item(T("Edit text"), () => _viewModel!.RequestTextEdit(bubblePanel, index), "Enter"));
+            var styles = new MenuItem { Header = T("Style") };
+            styles.ItemsSource = vm.BubbleStyleChoices
+                .Select(choice =>
+                {
+                    var item = Item(choice.Name, () => vm.SetBubbleStyle(bubblePanel, index, choice.Style));
+                    ToolTip.SetTip(item, choice.Description);
+                    return item;
+                })
                 .ToList();
             items.Add(styles);
+            items.Add(Item(vm.JoinBubblesLabel == T("Join") ? T("Join bubbles") : T("Add joined bubble"), () => vm.JoinBubblesCommand.Execute(null)));
+            if (vm.SeparateBubblesCommand.CanExecute(null))
+                items.Add(Item(T("Separate from joined bubbles"), () => vm.SeparateBubblesCommand.Execute(null)));
             if (AlignMenus.For(vm) is { } alignBubble)
                 items.Add(alignBubble);
             items.Add(new Separator());
-            items.Add(Item("Add tail", () => vm.AddBubbleTail(bubblePanel, index)));
+            items.Add(Item(T("Add tail"), () => vm.AddBubbleTail(bubblePanel, index)));
             if (hit.Kind is HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend)
             {
                 var tail = hit.TailIndex;
                 var curved = vm.Working.Panels[bubblePanel].Bubbles[index].Tails[tail].Bend != 0;
-                items.Add(Item(curved ? "Straighten this tail" : "Curve this tail", () => vm.SetTailCurved(bubblePanel, index, tail, !curved)));
-                items.Add(Item("Remove this tail", () => vm.RemoveBubbleTail(bubblePanel, index, tail)));
+                items.Add(Item(curved ? T("Straighten this tail") : T("Curve this tail"), () => vm.SetTailCurved(bubblePanel, index, tail, !curved)));
+                items.Add(Item(T("Remove this tail"), () => vm.RemoveBubbleTail(bubblePanel, index, tail)));
             }
             items.Add(new Separator());
-            items.Add(Item("Bring to front", () => vm.BringBubbleToFront(bubblePanel, index)));
-            items.Add(Item("Send to back", () => vm.SendBubbleToBack(bubblePanel, index)));
+            items.Add(Item(T("Bring to front"), () => vm.BringBubbleToFront(bubblePanel, index)));
+            items.Add(Item(T("Send to back"), () => vm.SendBubbleToBack(bubblePanel, index)));
             items.Add(new Separator());
-            items.Add(Item("Delete bubble", () => vm.DeleteBubble(bubblePanel, index), "Del"));
+            items.Add(Item(T("Delete bubble"), () => vm.DeleteBubble(bubblePanel, index), "Del"));
         }
         else if (hit.Kind is HitKind.ElementBody or HitKind.ElementHandle or HitKind.RotateHandle or HitKind.LimbElementTip or HitKind.LimbElementJoint && hit.ElementIndex >= 0 && hit.PanelId is { } elementPanel)
         {
@@ -1895,20 +1952,24 @@ public sealed class PageCanvasControl : Control
             var element = vm.Working.Panels[elementPanel].Elements[index];
             if (element is ProjectModel.Issues.TextElement)
             {
-                items.Add(Item("Edit text", () => vm.RequestElementTextEdit(elementPanel, index), "Enter"));
+                items.Add(Item(T("Edit text"), () => vm.RequestElementTextEdit(elementPanel, index), "Enter"));
                 items.Add(new MenuItem
                 {
-                    Header = "Kind",
+                    Header = T("Kind"),
                     ItemsSource = vm.TextPresetChoices.Select(choice => Item(choice.Name, () => vm.ApplyTextPresetCommand.Execute(choice.Preset))).ToList()
                 });
-                items.Add(Item("Bigger letters", () => vm.BiggerTextCommand.Execute(null)));
-                items.Add(Item("Smaller letters", () => vm.SmallerTextCommand.Execute(null)));
+                if (vm.CurrentTextStyle.Bend != 0)
+                    items.Add(Item(T("Straighten"), () => vm.TextBend = 0));
+                else
+                    items.Add(Item(T("Arch"), () => vm.TextBend = 36));
+                items.Add(Item(T("Bigger letters"), () => vm.BiggerTextCommand.Execute(null)));
+                items.Add(Item(T("Smaller letters"), () => vm.SmallerTextCommand.Execute(null)));
                 var style = vm.CurrentTextStyle;
-                items.Add(ColorMenu("Text Fill", new ColorMenuOptions(vm.SetTextColorCommand, "No Fill", "More Fill Colors…", style.Color)));
-                items.Add(ColorMenu("Text Outline", new ColorMenuOptions(vm.SetTextOutlineCommand, "No Outline", "More Outline Colors…", style.Outline,
+                items.Add(ColorMenu(T("Text Fill"), new ColorMenuOptions(vm.SetTextColorCommand, T("No Fill"), T("More Fill Colors…"), style.Color)));
+                items.Add(ColorMenu(T("Text Outline"), new ColorMenuOptions(vm.SetTextOutlineCommand, T("No Outline"), T("More Outline Colors…"), style.Outline,
                     vm.SetTextOutlineWeightCommand, style.OutlineWidthMm)));
-                items.Add(ColorMenu("Shape Fill", new ColorMenuOptions(vm.SetBoxFillCommand, "No Fill", "More Fill Colors…", style.BoxFill)));
-                items.Add(ColorMenu("Shape Outline", new ColorMenuOptions(vm.SetBoxOutlineCommand, "No Outline", "More Outline Colors…", style.BoxStroke,
+                items.Add(ColorMenu(T("Shape Fill"), new ColorMenuOptions(vm.SetBoxFillCommand, T("No Fill"), T("More Fill Colors…"), style.BoxFill)));
+                items.Add(ColorMenu(T("Shape Outline"), new ColorMenuOptions(vm.SetBoxOutlineCommand, T("No Outline"), T("More Outline Colors…"), style.BoxStroke,
                     vm.SetBoxWeightCommand, style.BoxStrokeWidthMm, vm.SetBoxDashCommand, style.BoxDash)));
             }
             else if (element is ProjectModel.Issues.ShapeElement or ProjectModel.Issues.SolidElement)
@@ -1917,70 +1978,70 @@ public sealed class PageCanvasControl : Control
                 {
                     items.Add(new MenuItem
                     {
-                        Header = "Seen from",
+                        Header = T("Seen from"),
                         ItemsSource = vm.SolidViewChoices.Select(choice => PictureItem(choice.Name, choice.Kind, choice.View, () => vm.SetSolidViewCommand.Execute(choice.View))).ToList()
                     });
                     items.Add(new MenuItem
                     {
-                        Header = "Kind",
+                        Header = T("Kind"),
                         ItemsSource = vm.SolidKindChoices.Select(choice => PictureItem(choice.Name, choice.Kind, SolidView.AboveRight, () => vm.SetSolidKindCommand.Execute(choice.Kind))).ToList()
                     });
-                    items.Add(Item("Convert to shapes", () => vm.ConvertSolidCommand.Execute(null)));
+                    items.Add(Item(T("Convert to shapes"), () => vm.ConvertSolidCommand.Execute(null)));
                 }
                 else
                 {
                     var editPoints = vm.IsEditingPoints
-                        ? Item("Done editing points", () => vm.IsEditingPoints = false, "Esc")
-                        : Item("Edit points", () => vm.IsEditingPoints = true, "Enter");
+                        ? Item(T("Done editing points"), () => vm.IsEditingPoints = false, "Esc")
+                        : Item(T("Edit points"), () => vm.IsEditingPoints = true, "Enter");
                     editPoints.IsEnabled = vm.CanEditPoints;
                     items.Add(editPoints);
                 }
                 var style = vm.CurrentShapeStyle;
-                items.Add(ColorMenu("Fill", new ColorMenuOptions(vm.SetFillColorCommand, "No Fill", "More Fill Colors…", style.Fill)));
-                items.Add(ColorMenu("Outline", new ColorMenuOptions(vm.SetStrokeColorCommand, "No Outline", "More Outline Colors…", style.Stroke,
+                items.Add(ColorMenu(T("Fill"), new ColorMenuOptions(vm.SetFillColorCommand, T("No Fill"), T("More Fill Colors…"), style.Fill)));
+                items.Add(ColorMenu(T("Outline"), new ColorMenuOptions(vm.SetStrokeColorCommand, T("No Outline"), T("More Outline Colors…"), style.Stroke,
                     vm.SetStrokeWeightCommand, style.StrokeWidthMm, vm.SetStrokeDashCommand, style.Dash)));
             }
             else if (element is ProjectModel.Issues.SpeedLinesElement)
             {
                 var style = vm.CurrentSpeedLinesStyle;
-                items.Add(ColorMenu("Color", new ColorMenuOptions(vm.SetSpeedLinesColorCommand, null, "More Colors…", style.Color)));
+                items.Add(ColorMenu(T("Color"), new ColorMenuOptions(vm.SetSpeedLinesColorCommand, null, T("More Colors…"), style.Color)));
                 items.Add(new MenuItem
                 {
-                    Header = "Lines",
-                    ItemsSource = new (string Name, int Count)[] { ("Few", 20), ("Some", 80), ("Many", 200) }
+                    Header = T("Lines"),
+                    ItemsSource = new (string Name, int Count)[] { (T("Few"), 20), (T("Some"), 80), (T("Many"), 200) }
                         .Select(p => Item(p.Name, () => vm.SpeedLinesCount = p.Count)).ToList()
                 });
-                items.Add(new MenuItem { Header = "Thickness", ItemsSource = vm.WeightChoices.Select(w => Item(w.Name, () => vm.SpeedLinesThickness = w.Mm)).ToList() });
-                items.Add(Item("Shuffle", () => vm.ShuffleSpeedLinesCommand.Execute(null)));
+                items.Add(new MenuItem { Header = T("Thickness"), ItemsSource = vm.WeightChoices.Select(w => Item(T(w.Name), () => vm.SpeedLinesThickness = w.Mm)).ToList() });
+                items.Add(Item(T("Shuffle"), () => vm.ShuffleSpeedLinesCommand.Execute(null)));
             }
             else if (element is ProjectModel.Issues.FaceElement)
             {
                 if (vm.FaceExpressionChoices.Count > 0)
-                    items.Add(ChoiceMenu("Expression", vm.FaceExpressionChoices));
+                    items.Add(ChoiceMenu(T("Expression"), vm.FaceExpressionChoices));
                 foreach (var row in vm.FaceExpressionRows)
                     items.Add(ChoiceMenu(row.Label, row.Choices));
-                items.Add(Item("Flip", () => vm.FlipElementCommand.Execute(null)));
+                items.Add(Item(T("Flip"), () => vm.FlipElementCommand.Execute(null)));
             }
             else if (element is ProjectModel.Issues.LimbElement)
             {
                 var style = vm.CurrentShapeStyle;
                 items.Add(ChoiceMenu(vm.LimbEndLabel, vm.LimbEndChoices));
-                items.Add(ColorMenu("Skin", new ColorMenuOptions(vm.SetFillColorCommand, "No Fill", "More Fill Colors…", style.Fill)));
-                items.Add(ColorMenu("Outline", new ColorMenuOptions(vm.SetStrokeColorCommand, "No Outline", "More Outline Colors…", style.Stroke,
+                items.Add(ColorMenu(T("Skin"), new ColorMenuOptions(vm.SetFillColorCommand, T("No Fill"), T("More Fill Colors…"), style.Fill)));
+                items.Add(ColorMenu(T("Outline"), new ColorMenuOptions(vm.SetStrokeColorCommand, T("No Outline"), T("More Outline Colors…"), style.Stroke,
                     vm.SetStrokeWeightCommand, style.StrokeWidthMm, vm.SetStrokeDashCommand, style.Dash)));
-                items.Add(Item("Flip", () => vm.FlipElementCommand.Execute(null)));
+                items.Add(Item(T("Flip"), () => vm.FlipElementCommand.Execute(null)));
             }
             else if (element is ProjectModel.Issues.GroupElement group)
             {
                 if (vm.IsGeneratedContext)
-                    items.Add(Item("Shuffle", () => vm.ShuffleGeneratedCommand.Execute(null)));
-                items.Add(Item("Ungroup", () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
+                    items.Add(Item(T("Shuffle"), () => vm.ShuffleGeneratedCommand.Execute(null)));
+                items.Add(Item(T("Ungroup"), () => vm.UngroupSelectionCommand.Execute(null), shortcut: "Ungroup"));
                 if (vm.HasMyAssets)
                 {
                     items.AddRange(MyAssetsItems(vm));
                     if (group.SourceId is { } source)
                         items.AddRange(PackMenus.AddToPack(vm.Packs, new ProjectModel.Objects.AssetPackMember(ProjectModel.Objects.AssetKind.ObjectGroup, source.Value),
-                            vm.MyAssets?.Kept(source)?.Group.Name ?? "The group"));
+                            vm.MyAssets?.Kept(source)?.Group.Name ?? T("The group")));
                 }
             }
             if (vm.CanRotate)
@@ -1989,21 +2050,21 @@ public sealed class PageCanvasControl : Control
                 items.Add(alignElement);
             items.Add(new Separator());
             var inFront = element.Layer == ProjectModel.Issues.ElementLayer.Foreground;
-            items.Add(Item(inFront ? "Put behind the characters" : "Put in front of the characters",
+            items.Add(Item(inFront ? T("Put behind the characters") : T("Put in front of the characters"),
                 () => vm.SetElementLayer(elementPanel, index, inFront ? ProjectModel.Issues.ElementLayer.Background : ProjectModel.Issues.ElementLayer.Foreground)));
-            items.Add(Item("Bring to front", () => vm.ReorderElement(elementPanel, index, toFront: true)));
-            items.Add(Item("Send to back", () => vm.ReorderElement(elementPanel, index, toFront: false)));
+            items.Add(Item(T("Bring to front"), () => vm.ReorderElement(elementPanel, index, toFront: true)));
+            items.Add(Item(T("Send to back"), () => vm.ReorderElement(elementPanel, index, toFront: false)));
             items.Add(new Separator());
             items.Add(Item(element switch
             {
-                ProjectModel.Issues.TextElement => "Delete text",
-                ProjectModel.Issues.PictureElement => "Delete picture",
-                ProjectModel.Issues.SpeedLinesElement => "Delete speed lines",
-                ProjectModel.Issues.GroupElement { Recipe: { } recipe } => $"Delete {GeneratorNames.Of(recipe).ToLowerInvariant()}",
-                ProjectModel.Issues.GroupElement => "Delete group",
-                ProjectModel.Issues.SolidElement solid => $"Delete {SolidChoices.Name(solid.Shape).ToLowerInvariant()}",
-                ProjectModel.Issues.FaceElement or ProjectModel.Issues.LimbElement => $"Delete {LayerLabels.ElementName(element).ToLowerInvariant()}",
-                _ => "Delete shape"
+                ProjectModel.Issues.TextElement => T("Delete text"),
+                ProjectModel.Issues.PictureElement => T("Delete picture"),
+                ProjectModel.Issues.SpeedLinesElement => T("Delete speed lines"),
+                ProjectModel.Issues.GroupElement { Recipe: { } recipe } => T("Delete {0}", T(GeneratorNames.Of(recipe)).ToLowerInvariant()),
+                ProjectModel.Issues.GroupElement => T("Delete group"),
+                ProjectModel.Issues.SolidElement solid => T("Delete {0}", T(SolidChoices.Name(solid.Shape)).ToLowerInvariant()),
+                ProjectModel.Issues.FaceElement or ProjectModel.Issues.LimbElement => T("Delete {0}", LayerLabels.ElementName(element).ToLowerInvariant()),
+                _ => T("Delete shape")
             }, () => vm.DeleteElement(elementPanel, index), "Del"));
         }
         else if (hit.Kind is HitKind.CharacterBody or HitKind.CharacterHandle or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.RotateHandle && hit.CharacterIndex >= 0 && hit.PanelId is { } characterPanel)
@@ -2019,44 +2080,44 @@ public sealed class PageCanvasControl : Control
                 items.Add(new Separator());
             }
             if (vm.EditCharacterCommand.CanExecute(null))
-                items.Add(Item("Edit character…", () => vm.EditCharacterCommand.Execute(null)));
+                items.Add(Item(T("Edit character…"), () => vm.EditCharacterCommand.Execute(null)));
             var front = vm.SelectedCharacterView == ProjectModel.Geometry.ViewAngle.Front;
-            foreach (var (view, name) in new[] { (ProjectModel.Geometry.ViewAngle.Front, "Front"), (ProjectModel.Geometry.ViewAngle.ThreeQuarter, "Turned"), (ProjectModel.Geometry.ViewAngle.Profile, "Side") })
+            foreach (var (view, name, header) in new[] { (ProjectModel.Geometry.ViewAngle.Front, "Front", T("Front view")), (ProjectModel.Geometry.ViewAngle.ThreeQuarter, "Turned", T("Turned view")), (ProjectModel.Geometry.ViewAngle.Profile, "Side", T("Side view")) })
             {
                 if (vm.SelectedCharacterView != view)
-                    items.Add(Item($"{name} view", () => vm.SetCharacterView(characterPanel, index, view), shortcut: $"{name}View"));
+                    items.Add(Item(header, () => vm.SetCharacterView(characterPanel, index, view), shortcut: $"{name}View"));
             }
-            items.Add(Item(!front ? "Face the other way" : "Flip", () => vm.FlipCharacter(characterPanel, index)));
+            items.Add(Item(!front ? T("Face the other way") : T("Flip"), () => vm.FlipCharacter(characterPanel, index)));
             if (vm.CanTurnSelectedHead)
             {
-                var head = new MenuItem { Header = "Head" };
-                head.ItemsSource = new[] { Item((vm.IsHeadWithBody ? "✓ " : "") + "With the body", () => vm.TurnHead(characterPanel, index, null)) }
+                var head = new MenuItem { Header = T("Head") };
+                head.ItemsSource = new[] { Item((vm.IsHeadWithBody ? "✓ " : "") + T("With the body"), () => vm.TurnHead(characterPanel, index, null)) }
                     .Concat(vm.HeadChoices.Select(choice => Item((choice.IsCurrent ? "✓ " : "") + choice.Name, () => vm.TurnHead(characterPanel, index, choice.Direction))))
                     .ToList();
                 items.Add(head);
             }
-            items.Add(Item("Bigger", () => vm.ScaleCharacter(characterPanel, index, 1.1)));
-            items.Add(Item("Smaller", () => vm.ScaleCharacter(characterPanel, index, 1 / 1.1)));
+            items.Add(Item(T("Bigger"), () => vm.ScaleCharacter(characterPanel, index, 1.1)));
+            items.Add(Item(T("Smaller"), () => vm.ScaleCharacter(characterPanel, index, 1 / 1.1)));
             if (vm.SelectedCharacterHasOddScale)
-                items.Add(Item("Match size to panel", () => vm.MatchCharacterSize(characterPanel, index)));
+                items.Add(Item(T("Match size to panel"), () => vm.MatchCharacterSize(characterPanel, index)));
             if (vm.CanRotate)
                 items.Add(RotateMenu(vm));
             if (AlignMenus.For(vm) is { } alignCharacter)
                 items.Add(alignCharacter);
-            var poses = new MenuItem { Header = "Pose" };
-            var poseItems = PosePresets.All.Select(preset => (Control)Item(preset.Name, () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
+            var poses = new MenuItem { Header = T("Pose") };
+            var poseItems = PosePresets.All.Select(preset => (Control)Item(T(preset.Name), () => vm.ApplyPosePreset(characterPanel, index, preset))).ToList();
             if (vm.ShowsKeptPoses)
                 poseItems.Add(new Separator());
             poseItems.AddRange(vm.KeptPoseChoices.Select(kept => Item(kept.Name, () => vm.ApplyKeptPose(characterPanel, index, kept.Kept))));
             if (vm.CanKeepPose)
-                poseItems.Add(Item("Keep in My Assets", () => vm.KeepPoseInMyAssets(characterPanel, index)));
+                poseItems.Add(Item(T("Keep in My Assets"), () => vm.KeepPoseInMyAssets(characterPanel, index)));
             poses.ItemsSource = poseItems;
             items.Add(poses);
-            var expressions = new MenuItem { Header = "Expression" };
+            var expressions = new MenuItem { Header = T("Expression") };
             // The presets, the character's saved faces, then a mix of your own: Eyes ▸, Brows ▸, Mouth ▸ one at a time.
             var saved = vm.SavedFaceChoices;
             var mixer = vm.ExpressionMixer;
-            expressions.ItemsSource = ExpressionPresets.All.Select(preset => (Control)Item(preset.Name, () => vm.ApplyExpression(characterPanel, index, preset)))
+            expressions.ItemsSource = ExpressionPresets.All.Select(preset => (Control)Item(T(preset.Name), () => vm.ApplyExpression(characterPanel, index, preset)))
                 .Concat(saved.Count > 0 ? [new Separator()] : Array.Empty<Control>())
                 .Concat(saved.Select(face => (Control)Item((face.IsCurrent ? "✓ " : "") + face.Name, () => vm.ApplySavedFace(characterPanel, index, face.Face))))
                 .Concat(mixer.Count > 0 ? [new Separator()] : Array.Empty<Control>())
@@ -2071,21 +2132,21 @@ public sealed class PageCanvasControl : Control
             items.Add(expressions);
             if (vm.PanelLookChoices is { Count: > 2 } looks)
             {
-                var look = new MenuItem { Header = "Look" };
+                var look = new MenuItem { Header = T("Look") };
                 look.ItemsSource = looks.Select(choice => Item((choice.IsCurrent ? "✓ " : "") + choice.Name, () => vm.SetPanelLook(characterPanel, index, choice.Look))).ToList();
                 items.Add(look);
             }
             items.Add(PanelOnlyMenu(vm, characterPanel, index));
             if (vm.SelectedCharacterIsPosed)
             {
-                items.Add(Item("Mirror pose", () => vm.MirrorCharacterPose(characterPanel, index)));
-                items.Add(Item("Reset pose", () => vm.ResetCharacterPose(characterPanel, index)));
+                items.Add(Item(T("Mirror pose"), () => vm.MirrorCharacterPose(characterPanel, index)));
+                items.Add(Item(T("Reset pose"), () => vm.ResetCharacterPose(characterPanel, index)));
             }
             items.Add(new Separator());
-            items.Add(Item("Bring to front", () => vm.ReorderCharacter(characterPanel, index, toFront: true)));
-            items.Add(Item("Send to back", () => vm.ReorderCharacter(characterPanel, index, toFront: false)));
+            items.Add(Item(T("Bring to front"), () => vm.ReorderCharacter(characterPanel, index, toFront: true)));
+            items.Add(Item(T("Send to back"), () => vm.ReorderCharacter(characterPanel, index, toFront: false)));
             items.Add(new Separator());
-            items.Add(Item("Remove from panel", () => vm.DeleteCharacter(characterPanel, index), "Del"));
+            items.Add(Item(T("Remove from panel"), () => vm.DeleteCharacter(characterPanel, index), "Del"));
         }
         else if (PanelAt(page) is { } lockedPanelId && vm.Working.LayoutLocked)
         {
@@ -2093,11 +2154,11 @@ public sealed class PageCanvasControl : Control
             if (vm.CanPaste)
             {
                 // Paste explicitly targets the panel that was right-clicked, regardless of what's selected.
-                items.Add(Item("Paste", () => vm.PasteInto(lockedPanelId), shortcut: "Paste"));
+                items.Add(Item(T("Paste"), () => vm.PasteInto(lockedPanelId), shortcut: "Paste"));
                 items.Add(new Separator());
             }
             var at = page;
-            items.Add(Item("Add bubble here", () =>
+            items.Add(Item(T("Add bubble here"), () =>
             {
                 var index = vm.CreateBubble(lockedPanelId, at);
                 if (index >= 0)
@@ -2107,14 +2168,14 @@ public sealed class PageCanvasControl : Control
             items.Add(BackgroundMenu(vm, lockedPanelId));
             items.Add(BorderItem(vm, lockedPanelId));
             items.Add(new Separator());
-            items.Add(Item("Unlock layout", () => vm.IsLayoutLocked = false));
+            items.Add(Item(T("Unlock layout"), () => vm.IsLayoutLocked = false));
         }
         else if (PanelAt(page) is { } panelId)
         {
             vm.Select(panelId);
             items.AddRange(ClipboardItems(vm));
             var at = page;
-            items.Add(Item("Add bubble here", () =>
+            items.Add(Item(T("Add bubble here"), () =>
             {
                 var index = vm.CreateBubble(panelId, at);
                 if (index >= 0)
@@ -2125,7 +2186,7 @@ public sealed class PageCanvasControl : Control
             {
                 items.Add(new MenuItem
                 {
-                    Header = "Insert from My Assets",
+                    Header = T("Insert from My Assets"),
                     ItemsSource = vm.MyAssetsObjectGroups.Select(group => Item(group.Name, () => vm.InsertObjectGroup(group))).ToList()
                 });
             }
@@ -2133,8 +2194,8 @@ public sealed class PageCanvasControl : Control
             items.Add(BorderItem(vm, panelId));
             // The panel as Shape Fill and Shape Outline see it: its background colour and its border.
             var style = vm.CurrentPanelStyle;
-            items.Add(ColorMenu("Shape Fill", new ColorMenuOptions(vm.SetPanelFillCommand, "No Fill", "More Fill Colors…", style.Fill)));
-            items.Add(ColorMenu("Shape Outline", new ColorMenuOptions(vm.SetPanelOutlineCommand, "No Outline", "More Outline Colors…", style.Stroke,
+            items.Add(ColorMenu(T("Shape Fill"), new ColorMenuOptions(vm.SetPanelFillCommand, T("No Fill"), T("More Fill Colors…"), style.Fill)));
+            items.Add(ColorMenu(T("Shape Outline"), new ColorMenuOptions(vm.SetPanelOutlineCommand, T("No Outline"), T("More Outline Colors…"), style.Stroke,
                 vm.SetPanelOutlineWeightCommand, style.StrokeWidthMm, vm.SetPanelOutlineDashCommand, style.Dash)));
             items.Add(new Separator());
             // A thought cloud was never part of the grid, so it can't be split - same rule
@@ -2143,31 +2204,30 @@ public sealed class PageCanvasControl : Control
             if (vm.IsSelectedPanelCloud)
             {
                 items.Add(vm.SelectedPanel!.Trail is not null
-                    ? Item("Remove thought trail", () => vm.RemoveThoughtTrail(panelId))
-                    : Item("Add thought trail", () => vm.AddThoughtTrail(panelId)));
+                    ? Item(T("Remove thought trail"), () => vm.RemoveThoughtTrail(panelId))
+                    : Item(T("Add thought trail"), () => vm.AddThoughtTrail(panelId)));
                 items.Add(new Separator());
             }
             else
             {
-                items.Add(Item("Split side by side", () => vm.SplitPanel(panelId, BoundaryOrientation.Vertical, 0.5)));
-                items.Add(Item("Split top and bottom", () => vm.SplitPanel(panelId, BoundaryOrientation.Horizontal, 0.5)));
+                items.AddRange(PanelShapeMenuItems(vm, panelId));
                 items.Add(new Separator());
             }
-            items.Add(Item("Delete panel", () => vm.DeletePanel(panelId), "Del"));
+            items.Add(Item(T("Delete panel"), () => vm.DeletePanel(panelId), "Del"));
         }
         else
         {
             vm.ClearSelection();
             if (vm.CanPaste)
             {
-                items.Add(Item("Paste", () => vm.Paste(), shortcut: "Paste"));
+                items.Add(Item(T("Paste"), () => vm.Paste(), shortcut: "Paste"));
                 items.Add(new Separator());
             }
-            var layouts = new MenuItem { Header = "Page layout" };
+            var layouts = new MenuItem { Header = T("Page layout") };
             layouts.ItemsSource = PanelLayoutPresets.All.Select(preset => Item(preset.Name, () => vm.ApplyLayoutPreset(preset))).ToList();
             items.Add(layouts);
-            items.Add(Item("Fit page", FitPage, shortcut: "FitPage"));
-            items.Add(Item("Actual size", ActualSize, shortcut: "ActualSize"));
+            items.Add(Item(T("Fit page"), FitPage, shortcut: "FitPage"));
+            items.Add(Item(T("Actual size"), ActualSize, shortcut: "ActualSize"));
         }
         return items;
     }
@@ -2183,47 +2243,47 @@ public sealed class PageCanvasControl : Control
         if (hit.Kind == HitKind.ShapeOutline)
         {
             var (segment, t) = (hit.Segment, hit.T);
-            items.Add(Item("Add point", () => vm.AddPoint(segment, t)));
+            items.Add(Item(T("Add point"), () => vm.AddPoint(segment, t)));
         }
         else
         {
             var index = hit.PointIndex;
             vm.SelectPoint(index);
-            var smooth = Item("Smooth point", () => vm.SetPointKind(index, AnchorHandleKind.Smooth));
+            var smooth = Item(T("Smooth point"), () => vm.SetPointKind(index, AnchorHandleKind.Smooth));
             smooth.ToggleType = MenuItemToggleType.Radio;
             smooth.IsChecked = vm.IsSelectedPointSmooth;
-            var corner = Item("Corner point", () => vm.SetPointKind(index, AnchorHandleKind.Corner));
+            var corner = Item(T("Corner point"), () => vm.SetPointKind(index, AnchorHandleKind.Corner));
             corner.ToggleType = MenuItemToggleType.Radio;
             corner.IsChecked = vm.IsSelectedPointCorner;
-            var delete = Item("Delete point", vm.DeleteSelectedPoint, "Del");
+            var delete = Item(T("Delete point"), vm.DeleteSelectedPoint, "Del");
             delete.IsEnabled = vm.CanDeleteSelectedPoint;
             items.AddRange([smooth, corner, delete]);
             if (vm.CanOpenShape)
-                items.Add(Item("Open the shape here", () => vm.OpenEditedShapeAt(index)));
+                items.Add(Item(T("Open the shape here"), () => vm.OpenEditedShapeAt(index)));
         }
         if (vm.CanCloseShape)
-            items.Add(Item("Close the shape", vm.CloseEditedShape));
+            items.Add(Item(T("Close the shape"), vm.CloseEditedShape));
         items.Add(new Separator());
-        items.Add(Item("Done editing points", () => vm.IsEditingPoints = false, "Esc"));
+        items.Add(Item(T("Done editing points"), () => vm.IsEditingPoints = false, "Esc"));
         return items;
     }
 
     /// <summary>Word's Cut, Copy and Paste - and Duplicate - for what the menu was opened on (already selected), then a separator.</summary>
     private static IEnumerable<Control> ClipboardItems(PageEditorViewModel vm)
     {
-        var paste = Item("Paste", () => vm.Paste(), shortcut: "Paste");
+        var paste = Item(T("Paste"), () => vm.Paste(), shortcut: "Paste");
         paste.IsEnabled = vm.CanPaste;
         return
         [
-            Item("Cut", () => vm.Cut(), shortcut: "Cut"),
-            Item("Copy", () => vm.Copy(), shortcut: "Copy"),
+            Item(T("Cut"), () => vm.Cut(), shortcut: "Cut"),
+            Item(T("Copy"), () => vm.Copy(), shortcut: "Copy"),
             paste,
-            Item("Duplicate", () => vm.Duplicate(), shortcut: "Duplicate"),
+            Item(T("Duplicate"), () => vm.Duplicate(), shortcut: "Duplicate"),
             new Separator()
         ];
     }
 
-    private static MenuItem AddTextItem(PageEditorViewModel vm, PanelId panelId, Point2D at) => Item("Add text here", () =>
+    private static MenuItem AddTextItem(PageEditorViewModel vm, PanelId panelId, Point2D at) => Item(T("Add text here"), () =>
     {
         var index = vm.CreateText(panelId, at);
         if (index >= 0)
@@ -2236,38 +2296,38 @@ public sealed class PageCanvasControl : Control
         var state = vm.SelectedGroupKeptState();
         MenuItem Save(string header) => Item(header, () => vm.KeepGroupInMyAssetsCommand.Execute(null));
         MenuItem Update(string header) => Item(header, () => vm.UpdateGroupFromMyAssetsCommand.Execute(null));
-        MenuItem KeepAsNew() => Item("Keep as a new one in My Assets", () => vm.KeepGroupAsNewCommand.Execute(null));
+        MenuItem KeepAsNew() => Item(T("Keep as a new one in My Assets"), () => vm.KeepGroupAsNewCommand.Execute(null));
         switch (state)
         {
             case KeptState.NotKept:
-                return [Save("Keep in My Assets")];
+                return [Save(T("Keep in My Assets"))];
             case KeptState.Kept:
-                var kept = Save("Kept in My Assets");
+                var kept = Save(T("Kept in My Assets"));
                 kept.IsEnabled = false;
                 return [kept];
             case KeptState.ChangedInMyAssets or KeptState.ChangedInBoth when vm.SelectedGroupUpdate is { } update:
-                List<Control> items = [Update("Update from My Assets"), Item("Keep as is", () => update.KeepAsIsCommand.Execute(null))];
+                List<Control> items = [Update(T("Update from My Assets")), Item(T("Keep as is"), () => update.KeepAsIsCommand.Execute(null))];
                 if (update.CanSave)
-                    items.Add(Save("Save this one to My Assets"));
+                    items.Add(Save(T("Save this one to My Assets")));
                 return items;
             default:
-                return [Save("Save to My Assets"), Update("Use the one in My Assets"), KeepAsNew()];
+                return [Save(T("Save to My Assets")), Update(T("Use the one in My Assets")), KeepAsNew()];
         }
     }
 
     /// <summary>Background ▸ every choice, for this panel - offered on a locked layout too, since a background isn't layout.</summary>
     private static MenuItem RotateMenu(PageEditorViewModel vm)
     {
-        var straighten = Item("Straighten", () => vm.StraightenCommand.Execute(null));
+        var straighten = Item(T("Straighten"), () => vm.StraightenCommand.Execute(null));
         straighten.IsEnabled = vm.StraightenCommand.CanExecute(null);
         return new MenuItem
         {
-            Header = "Rotate",
+            Header = T("Rotate"),
             ItemsSource = new List<Control>
             {
-                Item("Right 90°", () => vm.RotateRightCommand.Execute(null)),
-                Item("Left 90°", () => vm.RotateLeftCommand.Execute(null)),
-                Item("Upside down", () => vm.SelectedRotation += 180),
+                Item(T("Right 90°"), () => vm.RotateRightCommand.Execute(null)),
+                Item(T("Left 90°"), () => vm.RotateLeftCommand.Execute(null)),
+                Item(T("Upside down"), () => vm.SelectedRotation += 180),
                 straighten
             }
         };
@@ -2275,26 +2335,26 @@ public sealed class PageCanvasControl : Control
 
     private static MenuItem BackgroundMenu(PageEditorViewModel vm, PanelId panelId)
     {
-        var items = vm.BackgroundChoices.Select(choice => (object)Item(choice.Name, () => vm.SetPanelBackground(panelId, choice.Background))).ToList();
+        var items = vm.BackgroundChoices.Select(choice => (object)Item(T(choice.Name), () => vm.SetPanelBackground(panelId, choice.Background))).ToList();
         if (vm.CanImportPictures)
         {
             items.Add(new Separator());
-            items.Add(Item("Picture…", () => vm.RequestPictureImport(panelId, asBackground: true)));
+            items.Add(Item(T("Picture…"), () => vm.RequestPictureImport(panelId, asBackground: true)));
         }
         var canKeep = vm.CanKeepBackgroundOf(panelId);
         if (canKeep || vm.KeptBackgrounds.Count > 0)
             items.Add(new Separator());
         items.AddRange(vm.KeptBackgrounds.Select(kept => Item(kept.Name, () => vm.UseKeptBackground(panelId, kept))));
         if (canKeep)
-            items.Add(Item("Keep in My Assets", () => vm.KeepBackgroundInMyAssets(panelId)));
-        return new MenuItem { Header = "Background", ItemsSource = items };
+            items.Add(Item(T("Keep in My Assets"), () => vm.KeepBackgroundInMyAssets(panelId)));
+        return new MenuItem { Header = T("Background"), ItemsSource = items };
     }
 
     /// <summary>Border, ticked while the panel has one - offered on a locked layout too, since a border isn't layout.</summary>
     private static MenuItem BorderItem(PageEditorViewModel vm, PanelId panelId)
     {
         var hasBorder = vm.Working.Panels.TryGetValue(panelId, out var panel) && !panel.Borderless;
-        var item = Item("Border", () => vm.SetPanelBorder(panelId, !hasBorder));
+        var item = Item(T("Border"), () => vm.SetPanelBorder(panelId, !hasBorder));
         item.ToggleType = MenuItemToggleType.CheckBox;
         item.IsChecked = hasBorder;
         return item;
@@ -2348,9 +2408,10 @@ public sealed class PageCanvasControl : Control
         else
             type = hit.Kind switch
             {
-                HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TrailTarget or HitKind.TrailBase
+                HitKind.TailTarget or HitKind.TailBase or HitKind.TailBend or HitKind.TextBend or HitKind.TrailTarget or HitKind.TrailBase
                     or HitKind.LimbHandle or HitKind.BendHandle or HitKind.TrunkHandle or HitKind.ShapeHandle or HitKind.RotateHandle
-                    or HitKind.LimbElementTip or HitKind.LimbElementJoint => StandardCursorType.Hand,
+                    or HitKind.LimbElementTip or HitKind.LimbElementJoint or HitKind.SlantEnd => StandardCursorType.Hand,
+                HitKind.SlantBody => hit.Slant!.Orientation == BoundaryOrientation.Vertical ? StandardCursorType.SizeWestEast : StandardCursorType.SizeNorthSouth,
                 HitKind.ShapePoint => StandardCursorType.SizeAll,
                 HitKind.ShapeOutline => StandardCursorType.Cross,
                 HitKind.BubbleHandle or HitKind.PanelCorner or HitKind.PanelEdge => EdgeCursor(hit.Edges),
@@ -2467,9 +2528,11 @@ public sealed class PageCanvasControl : Control
         MoveTailTarget,
         SlideTailAttachment,
         BendTail,
+        BendText,
         MoveTrailTarget,
         SlideTrailAttachment,
         DragGutter,
+        DragSlant,
         CreatePanel,
         CreateBubble,
         PendingMoveCharacter,

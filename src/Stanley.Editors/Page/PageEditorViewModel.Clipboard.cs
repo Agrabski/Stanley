@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -200,7 +201,7 @@ public sealed partial class PageEditorViewModel
                 {
                     if (!IsInThisComic(original))
                     {
-                        Apply(EditResult<PageDocument>.Failure("That character isn't in this comic - bring them in from the Characters pane first."));
+                        Apply(EditResult<PageDocument>.Failure(T("That character isn't in this comic - bring them in from the Characters pane first.")));
                         return false;
                     }
                     var instance = CharacterPlacementEditing.Refit(Clippings.Copy(original), clipping.FromPanelBounds, bounds);
@@ -239,9 +240,8 @@ public sealed partial class PageEditorViewModel
         var stack = left > 0 ? null : clipping.Stack;
         if (left > 0 && clipping.Bubbles.Count + clipping.Elements.Count + here.Count == 0)
         {
-            Apply(EditResult<PageDocument>.Failure(left == 1
-                ? "That character isn't in this comic - bring them in from the Characters pane first."
-                : "Those characters aren't in this comic - bring them in from the Characters pane first."));
+            Apply(EditResult<PageDocument>.Failure(Tn(left, "That character isn't in this comic - bring them in from the Characters pane first.",
+                "Those characters aren't in this comic - bring them in from the Characters pane first.")));
             return false;
         }
 
@@ -286,9 +286,8 @@ public sealed partial class PageEditorViewModel
         ]);
         if (left > 0)
         {
-            ShowNotice(left == 1
-                ? "Pasted without the character who isn't in this comic - bring them in from the Characters pane first."
-                : $"Pasted without {left} characters who aren't in this comic - bring them in from the Characters pane first.");
+            ShowNotice(Tn(left, "Pasted without the character who isn't in this comic - bring them in from the Characters pane first.",
+                "Pasted without {0} characters who aren't in this comic - bring them in from the Characters pane first."));
         }
         return true;
     }
@@ -308,7 +307,7 @@ public sealed partial class PageEditorViewModel
     {
         if (Working.LayoutLocked)
         {
-            Apply(EditResult<PageDocument>.Failure("Layout is locked - unlock it on the Layout tab to paste a panel."));
+            Apply(EditResult<PageDocument>.Failure(T("Layout is locked - unlock it on the Layout tab to paste a panel.")));
             return false;
         }
 
@@ -462,6 +461,13 @@ public sealed partial class PageEditorViewModel
         }
         if (copies.Count == 0)
             return false;
+        // Bubbles copied together stay joined as their originals are, to each other rather than to those.
+        if (ofBubbles.Count > 1)
+        {
+            var rejoined = BubbleJoining.Rejoined(ofBubbles.Select(i => bubbles[i]).ToList(), bubbles.Skip(panel.Bubbles.Count).ToList());
+            bubbles.RemoveRange(panel.Bubbles.Count, rejoined.Count);
+            bubbles.AddRange(rejoined);
+        }
 
         var originalPrimary = PrimaryItem;
         var originalExtras = _extraSelection.ToList();

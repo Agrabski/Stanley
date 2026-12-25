@@ -4,6 +4,7 @@ using Stanley.App.Diagnostics;
 using Stanley.Editors;
 using Stanley.ProjectModel.Storage;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App;
 
@@ -46,10 +47,10 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<ExportKindChoice> ExportKinds { get; } =
     [
-        new(ExportKind.Pdf, "PDF", "One file, every page at its real size. For printers and for sharing."),
-        new(ExportKind.Images, "Pictures", "A numbered picture of each page, in a folder. For posting pages online."),
-        new(ExportKind.Cbz, "Comic archive", "One CBZ file, which comic reader apps open like a book."),
-        new(ExportKind.Strip, "Long strip", "All the pages as one tall picture, for sites that scroll.")
+        new(ExportKind.Pdf, "PDF", T("One file, every page at its real size. For printers and for sharing.")),
+        new(ExportKind.Images, T("Pictures"), T("A numbered picture of each page, in a folder. For posting pages online.")),
+        new(ExportKind.Cbz, T("Comic archive"), T("One CBZ file, which comic reader apps open like a book.")),
+        new(ExportKind.Strip, T("Long strip"), T("All the pages as one tall picture, for sites that scroll."))
     ];
 
     public ExportKindChoice SelectedExportKind
@@ -126,9 +127,9 @@ public sealed partial class MainWindowViewModel
         RefreshExportSummary();
     }
 
-    public string ExportAllPagesText => _navigator is { Pages.Count: var count } ? count == 1 ? "All (1 page)" : $"All ({count} pages)" : "All";
+    public string ExportAllPagesText => _navigator is { Pages.Count: var count } ? Tn(count, "All ({0} page)", "All ({0} pages)") : T("All");
 
-    public string ExportCurrentPageText => _navigator is { } navigator ? $"This page ({navigator.CurrentPage.Number})" : "This page";
+    public string ExportCurrentPageText => _navigator is { } navigator ? T("This page ({0})", navigator.CurrentPage.Number) : T("This page");
 
     // ---------------------------------------------------------------- quality
 
@@ -150,12 +151,13 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private static readonly IReadOnlyList<ExportQualityChoice> NamedQualities =
-        ExportQuality.All.Select(q => new ExportQualityChoice(q.ToString(), q.Dpi, q.Hint)).ToList();
+    // Made when asked for, not once for the process: the names are in the UI's language.
+    private static IReadOnlyList<ExportQualityChoice> NamedQualities =>
+        ExportQuality.All.Select(q => new ExportQualityChoice(q.ToString(), q.Dpi, T(q.Hint))).ToList();
 
     private static IReadOnlyList<ExportQualityChoice> QualitiesFor(ComicProject? project) =>
         project?.ExportWidthPx is { } width
-            ? [new ExportQualityChoice($"This comic's size ({width} px wide)", null, "the size it was set up to be posted at"), .. NamedQualities]
+            ? [new ExportQualityChoice(T("This comic's size ({0} px wide)", width), null, T("the size it was set up to be posted at")), .. NamedQualities]
             : NamedQualities;
 
     private static ExportQualityChoice DefaultQuality(IReadOnlyList<ExportQualityChoice> choices) =>
@@ -163,9 +165,9 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<ExportImageChoice> ExportImageFormats { get; } =
     [
-        new(PageImageFormat.Png, "PNG", "exact, the usual choice"),
-        new(PageImageFormat.Jpeg, "JPEG", "smaller files, very slightly soft"),
-        new(PageImageFormat.WebP, "WebP", "smallest files; not every site takes it")
+        new(PageImageFormat.Png, "PNG", T("exact, the usual choice")),
+        new(PageImageFormat.Jpeg, "JPEG", T("smaller files, very slightly soft")),
+        new(PageImageFormat.WebP, "WebP", T("smallest files; not every site takes it"))
     ];
 
     public ExportImageChoice SelectedExportImageFormat
@@ -207,23 +209,25 @@ public sealed partial class MainWindowViewModel
 
             var source = ExportSourceNow(withArt: false);
             var pages = options.Pages ?? Enumerable.Range(0, source.Pages.Count).ToList();
-            var which = pages.Count == source.Pages.Count ? pages.Count == 1 ? "The one page" : $"All {pages.Count} pages"
-                : pages.Count == 1 ? $"Page {pages[0] + 1}" : $"{pages.Count} pages ({PageRanges.Describe(pages)})";
+            var which = pages.Count == source.Pages.Count ? Tn(pages.Count, "The one page", "All {0} pages")
+                : pages.Count == 1 ? T("Page {0}", pages[0] + 1) : Tn(pages.Count, "{0} page ({1})", "{0} pages ({1})", PageRanges.Describe(pages));
             switch (options.Kind)
             {
                 case ExportKind.Pdf:
-                    return $"{which}, as one PDF file.";
+                    return T("{0}, as one PDF file.", which);
                 case ExportKind.Strip:
                 {
                     var (width, height) = ComicExport.PixelSize(source, options);
-                    return $"{which}, as one picture {width} × {height} px.";
+                    return T("{0}, as one picture {1} × {2} px.", which, width, height);
                 }
                 default:
                 {
                     var (width, height) = ComicExport.PixelSize(source, options, pages[0]);
-                    var each = pages.Count == 1 ? "" : " each";
-                    var where = options.Kind == ExportKind.Cbz ? "in one CBZ file" : pages.Count == 1 ? "as one picture" : "as numbered pictures in a new folder";
-                    return $"{which}, {where}: {width} × {height} px{each}.";
+                    // Whole sentences, so each can be put another way round in another language.
+                    return options.Kind == ExportKind.Cbz
+                        ? pages.Count == 1 ? T("{0}, in one CBZ file: {1} × {2} px.", which, width, height) : T("{0}, in one CBZ file: {1} × {2} px each.", which, width, height)
+                        : pages.Count == 1 ? T("{0}, as one picture: {1} × {2} px.", which, width, height)
+                        : T("{0}, as numbered pictures in a new folder: {1} × {2} px each.", which, width, height);
                 }
             }
         }
@@ -361,9 +365,9 @@ public sealed partial class MainWindowViewModel
             {
                 using var cancel = _exportCancel = new CancellationTokenSource();
                 ExportProgress = 0;
-                ExportProgressText = "Exporting…";
+                ExportProgressText = T("Exporting…");
                 IsExporting = true;
-                ShowNotice("Exporting…");
+                ShowNotice(T("Exporting…"));
                 try
                 {
                     var progress = new UiProgress(p => ReportExportProgress(cancel, p));
@@ -385,12 +389,12 @@ public sealed partial class MainWindowViewModel
         catch (OperationCanceledException)
         {
             AppLog.Info($"Export of {what} to {path} was cancelled.");
-            ShowNotice("Export cancelled.");
+            ShowNotice(T("Export cancelled."));
         }
         catch (Exception e) when (IsFileProblem(e) || e is InvalidOperationException)
         {
             AppLog.Error($"Export of {what} to {path} failed.", e);
-            ShowExportProblem($"Couldn't export: {e.Message}");
+            ShowExportProblem(T("Couldn't export: {0}", e.Message));
         }
     }
 
@@ -416,7 +420,7 @@ public sealed partial class MainWindowViewModel
         if (!IsExporting || !ReferenceEquals(run, _exportCancel)) // a late report from an export that's over
             return;
         ExportProgress = progress.Total > 0 ? (double)progress.Done / progress.Total : 0;
-        ExportProgressText = $"Exporting page {Math.Min(progress.Done + 1, progress.Total)} of {progress.Total}…";
+        ExportProgressText = T("Exporting page {0} of {1}…", Math.Min(progress.Done + 1, progress.Total), progress.Total);
         ShowNotice(ExportProgressText);
     }
 
@@ -429,18 +433,18 @@ public sealed partial class MainWindowViewModel
         var name = string.Join("_", source.Title.Split(Path.GetInvalidFileNameChars())).Trim();
         if (ComicExport.WritesFolder(options, source.Pages.Count))
         {
-            var folder = await _dialogs.PickSaveLocationAsync("Export the pages into a new folder", $"{name} pages");
+            var folder = await _dialogs.PickSaveLocationAsync(T("Export the pages into a new folder"), Tc("folder name", "{0} pages", name));
             return folder is null ? null : ComicProject.FreeFolder(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)));
         }
 
         var extension = ComicExport.Extension(options);
-        var onePage = options.Pages is [var index] ? $" - page {index + 1}" : "";
+        var onePage = options.Pages is [var index] ? " - " + Tc("file name", "page {0}", index + 1) : "";
         var (title, suggested, type) = options.Kind switch
         {
-            ExportKind.Pdf => (pageCount == source.Pages.Count ? "Export all pages as PDF" : "Export as PDF", $"{name}{onePage}.pdf", "PDF document"),
-            ExportKind.Cbz => ("Export as a comic archive", $"{name}{onePage}.cbz", "Comic book archive"),
-            ExportKind.Strip => ("Export as one long strip", $"{name} - strip.{extension}", $"{extension.ToUpperInvariant()} image"),
-            _ => ($"Export this page as {extension.ToUpperInvariant()}", $"{name}{onePage}.{extension}", $"{extension.ToUpperInvariant()} image")
+            ExportKind.Pdf => (pageCount == source.Pages.Count ? T("Export all pages as PDF") : T("Export as PDF"), $"{name}{onePage}.pdf", T("PDF document")),
+            ExportKind.Cbz => (T("Export as a comic archive"), $"{name}{onePage}.cbz", T("Comic book archive")),
+            ExportKind.Strip => (T("Export as one long strip"), $"{name} - {Tc("file name", "strip")}.{extension}", T("{0} image", extension.ToUpperInvariant())),
+            _ => (T("Export this page as {0}", extension.ToUpperInvariant()), $"{name}{onePage}.{extension}", T("{0} image", extension.ToUpperInvariant()))
         };
         var path = await _dialogs.PickExportFileAsync(title, suggested, extension, type);
         // A picture file is the kind its name says, so a name typed without one gets the chosen kind's.

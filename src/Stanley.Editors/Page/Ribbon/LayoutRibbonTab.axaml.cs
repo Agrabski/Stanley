@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -23,7 +24,7 @@ public partial class LayoutRibbonTab : UserControl
                 Padding = new Avalonia.Thickness(3),
                 Content = new LayoutPresetPreview { Preset = preset, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
-            ToolTip.SetTip(button, $"{preset.Name} - existing panels and their bubbles move into the new slots in reading order");
+            ToolTip.SetTip(button, T("{0} - existing panels and their bubbles move into the new slots in reading order", T(preset.Name)));
             button.Click += (_, _) => ViewModel?.ApplyLayoutCommand.Execute(preset);
             LayoutGallery.Children.Add(button);
         }

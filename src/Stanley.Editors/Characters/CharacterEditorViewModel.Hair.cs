@@ -4,6 +4,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.StickerLibrary;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -50,20 +51,20 @@ public sealed partial class CharacterEditorViewModel
     /// </summary>
     public string HairCurrent => HairName(LookWorking);
 
-    public string HairTip => $"Hair: {HairCurrent}";
+    public string HairTip => T("Hair: {0}", HairCurrent);
 
     /// <summary>What the Hair button says <paramref name="character"/> wears.</summary>
     public static string HairName(CharacterDefinition character)
     {
         var worn = HairEditing.WornHairdo(character);
         if (worn.Count == 0)
-            return "None";
+            return T("None");
         if (Hairstyles.Matching(character) is { } style)
-            return style.Name;
+            return T(style.Name);
         if (worn.Count == 1 && character.Stickers.TryGetValue(StickerSlots.Hair, out var whole) && whole.Count == 1
             && character.Wardrobe.Find(worn[0]) is { } only)
-            return only.Sticker.Name;
-        return "Own mix";
+            return T(only.Sticker.Name);
+        return T("Own mix");
     }
 
     // ---------------------------------------------------------------- the flyout's tabs
@@ -87,7 +88,7 @@ public sealed partial class CharacterEditorViewModel
 
     /// <summary>Hairstyles · Top · Fringe · Sides · Back · Extras · Streaks.</summary>
     public IReadOnlyList<HairTab> HairTabs =>
-        HairTabKeys.Select(key => new HairTab(key, key == HairstylesTabKey ? "Hairstyles" : StickerSlots.Get(key).Label, key == _hairTab)).ToList();
+        HairTabKeys.Select(key => new HairTab(key, key == HairstylesTabKey ? T("Hairstyles") : T(StickerSlots.Get(key).Label), key == _hairTab)).ToList();
 
     /// <summary>
     /// What the flyout shows under its tabs: the <see cref="HairstyleGallery"/>, or a piece
@@ -107,18 +108,18 @@ public sealed partial class CharacterEditorViewModel
         var pose = StagePose;
         var worn = HairEditing.WornHairdo(character);
         var matching = Hairstyles.Matching(character);
-        var choices = new List<HairstyleChoice> { new("Bald", null, null, TakeHairOff(character), worn.Count == 0, pose) };
+        var choices = new List<HairstyleChoice> { new(T("Bald"), null, null, TakeHairOff(character), worn.Count == 0, pose) };
         foreach (var style in Hairstyles.Available)
         {
             var preview = HairEditing.WearHairdo(character, Hairstyles.PiecesFor(style, character), replace: true);
-            choices.Add(new(style.Name, style, null, preview, matching?.Name == style.Name, pose));
+            choices.Add(new(T(style.Name), style, null, preview, matching?.Name == style.Name, pose));
         }
         var own = character.Wardrobe.Stickers.Values.Where(a => a.Sticker.Slot == StickerSlots.Hair)
             .OrderBy(a => a.Sticker.Name, StringComparer.CurrentCultureIgnoreCase);
         foreach (var asset in own)
         {
             // An old library hairstyle sits beside the preset of the same name: told apart by "(old)".
-            var label = Hairstyles.ForLegacy(asset.Sticker) is null ? asset.Sticker.Name : $"{asset.Sticker.Name} (old)";
+            var label = Hairstyles.ForLegacy(asset.Sticker) is null ? T(asset.Sticker.Name) : T("{0} (old)", T(asset.Sticker.Name));
             var preview = HairEditing.WearHairdo(character, [(asset, null)], replace: true);
             choices.Add(new(label, null, asset, preview, worn.Count == 1 && worn[0] == asset.Id, pose));
         }
@@ -158,7 +159,7 @@ public sealed partial class CharacterEditorViewModel
         var ownMix = Hairstyles.IsOwnMix(LookWorking);
         ApplyLook(c => HairEditing.WearHairdo(c, pieces, replace: true));
         DeselectIfTakenOff();
-        SetHairReplaced(ownMix ? new($"Replaced your hair with {name}.", pieces, Working, _currentLook) : null);
+        SetHairReplaced(ownMix ? new(T("Replaced your hair with {0}.", name), pieces, Working, _currentLook) : null);
     }
 
     /// <summary>Every slot that holds a hairdo emptied; streaks stay on.</summary>
@@ -248,7 +249,7 @@ public sealed partial class CharacterEditorViewModel
     public bool HasHairUpgrade => LegacyHair() is not null;
 
     public string? HairUpgradeText =>
-        LegacyHair() is { } found ? $"This is the old {found.Legacy.Sticker.Name} - switch to the new {found.Preset.Name} made of pieces?" : null;
+        LegacyHair() is { } found ? T("This is the old {0} - switch to the new {1} made of pieces?", T(found.Legacy.Sticker.Name), T(found.Preset.Name)) : null;
 
     /// <summary>"Switch": the old sticker becomes the hairstyle's pieces in the default look and every named look, colours kept. One undo step.</summary>
     private void SwitchHair()

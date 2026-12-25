@@ -4,6 +4,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -414,12 +415,12 @@ public sealed partial class CharacterEditorViewModel
     /// <summary>What a socket is called on the stage: "Neck", "Left shoulder" (the character's own left)...</summary>
     public static string SocketLabel(string socket) => socket switch
     {
-        ModuleSockets.Neck => "Neck",
-        ModuleSockets.LeftShoulder => "Left shoulder",
-        ModuleSockets.RightShoulder => "Right shoulder",
-        ModuleSockets.LeftHip => "Left hip",
-        ModuleSockets.RightHip => "Right hip",
-        ModuleSockets.Face => "Face",
+        ModuleSockets.Neck => T("Neck"),
+        ModuleSockets.LeftShoulder => T("Left shoulder"),
+        ModuleSockets.RightShoulder => T("Right shoulder"),
+        ModuleSockets.LeftHip => T("Left hip"),
+        ModuleSockets.RightHip => T("Right hip"),
+        ModuleSockets.Face => T("Face"),
         _ => socket
     };
 
@@ -428,11 +429,9 @@ public sealed partial class CharacterEditorViewModel
     /// <summary>The status bar's hint while editing points or sockets, or null.</summary>
     private string? PointsHint =>
         IsEditingPoints
-            ? $"Editing the {SelectedModuleName.ToLowerInvariant()}'s points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · " +
-              "double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done."
+            ? T("Editing the {0}'s points - drag a point to move it, or the outline to add one there · drag a round handle to bend the curve (Alt bends just that side) · double-click a point to make it smooth or sharp · Delete removes the point · Enter or Esc when done.", SelectedModuleNoun)
             : IsEditingSockets
-                ? $"Editing the {SelectedModuleName.ToLowerInvariant()}'s sockets - drag a dot to change where the other parts attach (left and right are the character's own) · " +
-                  $"Reset Sockets puts them back where the shape puts them · Esc when done."
+                ? T("Editing the {0}'s sockets - drag a dot to change where the other parts attach (left and right are the character's own) · Reset Sockets puts them back where the shape puts them · Esc when done.", SelectedModuleNoun)
                 : null;
 
     private void RaisePointsChanged()

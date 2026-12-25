@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.FontGroup"
              x:DataType="local:PageEditorViewModel">
@@ -15,18 +16,18 @@
         <ComboBox Name="FontBox" Classes="fontBox" Margin="0,0,3,0" ItemsSource="{Binding FontBoxItems}" SelectedItem="{Binding SelectedFont}"
                   PlaceholderText="{Binding FontPlaceholder}" ToolTip.Tip="{Binding FontTip}" />
         <local:FontSizeBox Name="SizeBox" Margin="0,0,3,0" Value="{Binding TextSizePt}" Sizes="{Binding TextSizeChoices}" Command="{Binding SetTextSizeCommand}"
-                           ToolTip.Tip="Font Size - in points, as in Word: pick one, or type any size and press Enter" />
-        <Button Name="BiggerButton" Classes="small" Command="{Binding BiggerTextCommand}" ToolTip.Tip="Bigger letters" FontWeight="SemiBold">A+</Button>
-        <Button Name="SmallerButton" Classes="small" Command="{Binding SmallerTextCommand}" ToolTip.Tip="Smaller letters">A−</Button>
+                           ToolTip.Tip="{l:T 'Font Size - in points, as in Word: pick one, or type any size and press Enter'}" />
+        <Button Name="BiggerButton" Classes="small" Command="{Binding BiggerTextCommand}" ToolTip.Tip="{l:T 'Bigger letters'}" FontWeight="SemiBold">A+</Button>
+        <Button Name="SmallerButton" Classes="small" Command="{Binding SmallerTextCommand}" ToolTip.Tip="{l:T 'Smaller letters'}">A−</Button>
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="1">
-        <ToggleButton Name="BoldButton" Classes="small" IsChecked="{Binding IsTextBold}" ToolTip.Tip="Bold - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Bold" FontWeight="Bold" Focusable="False">B</ToggleButton>
-        <ToggleButton Name="ItalicButton" Classes="small" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="Italic - the selected words while typing, else the whole bubble or text" local:Shortcut.For="Italic" FontStyle="Italic" Focusable="False">I</ToggleButton>
-        <RadioButton Name="AlignLeftButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignLeft}" ToolTip.Tip="Line up on the left"><PathIcon Data="{StaticResource AlignLeftIcon}" /></RadioButton>
-        <RadioButton Name="AlignCenterButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignCenter}" ToolTip.Tip="Centre each line"><PathIcon Data="{StaticResource AlignCenterIcon}" /></RadioButton>
-        <RadioButton Name="AlignRightButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignRight}" ToolTip.Tip="Line up on the right"><PathIcon Data="{StaticResource AlignRightIcon}" /></RadioButton>
+        <ToggleButton Name="BoldButton" Classes="small" IsChecked="{Binding IsTextBold}" ToolTip.Tip="{l:T 'Bold - the selected words while typing, else the whole bubble or text'}" local:Shortcut.For="Bold" FontWeight="Bold" Focusable="False">B</ToggleButton>
+        <ToggleButton Name="ItalicButton" Classes="small" IsChecked="{Binding IsTextItalic}" ToolTip.Tip="{l:T 'Italic - the selected words while typing, else the whole bubble or text'}" local:Shortcut.For="Italic" FontStyle="Italic" Focusable="False">I</ToggleButton>
+        <RadioButton Name="AlignLeftButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignLeft}" ToolTip.Tip="{l:T 'Line up on the left'}"><PathIcon Data="{StaticResource AlignLeftIcon}" /></RadioButton>
+        <RadioButton Name="AlignCenterButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignCenter}" ToolTip.Tip="{l:T 'Centre each line'}"><PathIcon Data="{StaticResource AlignCenterIcon}" /></RadioButton>
+        <RadioButton Name="AlignRightButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsTextAlignRight}" ToolTip.Tip="{l:T 'Line up on the right'}"><PathIcon Data="{StaticResource AlignRightIcon}" /></RadioButton>
       </StackPanel>
     </StackPanel>
-    <TextBlock Classes="groupLabel" Text="Font" />
+    <TextBlock Classes="groupLabel" Text="{l:T 'Font'}" />
   </DockPanel>
 </UserControl>

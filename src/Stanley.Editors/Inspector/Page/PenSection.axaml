@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.PenSection"
              x:DataType="local:PageEditorViewModel">
@@ -25,42 +26,38 @@
   <Border Classes="inspectorSection">
     <StackPanel Spacing="6">
       <TextBlock Name="PenHeader" Classes="sectionHeader" Text="{Binding ShapeStylesLabel}" />
-      <TextBlock Classes="inspectorHint" Text="How the next shape you draw looks." />
+      <TextBlock Classes="inspectorHint" Text="{l:T 'How the next shape you draw looks.'}" />
       <UniformGrid Columns="2" ColumnSpacing="4">
-        <local:ColorMenuButton Name="PenFillButton" Label="Fill"
+        <local:ColorMenuButton Name="PenFillButton" Label="{l:T 'Fill'}"
                                Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
                                IsEnabled="{Binding CanUseShapeStyles}"
-                               Command="{Binding SetFillColorCommand}" NoneLabel="No Fill"
-                               MoreLabel="More Fill Colors…"
+                               Command="{Binding SetFillColorCommand}" NoneLabel="{l:T 'No Fill'}"
+                               MoreLabel="{l:T 'More Fill Colors…'}"
                                CurrentColor="{Binding CurrentShapeStyle.Fill}"
-                               ToolTip.Tip="Shape Fill - the colour inside the closed shapes you draw next" />
-        <local:ColorMenuButton Name="PenOutlineButton" Label="Outline"
+                               ToolTip.Tip="{l:T 'Shape Fill - the colour inside the closed shapes you draw next'}" />
+        <local:ColorMenuButton Name="PenOutlineButton" Label="{l:T 'Outline'}"
                                Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
                                IsEnabled="{Binding CanUseShapeStyles}"
-                               Command="{Binding SetStrokeColorCommand}" NoneLabel="No Outline"
-                               MoreLabel="More Outline Colors…"
+                               Command="{Binding SetStrokeColorCommand}" NoneLabel="{l:T 'No Outline'}"
+                               MoreLabel="{l:T 'More Outline Colors…'}"
                                CurrentColor="{Binding CurrentShapeStyle.Stroke}"
                                WeightCommand="{Binding SetStrokeWeightCommand}"
                                CurrentWeight="{Binding CurrentShapeStyle.StrokeWidthMm}"
                                DashCommand="{Binding SetStrokeDashCommand}"
                                CurrentDash="{Binding CurrentShapeStyle.Dash}"
-                               ToolTip.Tip="Shape Outline - the colour, weight and dashes of what you draw next" />
+                               ToolTip.Tip="{l:T 'Shape Outline - the colour, weight and dashes of what you draw next'}" />
       </UniformGrid>
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Layer" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Layer'}" />
         <UniformGrid Columns="2" ColumnSpacing="4">
           <RadioButton Name="PenBehindButton" Classes="inspectorButton" GroupName="InspectorPenLayer"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsElementBehind}"
-                       ToolTip.Tip="Background - scenery, drawn behind the panel's characters">
-            Behind
-          </RadioButton>
+                       ToolTip.Tip="{l:T 'Background - scenery, drawn behind the panel\'s characters'}" Content="{l:T 'Behind'}" />
           <RadioButton Name="PenInFrontButton" Classes="inspectorButton" GroupName="InspectorPenLayer"
                        Theme="{StaticResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch"
                        IsChecked="{Binding IsElementInFront}"
-                       ToolTip.Tip="Foreground - drawn in front of the panel's characters (bubbles stay on top)">
-            In front
-          </RadioButton>
+                       ToolTip.Tip="{l:T 'Foreground - drawn in front of the panel\'s characters (bubbles stay on top)'}" Content="{l:T 'In front'}" />
         </UniformGrid>
       </DockPanel>
     </StackPanel>

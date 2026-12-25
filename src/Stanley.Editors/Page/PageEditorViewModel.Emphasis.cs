@@ -3,6 +3,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -87,6 +88,6 @@ public sealed partial class PageEditorViewModel
         EditElementInPanel(document, panelId, index, e => e is TextElement text
             ? TextEditing.SetText(text, value, emphasis) is { IsValid: true } set
                 ? EditResult<PanelElement>.Success(SizedToText(set.Value, Bounds(document.Panels[panelId])))
-                : EditResult<PanelElement>.Failure($"Text can't exceed {TextEditing.MaxTextLength} characters.")
-            : EditResult<PanelElement>.Failure("That isn't text."));
+                : EditResult<PanelElement>.Failure(T("Text can't exceed {0} characters.", TextEditing.MaxTextLength))
+            : EditResult<PanelElement>.Failure(T("That isn't text.")));
 }

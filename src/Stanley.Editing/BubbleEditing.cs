@@ -3,6 +3,7 @@ using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -23,7 +24,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> Create(Rect2D bounds, BubbleStylePreset style)
     {
         if (bounds.Width < MinWidthMm || bounds.Height < MinHeightMm)
-            return EditResult<Bubble>.Failure($"A bubble must be at least {MinWidthMm}x{MinHeightMm}mm.");
+            return EditResult<Bubble>.Failure(T("A bubble must be at least {0}x{1}mm.", MinWidthMm, MinHeightMm));
 
         return EditResult<Bubble>.Success(new Bubble(
             BubbleId.New(),
@@ -37,7 +38,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> Resize(Bubble bubble, Rect2D newBounds)
     {
         if (newBounds.Width < MinWidthMm || newBounds.Height < MinHeightMm)
-            return EditResult<Bubble>.Failure($"A bubble must be at least {MinWidthMm}x{MinHeightMm}mm.");
+            return EditResult<Bubble>.Failure(T("A bubble must be at least {0}x{1}mm.", MinWidthMm, MinHeightMm));
 
         var currentBounds = AnchorRing.BoundingBox(bubble.Shape.Anchors);
         var rescaled = AnchorRing.Rescale(bubble.Shape.Anchors, currentBounds, newBounds);
@@ -77,7 +78,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> RemoveTail(Bubble bubble, int tailIndex)
     {
         if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
-            return EditResult<Bubble>.Failure("No such tail.");
+            return EditResult<Bubble>.Failure(T("No such tail."));
 
         var tails = bubble.Tails.Where((_, i) => i != tailIndex).ToList();
         return EditResult<Bubble>.Success(bubble with { Tails = tails });
@@ -86,7 +87,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> MoveTailTarget(Bubble bubble, int tailIndex, Point2D newTarget)
     {
         if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
-            return EditResult<Bubble>.Failure("No such tail.");
+            return EditResult<Bubble>.Failure(T("No such tail."));
 
         var tails = bubble.Tails.ToList();
         tails[tailIndex] = tails[tailIndex] with { Target = newTarget };
@@ -97,7 +98,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> SlideTailAttachment(Bubble bubble, int tailIndex, Point2D pointer)
     {
         if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
-            return EditResult<Bubble>.Failure("No such tail.");
+            return EditResult<Bubble>.Failure(T("No such tail."));
 
         var attachmentT = AnchorRing.NearestT(bubble.Shape.Anchors, pointer);
         var tails = bubble.Tails.ToList();
@@ -118,7 +119,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> BendTail(Bubble bubble, int tailIndex, Point2D pointer)
     {
         if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
-            return EditResult<Bubble>.Failure("No such tail.");
+            return EditResult<Bubble>.Failure(T("No such tail."));
 
         var tail = bubble.Tails[tailIndex];
         var from = AnchorRing.PointAt(bubble.Shape.Anchors, tail.AttachmentT);
@@ -134,7 +135,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> SetTailCurved(Bubble bubble, int tailIndex, bool curved)
     {
         if (tailIndex < 0 || tailIndex >= bubble.Tails.Count)
-            return EditResult<Bubble>.Failure("No such tail.");
+            return EditResult<Bubble>.Failure(T("No such tail."));
         var tail = bubble.Tails[tailIndex];
         if (!curved || tail.Bend != 0)
             return SetTailBend(bubble, tailIndex, curved ? tail.Bend : 0);
@@ -300,7 +301,7 @@ public static class BubbleEditing
     public static EditResult<Bubble> SetText(Bubble bubble, string text, IReadOnlyList<EmphasisSpan>? emphasis)
     {
         if (text.Length > MaxTextLength)
-            return EditResult<Bubble>.Failure($"Bubble text can't exceed {MaxTextLength} characters.");
+            return EditResult<Bubble>.Failure(T("Bubble text can't exceed {0} characters.", MaxTextLength));
 
         return EditResult<Bubble>.Success(bubble with { Text = text, Emphasis = EmphasisSpans.Normalize(emphasis, text.Length) });
     }

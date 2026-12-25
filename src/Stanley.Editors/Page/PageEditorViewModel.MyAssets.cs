@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Storage;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -62,7 +63,7 @@ public sealed partial class PageEditorViewModel
     public bool CanKeepAll => Packs != null && KeepableSelection() is var (characters, groups) && characters.Count + groups.Count >= 2;
 
     /// <summary>"Keep 2 characters, 1 group" - it says what, as a loose shape or a bubble in the selection can't be kept by itself.</summary>
-    public string KeepAllText => KeepableSelection() is var (characters, groups) ? $"Keep {ComicPacks.Contents(characters.Count, groups.Count)}" : "";
+    public string KeepAllText => KeepableSelection() is var (characters, groups) ? T("Keep {0}", ComicPacks.Contents(characters.Count, groups.Count)) : "";
 
     public bool HasMyAssetsProperties => IsGroupKeepable || CanKeepAll;
 
@@ -173,17 +174,17 @@ public sealed partial class PageEditorViewModel
     /// <summary>Keeps the panel's background in My Assets, with its picture. The page isn't changed. False, with the reason, if it can't.</summary>
     public bool KeepBackgroundInMyAssets(PanelId panelId)
     {
-        if (!CanKeepBackgroundOf(panelId) || BackgroundAsset.From(BackgroundId.New(), MyAssets!.Backgrounds.NextName("Background"), Working.Panels[panelId].Background, PictureSnapshot) is not { } own)
+        if (!CanKeepBackgroundOf(panelId) || BackgroundAsset.From(BackgroundId.New(), MyAssets!.Backgrounds.NextName(T("Background")), Working.Panels[panelId].Background, PictureSnapshot) is not { } own)
             return false;
         try
         {
             MyAssets.Backgrounds.Keep(own, out var undo);
-            MyAssets.Announce($"{own.Name} saved to My Assets", undo);
+            MyAssets.Announce(T("{0} saved to My Assets", own.Name), undo);
             return true;
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Apply(EditResult<PageDocument>.Failure($"Couldn't keep it in My Assets: {e.Message}"));
+            Apply(EditResult<PageDocument>.Failure(T("Couldn't keep it in My Assets: {0}", e.Message)));
             return false;
         }
     }
@@ -231,9 +232,9 @@ public sealed partial class PageEditorViewModel
         SelectedGroupState = group is null ? KeptState.NotKept : KeptAssets.StateOf(group, copy, there, PictureSnapshot);
         SelectedGroupKeptText = SelectedGroupState switch
         {
-            KeptState.Kept => $"Kept as {there!.Group.Name}",
-            KeptState.ChangedHere => $"Changed just here - not in {there!.Group.Name} in My Assets",
-            KeptState.Different => $"Different from {there!.Group.Name} in My Assets",
+            KeptState.Kept => T("Kept as {0}", there!.Group.Name),
+            KeptState.ChangedHere => T("Changed just here - not in {0} in My Assets", there!.Group.Name),
+            KeptState.Different => T("Different from {0} in My Assets", there!.Group.Name),
             _ => ""
         };
         SelectedGroupUpdate = group != null && SelectedGroupState is KeptState.ChangedInMyAssets or KeptState.ChangedInBoth
@@ -341,7 +342,7 @@ public sealed partial class PageEditorViewModel
             || WriteToMyAssets(group, asNew) is not { } written)
             return null;
         var forget = RecordKept(panelId, group, written.Kept);
-        myAssets.Announce($"{written.Kept.Name} saved to My Assets", written.Undo is null ? null : () =>
+        myAssets.Announce(T("{0} saved to My Assets", written.Kept.Name), written.Undo is null ? null : () =>
         {
             written.Undo();
             forget();
@@ -366,7 +367,7 @@ public sealed partial class PageEditorViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Apply(EditResult<PageDocument>.Failure($"Couldn't keep it in My Assets: {e.Message}"));
+            Apply(EditResult<PageDocument>.Failure(T("Couldn't keep it in My Assets: {0}", e.Message)));
             return null;
         }
     }

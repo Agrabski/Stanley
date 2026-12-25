@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.StickerLibrary;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -109,10 +110,10 @@ public sealed partial class CharacterEditorViewModel
         var worn = character.Stickers.TryGetValue(slot, out var ids) ? ids : [];
         var pose = StagePose;
         // "Star ×3, HELLO": copies of one design counted, not listed. Each choice's tooltip says a click puts it on over this.
-        var current = worn.Count == 0 ? "None" : string.Join(", ", worn.Select(id => character.Wardrobe.Find(id)?.Sticker.Name ?? "?")
-            .GroupBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Count() > 1 ? $"{g.Key} ×{g.Count()}" : g.Key));
+        var current = worn.Count == 0 ? T("None") : string.Join(", ", worn.Select(id => character.Wardrobe.Find(id)?.Sticker.Name ?? "?")
+            .GroupBy(n => n, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Count() > 1 ? $"{T(g.Key)} ×{g.Count()}" : T(g.Key)));
         var holding = worn.Count == 0 ? null : current;
-        var choices = new List<StickerChoice> { new("None", slot, LookEditing.ClearSlot(character, slot), null, null, worn.Count == 0, pose) };
+        var choices = new List<StickerChoice> { new(T("None"), slot, LookEditing.ClearSlot(character, slot), null, null, worn.Count == 0, pose) };
         var owned = character.Wardrobe.Stickers.Values.Where(a => a.Sticker.Slot == slot).OrderBy(a => a.Sticker.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var library = Stanley.StickerLibrary.StickerLibrary.ForSlot(slot).ToList();
         if (info.StampsCopies)
@@ -126,21 +127,21 @@ public sealed partial class CharacterEditorViewModel
             var seen = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
             var byWear = worn.Select(id => character.Wardrobe.Find(id)).OfType<StickerAsset>().Concat(owned);
             foreach (var asset in byWear.Where(a => (!StickerCopies.IsPlaceable(a.Sticker) || !libraryNames.Contains(a.Sticker.Name)) && seen.Add(a.Sticker.Name)))
-                choices.Add(new(asset.Sticker.Name, slot, LookEditing.Wear(character, asset), asset, null, IsWornDesign(character, slot, asset.Sticker.Name), pose, holding));
+                choices.Add(new(T(asset.Sticker.Name), slot, LookEditing.Wear(character, asset), asset, null, IsWornDesign(character, slot, asset.Sticker.Name), pose, holding));
             foreach (var item in library.Where(l => seen.Add(l.Name)))
-                choices.Add(new(item.Name, slot, LookEditing.Wear(character, item.Preview), null, item, IsWornDesign(character, slot, item.Name), pose, holding));
+                choices.Add(new(T(item.Name), slot, LookEditing.Wear(character, item.Preview), null, item, IsWornDesign(character, slot, item.Name), pose, holding));
         }
         else
         {
             foreach (var asset in owned)
-                choices.Add(new(asset.Sticker.Name, slot, LookEditing.Wear(character, asset), asset, null, worn.Contains(asset.Id), pose, holding));
+                choices.Add(new(T(asset.Sticker.Name), slot, LookEditing.Wear(character, asset), asset, null, worn.Contains(asset.Id), pose, holding));
             var ownedSources = owned.Select(a => a.Sticker.Source).OfType<string>().ToHashSet();
             foreach (var item in library.Where(l => !ownedSources.Contains(Stanley.StickerLibrary.StickerLibrary.SourcePrefix + l.Key)))
-                choices.Add(new(item.Name, slot, LookEditing.Wear(character, item.Preview), null, item, false, pose, holding));
+                choices.Add(new(T(item.Name), slot, LookEditing.Wear(character, item.Preview), null, item, false, pose, holding));
         }
         return new(info, current, choices, WearCommand, DrawYourOwnCommand, ImportArtCommand, slot == StickerSlots.Print ? WearTextCommand : null)
         {
-            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(a.Sticker.Name, slot, LookEditing.Wear(character, a), a, null, false, pose, holding, IsKept: true)).ToList()
+            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(T(a.Sticker.Name), slot, LookEditing.Wear(character, a), a, null, false, pose, holding, IsKept: true)).ToList()
         };
     }
 
@@ -220,7 +221,7 @@ public sealed partial class CharacterEditorViewModel
     {
         const string slot = StickerSlots.Eyes;
         var character = LookWorking;
-        var info = StickerSlots.Get(slot) with { Label = side == LimbSide.Left ? "Left eye" : "Right eye" };
+        var info = StickerSlots.Get(slot) with { Label = side == LimbSide.Left ? T("Left eye") : T("Right eye") };
         var pose = StagePose;
         var currentId = LookEditing.EyeSticker(character, side)?.Id;
         var owned = character.Wardrobe.Stickers.Values.Where(a => a.Sticker.Slot == slot)
@@ -235,15 +236,15 @@ public sealed partial class CharacterEditorViewModel
             // Already worn on the other side, it needs a copy of its own - resolved here so the
             // preview and the click (SelectSticker) agree on which id actually gets worn.
             var target = LookEditing.ResolveForSide(character, asset, side);
-            choices.Add(new(asset.Sticker.Name, slot, LookEditing.WearOnSide(character, target, side), target, null, isCurrent, pose));
+            choices.Add(new(T(asset.Sticker.Name), slot, LookEditing.WearOnSide(character, target, side), target, null, isCurrent, pose));
         }
         var ownedSources = owned.Select(a => a.Sticker.Source).OfType<string>().ToHashSet();
         foreach (var item in Stanley.StickerLibrary.StickerLibrary.ForSlot(slot).Where(l => !ownedSources.Contains(Stanley.StickerLibrary.StickerLibrary.SourcePrefix + l.Key)))
-            choices.Add(new(item.Name, slot, LookEditing.WearOnSide(character, item.Preview, side), null, item, false, pose));
-        var currentName = currentId is { } id && character.Wardrobe.Find(id) is { } cur ? cur.Sticker.Name : "None";
+            choices.Add(new(T(item.Name), slot, LookEditing.WearOnSide(character, item.Preview, side), null, item, false, pose));
+        var currentName = currentId is { } id && character.Wardrobe.Find(id) is { } cur ? T(cur.Sticker.Name) : T("None");
         return new(info, currentName, choices, side == LimbSide.Left ? WearLeftEyeCommand : WearRightEyeCommand)
         {
-            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(a.Sticker.Name, slot, LookEditing.WearOnSide(character, a, side), a, null, false, pose, IsKept: true)).ToList()
+            MyAssets = KeptFor(slot, character).Select(a => new StickerChoice(T(a.Sticker.Name), slot, LookEditing.WearOnSide(character, a, side), a, null, false, pose, IsKept: true)).ToList()
         };
     }
 
@@ -301,6 +302,7 @@ public sealed partial class CharacterEditorViewModel
             _previewExpression = value;
             _previewEyeLeft = _previewEyeRight = null; // a whole-face preset starts both eyes fresh
             OnPropertyChanged();
+            OnPropertyChanged(nameof(PreviewExpressionName));
             RaisePreviewPoseChanged();
         }
     }
@@ -326,6 +328,9 @@ public sealed partial class CharacterEditorViewModel
         }
     }
 
+    /// <summary>The previewed expression's name in the UI's language, for the Preview button.</summary>
+    public string PreviewExpressionName => T(_previewExpression.Name);
+
     /// <summary>Every expression, as a close-up of this character.</summary>
     public IReadOnlyList<ExpressionPresetChoice> PreviewExpressionChoices
     {
@@ -338,7 +343,7 @@ public sealed partial class CharacterEditorViewModel
 
     /// <summary>The eyes' variant vocabulary (docs/sticker-system.md §7), for the split "Left eye"/"Right eye" expression dropdowns.</summary>
     public IReadOnlyList<EyeExpressionOption> EyeExpressionOptions { get; } =
-        ExpressionPresets.Vocabulary[StickerSlots.Eyes].Select(v => new EyeExpressionOption(v, ExpressionPresets.VariantName(StickerSlots.Eyes, v))).ToList();
+        ExpressionPresets.Vocabulary[StickerSlots.Eyes].Select(v => new EyeExpressionOption(v, T(ExpressionPresets.VariantName(StickerSlots.Eyes, v)))).ToList();
 
     /// <summary>The left eye's previewed expression, once split - the whole-face preset's until picked separately.</summary>
     public string PreviewLeftEye
@@ -373,9 +378,9 @@ public sealed partial class CharacterEditorViewModel
         {
             var missing = CharacterLooks.Resolve(LookWorking).Stickers
                 .Where(w => _previewExpression.Variants.TryGetValue(w.Slot, out var v) && v != ExpressionPresets.Neutral && !w.Asset.Sticker.Variants.Contains(v))
-                .Select(w => $"{w.Asset.Sticker.Name} ({StickerSlots.Get(w.Slot).Label.ToLowerInvariant()}) has no \"{_previewExpression.Variants[w.Slot]}\"")
+                .Select(w => T("{0} ({1}) has no \"{2}\"", T(w.Asset.Sticker.Name), T(StickerSlots.Get(w.Slot).Label).ToLowerInvariant(), _previewExpression.Variants[w.Slot]))
                 .ToList();
-            return missing.Count == 0 ? null : string.Join("; ", missing) + " - showing neutral.";
+            return missing.Count == 0 ? null : string.Join("; ", missing) + T(" - showing neutral.");
         }
     }
 
@@ -424,7 +429,7 @@ public sealed partial class CharacterEditorViewModel
     }
 
     private ColorSlotEditor NewColorEditor(string slot) =>
-        new(this, slot, Palette(slot).Select(p => new ColorSwatchChoice(slot, p.Name, p.Color)).ToList());
+        new(this, slot, Palette(slot).Select(p => new ColorSwatchChoice(slot, T(p.Name), p.Color)).ToList());
 
     private static void RefreshColorEditor(ColorSlotEditor editor, CharacterDefinition character, CharacterLook look)
     {
@@ -507,7 +512,7 @@ public sealed partial class CharacterEditorViewModel
     {
         if (file.IsSvg ? Stanley.Rendering.StickerSvg.Parse(file) is null : !Stanley.Rendering.ArtFiles.IsImage(file))
         {
-            ShowMessage(file.IsSvg ? $"Couldn't import {fileName}: {Stanley.Rendering.StickerSvg.Problem(file)}." : $"Couldn't read {fileName} as a PNG tile.");
+            ShowMessage(file.IsSvg ? T("Couldn't import {0}: {1}.", fileName, Stanley.Rendering.StickerSvg.Problem(file)) : T("Couldn't read {0} as a PNG tile.", fileName));
             return false;
         }
         SetTile(slot, NewTileName(Path.GetFileNameWithoutExtension(fileName), file, texture), file, texture);
@@ -532,18 +537,31 @@ public sealed partial class CharacterEditorViewModel
 
     public static string ColorSlotLabel(string slot) => slot switch
     {
-        CharacterDefinition.SkinSlot => "Skin",
-        _ when ModuleNames.PartOfColorSlot(slot) is { } part => ModuleNames.Title(part),
-        "accent" => "Accents",
-        StickerSlots.EyesLeft => "Left eye",
-        StickerSlots.EyesRight => "Right eye",
-        StickerSlots.HairTop => "Top",
-        StickerSlots.HairFringe => "Fringe",
-        StickerSlots.HairSides => "Sides",
-        StickerSlots.HairBack => "Back",
-        StickerSlots.HairExtras => "Extras",
-        _ when StickerSlots.IsStreakColorKey(slot) => "Streak",
-        _ when StickerSlots.IsStickerColorKey(slot) => "This one",
+        CharacterDefinition.SkinSlot => T("Skin"),
+        _ when ModuleNames.PartOfColorSlot(slot) is { } part => ModuleNames.Label(part),
+        "accent" => T("Accents"),
+        StickerSlots.EyesLeft => T("Left eye"),
+        StickerSlots.EyesRight => T("Right eye"),
+        StickerSlots.HairTop => T("Top"),
+        StickerSlots.HairFringe => T("Fringe"),
+        StickerSlots.HairSides => T("Sides"),
+        StickerSlots.HairBack => T("Back"),
+        StickerSlots.HairExtras => T("Extras"),
+        _ when StickerSlots.IsStreakColorKey(slot) => T("Streak"),
+        _ when StickerSlots.IsStickerColorKey(slot) => T("This one"),
+        // The clothes' and the face's own colours, named after their slot.
+        StickerSlots.Bottom => T("Bottom"),
+        StickerSlots.Shoes => T("Shoes"),
+        StickerSlots.Top => T("Top"),
+        StickerSlots.Print => Tc("slot", "Print"),
+        StickerSlots.Outer => T("Outer"),
+        StickerSlots.Eyes => T("Eyes"),
+        StickerSlots.Hair => T("Hair"),
+        StickerSlots.Brows => T("Brows"),
+        StickerSlots.Glasses => T("Glasses"),
+        StickerSlots.Ears => T("Ears"),
+        StickerSlots.Tail => T("Tail"),
+        "hat" => T("Hat"),
         _ => slot.Length == 0 ? slot : char.ToUpperInvariant(slot[0]) + slot[1..]
     };
 
@@ -562,19 +580,19 @@ public sealed partial class CharacterEditorViewModel
 
     private static readonly IReadOnlyList<(string Name, ColorValue Color)> ClothColors =
     [
-        C("White", "#f4f4f4"), C("Light grey", "#bdc3c7"), C("Dark grey", "#4d5656"), C("Black", "#1c1c1c"),
-        C("Red", "#c0392b"), C("Orange", "#e67e22"), C("Yellow", "#f1c40f"), C("Green", "#27ae60"),
-        C("Teal", "#16a085"), C("Sky", "#5dade2"), C("Blue", "#2e86c1"), C("Navy", "#1b2a49"),
-        C("Purple", "#8e44ad"), C("Pink", "#e98fb0"), C("Brown", "#6e4b2a"), C("Beige", "#d8c3a5"),
+        C(N("White"), "#f4f4f4"), C(N("Light grey"), "#bdc3c7"), C(N("Dark grey"), "#4d5656"), C(N("Black"), "#1c1c1c"),
+        C(N("Red"), "#c0392b"), C(N("Orange"), "#e67e22"), C(N("Yellow"), "#f1c40f"), C(N("Green"), "#27ae60"),
+        C(N("Teal"), "#16a085"), C(N("Sky"), "#5dade2"), C(N("Blue"), "#2e86c1"), C(N("Navy"), "#1b2a49"),
+        C(N("Purple"), "#8e44ad"), C(N("Pink"), "#e98fb0"), C(N("Brown"), "#6e4b2a"), C(N("Beige"), "#d8c3a5"),
     ];
 
     private static readonly IReadOnlyList<(string Name, ColorValue Color)> HairColors =
     [
-        C("Black", "#1f1a17"), C("Dark brown", "#3b2a20"), C("Brown", "#5a3a22"), C("Auburn", "#8b3a1f"),
-        C("Ginger", "#c25e20"), C("Blonde", "#e0c068"), C("Platinum", "#efe6c8"), C("Grey", "#a0a0a0"),
-        C("White", "#f2f2f2"), C("Blue", "#3a6fd8"), C("Pink", "#e57fb0"), C("Green", "#4caf50"),
+        C(N("Black"), "#1f1a17"), C(N("Dark brown"), "#3b2a20"), C(N("Brown"), "#5a3a22"), C(N("Auburn"), "#8b3a1f"),
+        C(N("Ginger"), "#c25e20"), C(N("Blonde"), "#e0c068"), C(N("Platinum"), "#efe6c8"), C(N("Grey"), "#a0a0a0"),
+        C(N("White"), "#f2f2f2"), C(N("Blue"), "#3a6fd8"), C(N("Pink"), "#e57fb0"), C(N("Green"), "#4caf50"),
         // Vivid dyes.
-        C("Purple", "#8e24aa"), C("Magenta", "#d6409f"), C("Red", "#d32f2f"), C("Orange", "#f57c00"), C("Teal", "#00897b"),
+        C(N("Purple"), "#8e24aa"), C(N("Magenta"), "#d6409f"), C(N("Red"), "#d32f2f"), C(N("Orange"), "#f57c00"), C(N("Teal"), "#00897b"),
     ];
 
     /// <summary>Whether <paramref name="key"/> colours hair: the hair itself, one of its pieces, one streak, or animal ears and a tail (<see cref="ColorSlotEditor.IsHairKey"/>) - these are dyed, not patterned.</summary>
@@ -583,7 +601,7 @@ public sealed partial class CharacterEditorViewModel
 
     private static readonly IReadOnlyList<(string Name, ColorValue Color)> EyeColors =
     [
-        C("Brown", "#5b3a1e"), C("Hazel", "#8e6b2e"), C("Green", "#3f7d4e"), C("Blue", "#3b7dd8"), C("Grey", "#7d8a96"), C("Dark", "#2b2016"),
+        C(N("Brown"), "#5b3a1e"), C(N("Hazel"), "#8e6b2e"), C(N("Green"), "#3f7d4e"), C(N("Blue"), "#3b7dd8"), C(N("Grey"), "#7d8a96"), C(N("Dark"), "#2b2016"),
     ];
 
     // ---------------------------------------------------------------- the selected sticker (Sticker tab)
@@ -594,7 +612,7 @@ public sealed partial class CharacterEditorViewModel
     private IReadOnlyList<WornStickerItem>? _wornStickers;
 
     private List<WornStickerItem> BuildWornStickers() =>
-        CharacterLooks.Resolve(LookWorking).Stickers.Select(w => new WornStickerItem(w.Asset.Id, w.Asset.Sticker.Name, StickerSlots.Get(w.Slot).Label)).ToList();
+        CharacterLooks.Resolve(LookWorking).Stickers.Select(w => new WornStickerItem(w.Asset.Id, T(w.Asset.Sticker.Name), T(StickerSlots.Get(w.Slot).Label))).ToList();
 
     /// <summary>Rebuilds the picker's list, and says whether it changed: a slider drag edits the sticker on every move, and replacing an unchanged list would reset the ComboBox under the pointer (and the ribbon with it).</summary>
     private bool RefreshWornStickers()
@@ -645,7 +663,7 @@ public sealed partial class CharacterEditorViewModel
         RaiseSelectedStickerChanged();
     }
 
-    public string SelectedStickerName => SelectedSticker?.Sticker.Name ?? "";
+    public string SelectedStickerName => SelectedSticker is { } selected ? T(selected.Sticker.Name) : "";
 
     // ---------------------------------------------------------------- text prints
 
@@ -690,15 +708,15 @@ public sealed partial class CharacterEditorViewModel
             var notes = new List<string>();
             var variant = asset.Sticker.Variants[0];
             if (asset.ArtFor(variant, ViewAngle.Profile) is null)
-                notes.Add("No side view (shows the front)");
+                notes.Add(T("No side view (shows the front)"));
             if (asset.ArtFor(variant, ViewAngle.Front) is null)
-                notes.Add("No front view (shows the side)");
+                notes.Add(T("No front view (shows the side)"));
             if (ExpressionPresets.MissingVariants(asset.Sticker) is { Count: > 0 } missing)
             {
                 var total = ExpressionPresets.Vocabulary[asset.Sticker.Slot].Count;
-                notes.Add(missing.Count >= total - 1 ? "No expressions (always looks the same)"
-                    : missing.Count <= 3 ? $"No {string.Join(", ", missing)} (shows neutral)"
-                    : $"{missing.Count} of {total} expressions missing (they show neutral)");
+                notes.Add(missing.Count >= total - 1 ? T("No expressions (always looks the same)")
+                    : missing.Count <= 3 ? T("No {0} (shows neutral)", string.Join(", ", missing))
+                    : T("{0} of {1} expressions missing (they show neutral)", missing.Count, total));
             }
             return notes.Count == 0 ? null : string.Join(". ", notes) + ".";
         }

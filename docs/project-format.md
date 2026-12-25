@@ -136,6 +136,7 @@ wording is always "made with a newer Stanley … update Stanley".
 | Version | What it brought |
 |---|---|
 | 1 | The format as it was when versions began; a comic that names none. |
+| 2 | Bubble styles radio, caption, burst and wobbly with their tails, a bubble's fill and join, stressed words (`emphasis`), bent lettering, panel shapes (rounded, ellipse, diamond, hexagon, burst, slanted, custom) and the `fonts/` folder. |
 
 ## 7. Not covered, and gotchas
 

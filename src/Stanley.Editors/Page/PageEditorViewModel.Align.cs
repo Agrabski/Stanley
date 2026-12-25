@@ -4,6 +4,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -148,7 +149,7 @@ public sealed partial class PageEditorViewModel
     private EditResult<IReadOnlyList<Point2D>> AlignOffsets(AlignTo to) =>
         SelectedPanel is { } panel
             ? Alignment.Align(SelectedAlignUnits().Select(unit => unit.Box).ToList(), to, Bounds(panel))
-            : EditResult<IReadOnlyList<Point2D>>.Failure("Select something to line up.");
+            : EditResult<IReadOnlyList<Point2D>>.Failure(T("Select something to line up."));
 
     private EditResult<IReadOnlyList<Point2D>> DistributeOffsets(bool horizontally) =>
         Alignment.Distribute(SelectedAlignUnits().Select(unit => unit.Box).ToList(), horizontally);

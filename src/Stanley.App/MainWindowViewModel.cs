@@ -11,6 +11,7 @@ using Stanley.EditorFramework;
 using Stanley.Editors;
 using Stanley.ProjectModel;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App;
 
@@ -31,8 +32,8 @@ public sealed record RecentProjectEntry(string Name, string Path);
 /// <summary>One of the comic's issues, as shown in File &gt; Info's Issues section and the quick switcher.</summary>
 public sealed record IssueEntry(IssueId Id, string Number, string Title, int PageCount, bool IsCurrent)
 {
-    public string Caption => string.IsNullOrEmpty(Title) ? $"#{Number}" : $"#{Number} - {Title}";
-    public string PageCountText => PageCount == 1 ? "1 page" : $"{PageCount} pages";
+    public string Caption => string.IsNullOrEmpty(Title) ? T("#{0}", Number) : T("#{0} - {1}", Number, Title);
+    public string PageCountText => Tn(PageCount, "{0} page", "{0} pages");
 }
 
 /// <summary>
@@ -104,6 +105,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _recent = recent;
         _settings = settings ?? new AppSettings(null);
         ActiveInterfaceLayout = _settings.InterfaceLayout;
+        _languageAtStart = _settings.Language;
         _recovery = recovery;
         _scheduler = scheduler;
         _tokenStore = tokenStore ?? new GithubTokenStore(null);
@@ -138,7 +140,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OpenRecoveredCommand = new AsyncRelayCommand<RecoveredComic>(comic => comic is null ? Task.CompletedTask : OpenRecoveredAsync(comic));
         CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
         InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync, () => HasUpdateAvailable);
-        RestartCommand = new RelayCommand(() => RestartRequested?.Invoke(this, EventArgs.Empty), () => IsLayoutRestartPending);
+        RestartCommand = new RelayCommand(() => RestartRequested?.Invoke(this, EventArgs.Empty), () => IsLayoutRestartPending || IsLanguageRestartPending);
         ChooseSvgEditorCommand = new AsyncRelayCommand(ChooseSvgEditorAsync);
         ChooseMyAssetsFolderCommand = new AsyncRelayCommand(ChooseMyAssetsFolderAsync, () => MyAssets != null);
         ShowMyAssetsFolderCommand = new AsyncRelayCommand(ShowMyAssetsFolderAsync, () => MyAssets != null && _launcher != null);
@@ -295,12 +297,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ScheduleBackgroundSaves();
     }
 
-    public string AutoSaveTip => NeedsNewerStanley ? "AutoSave is off for this comic: it was made with a newer Stanley, and this one can't save it."
+    public string AutoSaveTip => NeedsNewerStanley ? T("AutoSave is off for this comic: it was made with a newer Stanley, and this one can't save it.")
         : _project is { IsUntitled: true }
-        ? "AutoSave - switch on to pick a folder for this comic; after that every change is saved automatically."
+        ? T("AutoSave - switch on to pick a folder for this comic; after that every change is saved automatically.")
         : AutoSaveEnabled
-            ? "AutoSave is on: changes are saved a moment after you make them."
-            : KeyboardShortcuts.Current["Save"].Text is { Length: > 0 } keys ? $"AutoSave is off: save with {keys}." : "AutoSave is off: save in the File view.";
+            ? T("AutoSave is on: changes are saved a moment after you make them.")
+            : KeyboardShortcuts.Current["Save"].Text is { Length: > 0 } keys ? T("AutoSave is off: save with {0}.", keys) : T("AutoSave is off: save in the File view.");
 
     /// <summary>Saves now if AutoSave is on and there's anything to save; failures are logged and shown, never prompted. Called by the timer (and by tests).</summary>
     public void AutoSaveNow()
@@ -321,7 +323,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error($"AutoSave of \"{DocumentTitle}\" to {_project.Location} failed.", e);
-            ShowProblem($"AutoSave failed: {e.Message}");
+            ShowProblem(T("AutoSave failed: {0}", e.Message));
         }
     }
 
@@ -374,7 +376,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error($"Couldn't open recovered work from {comic.SnapshotDirectory}.", e);
-            ShowError($"Couldn't open the recovered comic: {e.Message}");
+            ShowError(T("Couldn't open the recovered comic: {0}", e.Message));
         }
     }
 
@@ -519,7 +521,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private async Task ChooseMyAssetsFolderAsync()
     {
-        if (MyAssets is null || await _dialogs.PickFolderAsync("Keep My Assets in") is not { Length: > 0 } chosen)
+        if (MyAssets is null || await _dialogs.PickFolderAsync(T("Keep My Assets in")) is not { Length: > 0 } chosen)
             return;
         _settings.MyAssetsDirectory = chosen;
         MyAssets.MoveTo(chosen);
@@ -547,13 +549,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _availableUpdate = await _updates.CheckForUpdatesAsync();
             OnPropertyChanged(nameof(HasUpdateAvailable));
             InstallUpdateCommand.NotifyCanExecuteChanged();
-            UpdateStatus = _availableUpdate is null ? "Stanley is up to date." : $"Version {_availableUpdate.Version} is available.";
+            UpdateStatus = _availableUpdate is null ? T("Stanley is up to date.") : T("Version {0} is available.", _availableUpdate.Version);
             AppLog.Info(_availableUpdate is null ? "Checked for updates: up to date." : $"Checked for updates: {_availableUpdate.Version} available.");
         }
         catch (Exception e)
         {
             AppLog.Error("Checking for updates failed.", e);
-            UpdateStatus = $"Couldn't check for updates: {e.Message}";
+            UpdateStatus = T("Couldn't check for updates: {0}", e.Message);
         }
         finally
         {
@@ -579,7 +581,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (_updates is null || !HasUpdateAvailable || !await ConfirmDiscardAsync())
             return;
 
-        UpdateStatus = "Downloading the update...";
+        UpdateStatus = T("Downloading the update...");
         try
         {
             await _updates.DownloadAndApplyAsync();
@@ -587,18 +589,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception e)
         {
             AppLog.Error("Installing the update failed.", e);
-            UpdateStatus = $"Couldn't install the update: {e.Message}";
+            UpdateStatus = T("Couldn't install the update: {0}", e.Message);
         }
     }
 
-    public string WindowTitle => HasDocument ? $"{DocumentTitle}{IssueSuffix}{(IsDirty ? " •" : "")} - Stanley" : "Stanley";
+    public string WindowTitle => HasDocument ? $"{ShownTitle}{IssueSuffix}{(IsDirty ? " •" : "")} - Stanley" : "Stanley";
 
     /// <summary>The title bar caption, Word-style: the name, and whether it's saved.</summary>
     public string DocumentCaption => !HasDocument ? "Stanley"
-        : NeedsNewerStanley ? $"{DocumentTitle}{IssueSuffix} - needs a newer Stanley"
-        : _project!.IsUntitled ? $"{DocumentTitle}{IssueSuffix} - not saved yet"
-        : IsDirty ? $"{DocumentTitle}{IssueSuffix} - unsaved changes"
-        : $"{DocumentTitle}{IssueSuffix} - saved";
+        : NeedsNewerStanley ? T("{0} - needs a newer Stanley", ShownTitle + IssueSuffix)
+        : _project!.IsUntitled ? T("{0} - not saved yet", ShownTitle + IssueSuffix)
+        : IsDirty ? T("{0} - unsaved changes", ShownTitle + IssueSuffix)
+        : T("{0} - saved", ShownTitle + IssueSuffix);
 
     /// <summary>
     /// Whether the open comic is from a later version of the project format than this Stanley
@@ -608,7 +610,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool NeedsNewerStanley => _project?.NeedsNewerStanley ?? false;
 
     /// <summary>What the window says for as long as such a comic is open.</summary>
-    public string NewerStanleyNotice => "This comic was made with a newer Stanley. You can look at it and export it, but changes can't be saved - update Stanley to edit it.";
+    public string NewerStanleyNotice => T("This comic was made with a newer Stanley. You can look at it and export it, but changes can't be saved - update Stanley to edit it.");
 
     /// <summary>Whether a comic that can't be written to was just asked to be; says so if it was.</summary>
     private bool RefuseToWrite()
@@ -620,7 +622,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>" - Issue N" once the comic has more than one issue, so the title bar and File &gt; Info's caption always say which one's open.</summary>
-    private string IssueSuffix => HasMultipleIssues ? $" - Issue {IssueNumber}" : "";
+    private string IssueSuffix => HasMultipleIssues ? " - " + T("Issue {0}", IssueNumber) : "";
+
+    /// <summary>The title as captions show it: a comic nobody has named yet is "Untitled comic" in the UI's language, whatever is saved.</summary>
+    private string ShownTitle => _project?.DisplayTitle ?? "";
 
     /// <summary>The comic's title, editable from File &gt; Info. Saved with the project; texts show it wherever they have <c>{title}</c>.</summary>
     public string DocumentTitle
@@ -716,7 +721,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             catch (Exception e) when (IsFileProblem(e))
             {
                 AppLog.Error($"Couldn't switch to issue {issueId} of \"{DocumentTitle}\".", e);
-                ShowError($"Couldn't switch issues: {e.Message}");
+                ShowError(T("Couldn't switch issues: {0}", e.Message));
             }
         }
         OnPropertyChanged(nameof(SelectedIssue)); // snaps the switcher back to the issue that's actually open
@@ -734,7 +739,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         if (_project.IsUntitled && !await SaveAsAsync())
         {
-            ShowProblem("Save the comic before adding an issue to it.");
+            ShowProblem(T("Save the comic before adding an issue to it."));
             return;
         }
         if (!await ConfirmDiscardAsync())
@@ -746,13 +751,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var newIssueId = _project.NewIssue();
             var project = ComicProject.Open(folder, newIssueId);
             await LoadAsync(project);
-            ShowNotice($"Issue #{project.IssueNumber} added");
+            ShowNotice(T("Issue #{0} added", project.IssueNumber));
             AppLog.Info($"Added issue #{project.IssueNumber} to \"{project.Title}\".");
         }
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error($"Couldn't add a new issue to \"{DocumentTitle}\".", e);
-            ShowError($"Couldn't add a new issue: {e.Message}");
+            ShowError(T("Couldn't add a new issue: {0}", e.Message));
         }
     }
 
@@ -767,12 +772,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         if (issueId == _project.IssueId)
         {
-            ShowProblem("Can't delete the issue that's open - switch to another one first.");
+            ShowProblem(T("Can't delete the issue that's open - switch to another one first."));
             return;
         }
         if (Issues.Count <= 1)
         {
-            ShowProblem("A comic must keep at least one issue.");
+            ShowProblem(T("A comic must keep at least one issue."));
             return;
         }
 
@@ -786,13 +791,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(Issues));
             OnPropertyChanged(nameof(HasMultipleIssues));
             OnPropertyChanged(nameof(SelectedIssue));
-            ShowNotice($"Issue #{entry.Number} deleted");
+            ShowNotice(T("Issue #{0} deleted", entry.Number));
             AppLog.Info($"Deleted issue #{entry.Number} from \"{_project.Title}\".");
         }
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error($"Couldn't delete issue {issueId} from \"{DocumentTitle}\".", e);
-            ShowError($"Couldn't delete the issue: {e.Message}");
+            ShowError(T("Couldn't delete the issue: {0}", e.Message));
         }
     }
 
@@ -811,7 +816,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _navigator.Fields = _project.Fields;
     }
 
-    public string LocationText => _project?.Location ?? "Not saved yet - Save picks a folder for it.";
+    public string LocationText => _project?.Location ?? T("Not saved yet - Save picks a folder for it.");
 
     /// <summary>File › Info's page size: the paper or template it matches, the size, the bleed and - for a webcomic - the size its pictures export at.</summary>
     public string PageSizeText
@@ -824,17 +829,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var paper = Enum.GetValues<MetricPaperSize>().Cast<MetricPaperSize?>()
                 .FirstOrDefault(p => MetricPaperSizes.Size(p!.Value) == size);
             var name = paper?.ToString() ?? ComicTemplates.Matching(size)?.Name;
-            var bleed = _project.Trim.BleedMm > 0 ? $"{_project.Trim.BleedMm:0.#} mm bleed" : "no bleed";
-            var pixels = _project.ExportWidthPx is { } width ? $", exported at {width} × {ComicTemplates.ExportHeightPx(width, size)} px" : "";
-            return $"{(name is null ? "" : name + " · ")}{size.WidthMm:0.#} × {size.HeightMm:0.#} mm, {bleed}{pixels}";
+            var bleed = _project.Trim.BleedMm > 0 ? T("{0:0.#} mm bleed", _project.Trim.BleedMm) : T("no bleed");
+            var pixels = _project.ExportWidthPx is { } width ? ", " + T("exported at {0} × {1} px", width, ComicTemplates.ExportHeightPx(width, size)) : "";
+            return $"{(name is null ? "" : name + " · ")}{T("{0:0.#} × {1:0.#} mm", size.WidthMm, size.HeightMm)}, {bleed}{pixels}";
         }
     }
 
     /// <summary>File › Export's PNG tile: print resolution, or a webcomic's own picture size.</summary>
     public string PngExportText =>
         _project?.ExportWidthPx is { } width
-            ? $"The current page at {width} × {ComicTemplates.ExportHeightPx(width, _project.Trim.Size)} px, ready to post online."
-            : "The current page at 300 dpi. For the web and social media.";
+            ? T("The current page at {0} × {1} px, ready to post online.", width, ComicTemplates.ExportHeightPx(width, _project.Trim.Size))
+            : T("The current page at 300 dpi. For the web and social media.");
 
     public string PanelCountText
     {
@@ -846,7 +851,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var documents = _navigator.Pages.Select(p => p.Editor.Working).ToList();
             var panels = documents.Sum(d => d.PanelOrder.Count);
             var bubbles = documents.Sum(d => d.Panels.Values.Sum(p => p.Bubbles.Count));
-            return $"{Plural(pages, "page")}, {Plural(panels, "panel")}, {Plural(bubbles, "bubble")}";
+            return string.Join(", ", Tn(pages, "{0} page", "{0} pages"), Tn(panels, "{0} panel", "{0} panels"), Tn(bubbles, "{0} bubble", "{0} bubbles"));
         }
     }
 
@@ -996,7 +1001,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public async Task BrowseAndOpenAsync()
     {
-        var folder = await _dialogs.PickFolderAsync("Open a Stanley comic (its project folder)");
+        var folder = await _dialogs.PickFolderAsync(T("Open a Stanley comic (its project folder)"));
         if (folder != null)
             await OpenAsync(folder);
     }
@@ -1013,7 +1018,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _recent.Remove(folder);
             RefreshRecent();
-            ShowError($"\"{folder}\" couldn't be found - it may have been moved or deleted.");
+            ShowError(T("\"{0}\" couldn't be found - it may have been moved or deleted.", folder));
             return;
         }
 
@@ -1031,7 +1036,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error($"Couldn't open {folder}.", e);
-            ShowError($"Couldn't open \"{folder}\": {e.Message}");
+            ShowError(T("Couldn't open \"{0}\": {1}", folder, e.Message));
         }
     }
 
@@ -1056,7 +1061,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception e) when (IsFileProblem(e))
         {
             AppLog.Error($"Saving \"{DocumentTitle}\" to {_project.Location} failed.", e);
-            ShowError($"Couldn't save: {e.Message}");
+            ShowError(T("Couldn't save: {0}", e.Message));
             return false;
         }
     }
@@ -1072,7 +1077,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (_project is null || _navigator is null || RefuseToWrite())
             return false;
 
-        var chosen = await _dialogs.PickSaveLocationAsync("Save the comic", DocumentTitle);
+        var chosen = await _dialogs.PickSaveLocationAsync(T("Save the comic"), ShownTitle);
         if (chosen is null)
             return false;
         if (_project.Location is { } current && PathsEqual(current, chosen))
@@ -1090,7 +1095,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AppLog.Info($"Saved \"{DocumentTitle}\" as {saved}.");
             RefreshFields(); // a new comic took the name it was saved under
             MarkSaved();
-            ShowNotice($"Saved to {saved}");
+            ShowNotice(T("Saved to {0}", saved));
             TellFontNotes(afterSaved: true);
             TellEverywhereProblem();
             OnPropertyChanged(nameof(AutoSaveEnabled)); // no longer untitled - AutoSave can apply
@@ -1101,7 +1106,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _project.Title = title;
             AppLog.Error($"Save As of \"{DocumentTitle}\" to {chosen} failed.", e);
-            ShowError($"Couldn't save: {e.Message}");
+            ShowError(T("Couldn't save: {0}", e.Message));
             return false;
         }
     }
@@ -1138,7 +1143,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool HasExportNotice => ExportedPath is not null;
 
-    public string ExportNoticeText => ExportedPath is { } path ? $"Exported {Path.GetFileName(path)}" : "";
+    public string ExportNoticeText => ExportedPath is { } path ? T("Exported {0}", Path.GetFileName(path)) : "";
 
     /// <summary>Whether the notice can offer Open and Show in folder - not without a way to launch things (tests).</summary>
     public bool CanLaunchExport => ExportedPath is not null && _launcher is not null;
@@ -1165,16 +1170,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var isFolder = Directory.Exists(path); // a picture per page goes into a folder
         if (!isFolder && !File.Exists(path))
         {
-            ShowProblem($"\"{Path.GetFileName(path)}\" isn't there any more - it may have been moved or deleted.");
+            ShowProblem(T("\"{0}\" isn't there any more - it may have been moved or deleted.", Path.GetFileName(path)));
             DismissExportNotice();
             return;
         }
         var launched = open ? await _launcher.OpenAsync(path) : await _launcher.ShowInFolderAsync(path);
         if (!launched)
-            ShowProblem(open && isFolder ? $"Couldn't open the folder \"{Path.GetFileName(path)}\"."
+            ShowProblem(open && isFolder ? T("Couldn't open the folder \"{0}\".", Path.GetFileName(path))
                 : open
-                ? $"Couldn't open \"{Path.GetFileName(path)}\" - there may be no app set up to open {Path.GetExtension(path).TrimStart('.').ToUpperInvariant()} files."
-                : $"Couldn't show the folder \"{Path.GetFileName(path)}\" is in.");
+                ? T("Couldn't open \"{0}\" - there may be no app set up to open {1} files.", Path.GetFileName(path), Path.GetExtension(path).TrimStart('.').ToUpperInvariant())
+                : T("Couldn't show the folder \"{0}\" is in.", Path.GetFileName(path)));
     }
 
     /// <summary>Before discarding the open comic: nothing to ask if it's clean; otherwise Save / Don't Save / Cancel. Returns whether it's OK to go ahead.</summary>
@@ -1191,7 +1196,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 return true;
         }
 
-        return await _dialogs.AskSaveChangesAsync(DocumentTitle) switch
+        return await _dialogs.AskSaveChangesAsync(ShownTitle) switch
         {
             SaveChangesChoice.Save => await SaveAsync(),
             SaveChangesChoice.DontSave => true,
@@ -1218,7 +1223,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (!reading.IsCompleted)
         {
             IsOpening = true;
-            ShowNotice($"Opening \"{project.Title}\"…");
+            ShowNotice(T("Opening \"{0}\"…", project.Title));
             try
             {
                 await reading;
@@ -1358,8 +1363,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (_project != null && _navigator != null)
             _project.Grid = _navigator.Spacing;
     }
-
-    private static string Plural(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 
     private void RaiseDocumentChanged()
     {

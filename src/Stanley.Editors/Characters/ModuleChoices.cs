@@ -2,17 +2,18 @@ using Avalonia.Media;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
 using Stanley.StickerLibrary;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
 /// <summary>One creature preset in the Shapes tab's gallery, previewed as this character (its colours and what it wears) built that way.</summary>
 public sealed record CreaturePresetChoice(CreaturePreset Preset, CharacterDefinition Preview, bool IsCurrent)
 {
-    public string Name => Preset.Name;
+    public string Name => T(Preset.Name);
 
     public string Tip => IsCurrent
-        ? $"{Name} - built this way now; click a part on the stage to change it"
-        : $"Build them as {Name} - colours and what they wear stay; every part stays editable";
+        ? T("{0} - built this way now; click a part on the stage to change it", Name)
+        : T("Build them as {0} - colours and what they wear stay; every part stays editable", Name);
 }
 
 /// <summary>
@@ -23,13 +24,15 @@ public sealed record CreaturePresetChoice(CreaturePreset Preset, CharacterDefini
 /// <param name="Aspect">The icon's width over its height.</param>
 public sealed record ModulePartChoice(ModulePart Part, bool IsPresent, bool IsSelected, ModuleShape? Icon, double Aspect, IBrush Fill)
 {
-    public string Label => ModuleNames.Title(Part);
+    public string Label => ModuleNames.Label(Part);
 
     public bool IsMissing => !IsPresent;
 
     public string Tip => IsPresent
-        ? IsSelected ? $"The {Part.Noun()} - picked; change {(Part.IsLimb() ? "them" : "it")} on the {Label} tab" : $"Pick the {Part.Noun()} to change {(Part.IsLimb() ? "them" : "it")} (or click {(Part.IsLimb() ? "them" : "it")} on the character)"
-        : $"Add {(Part.IsLimb() ? "" : "a ")}{Part.Noun()} - the library's default, to change as you like";
+        ? IsSelected
+            ? Part.IsLimb() ? T("The {0} - picked; change them on the {1} tab", ModuleNames.Noun(Part), Label) : T("The {0} - picked; change it on the {1} tab", ModuleNames.Noun(Part), Label)
+            : Part.IsLimb() ? T("Pick the {0} to change them (or click them on the character)", ModuleNames.Noun(Part)) : T("Pick the {0} to change it (or click it on the character)", ModuleNames.Noun(Part))
+        : Part.IsLimb() ? T("Add {0} - the library's default, to change as you like", ModuleNames.Noun(Part)) : T("Add a {0} - the library's default, to change as you like", ModuleNames.Noun(Part));
 }
 
 /// <summary>
@@ -56,14 +59,20 @@ public sealed record ModuleShapeChoice(string Label, ModulePart Part, LimbPiece?
 /// <summary>A limb style on the Module tab (Tube, Taper, Pieces, Stick).</summary>
 public sealed record LimbStyleChoice(LimbStyle Style, bool IsCurrent)
 {
-    public string Label => Style.ToString();
+    public string Label => Style switch
+    {
+        LimbStyle.Tube => T("Tube"),
+        LimbStyle.Taper => Tc("limb", "Taper"),
+        LimbStyle.Pieces => Tc("limb", "Pieces"),
+        _ => T("Stick")
+    };
 
     public string Tip => Style switch
     {
-        LimbStyle.Tube => "A round tube, as thick all the way",
-        LimbStyle.Taper => "A tube thinning towards the end - set how much with Taper",
-        LimbStyle.Pieces => "Two pieces, one each side of the bend - pick their shapes",
-        _ => "A thin line, like a stick figure's"
+        LimbStyle.Tube => T("A round tube, as thick all the way"),
+        LimbStyle.Taper => T("A tube thinning towards the end - set how much with Taper"),
+        LimbStyle.Pieces => T("Two pieces, one each side of the bend - pick their shapes"),
+        _ => T("A thin line, like a stick figure's")
     };
 }
 
@@ -72,10 +81,31 @@ internal static class ModuleNames
 {
     public static string Title(ModulePart part) => part switch
     {
-        ModulePart.Head => "Head",
-        ModulePart.Torso => "Torso",
-        ModulePart.Arms => "Arms",
-        _ => "Legs"
+        ModulePart.Head => N("Head"),
+        ModulePart.Torso => N("Torso"),
+        ModulePart.Arms => N("Arms"),
+        _ => N("Legs")
+    };
+
+    /// <summary>The part's name as the user reads it, in the UI's language; <see cref="Title"/> is the English one colour slots are named from.</summary>
+    public static string Label(ModulePart part) => T(Title(part));
+
+    /// <summary>The part's name inside a sentence, in the UI's language: "head", "torso", "arms", "legs".</summary>
+    public static string Noun(ModulePart part) => part switch
+    {
+        ModulePart.Head => T("head"),
+        ModulePart.Torso => T("torso"),
+        ModulePart.Arms => T("arms"),
+        _ => T("legs")
+    };
+
+    /// <summary>"the head", "the arms": the part as a sentence names it on its own.</summary>
+    public static string The(ModulePart part) => part switch
+    {
+        ModulePart.Head => T("the head"),
+        ModulePart.Torso => T("the torso"),
+        ModulePart.Arms => T("the arms"),
+        _ => T("the legs")
     };
 
     /// <summary>The colour slot a part gets when it's given a colour of its own (docs/shape-characters.md §4.1).</summary>

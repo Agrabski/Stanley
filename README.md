@@ -33,9 +33,13 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   resizing and re-tiling, with snapping and an optional layout lock that keeps
   geometry fixed while panels stay selectable.
 - **Speech bubbles.** Word-wrapped bubble text that grows the bubble to fit
-  instead of shrinking the letters, with tails and standard bubble styles.
+  instead of shrinking the letters, with tails and eight bubble styles
+  (radio, caption box, burst and wobbly among them), any fill colour, and
+  bubbles joined by a neck for one speaker's second thought.
   Select a word while typing and press Ctrl+B / Ctrl+I to stress just that
   word, in bubbles and free text alike.
+- **Sound effects.** Outlined lettering that arches along a curve - drag a
+  dot to bend it, or start from a one-click BOOM.
 - **Comic lettering fonts.** Seven comic fonts come with Stanley (dialogue,
   handwriting, shouting, sound effects, titles, typewriter, horror - all with
   Polish letters), and a comic keeps a copy of any other font it uses (where the
@@ -55,6 +59,8 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   plus an optional title page.
 - **Thought clouds.** A scalloped panel for what a character imagines, with a
   draggable trail of dots pointing back to the thinker.
+- **Panel shapes.** Split a panel along a slanted line and drag the slant, make
+  it a circle, a rounded box or a burst, or edit its outline point by point.
 - **Copy, cut, paste, duplicate and Alt-drag** for anything selected on a
   page, including between comics, via Stanley's own clipboard.
 - **Multi-select.** Shift-click to select several bubbles, characters or
@@ -75,8 +81,16 @@ curl -fsSL https://raw.githubusercontent.com/Agrabski/Stanley/develop/install.sh
   that can be reused across comics.
 - **Keyboard-discoverable UI.** Holding Ctrl shows every on-screen button's
   shortcut, like Office's KeyTips.
+- **Usable without a mouse, and with a screen reader in mind.** F6 goes round
+  the window's areas, Tab and the arrows reach every tool, Tab on the page goes
+  round what's on it; every control has a spoken name, the page says what's
+  selected and messages are read out. Not yet tried with a real screen reader.
 - **Self-updating.** Built-in update checking and installing on a Stable or
   Nightly channel.
+- **In your language.** Stanley's window comes up in Polish on a Polish system
+  and in English elsewhere, or in the one picked in File › Options › Language.
+  (The app's own window and File view so far; the editing tools are being
+  translated.)
 - **Git-friendly project format.** Comics are saved as plain folders/files
   suitable for version control, not an opaque binary blob. A comic made with
   a newer Stanley opens to look at, and is never saved over by an older one.

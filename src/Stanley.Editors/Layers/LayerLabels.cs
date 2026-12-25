@@ -1,6 +1,7 @@
 using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -10,24 +11,27 @@ public static class LayerLabels
     /// <summary>The longest stretch of someone's lettering shown on a row.</summary>
     public const int MaxTextChars = 28;
 
-    public static string Panel(int number) => $"Panel {number}";
+    public static string Panel(int number) => T("Panel {0}", number);
 
     /// <summary>A thought cloud; numbered only when the page has several.</summary>
-    public static string Cloud(int number, int clouds) => clouds > 1 ? $"Thought cloud {number}" : "Thought cloud";
+    public static string Cloud(int number, int clouds) => clouds > 1 ? T("Thought cloud {0}", number) : T("Thought cloud");
 
     public static string PanelDetail(int layers) => layers switch
     {
-        0 => "empty",
-        1 => "1 layer",
-        _ => $"{layers} layers"
+        0 => T("empty"),
+        _ => Tn(layers, "{0} layer", "{0} layers")
     };
 
     public static string BubbleName(BubbleStylePreset style) => style switch
     {
-        BubbleStylePreset.Shout => "Shout bubble",
-        BubbleStylePreset.Whisper => "Whisper bubble",
-        BubbleStylePreset.Thought => "Thought bubble",
-        _ => "Speech bubble"
+        BubbleStylePreset.Shout => T("Shout bubble"),
+        BubbleStylePreset.Whisper => T("Whisper bubble"),
+        BubbleStylePreset.Thought => T("Thought bubble"),
+        BubbleStylePreset.Radio => T("Radio bubble"),
+        BubbleStylePreset.Caption => T("Caption box"),
+        BubbleStylePreset.Burst => T("Burst bubble"),
+        BubbleStylePreset.Wobbly => T("Wobbly bubble"),
+        _ => T("Speech bubble")
     };
 
     public static string BubbleIcon(BubbleStylePreset style) => style switch
@@ -35,29 +39,33 @@ public static class LayerLabels
         BubbleStylePreset.Shout => "ShoutIcon",
         BubbleStylePreset.Whisper => "WhisperIcon",
         BubbleStylePreset.Thought => "ThoughtIcon",
+        BubbleStylePreset.Radio => "RadioBubbleIcon",
+        BubbleStylePreset.Caption => "CaptionIcon",
+        BubbleStylePreset.Burst => "BurstIcon",
+        BubbleStylePreset.Wobbly => "WobblyIcon",
         _ => "SpeechIcon"
     };
 
     public static string ElementName(PanelElement element) => element switch
     {
-        ShapeElement { Closed: true } => "Shape",
-        ShapeElement => "Line",
-        TextElement => "Text",
-        PictureElement => "Picture",
-        SpeedLinesElement => "Speed lines",
-        SolidElement solid => SolidChoices.Name(solid.Shape),
-        GroupElement { Recipe: { } recipe } => GeneratorNames.Of(recipe),
-        GroupElement => "Group",
+        ShapeElement { Closed: true } => T("Shape"),
+        ShapeElement => T("Line"),
+        TextElement => T("Text"),
+        PictureElement => T("Picture"),
+        SpeedLinesElement => T("Speed lines"),
+        SolidElement solid => T(SolidChoices.Name(solid.Shape)),
+        GroupElement { Recipe: { } recipe } => T(GeneratorNames.Of(recipe)),
+        GroupElement => Tc("noun", "Group"),
         FaceElement face => FaceName(face),
-        LimbElement { Part: LimbPart.Arm } => "Arm",
-        LimbElement => "Leg",
-        _ => "Drawing"
+        LimbElement { Part: LimbPart.Arm } => T("Arm"),
+        LimbElement => T("Leg"),
+        _ => T("Drawing")
     };
 
     /// <summary>A single feature by its own name, anything more is a face.</summary>
-    private static string FaceName(FaceElement face) => face.Features is not { Count: 1 } only ? "Face"
-        : face.OneEye is not null ? "Eye"
-        : FaceElement.Slots.Contains(only.Keys.First()) ? StickerSlots.Get(only.Keys.First()).Label : "Face";
+    private static string FaceName(FaceElement face) => face.Features is not { Count: 1 } only ? T("Face")
+        : face.OneEye is not null ? T("Eye")
+        : FaceElement.Slots.Contains(only.Keys.First()) ? T(StickerSlots.Get(only.Keys.First()).Label) : T("Face");
 
     public static string ElementIcon(PanelElement element) => element switch
     {
@@ -79,16 +87,16 @@ public static class LayerLabels
     {
         TextElement text => Preview(text.Text),
         GroupElement { Recipe: not null } => "",
-        GroupElement group => group.Children.Count == 1 ? "1 item" : $"{group.Children.Count} items",
+        GroupElement group => Tn(group.Children.Count, "{0} item", "{0} items"),
         _ => ""
     };
 
     /// <summary>What fills the panel behind everything.</summary>
     public static string BackgroundDetail(PanelBackground? background) => background switch
     {
-        null => "plain paper",
-        InlineBackground => "Picture",
-        _ => DrawingPalette.Backgrounds.FirstOrDefault(b => Equals(b.Background, background))?.Name ?? "Custom"
+        null => T("plain paper"),
+        InlineBackground => T("Picture"),
+        _ => DrawingPalette.Backgrounds.FirstOrDefault(b => Equals(b.Background, background)) is { } choice ? T(choice.Name) : T("Custom")
     };
 
     /// <summary>The first line of <paramref name="text"/>, cut to fit a row; empty for nothing worth showing.</summary>

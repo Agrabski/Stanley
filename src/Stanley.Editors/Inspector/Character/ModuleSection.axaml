@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.ModuleSection"
              x:DataType="local:CharacterEditorViewModel" IsVisible="{Binding HasSelectedModule}">
@@ -33,14 +34,14 @@
     <StackPanel Spacing="6">
       <DockPanel>
         <Button Name="DeselectModuleButton" DockPanel.Dock="Right" Classes="inspectorButton" Command="{Binding DeselectModuleCommand}"
-                ToolTip.Tip="Done with it - back to the whole character">Done</Button>
+                ToolTip.Tip="{l:T 'Done with it - back to the whole character'}" Content="{l:T 'Done'}" />
         <TextBlock Classes="sectionHeader" Text="{Binding SelectedModuleName}" VerticalAlignment="Center" />
       </DockPanel>
 
       <!-- A head or torso. -->
       <StackPanel Spacing="0" IsVisible="{Binding SelectedModuleIsShape}">
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Shape" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Shape'}" />
           <ContentControl Name="ShapeGallery" Content="{Binding ModuleShapeGallery}" HorizontalContentAlignment="Stretch">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="local:ModuleShapeGallery">
@@ -50,44 +51,44 @@
           </ContentControl>
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Width" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Width'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #ModuleWidthSlider}" Display="{Binding ModuleWidth, StringFormat='{}{0:0}%'}" />
           <Slider Name="ModuleWidthSlider" Classes="inspectorSlider" Minimum="5" Maximum="120" Value="{Binding ModuleWidth}"
-                  ToolTip.Tip="How wide, as a share of an average adult's height - or drag a corner on the character" />
+                  ToolTip.Tip="{l:T 'How wide, as a share of an average adult\'s height - or drag a corner on the character'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Height" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Height'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #ModuleHeightSlider}" Display="{Binding ModuleHeight, StringFormat='{}{0:0}%'}" />
           <Slider Name="ModuleHeightSlider" Classes="inspectorSlider" Minimum="5" Maximum="120" Value="{Binding ModuleHeight}"
-                  ToolTip.Tip="How tall, as a share of an average adult's height - or drag a corner on the character" />
+                  ToolTip.Tip="{l:T 'How tall, as a share of an average adult\'s height - or drag a corner on the character'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Rotate" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Rotate', Context=noun}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #ModuleRotationSlider}" Display="{Binding ModuleRotation, StringFormat='{}{0:0}°'}" />
-          <Slider Name="ModuleRotationSlider" Classes="inspectorSlider" Minimum="-180" Maximum="180" Value="{Binding ModuleRotation}" ToolTip.Tip="Turn it about its middle" />
+          <Slider Name="ModuleRotationSlider" Classes="inspectorSlider" Minimum="-180" Maximum="180" Value="{Binding ModuleRotation}" ToolTip.Tip="{l:T 'Turn it about its middle'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Flip" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Flip', Context=noun}" />
           <StackPanel Classes="iconRow">
             <ToggleButton Name="FlipModuleHorizontalButton" Classes="iconButton" IsChecked="{Binding IsModuleFlippedHorizontally, Mode=OneWay}" Command="{Binding FlipModuleHorizontallyCommand}"
-                          ToolTip.Tip="Flip Horizontal - mirror it left to right">
+                          ToolTip.Tip="{l:T 'Flip Horizontal - mirror it left to right'}">
               <PathIcon Data="{StaticResource FlipIcon}" />
             </ToggleButton>
             <ToggleButton Name="FlipModuleVerticalButton" Classes="iconButton" IsChecked="{Binding IsModuleFlippedVertically, Mode=OneWay}" Command="{Binding FlipModuleVerticallyCommand}"
-                          ToolTip.Tip="Flip Vertical - upside down (a triangle torso standing on its point)">
+                          ToolTip.Tip="{l:T 'Flip Vertical - upside down (a triangle torso standing on its point)'}">
               <PathIcon Data="{StaticResource FlipVerticalIcon}" />
             </ToggleButton>
           </StackPanel>
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Points" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Points'}" />
           <ToggleButton Name="EditPointsButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         IsChecked="{Binding IsEditingPoints}" IsEnabled="{Binding CanEditPoints}"
-                        ToolTip.Tip="Edit Points - drag the outline's points to reshape it, drag the outline to add a point, drag a point's round handles to bend the curve, double-click a point to make it smooth or sharp (or double-click the part)"
+                        ToolTip.Tip="{l:T 'Edit Points - drag the outline\'s points to reshape it, drag the outline to add a point, drag a point\'s round handles to bend the curve, double-click a point to make it smooth or sharp (or double-click the part)'}"
                         local:Shortcut.Keys="Enter">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <PathIcon Data="{StaticResource EditPointsIcon}" />
-              <TextBlock Text="Edit Points" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Edit Points'}" VerticalAlignment="Center" />
             </StackPanel>
           </ToggleButton>
         </DockPanel>
@@ -96,28 +97,28 @@
           <UniformGrid Grid.Column="1" Columns="3" ColumnSpacing="4">
             <RadioButton Name="SmoothPointButton" Classes="inspectorButton" GroupName="InspectorModulePointKind" Theme="{StaticResource {x:Type ToggleButton}}"
                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsChecked="{Binding IsSelectedPointSmooth}" IsEnabled="{Binding HasSelectedPoint}"
-                         ToolTip.Tip="Smooth point - the outline curves through it">Smooth</RadioButton>
+                         ToolTip.Tip="{l:T 'Smooth point - the outline curves through it'}" Content="{l:T 'Smooth'}" />
             <RadioButton Name="CornerPointButton" Classes="inspectorButton" GroupName="InspectorModulePointKind" Theme="{StaticResource {x:Type ToggleButton}}"
                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsChecked="{Binding IsSelectedPointCorner}" IsEnabled="{Binding HasSelectedPoint}"
-                         ToolTip.Tip="Corner point - the outline turns sharply there">Corner</RadioButton>
+                         ToolTip.Tip="{l:T 'Corner point - the outline turns sharply there'}" Content="{l:T 'Corner'}" />
             <Button Name="DeletePointButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding DeletePointCommand}"
-                    ToolTip.Tip="Delete the selected point (the Delete key does too, while editing points) - a shape keeps at least three">Delete</Button>
+                    ToolTip.Tip="{l:T 'Delete the selected point (the Delete key does too, while editing points) - a shape keeps at least three'}" Content="{l:T 'Delete'}" />
           </UniformGrid>
         </Grid>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Sockets" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Sockets'}" />
           <Button Name="ResetSocketsButton" DockPanel.Dock="Right" Classes="inspectorButton" Margin="4,0,0,0" Command="{Binding ResetSocketsCommand}"
-                  ToolTip.Tip="Reset Sockets - put every socket dragged by hand back where the shape puts it" ToolTip.ShowOnDisabled="True">Reset</Button>
+                  ToolTip.Tip="{l:T 'Reset Sockets - put every socket dragged by hand back where the shape puts it'}" ToolTip.ShowOnDisabled="True" Content="{l:T 'Reset'}" />
           <ToggleButton Name="EditSocketsButton" Classes="inspectorButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         IsChecked="{Binding IsEditingSockets}" IsEnabled="{Binding CanEditPoints}"
-                        ToolTip.Tip="Edit Sockets - show where the neck, shoulders, hips and face attach, and drag them where they should be (left and right are the character's own)">Edit Sockets</ToggleButton>
+                        ToolTip.Tip="{l:T 'Edit Sockets - show where the neck, shoulders, hips and face attach, and drag them where they should be (left and right are the character\'s own)'}" Content="{l:T 'Edit Sockets'}" />
         </DockPanel>
       </StackPanel>
 
       <!-- Arms or legs. -->
       <StackPanel Spacing="0" IsVisible="{Binding SelectedModuleIsLimb}">
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Style" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Style'}" />
           <ItemsControl Name="LimbStyles" ItemsSource="{Binding LimbStyleChoices}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
@@ -142,7 +143,7 @@
           </ContentControl>
         </DockPanel>
         <DockPanel Classes="propertyRow" IsVisible="{Binding HasLimbPieces}">
-          <TextBlock Classes="propertyLabel" Text="Pieces" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Pieces'}" />
           <UniformGrid Columns="2">
             <ContentControl Name="UpperGallery" Content="{Binding LimbUpperGallery}" HorizontalContentAlignment="Stretch" Margin="0,0,2,0">
               <ContentControl.ContentTemplate>
@@ -161,41 +162,41 @@
           </UniformGrid>
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Length" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Length'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbLengthSlider}" Display="{Binding LimbLength, StringFormat='{}{0:0}%'}" />
           <Slider Name="LimbLengthSlider" Classes="inspectorSlider" Minimum="3" Maximum="100" Value="{Binding LimbLength}"
-                  ToolTip.Tip="Shoulder or hip to the end, as a share of an average adult's height" />
+                  ToolTip.Tip="{l:T 'Shoulder or hip to the end, as a share of an average adult\'s height'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Thickness" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Thickness'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbThicknessSlider}" Display="{Binding LimbThicknessText}" />
-          <Slider Name="LimbThicknessSlider" Classes="inspectorSlider" Minimum="5" Maximum="250" Value="{Binding LimbThickness}" ToolTip.Tip="How thick at the shoulder or hip" />
+          <Slider Name="LimbThicknessSlider" Classes="inspectorSlider" Minimum="5" Maximum="250" Value="{Binding LimbThickness}" ToolTip.Tip="{l:T 'How thick at the shoulder or hip'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow" IsVisible="{Binding HasLimbTaper}">
-          <TextBlock Classes="propertyLabel" Text="Taper" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Taper'}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbTaperSlider}" Display="{Binding LimbTaper, StringFormat='{}{0:0}%'}" />
-          <Slider Name="LimbTaperSlider" Classes="inspectorSlider" Minimum="0" Maximum="90" Value="{Binding LimbTaper}" ToolTip.Tip="How much thinner the end is than the root" />
+          <Slider Name="LimbTaperSlider" Classes="inspectorSlider" Minimum="0" Maximum="90" Value="{Binding LimbTaper}" ToolTip.Tip="{l:T 'How much thinner the end is than the root'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Bend" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Bend', Context=limb}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbBendSlider}" Display="{Binding LimbBend, StringFormat='{}{0:0}%'}" />
           <Slider Name="LimbBendSlider" Classes="inspectorSlider" Minimum="20" Maximum="80" Value="{Binding LimbBend}"
-                  ToolTip.Tip="Where the elbow or knee is, from near the shoulder or hip to near the end" />
+                  ToolTip.Tip="{l:T 'Where the elbow or knee is, from near the shoulder or hip to near the end'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="End size" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'End size', Context=short}" />
           <local:SliderValueBox Classes="sliderValue" For="{Binding #LimbEndSizeSlider}" Display="{Binding LimbEndSize, StringFormat='{}{0:0}%'}" />
-          <Slider Name="LimbEndSizeSlider" Classes="inspectorSlider" Minimum="1" Maximum="{Binding MaxLimbEndSize}" Value="{Binding LimbEndSize}" ToolTip.Tip="How big the hand or foot is" />
+          <Slider Name="LimbEndSizeSlider" Classes="inspectorSlider" Minimum="1" Maximum="{Binding MaxLimbEndSize}" Value="{Binding LimbEndSize}" ToolTip.Tip="{l:T 'How big the hand or foot is'}" />
         </DockPanel>
         <DockPanel Classes="propertyRow">
-          <TextBlock Classes="propertyLabel" Text="Sides" />
+          <TextBlock Classes="propertyLabel" Text="{l:T 'Sides'}" />
           <UniformGrid Columns="3">
             <RadioButton Name="BothSidesButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsBothSides}" HorizontalAlignment="Stretch"
-                         HorizontalContentAlignment="Center" ToolTip.Tip="Both of them">Both</RadioButton>
+                         HorizontalContentAlignment="Center" ToolTip.Tip="{l:T 'Both of them'}" Content="{l:T 'Both'}" />
             <RadioButton Name="LeftSideButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsLeftSideOnly}" HorizontalAlignment="Stretch"
-                         HorizontalContentAlignment="Center" ToolTip.Tip="Only their own left one - on the right as you look at them">Left</RadioButton>
+                         HorizontalContentAlignment="Center" ToolTip.Tip="{l:T 'Only their own left one - on the right as you look at them'}" Content="{l:T 'Left', Context=side}" />
             <RadioButton Name="RightSideButton" Classes="small" Theme="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsRightSideOnly}" HorizontalAlignment="Stretch"
-                         HorizontalContentAlignment="Center" ToolTip.Tip="Only their own right one - on the left as you look at them">Right</RadioButton>
+                         HorizontalContentAlignment="Center" ToolTip.Tip="{l:T 'Only their own right one - on the left as you look at them'}" Content="{l:T 'Right', Context=side}" />
           </UniformGrid>
         </DockPanel>
       </StackPanel>
@@ -204,9 +205,9 @@
       <local:OwnShapeRow Name="OwnShapeRow" />
 
       <DockPanel Classes="propertyRow">
-        <TextBlock Classes="propertyLabel" Text="Colour" ToolTip.Tip="{Binding ModuleColorNote}" />
+        <TextBlock Classes="propertyLabel" Text="{l:T 'Colour'}" ToolTip.Tip="{Binding ModuleColorNote}" />
         <Button Name="ModuleSameAsSkinButton" DockPanel.Dock="Right" Classes="inspectorButton" Margin="4,0,0,0" Command="{Binding ModuleSameAsSkinCommand}"
-                ToolTip.Tip="Fill it with the skin colour again, like the rest">Same as skin</Button>
+                ToolTip.Tip="{l:T 'Fill it with the skin colour again, like the rest'}" Content="{l:T 'Same as skin'}" />
         <ContentControl Name="ModuleColor" Content="{Binding SelectedModuleColorEditor}" HorizontalAlignment="Left">
           <ContentControl.ContentTemplate>
             <DataTemplate x:DataType="local:ColorSlotEditor">
@@ -220,7 +221,7 @@
               ToolTip.Tip="{Binding RemoveModuleTip}" ToolTip.ShowOnDisabled="True">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <PathIcon Data="{StaticResource DeleteIcon}" Width="12" Height="12" />
-          <TextBlock Text="{Binding SelectedModuleName, StringFormat='Remove {0}'}" />
+          <TextBlock Text="{Binding SelectedModuleName, StringFormat={l:T 'Remove {0}'}}" />
         </StackPanel>
       </Button>
     </StackPanel>

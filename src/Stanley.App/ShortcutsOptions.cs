@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Avalonia.Input;
 using Stanley.App.Documents;
 using Stanley.Editors;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.App;
 
@@ -25,7 +26,7 @@ public sealed class ShortcutsOptions : INotifyPropertyChanged
         _settings = settings;
         _shortcuts.IsRecording = false;
         _shortcuts.Load(settings.Shortcuts);
-        Groups = [.. shortcuts.All.GroupBy(e => e.Group).Select(g => new ShortcutGroup(g.Key, [.. g.Select(e => new ShortcutRow(this, e))]))];
+        Groups = [.. shortcuts.All.GroupBy(e => e.Group).Select(g => new ShortcutGroup(T(g.Key), [.. g.Select(e => new ShortcutRow(this, e))]))];
         ResetAllCommand = new RelayCommand(() =>
         {
             StopRecording();
@@ -52,7 +53,7 @@ public sealed class ShortcutsOptions : INotifyPropertyChanged
             return;
         _recording = row;
         _shortcuts.IsRecording = true;
-        Say(row, "Press the new keys. Esc keeps the old ones, Backspace leaves none.");
+        Say(row, T("Press the new keys. Esc keeps the old ones, Backspace leaves none."));
     }
 
     public void StopRecording()
@@ -79,7 +80,7 @@ public sealed class ShortcutsOptions : INotifyPropertyChanged
         KeyGesture? gesture = modifiers == KeyModifiers.None && key is (Key.Back or Key.Delete) ? null : new KeyGesture(key, modifiers);
         if (gesture is not null && KeyboardShortcuts.ProblemWith(row.Entry, gesture) is { } problem)
         {
-            Say(row, problem + " Press others, or Esc.");
+            Say(row, T("{0} Press others, or Esc.", problem));
             return;
         }
         StopRecording();
@@ -96,7 +97,7 @@ public sealed class ShortcutsOptions : INotifyPropertyChanged
 
     /// <summary>What the keys were taken from, so nothing stops working unannounced; null if they were free.</summary>
     private static string? Lost(IReadOnlyList<ShortcutEntry> losers) => losers.Count == 0 ? null
-        : string.Join(" ", losers.Select(l => l.Gesture is null ? $"{l.Name} used it, and has no shortcut left." : $"{l.Name} used it, and is {l.Text} now."));
+        : string.Join(" ", losers.Select(l => l.Gesture is null ? T("{0} used it, and has no shortcut left.", T(l.Name)) : T("{0} used it, and is {1} now.", T(l.Name), l.Text)));
 
     private void Changed(ShortcutRow? row, string? note)
     {
@@ -141,13 +142,14 @@ public sealed class ShortcutRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public ShortcutEntry Entry { get; }
-    public string Name => Entry.Name;
+    /// <summary>The entry keeps its English name, which is what its catalogue entry is under.</summary>
+    public string Name => T(Entry.Name);
     public bool IsRecording => _options.Recording == this;
     public bool IsCustom => Entry.IsCustom;
-    public string KeysText => IsRecording ? "Press keys…"
-        : Entry.Gesture is null ? "None"
-        : string.Join(" or ", Entry.Gestures.Select(KeyboardShortcuts.TextOf));
-    public string ResetTip => $"Back to {string.Join(" or ", Entry.Defaults.Select(KeyboardShortcuts.TextOf))}";
+    public string KeysText => IsRecording ? T("Press keys…")
+        : Entry.Gesture is null ? Tc("no shortcut", "None")
+        : string.Join(T(" or "), Entry.Gestures.Select(KeyboardShortcuts.TextOf));
+    public string ResetTip => T("Back to {0}", string.Join(T(" or "), Entry.Defaults.Select(KeyboardShortcuts.TextOf)));
 
     /// <summary>What to press, why the keys pressed won't do, or what they were taken from.</summary>
     public string? Note { get; internal set; }

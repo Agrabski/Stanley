@@ -155,7 +155,11 @@ section, right-click on the limb, or its own row in the Layers pane; a lifted li
 `c:<id>/rightArm` token in `Panel.Stack`. A bubble with several tails rings the one **Remove tail** takes off - the newest until
 you click another's orange dot (`PageEditorViewModel.CurrentTailIndex`) - and can be
 **curved** (Bubble › Curved tail, or drag the small dot in its middle; `BubbleTail.Bend`,
-docs/bubble-tails.md). A bubble's
+docs/bubble-tails.md). There are **eight bubble styles** (Radio with a lightning tail, Caption box,
+Burst and Wobbly beside the first four; all described by `BubbleStylePresets`), a bubble can have its own
+**fill** (`Bubble.Fill`), two or more can be **joined** by a neck and drawn as one outline (Join / Add joined /
+Separate; `Bubble.JoinedTo`, `BubbleJoins`, `BubbleJoining`), and free text can **arch** (`TextStyle.Bend`: the
+Bend slider or the dot in the text; Boom and Zap presets; `BentText`) - docs/bubble-styles.md. A bubble's
 **font size is absolute** - a bubble too small for its text grows to fit
 (`BubbleTextRenderer.NeededScale` → `BubbleEditing.GrowToFit`) instead of the letters
 shrinking; one dragged smaller by hand lets its text spill. A free text's box can **fit its
@@ -193,7 +197,7 @@ cloud`, outline from `PanelShapes.Cloud`, regenerated on resize) that floats ove
 layout - gutters, snapping, split and re-tiling leave it be, it draws and hit-tests on
 top, and otherwise works like any panel. Its `Panel.Trail` is three shrinking dots
 towards the thinker: dragged by the tip or base, added or removed from the right-click
-menu (`ThoughtCloudEditing`). **Insert › Scenery** draws plants and buildings from a small recipe
+menu (`ThoughtCloudEditing`). **A panel needn't be a rectangle** (docs/panel-shapes.md): Panel › Split › Slanted cuts it along a slanted gutter whose ends drag (`PanelSlants`), Shape makes it a circle, rounded box, diamond, hexagon or burst (Rectangle brings it back) and Edit Outline - or a double-click on its border - edits its outline with the shape point editor (`PanelShapeEditing`, `PanelKind`); all still tile the grid by their box, so pick a panel through `PanelShapeHits.Contains`, never its box. **Insert › Scenery** draws plants and buildings from a small recipe
 (`GroupElement.Recipe`: kind, seed, fullness or floors, width, roof..., colours; docs/generators.md) as an ordinary
 group of shapes, with Shuffle and its settings in the inspector redrawing it in place
 (`Generators`, `PlantSketcher`, `BuildingSketcher`); ungrouped it's plain shapes.
@@ -201,6 +205,14 @@ A comic says which **project format version** it needs (`formatVersion` in `stan
 `ProjectFormat`, docs/project-format.md): add a line to `ProjectFormat.Changes` with any change to what's saved
 that an older Stanley would lose on saving, and a comic from a newer Stanley opens to look at but is never
 written to (`ProjectRepository.EnsureWritable`, `ComicProject.NeedsNewerStanley`; the CLI refuses).
+**Every text a user reads goes through the UI's language** (docs/localisation.md): `T("Saved to {0}", path)` in C#
+(`using static Stanley.Localization.Loc;`; `Tn` for counted phrases, `Tc` for a context, `N` to mark one translated elsewhere) and
+`{l:T 'Delete'}` in XAML, the English being the key - then add its Polish to the area's catalogue in
+`src/Stanley.Localization/Languages/pl/` (`app.json`, `editors-page.json`, `editors-characters.json`, `editors-shared.json`, `core.json`).
+A plain literal, a whole sentence, never in a static initializer; ids, saved words, log lines and the CLI stay English.
+File › Options › Language (System default / English / Polski, `AppSettings.Language`) applies at the next start; tests always read English.
+`tests/Stanley.Localization.Tests` holds it all in place and lists the XAML not converted yet (`untranslated-xaml.txt`, which only shrinks).
+**Accessibility** (docs/accessibility.md): controls get their spoken name by mechanism (`AccessibleNames`: label, words, tooltip's head, shortcut) - so **an icon-only button needs a tooltip that starts with what it does and a box or slider a label before it**, or `AccessibilityNameTests` fails; F6 and Tab reach every tool (`KeyboardReach`), Tab on the page goes round its things and the canvas says the selection (`SelectionSpeech`); messages are read out by their class (`Announcements`); a new text brush gets a line in `AccessibilityContrastTests`.
 **No `async void`**: an event handler that awaits is an `async Task` method run through `Guarded.Run`
 (Stanley.EditorFramework; docs/ui-shell.md §7), which logs what it throws and says so in the view's own problem
 line instead of crashing the app.
@@ -216,6 +228,7 @@ src/Stanley.Editing.Abstractions/ # EditResult only, zero-dependency shared voca
 src/Stanley.Editing/              # pure editing functions (bubble/panel operations), Avalonia-free
 src/Stanley.EditorFramework/      # undo/redo (EditorHistory), gesture lifecycle (EditorViewModel), Dock.Avalonia-coupled
 src/Stanley.Editors/              # concrete editors (PageEditorViewModel, PageEditorView, PageEditorHost)
+src/Stanley.Localization/         # the UI's language: T("...") and the catalogues, zero-dependency (docs/localisation.md)
 src/Stanley.ProjectModel/         # project/data model + JSON persistence, no Avalonia/SkiaSharp dependency
 src/Stanley.Rendering/            # pure SkiaSharp rendering (bubble/panel path-building, text, drawing)
 src/Stanley.App/                  # the `stanley` executable: Avalonia GUI host (window, File view, Documents/) + CLI (Commands/)
@@ -224,6 +237,7 @@ tests/Stanley.App.Tests/           # xunit v3, CLI command unit tests
 tests/Stanley.Editing.Tests/       # xunit v3, editing operation unit tests
 tests/Stanley.EditorFramework.Tests/ # xunit v3, undo/redo + gesture lifecycle unit tests
 tests/Stanley.Editors.Tests/       # xunit v3, concrete editor unit tests
+tests/Stanley.Localization.Tests/  # xunit v3, the UI's language and its guard rails (every text translated)
 tests/Stanley.ProjectModel.Tests/  # xunit v3, id/serialization/repository unit tests
 tests/Stanley.Rendering.Tests/     # xunit v3, rendering unit tests
 ```
@@ -236,6 +250,7 @@ dotnet test --project tests/Stanley.App.Tests/Stanley.App.Tests.csproj
 dotnet test --project tests/Stanley.Editing.Tests/Stanley.Editing.Tests.csproj
 dotnet test --project tests/Stanley.EditorFramework.Tests/Stanley.EditorFramework.Tests.csproj
 dotnet test --project tests/Stanley.Editors.Tests/Stanley.Editors.Tests.csproj
+dotnet test --project tests/Stanley.Localization.Tests/Stanley.Localization.Tests.csproj
 dotnet test --project tests/Stanley.ProjectModel.Tests/Stanley.ProjectModel.Tests.csproj
 dotnet test --project tests/Stanley.Rendering.Tests/Stanley.Rendering.Tests.csproj
 dotnet run --project src/Stanley.App

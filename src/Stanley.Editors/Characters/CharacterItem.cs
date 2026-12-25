@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 namespace Stanley.Editors;
 
 /// <summary>One entry in the Characters pane: a character's editor (which holds its definition and undo) plus how often it's placed.</summary>
@@ -51,7 +52,9 @@ public sealed partial class CharacterItem : ObservableObject
 		}
 	}
 
-	public string Details => $"{CharacterRig.Height(Editor.Working) * 100:0}% tall" + (Usage == 0 ? " · not placed" : Usage == 1 ? " · in 1 panel" : $" · in {Usage} panels");
+	public string Details => Usage == 0
+		? T("{0:0}% tall · not placed", CharacterRig.Height(Editor.Working) * 100)
+		: Tn(Usage, "{1:0}% tall · in {0} panel", "{1:0}% tall · in {0} panels", CharacterRig.Height(Editor.Working) * 100);
 
 	public bool IsNotEditingName => !IsEditingName;
 

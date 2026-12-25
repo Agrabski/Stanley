@@ -1,6 +1,7 @@
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -119,7 +120,7 @@ public static class ModuleEditing
         if (AnchorsError(anchors) is { } error)
             return Fail(error);
         if (LimbOf(body, part) is { } limb && ShapeOf(limb, piece) is null)
-            return Fail(piece == LimbPiece.End ? $"The {part.Noun()} have no {EndNoun(part)} shape to change." : "That piece is a plain capsule: pick a shape for it first.");
+            return Fail(piece == LimbPiece.End ? T("The {0} have no {1} shape to change.", T(part.Noun()), T(EndNoun(part))) : T("That piece is a plain capsule: pick a shape for it first."));
         var edited = (ModuleShape s) => s with { Anchors = anchors.ToList(), Source = null, MyAssetsVersion = null };
         return EditLimb(body, part, l => piece switch
         {
@@ -137,9 +138,9 @@ public static class ModuleEditing
     public static EditResult<ModularBody> SetSocket(ModularBody body, ModulePart part, string socket, Point2D? point)
     {
         if (!ModuleSockets.All.Contains(socket))
-            return Fail($"There's no socket called '{socket}'.");
+            return Fail(T("There's no socket called '{0}'.", socket));
         if (point is { } p && !(double.IsFinite(p.X) && double.IsFinite(p.Y)))
-            return Fail("A socket needs a place to go.");
+            return Fail(T("A socket needs a place to go."));
         return EditShape(body, part, m =>
         {
             var sockets = m.Shape.Sockets is { } existing
@@ -159,9 +160,9 @@ public static class ModuleEditing
     public static EditResult<ModularBody> Resize(ModularBody body, ModulePart part, double width, double height)
     {
         if (!Positive(width) || !Positive(height))
-            return Fail("A size must be more than zero.");
+            return Fail(T("A size must be more than zero."));
         if (part.IsLimb())
-            return Fail($"The {part.Noun()} are sized by their length and thickness.");
+            return Fail(T("The {0} are sized by their length and thickness.", T(part.Noun())));
         return EditShape(body, part, m => m with { Width = Math.Clamp(width, MinSize, MaxSize), Height = Math.Clamp(height, MinSize, MaxSize) });
     }
 
@@ -169,9 +170,9 @@ public static class ModuleEditing
     public static EditResult<ModularBody> SetRotation(ModularBody body, ModulePart part, double degrees)
     {
         if (!double.IsFinite(degrees))
-            return Fail("A turn needs a number of degrees.");
+            return Fail(T("A turn needs a number of degrees."));
         if (part.IsLimb())
-            return Fail($"The {part.Noun()} turn by posing them; only a head or a torso can be turned here.");
+            return Fail(T("The {0} turn by posing them; only a head or a torso can be turned here.", T(part.Noun())));
         var turn = degrees % 360;
         if (turn >= 180)
             turn -= 360;
@@ -183,22 +184,22 @@ public static class ModuleEditing
     /// <summary>Mirrors the head or torso left to right, or back.</summary>
     public static EditResult<ModularBody> FlipHorizontally(ModularBody body, ModulePart part) =>
         part.IsLimb()
-            ? Fail("Only a head or a torso can be flipped.")
+            ? Fail(T("Only a head or a torso can be flipped."))
             : EditShape(body, part, m => m with { FlipX = m.FlipX == true ? null : true });
 
     /// <summary>Turns the head or torso upside down (the "upside-down triangle" torso), or back.</summary>
     public static EditResult<ModularBody> FlipVertically(ModularBody body, ModulePart part) =>
         part.IsLimb()
-            ? Fail("Only a head or a torso can be flipped.")
+            ? Fail(T("Only a head or a torso can be flipped."))
             : EditShape(body, part, m => m with { FlipY = m.FlipY == true ? null : true });
 
     /// <summary>The head or torso nudged <paramref name="offset"/> off its socket (null or zero: back on it).</summary>
     public static EditResult<ModularBody> SetOffset(ModularBody body, ModulePart part, Point2D? offset)
     {
         if (offset is { } o && !(double.IsFinite(o.X) && double.IsFinite(o.Y)))
-            return Fail("A nudge needs a distance.");
+            return Fail(T("A nudge needs a distance."));
         if (part.IsLimb())
-            return Fail($"The {part.Noun()} stay on their sockets; only a head or a torso can be moved off its place.");
+            return Fail(T("The {0} stay on their sockets; only a head or a torso can be moved off its place.", T(part.Noun())));
         return EditShape(body, part, m => m with { Offset = Clamped(offset) });
     }
 
@@ -216,7 +217,7 @@ public static class ModuleEditing
     public static EditResult<ModularBody> SetColor(ModularBody body, ModulePart part, string? slot)
     {
         if (slot is not null && string.IsNullOrWhiteSpace(slot))
-            return Fail("A colour needs a name.");
+            return Fail(T("A colour needs a name."));
         var color = slot is null || slot == CharacterDefinition.SkinSlot ? null : slot;
         return part.IsShape()
             ? EditShape(body, part, m => m with { Color = color })
@@ -232,10 +233,10 @@ public static class ModuleEditing
     public static EditResult<ModularBody> Remove(ModularBody body, ModulePart part)
     {
         if (!Has(body, part))
-            return Fail(part.IsShape() ? $"There's no {part.Noun()} to take off." : $"There are no {part.Noun()} to take off.");
+            return Fail(part.IsShape() ? T("There's no {0} to take off.", T(part.Noun())) : T("There are no {0} to take off.", T(part.Noun())));
         var result = Without(body, part);
         if (result.Head is null && result.Torso is null)
-            return Fail("A character needs a head or a torso to hold the rest together.");
+            return Fail(T("A character needs a head or a torso to hold the rest together."));
         return Success(result);
     }
 
@@ -243,9 +244,9 @@ public static class ModuleEditing
     public static EditResult<ModularBody> Add(ModularBody body, ModulePart part, ShapeModule module)
     {
         if (part.IsLimb())
-            return Fail($"The {part.Noun()} need a limb, not a shape.");
+            return Fail(T("The {0} need a limb, not a shape.", T(part.Noun())));
         if (Has(body, part))
-            return Fail($"It already has a {part.Noun()}.");
+            return Fail(T("It already has a {0}.", T(part.Noun())));
         if (ModuleError(module) is { } error)
             return Fail(error);
         return Success(With(body, part, module));
@@ -255,9 +256,9 @@ public static class ModuleEditing
     public static EditResult<ModularBody> Add(ModularBody body, ModulePart part, LimbModule limbs)
     {
         if (part.IsShape())
-            return Fail($"A {part.Noun()} needs a shape, not a limb.");
+            return Fail(T("A {0} needs a shape, not a limb.", T(part.Noun())));
         if (Has(body, part))
-            return Fail($"It already has {part.Noun()}.");
+            return Fail(T("It already has {0}.", T(part.Noun())));
         if (LimbError(limbs) is { } error)
             return Fail(error);
         return Success(With(body, part, limbs));
@@ -272,30 +273,30 @@ public static class ModuleEditing
     public static EditResult<ModularBody> SetLength(ModularBody body, ModulePart part, double length) =>
         Positive(length)
             ? EditLimb(body, part, l => l with { Length = Math.Clamp(length, MinLength, MaxLength) })
-            : Fail("A length must be more than zero.");
+            : Fail(T("A length must be more than zero."));
 
     /// <summary>The limb's width at its root, figure units.</summary>
     public static EditResult<ModularBody> SetThickness(ModularBody body, ModulePart part, double thickness) =>
         Positive(thickness)
             ? EditLimb(body, part, l => l with { Thickness = Math.Clamp(thickness, MinThickness, MaxThickness) })
-            : Fail("A thickness must be more than zero.");
+            : Fail(T("A thickness must be more than zero."));
 
     /// <summary>How much thinner the end is than the root, 0 (not at all) to <see cref="MaxTaper"/>.</summary>
     public static EditResult<ModularBody> SetTaper(ModularBody body, ModulePart part, double taper) =>
         double.IsFinite(taper)
             ? EditLimb(body, part, l => l with { Taper = Math.Clamp(taper, 0, MaxTaper) })
-            : Fail("A taper needs a number.");
+            : Fail(T("A taper needs a number."));
 
     /// <summary>Where the elbow or knee sits along the limb, <see cref="MinBend"/> to <see cref="MaxBend"/> of the way down.</summary>
     public static EditResult<ModularBody> SetBend(ModularBody body, ModulePart part, double bend) =>
         double.IsFinite(bend)
             ? EditLimb(body, part, l => l with { Bend = Math.Clamp(bend, MinBend, MaxBend) })
-            : Fail("Say where the bend goes with a number.");
+            : Fail(T("Say where the bend goes with a number."));
 
     /// <summary>The hand's or foot's height, figure units; null goes back to the default (twice the limb's thickness).</summary>
     public static EditResult<ModularBody> SetEndSize(ModularBody body, ModulePart part, double? size) =>
         size is { } s && !Positive(s)
-            ? Fail("A size must be more than zero.")
+            ? Fail(T("A size must be more than zero."))
             : EditLimb(body, part, l => l with { EndSize = size is { } v ? Math.Clamp(v, MinEndSize, MaxEndSize) : null });
 
     /// <summary>Both limbs, or just one ("one arm only").</summary>
@@ -317,7 +318,7 @@ public static class ModuleEditing
     public static EditResult<ModularBody> Scale(ModularBody body, double factor)
     {
         if (!Positive(factor))
-            return Fail("Scale by more than zero.");
+            return Fail(T("Scale by more than zero."));
 
         ShapeModule? ScaleShape(ShapeModule? m) => m is null ? null : m with
         {
@@ -344,7 +345,7 @@ public static class ModuleEditing
     public static string? Validate(ModularBody body)
     {
         if (body.Head is null && body.Torso is null)
-            return "A character needs a head or a torso to hold the rest together.";
+            return T("A character needs a head or a torso to hold the rest together.");
         return (body.Head is { } head ? ModuleError(head) : null)
                ?? (body.Torso is { } torso ? ModuleError(torso) : null)
                ?? (body.Arms is { } arms ? LimbError(arms) : null)
@@ -356,19 +357,19 @@ public static class ModuleEditing
     private static EditResult<ModularBody> EditShape(ModularBody body, ModulePart part, Func<ShapeModule, ShapeModule> edit)
     {
         if (part.IsLimb())
-            return Fail($"The {part.Noun()} have no outline of their own.");
+            return Fail(T("The {0} have no outline of their own.", T(part.Noun())));
         return ShapeOf(body, part) is { } module
             ? Success(With(body, part, edit(module)))
-            : Fail($"This character has no {part.Noun()}.");
+            : Fail(T("This character has no {0}.", T(part.Noun())));
     }
 
     private static EditResult<ModularBody> EditLimb(ModularBody body, ModulePart part, Func<LimbModule, LimbModule> edit)
     {
         if (part.IsShape())
-            return Fail($"Only arms and legs have that; a {part.Noun()} doesn't.");
+            return Fail(T("Only arms and legs have that; a {0} doesn't.", T(part.Noun())));
         return LimbOf(body, part) is { } limb
             ? Success(With(body, part, edit(limb)))
-            : Fail($"This character has no {part.Noun()}.");
+            : Fail(T("This character has no {0}.", T(part.Noun())));
     }
 
     private static ModularBody With(ModularBody body, ModulePart part, ShapeModule module) => part switch
@@ -394,12 +395,12 @@ public static class ModuleEditing
     };
 
     private static string? ModuleError(ShapeModule module) =>
-        !Positive(module.Width) || !Positive(module.Height) ? "A size must be more than zero." : ShapeError(module.Shape);
+        !Positive(module.Width) || !Positive(module.Height) ? T("A size must be more than zero.") : ShapeError(module.Shape);
 
     private static string? LimbError(LimbModule limb)
     {
         if (!Positive(limb.Length) || !Positive(limb.Thickness) || limb.EndSize is { } e && !Positive(e))
-            return "A size must be more than zero.";
+            return T("A size must be more than zero.");
         return (limb.End is { } end ? ShapeError(end) : null)
                ?? (limb.Upper is { } upper ? ShapeError(upper) : null)
                ?? (limb.Lower is { } lower ? ShapeError(lower) : null);
@@ -410,15 +411,15 @@ public static class ModuleEditing
     private static string? AnchorsError(IReadOnlyList<ShapeAnchor> anchors)
     {
         if (anchors.Count < 3)
-            return "A shape needs at least three points.";
+            return T("A shape needs at least three points.");
         foreach (var a in anchors)
         {
             if (!Finite(a.Point) || !Finite(a.InHandle) || !Finite(a.OutHandle))
-                return "One of the shape's points is out of reach.";
+                return T("One of the shape's points is out of reach.");
         }
         var bounds = AnchorRing.CurveBounds(anchors);
         if (bounds.Width < 1e-6 || bounds.Height < 1e-6)
-            return "A shape needs some width and some height.";
+            return T("A shape needs some width and some height.");
         return null;
     }
 
@@ -430,7 +431,7 @@ public static class ModuleEditing
         return Math.Abs(clamped.X) < 1e-12 && Math.Abs(clamped.Y) < 1e-12 ? null : clamped;
     }
 
-    private static string EndNoun(ModulePart part) => part == ModulePart.Legs ? "foot" : "hand";
+    private static string EndNoun(ModulePart part) => part == ModulePart.Legs ? N("foot") : N("hand");
 
     private static bool Positive(double value) => double.IsFinite(value) && value > 0;
 

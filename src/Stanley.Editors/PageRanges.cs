@@ -1,4 +1,5 @@
 using System.Globalization;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -22,7 +23,7 @@ public static class PageRanges
         error = "";
         if (pageCount < 1)
         {
-            error = "There are no pages.";
+            error = T("There are no pages.");
             return false;
         }
         if (string.IsNullOrWhiteSpace(text))
@@ -40,7 +41,7 @@ public static class PageRanges
             if (dash < 0)
             {
                 if (!TryNumber(part, out from))
-                    return Fail($"\"{part}\" isn't a page number. Write pages like 1-3,7.", out error);
+                    return Fail(T("\"{0}\" isn't a page number. Write pages like 1-3,7.", part), out error);
                 to = from;
             }
             else
@@ -49,21 +50,21 @@ public static class PageRanges
                 from = 1;
                 to = pageCount;
                 if ((first.Length == 0 && last.Length == 0) || (first.Length > 0 && !TryNumber(first, out from)) || (last.Length > 0 && !TryNumber(last, out to)))
-                    return Fail($"\"{part}\" isn't a range of pages. Write pages like 1-3,7.", out error);
+                    return Fail(T("\"{0}\" isn't a range of pages. Write pages like 1-3,7.", part), out error);
                 if (from > to)
                     (from, to) = (to, from);
             }
 
             if (from < 1)
-                return Fail("Pages are numbered from 1.", out error);
+                return Fail(T("Pages are numbered from 1."), out error);
             if (to > pageCount)
-                return Fail(pageCount == 1 ? $"There's no page {to}: the comic has one page." : $"There's no page {to}: the comic has {pageCount} pages.", out error);
+                return Fail(Tn(pageCount, "There's no page {1}: the comic has one page.", "There's no page {1}: the comic has {0} pages.", to), out error);
             for (var page = from; page <= to; page++)
                 chosen.Add(page - 1);
         }
 
         if (chosen.Count == 0)
-            return Fail("No pages were given. Write pages like 1-3,7.", out error);
+            return Fail(T("No pages were given. Write pages like 1-3,7."), out error);
         pages = [.. chosen];
         return true;
     }

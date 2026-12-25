@@ -5,6 +5,7 @@ using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Sharing;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -115,12 +116,12 @@ public sealed class AssetImport : ObservableObject
     public bool HasNew => New.Count > 0;
     public bool HasSame => Same.Count > 0;
 
-    public string SourceText => IsNothingNew ? $"From {FileName}." : $"From {FileName}. Nothing is added until you say so.";
+    public string SourceText => IsNothingNew ? T("From {0}.", FileName) : T("From {0}. Nothing is added until you say so.", FileName);
 
     /// <summary>About the pack, if it has one.</summary>
     public string PackText => _assets.Pack is null || IsNothingNew ? ""
-        : ExistingPack is { } mine ? $"You have this pack already{(mine.Name == _assets.Pack.Name ? "" : $", as {mine.Name}")}. What you add goes in it too; nothing is taken out."
-        : "A pack - it's kept together in My Assets, to add to a comic in one go.";
+        : ExistingPack is { } mine ? mine.Name == _assets.Pack.Name ? T("You have this pack already. What you add goes in it too; nothing is taken out.") : T("You have this pack already, as {0}. What you add goes in it too; nothing is taken out.", mine.Name)
+        : T("A pack - it's kept together in My Assets, to add to a comic in one go.");
 
     public bool HasPackText => PackText.Length > 0;
 
@@ -147,7 +148,7 @@ public sealed class AssetImport : ObservableObject
 
     public bool CanAdd => Count > 0 || PackChanges;
 
-    public string AddText => Count > 0 ? $"Add {Count} to My Assets" : PackChanges ? "Add the pack to My Assets" : "Add to My Assets";
+    public string AddText => Count > 0 ? T("Add {0} to My Assets", Count) : PackChanges ? T("Add the pack to My Assets") : T("Add to My Assets");
 
     /// <summary>What went wrong adding it; null when nothing did.</summary>
     public string? Problem
@@ -167,7 +168,7 @@ public sealed class AssetImport : ObservableObject
                 var state = kept is null && !_library.IsTaken(incoming.Member) ? SharedItemState.New
                     : kept != null && kept.Fingerprint() == incoming.Fingerprint() ? SharedItemState.Same
                     : SharedItemState.Different;
-                var words = state != SharedItemState.Different ? "" : kept is null ? "The one in My Assets can't be read" : Difference(kept, incoming);
+                var words = state != SharedItemState.Different ? "" : kept is null ? T("The one in My Assets can't be read") : Difference(kept, incoming);
                 return new SharedItem(incoming, kept, state, words, NotifyChoices);
             }).ToList();
         OnPropertyChanged(string.Empty);
@@ -176,8 +177,8 @@ public sealed class AssetImport : ObservableObject
     private static string Difference(AssetPreview mine, AssetPreview theirs)
     {
         if (mine.Character is { } here && theirs.Character is { } there)
-            return AssetSync.Differences(SharedForm.Of(here), SharedForm.Of(there)) is { Count: > 0 } parts ? $"Different: {string.Join(", ", parts)}" : "";
-        return mine.Name == theirs.Name ? "" : $"Yours is called {mine.Name}";
+            return AssetSync.Differences(SharedForm.Of(here), SharedForm.Of(there)) is { Count: > 0 } parts ? T("Different: {0}", string.Join(", ", parts.Select(p => T(p)))) : "";
+        return mine.Name == theirs.Name ? "" : T("Yours is called {0}", mine.Name);
     }
 
     private void NotifyChoices()
@@ -199,7 +200,7 @@ public sealed class AssetImport : ObservableObject
         Compare();
         if (!_items.Select(Shown).SequenceEqual(asked.Select(Shown)))
         {
-            Problem = "My Assets has changed since you opened this file. Have another look, then add it again.";
+            Problem = T("My Assets has changed since you opened this file. Have another look, then add it again.");
             return null;
         }
         foreach (var (item, before) in _items.Zip(asked))
@@ -214,7 +215,7 @@ public sealed class AssetImport : ObservableObject
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Problem = $"Couldn't read My Assets, so nothing was added: {e.Message}";
+            Problem = T("Couldn't read My Assets, so nothing was added: {0}", e.Message);
             return null;
         }
         var adding = new List<AssetPreview>();
@@ -243,10 +244,10 @@ public sealed class AssetImport : ObservableObject
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Problem = $"Couldn't write to My Assets, so nothing was added: {e.Message}";
+            Problem = T("Couldn't write to My Assets, so nothing was added: {0}", e.Message);
             return null;
         }
-        var name = pack?.Name ?? ExistingPack?.Name ?? (adding.Count == 1 ? adding[0].Name : $"{adding.Count} things");
+        var name = pack?.Name ?? ExistingPack?.Name ?? (adding.Count == 1 ? adding[0].Name : Tn(adding.Count, "{0} thing", "{0} things"));
         return new AddedAssets(name, adding.Count, _items.Where(i => now.ContainsKey(i.Member)).Select(i => now[i.Member]).ToList(), pack?.Id ?? ExistingPack?.Id);
 
         // The version the question showed: the kept one's fingerprint, not just whether there is one.

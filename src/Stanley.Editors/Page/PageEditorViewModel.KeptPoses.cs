@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Poses;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -90,13 +91,13 @@ public sealed partial class PageEditorViewModel
             return false;
         try
         {
-            var kept = MyAssets!.Poses.Keep(KeptPoses.ToKeep(character, instance, PoseId.New(), MyAssets.Poses.NextName($"{character.Name}'s pose")), out var undo);
-            MyAssets.Announce($"{kept.Name} saved to My Assets", undo);
+            var kept = MyAssets!.Poses.Keep(KeptPoses.ToKeep(character, instance, PoseId.New(), MyAssets.Poses.NextName(T("{0}'s pose", character.Name))), out var undo);
+            MyAssets.Announce(T("{0} saved to My Assets", kept.Name), undo);
             return true;
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Apply(EditResult<PageDocument>.Failure($"Couldn't keep it in My Assets: {e.Message}"));
+            Apply(EditResult<PageDocument>.Failure(T("Couldn't keep it in My Assets: {0}", e.Message)));
             return false;
         }
     }

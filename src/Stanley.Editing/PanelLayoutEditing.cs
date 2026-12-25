@@ -3,16 +3,17 @@ using Stanley.ProjectModel.Bubbles;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
 /// <summary>
-/// Editing operations for a page's panel layout. Scoped to axis-aligned rectangular
-/// panels - the default a panel-layout editor creates and resizes - so a resize always
-/// replaces a panel's shape with a fresh <see cref="PanelShapes.Rectangle"/> at the new
-/// bounds, whatever shape it had before. An arbitrary hand-edited <see cref="PanelShape"/>
-/// is still the escape hatch for panel outlines beyond what this editor covers; it just
-/// isn't draggable through these operations.
+/// Editing operations for a page's panel layout. Everything here works on a panel's box -
+/// the box of its outline's points - whatever its outline is: a resize gives the panel its
+/// outline at the new box (<see cref="PanelShapeEditing.Resized"/>: a fresh
+/// <see cref="PanelShapes.Rectangle"/> for the usual panel, the same shape made again for a
+/// cloud or a gallery shape, a slanted or hand-edited outline following its box -
+/// docs/panel-shapes.md).
 ///
 /// A panel's bubbles, characters and elements belong to it: a move or resize carries them
 /// along as one picture, scaled with the panel (<see cref="PanelContentScale"/>), and keeps
@@ -25,20 +26,21 @@ public static class PanelLayoutEditing
     public static EditResult<Panel> Resize(Panel panel, Rect2D newBounds, Rect2D pageBounds)
     {
         if (newBounds.Width < MinPanelSizeMm - 1e-9 || newBounds.Height < MinPanelSizeMm - 1e-9)
-            return EditResult<Panel>.Failure($"A panel must be at least {MinPanelSizeMm}x{MinPanelSizeMm}mm.");
+            return EditResult<Panel>.Failure(T("A panel must be at least {0}x{0}mm.", MinPanelSizeMm));
 
         const double epsilon = 0.01;
         if (newBounds.Left < pageBounds.Left - epsilon || newBounds.Top < pageBounds.Top - epsilon ||
             newBounds.Right > pageBounds.Right + epsilon || newBounds.Bottom > pageBounds.Bottom + epsilon)
-            return EditResult<Panel>.Failure("A panel can't extend past the page.");
+            return EditResult<Panel>.Failure(T("A panel can't extend past the page."));
 
         var contents = PanelContentScale.Between(AnchorRing.BoundingBox(panel.Shape.Anchors), newBounds);
         return EditResult<Panel>.Success(panel with
         {
             // A thought cloud regenerates its scallops at the new bounds instead of stretching
             // them into ovals (PanelShapes.Cloud is deterministic, so this is exactly what
-            // drawing a fresh cloud at newBounds would give).
-            Shape = panel.Kind == PanelKind.Cloud ? PanelShapes.Cloud(newBounds) : PanelShapes.Rectangle(newBounds),
+            // drawing a fresh cloud at newBounds would give) - as does every other shape made
+            // from its box; a slanted or hand-edited outline follows it (docs/panel-shapes.md).
+            Shape = PanelShapeEditing.Resized(panel, AnchorRing.BoundingBox(panel.Shape.Anchors), newBounds),
             CharacterInstances = panel.CharacterInstances.Select(c => CharacterPlacementEditing.Scale(c, contents)).ToList(),
             Bubbles = panel.Bubbles.Select(b => BubbleEditing.KeepInside(BubbleEditing.Scale(b, contents), newBounds)).ToList(),
             Elements = panel.Elements.Select(e => ElementEditing.KeepReachable(ElementEditing.Scale(e, contents), newBounds)).ToList(),
@@ -67,10 +69,13 @@ public static class PanelLayoutEditing
     public static EditResult<(Panel First, Panel Second)> Split(Panel panel, BoundaryOrientation orientation, double fraction, double gutter = 0)
     {
         if (panel.Kind == PanelKind.Cloud)
-            return EditResult<(Panel, Panel)>.Failure("A thought cloud can't be split.");
+            return EditResult<(Panel, Panel)>.Failure(T("A thought cloud can't be split."));
+        // A shape made from its box splits into two of the same; a slant or an outline drawn by hand has no two halves to make.
+        if (!PanelShapes.IsGenerated(panel.Kind))
+            return EditResult<(Panel, Panel)>.Failure(T("This panel's outline can't be split - make it a rectangle first (Panel › Shape)."));
 
         if (fraction <= 0 || fraction >= 1)
-            return EditResult<(Panel, Panel)>.Failure("Split fraction must be strictly between 0 and 1.");
+            return EditResult<(Panel, Panel)>.Failure(T("Split fraction must be strictly between 0 and 1."));
 
         var bounds = AnchorRing.BoundingBox(panel.Shape.Anchors);
         var halfGutter = gutter / 2;
@@ -90,7 +95,7 @@ public static class PanelLayoutEditing
 
         if (firstBounds.Width < MinPanelSizeMm || firstBounds.Height < MinPanelSizeMm ||
             secondBounds.Width < MinPanelSizeMm || secondBounds.Height < MinPanelSizeMm)
-            return EditResult<(Panel, Panel)>.Failure($"Split would leave a panel under {MinPanelSizeMm}x{MinPanelSizeMm}mm.");
+            return EditResult<(Panel, Panel)>.Failure(T("Split would leave a panel under {0}x{0}mm.", MinPanelSizeMm));
 
         bool InSecond(Bubble b)
         {
@@ -111,20 +116,21 @@ public static class PanelLayoutEditing
 
         var first = panel with
         {
-            Shape = PanelShapes.Rectangle(firstBounds),
+            Shape = PanelShapes.For(panel.Kind, firstBounds)!,
             CharacterInstances = panel.CharacterInstances.Where(c => !CharacterInSecond(c)).ToList(),
             Bubbles = panel.Bubbles.Where(b => !InSecond(b)).Select(b => BubbleEditing.KeepInside(b, firstBounds)).ToList(),
             Elements = panel.Elements.Where(e => !ElementInSecond(e)).Select(e => ElementEditing.KeepReachable(e, firstBounds)).ToList()
         };
         var second = new Panel(
             PanelId.New(),
-            PanelShapes.Rectangle(secondBounds),
+            PanelShapes.For(panel.Kind, secondBounds)!,
             Background: panel.Background is ColorBackground or GradientBackground ? panel.Background : null,
             CharacterInstances: panel.CharacterInstances.Where(CharacterInSecond).ToList(),
             Bubbles: panel.Bubbles.Where(InSecond).Select(b => BubbleEditing.KeepInside(b, secondBounds)).ToList(),
             Elements: panel.Elements.Where(ElementInSecond).Select(e => ElementEditing.KeepReachable(e, secondBounds)).ToList(),
             Borderless: panel.Borderless,
             BorderStyle: panel.BorderStyle,
+            Kind: panel.Kind,
             // Whatever moved over keeps its id, so the same list orders it here too; the tokens of what stayed behind are simply ignored.
             Stack: panel.Stack);
         return EditResult<(Panel, Panel)>.Success((first, second));
@@ -141,7 +147,7 @@ public static class PanelLayoutEditing
         foreach (var id in affected)
         {
             if (!panels.ContainsKey(id))
-                return EditResult<IReadOnlyDictionary<PanelId, Panel>>.Failure($"Unknown panel '{id}'.");
+                return EditResult<IReadOnlyDictionary<PanelId, Panel>>.Failure(T("Unknown panel '{0}'.", id));
         }
 
         var updated = new Dictionary<PanelId, Panel>(panels);
@@ -183,7 +189,7 @@ public static class PanelLayoutEditing
     public static EditResult<IReadOnlyList<Rect2D>> GridLayout(Rect2D pageBounds, PanelGrid grid, IReadOnlyList<int> columnsPerRow)
     {
         if (columnsPerRow.Count == 0 || columnsPerRow.Any(c => c < 1))
-            return EditResult<IReadOnlyList<Rect2D>>.Failure("A layout needs at least one row, each with at least one panel.");
+            return EditResult<IReadOnlyList<Rect2D>>.Failure(T("A layout needs at least one row, each with at least one panel."));
 
         var live = grid.LiveArea(pageBounds);
         var rows = columnsPerRow.Count;
@@ -199,7 +205,7 @@ public static class PanelLayoutEditing
         }
 
         if (rects.Any(r => r.Width < MinPanelSizeMm || r.Height < MinPanelSizeMm))
-            return EditResult<IReadOnlyList<Rect2D>>.Failure($"That layout would leave panels under {MinPanelSizeMm}x{MinPanelSizeMm}mm.");
+            return EditResult<IReadOnlyList<Rect2D>>.Failure(T("That layout would leave panels under {0}x{0}mm.", MinPanelSizeMm));
 
         return EditResult<IReadOnlyList<Rect2D>>.Success(rects);
     }

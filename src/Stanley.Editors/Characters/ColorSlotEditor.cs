@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 namespace Stanley.Editors;
 
 /// <summary>
@@ -81,12 +82,12 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 		PickCustomColor = new RelayCommand<Control>(control =>
 		{
 			if (control != null)
-				ColorMenus.ShowMoreColors(control, _color, color => SetColor.Execute(new ColorSwatchChoice(Slot, "Custom", color)));
+				ColorMenus.ShowMoreColors(control, _color, color => SetColor.Execute(new ColorSwatchChoice(Slot, T("Custom"), color)));
 		});
 		PickCustomPatternColor = new RelayCommand<Control>(control =>
 		{
 			if (control != null)
-				ColorMenus.ShowMoreColors(control, PatternColorInEdit, color => SetPatternColor.Execute(new ColorSwatchChoice(Slot, "Custom", color)));
+				ColorMenus.ShowMoreColors(control, PatternColorInEdit, color => SetPatternColor.Execute(new ColorSwatchChoice(Slot, T("Custom"), color)));
 		});
 	}
 
@@ -99,12 +100,19 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 
 	/// <summary>What the dropdown's button says it colours.</summary>
 	public string Tip =>
-		StickerSlots.IsStreakColorKey(Slot) ? "This streak - its own colour and dye"
-		: StickerSlots.IsStickerColorKey(Slot) ? $"This sticker - its own colour and fabric; Same as slot {_owner.Where("on the Sticker tab", "under Sticker")} gives it back"
-		: ModuleNames.PartOfColorSlot(Slot) is { } part ? $"The {part.Noun()}' own colour - pick one; Same as skin gives {(part.IsLimb() ? "them" : "it")} the skin's again"
-		: StickerSlots.AnimalParts.Contains(Slot) ? $"{Label} - {(Slot == StickerSlots.Ears ? "their" : "its")} own colour and dye; Same as hair {_owner.Where("on the Sticker tab", "under Sticker")} gives {(Slot == StickerSlots.Ears ? "them" : "it")} back"
-		: StickerSlots.HairPieces.Contains(Slot) ? $"{Label} of the hair - its own colour and dye; Same as hair {_owner.Where("on the Sticker tab", "under Sticker")} gives it back"
-		: $"{Label} - colour and fabric; everything this character wears in it follows";
+		StickerSlots.IsStreakColorKey(Slot) ? T("This streak - its own colour and dye")
+		: StickerSlots.IsStickerColorKey(Slot) ? T("This sticker - its own colour and fabric; Same as slot {0} gives it back", WhereSticker)
+		: ModuleNames.PartOfColorSlot(Slot) is { } part
+			? part.IsLimb() ? T("The {0}' own colour - pick one; Same as skin gives them the skin's again", ModuleNames.Noun(part))
+				: T("The {0}' own colour - pick one; Same as skin gives it the skin's again", ModuleNames.Noun(part))
+		: StickerSlots.AnimalParts.Contains(Slot)
+			? Slot == StickerSlots.Ears ? T("{0} - their own colour and dye; Same as hair {1} gives them back", Label, WhereSticker)
+				: T("{0} - its own colour and dye; Same as hair {1} gives it back", Label, WhereSticker)
+		: StickerSlots.HairPieces.Contains(Slot) ? T("{0} of the hair - its own colour and dye; Same as hair {1} gives it back", Label, WhereSticker)
+		: T("{0} - colour and fabric; everything this character wears in it follows", Label);
+
+	/// <summary>Where the Sticker tab's things are: on the ribbon's tab, or under the inspector's section.</summary>
+	private string WhereSticker => _owner.Where(T("on the Sticker tab"), T("under Sticker"));
 
 	/// <summary>Clothes get fabrics; skin, eyes (split left/right or not) and a body part's own colour are just colours.</summary>
 	public bool CanHaveFabric => Slot is not (CharacterDefinition.SkinSlot or StickerSlots.Eyes or StickerSlots.EyesLeft or StickerSlots.EyesRight) && ModuleNames.PartOfColorSlot(Slot) is null;
@@ -163,7 +171,7 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 	// ---------------------------------------------------------------- dyes (hair)
 
 	/// <summary>"Dye" for hair - a pattern laid once across each piece - "Pattern" for everything else.</summary>
-	public string PatternTitle => IsHairKey ? "Dye" : "Pattern";
+	public string PatternTitle => IsHairKey ? T("Dye") : T("Pattern");
 
 	/// <summary>The slot's dye, or null if it has none (or wears a clothing pattern).</summary>
 	public PatternFill? Dye => _fabric?.Pattern is { IsDye: true } dye ? dye : null;
@@ -214,8 +222,8 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 		get
 		{
 			var current = _fabric?.Pattern;
-			return new (string Label, PatternKind? Kind)[] { ("None", null), ("Streaks", PatternKind.Streaks), ("Tips", PatternKind.Tips), ("Roots", PatternKind.Roots),
-					("Ombré", PatternKind.Ombre), ("Rainbow", PatternKind.Rainbow) }
+			return new (string Label, PatternKind? Kind)[] { (T("None"), null), (T("Streaks"), PatternKind.Streaks), (T("Tips"), PatternKind.Tips), (T("Roots"), PatternKind.Roots),
+					(T("Ombré"), PatternKind.Ombre), (T("Rainbow"), PatternKind.Rainbow) }
 				.Select(d => new FabricChoice(d.Label, _color, new(d.Kind is { } kind ? NewDye(kind, current is { IsDye: true } ? current : null, _color) : null), d.Kind, null, current?.Kind == d.Kind))
 				.ToList();
 		}
@@ -227,18 +235,18 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 	/// <summary>What the dye's slider sets: "Length" of tips and roots, "Blend" of an ombré, "Width" of streaks - empty for a rainbow, which has none.</summary>
 	public string DyeAmountLabel => Dye?.Kind switch
 	{
-		PatternKind.Tips or PatternKind.Roots => "Length",
-		PatternKind.Ombre => "Blend",
-		PatternKind.Streaks => "Width",
+		PatternKind.Tips or PatternKind.Roots => T("Length"),
+		PatternKind.Ombre => T("Blend"),
+		PatternKind.Streaks => T("Width"),
 		_ => ""
 	};
 
 	public string DyeAmountTip => Dye?.Kind switch
 	{
-		PatternKind.Tips => "How far up the ends reach",
-		PatternKind.Roots => "How far down the roots reach",
-		PatternKind.Ombre => "How much of the hair the fade takes in",
-		PatternKind.Streaks => "How wide the streaks are",
+		PatternKind.Tips => T("How far up the ends reach"),
+		PatternKind.Roots => T("How far down the roots reach"),
+		PatternKind.Ombre => T("How much of the hair the fade takes in"),
+		PatternKind.Streaks => T("How wide the streaks are"),
 		_ => ""
 	};
 
@@ -298,15 +306,15 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 			var colors = _fabric?.Pattern?.Colors ?? [];
 			var angle = _fabric?.Pattern?.Angle;
 			var current = _fabric?.Pattern;
-			var choices = new (string Label, PatternKind? Kind)[] { ("None", null), ("Stripes", PatternKind.Stripes), ("Pinstripes", PatternKind.Pinstripes), ("Checks", PatternKind.Checks),
-					("Plaid", PatternKind.Plaid), ("Dots", PatternKind.Dots), ("Chevron", PatternKind.Chevron) }
+			var choices = new (string Label, PatternKind? Kind)[] { (T("None"), null), (T("Stripes"), PatternKind.Stripes), (T("Pinstripes"), PatternKind.Pinstripes), (T("Checks"), PatternKind.Checks),
+					(T("Plaid"), PatternKind.Plaid), (T("Dots"), PatternKind.Dots), (T("Chevron"), PatternKind.Chevron) }
 				.Select(p => new FabricChoice(p.Label, _color, new(p.Kind is { } kind ? new PatternFill(kind, colors, Angle: angle) : null),
 					p.Kind, null, current?.Kind == p.Kind && current?.Kind != PatternKind.Tile))
 				.ToList();
 			foreach (var (name, file) in CharacterEditorViewModel.TileChoices(_owner.Working, texture: false))
-				choices.Add(new(CharacterEditorViewModel.TileLabel(name), _color, new(new(PatternKind.Tile, colors, Angle: angle, Tile: name)),
+				choices.Add(new(T(CharacterEditorViewModel.TileLabel(name)), _color, new(new(PatternKind.Tile, colors, Angle: angle, Tile: name)),
 					PatternKind.Tile, null, current is { Kind: PatternKind.Tile } && current.Tile == name, name, file));
-			choices.Add(new("Custom...", _color, new(), null, null, false, IsCustom: true));
+			choices.Add(new(T("Custom..."), _color, new(), null, null, false, IsCustom: true));
 			return choices;
 		}
 	}
@@ -317,15 +325,15 @@ public sealed class ColorSlotEditor : CommunityToolkit.Mvvm.ComponentModel.Obser
 		get
 		{
 			var current = _fabric?.Texture;
-			var choices = new (string Label, TextureKind? Kind)[] { ("None", null), ("Denim", TextureKind.Denim), ("Knit", TextureKind.Knit), ("Corduroy", TextureKind.Corduroy),
-					("Wool", TextureKind.Wool), ("Leather", TextureKind.Leather), ("Canvas", TextureKind.Canvas), ("Felt", TextureKind.Felt) }
+			var choices = new (string Label, TextureKind? Kind)[] { (T("None"), null), (T("Denim"), TextureKind.Denim), (T("Knit"), TextureKind.Knit), (T("Corduroy"), TextureKind.Corduroy),
+					(T("Wool"), TextureKind.Wool), (T("Leather"), TextureKind.Leather), (T("Canvas"), TextureKind.Canvas), (T("Felt"), TextureKind.Felt) }
 				.Select(t => new FabricChoice(t.Label, _color, new(Texture: t.Kind is { } kind ? new TextureFill(kind, 0.9) : null), null, t.Kind,
 					current?.Kind == t.Kind && current?.Kind != TextureKind.Tile))
 				.ToList();
 			foreach (var (name, file) in CharacterEditorViewModel.TileChoices(_owner.Working, texture: true))
-				choices.Add(new(CharacterEditorViewModel.TileLabel(name), _color, new(Texture: new(TextureKind.Tile, 0.9, Tile: name)),
+				choices.Add(new(T(CharacterEditorViewModel.TileLabel(name)), _color, new(Texture: new(TextureKind.Tile, 0.9, Tile: name)),
 					null, TextureKind.Tile, current is { Kind: TextureKind.Tile } && current.Tile == name, name, file));
-			choices.Add(new("Custom...", _color, new(), null, null, false, IsCustom: true));
+			choices.Add(new(T("Custom..."), _color, new(), null, null, false, IsCustom: true));
 			return choices;
 		}
 	}

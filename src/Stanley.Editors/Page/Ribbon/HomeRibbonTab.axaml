@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -17,40 +18,40 @@
           <StackPanel Orientation="Horizontal">
               <Button Name="PasteButton" Classes="tool" Command="{Binding PasteCommand}"
                       local:Shortcut.For="Paste"
-                      ToolTip.Tip="Paste what you copied - into the selected panel, stepped aside from anything in the same spot">
+                      ToolTip.Tip="{l:T 'Paste what you copied - into the selected panel, stepped aside from anything in the same spot'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource PasteIcon}" /><TextBlock Text="Paste" />
+                      <PathIcon Data="{StaticResource PasteIcon}" /><TextBlock Text="{l:T 'Paste'}" />
                   </StackPanel>
               </Button>
               <StackPanel VerticalAlignment="Center" Spacing="1">
                   <Button Name="CutButton" Classes="small" Command="{Binding CutCommand}"
                           local:Shortcut.For="Cut"
-                          ToolTip.Tip="Take what's selected off the page, to paste somewhere else"
+                          ToolTip.Tip="{l:T 'Take what\'s selected off the page, to paste somewhere else'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource CutIcon}" /><TextBlock Text="Cut" />
+                          <PathIcon Data="{StaticResource CutIcon}" /><TextBlock Text="{l:T 'Cut'}" />
                       </StackPanel>
                   </Button>
                   <Button Name="CopyButton" Classes="small" Command="{Binding CopyCommand}"
                           local:Shortcut.For="Copy"
-                          ToolTip.Tip="Copy what's selected, with its words, colours and pose - then paste it on any page"
+                          ToolTip.Tip="{l:T 'Copy what\'s selected, with its words, colours and pose - then paste it on any page'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource CopyIcon}" /><TextBlock Text="Copy" />
+                          <PathIcon Data="{StaticResource CopyIcon}" /><TextBlock Text="{l:T 'Copy'}" />
                       </StackPanel>
                   </Button>
                   <Button Name="DuplicateButton" Classes="small" Command="{Binding DuplicateCommand}"
                           local:Shortcut.For="Duplicate"
-                          ToolTip.Tip="A copy of what's selected, right beside it - or hold Alt and drag it to pull a copy away"
+                          ToolTip.Tip="{l:T 'A copy of what\'s selected, right beside it - or hold Alt and drag it to pull a copy away'}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                           <PathIcon Data="{StaticResource DuplicateIcon}" />
-                          <TextBlock Text="Duplicate" />
+                          <TextBlock Text="{l:T 'Duplicate'}" />
                       </StackPanel>
                   </Button>
               </StackPanel>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Clipboard" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Clipboard'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -59,21 +60,17 @@
           <StackPanel VerticalAlignment="Center" Spacing="1">
               <Button Name="GroupButton" Classes="small" Command="{Binding GroupSelectionCommand}"
                       local:Shortcut.For="Group"
-                      ToolTip.Tip="Group what's selected - shapes, text, characters, bubbles - so it is picked, moved and deleted as one"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                  Group
-              </Button>
+                      ToolTip.Tip="{l:T 'Group what\'s selected - shapes, text, characters, bubbles - so it is picked, moved and deleted as one'}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Group'}" />
               <Button Name="UngroupButton" Classes="small" Command="{Binding UngroupSelectionCommand}"
                       local:Shortcut.For="Ungroup"
-                      ToolTip.Tip="Take a group back apart into its separate pieces"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                  Ungroup
-              </Button>
+                      ToolTip.Tip="{l:T 'Take a group back apart into its separate pieces'}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Ungroup'}" />
               <!-- Turns a character, shape, text, picture or group; the round handle over it on the page does the same (docs/rotation.md). -->
               <!-- Two to a row, as icons: the Home tab has no room left for another word (its Delete is at the window's edge). -->
               <StackPanel Orientation="Horizontal" Spacing="1">
               <Button Name="RotateButton" Classes="small" IsEnabled="{Binding CanRotate}"
-                      ToolTip.Tip="Rotate - turn what's selected about its middle, or drag the round handle over it on the page"
+                      ToolTip.Tip="{l:T 'Rotate - turn what\'s selected about its middle, or drag the round handle over it on the page'}"
                       MinWidth="0" Padding="4,2">
                   <StackPanel Orientation="Horizontal" Spacing="1">
                       <PathIcon Data="{StaticResource RotateRightIcon}" /><TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" />
@@ -82,11 +79,11 @@
                       <Flyout Placement="BottomEdgeAlignedLeft">
                           <StackPanel Spacing="4">
                               <NumericUpDown Name="RotationInput" Minimum="-360" Maximum="360" Increment="1" FormatString="0.#°"
-                                             Value="{Binding SelectedRotation}" ToolTip.Tip="How far it's turned, clockwise from upright" />
+                                             Value="{Binding SelectedRotation}" ToolTip.Tip="{l:T 'How far it\'s turned, clockwise from upright'}" />
                               <StackPanel Orientation="Horizontal" Spacing="1">
-                                  <Button Name="RotateLeftButton" Classes="small" Command="{Binding RotateLeftCommand}">Left 90°</Button>
-                                  <Button Name="RotateRightButton" Classes="small" Command="{Binding RotateRightCommand}">Right 90°</Button>
-                                  <Button Name="StraightenButton" Classes="small" Command="{Binding StraightenCommand}">Straighten</Button>
+                                  <Button Name="RotateLeftButton" Classes="small" Command="{Binding RotateLeftCommand}" Content="{l:T 'Left 90°'}" />
+                                  <Button Name="RotateRightButton" Classes="small" Command="{Binding RotateRightCommand}" Content="{l:T 'Right 90°'}" />
+                                  <Button Name="StraightenButton" Classes="small" Command="{Binding StraightenCommand}" Content="{l:T 'Straighten'}" />
                               </StackPanel>
                           </StackPanel>
                       </Flyout>
@@ -94,37 +91,37 @@
               </Button>
               <!-- Lines up what's selected - with each other, or one thing alone with its panel - and spaces three or more out evenly (docs/align-and-guides.md). -->
               <Button Name="AlignButton" Classes="small" IsEnabled="{Binding CanAlign}"
-                      ToolTip.Tip="Align - line up what's selected (several things with each other, one thing with its panel), or space three or more out evenly"
+                      ToolTip.Tip="{l:T 'Align - line up what\'s selected (several things with each other, one thing with its panel), or space three or more out evenly'}"
                       MinWidth="0" Padding="4,2">
                   <StackPanel Orientation="Horizontal" Spacing="1">
                       <PathIcon Data="{StaticResource AlignLeftIcon}" /><TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" />
                   </StackPanel>
                   <Button.Flyout>
                       <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                          <MenuItem Name="AlignLeftItem" Header="Align left" Command="{Binding AlignLeftCommand}" local:Shortcut.For="AlignLeft"
-                                    ToolTip.Tip="Align left - line up the left edges, or with one thing selected put it against its panel&apos;s left edge" />
-                          <MenuItem Name="AlignCentreItem" Header="Align centre" Command="{Binding AlignCentreCommand}" local:Shortcut.For="AlignCentre"
-                                    ToolTip.Tip="Align centre - put the middles on one upright line, or with one thing selected centre it in its panel" />
-                          <MenuItem Name="AlignRightItem" Header="Align right" Command="{Binding AlignRightCommand}" local:Shortcut.For="AlignRight"
-                                    ToolTip.Tip="Align right - line up the right edges, or with one thing selected put it against its panel&apos;s right edge" />
+                          <MenuItem Name="AlignLeftItem" Header="{l:T 'Align left'}" Command="{Binding AlignLeftCommand}" local:Shortcut.For="AlignLeft"
+                                    ToolTip.Tip="{l:T 'Align left - line up the left edges, or with one thing selected put it against its panel\'s left edge'}" />
+                          <MenuItem Name="AlignCentreItem" Header="{l:T 'Align centre'}" Command="{Binding AlignCentreCommand}" local:Shortcut.For="AlignCentre"
+                                    ToolTip.Tip="{l:T 'Align centre - put the middles on one upright line, or with one thing selected centre it in its panel'}" />
+                          <MenuItem Name="AlignRightItem" Header="{l:T 'Align right'}" Command="{Binding AlignRightCommand}" local:Shortcut.For="AlignRight"
+                                    ToolTip.Tip="{l:T 'Align right - line up the right edges, or with one thing selected put it against its panel\'s right edge'}" />
                           <Separator />
-                          <MenuItem Name="AlignTopItem" Header="Align top" Command="{Binding AlignTopCommand}" local:Shortcut.For="AlignTop"
-                                    ToolTip.Tip="Align top - line up the top edges, or with one thing selected put it against the top of its panel" />
-                          <MenuItem Name="AlignMiddleItem" Header="Align middle" Command="{Binding AlignMiddleCommand}" local:Shortcut.For="AlignMiddle"
-                                    ToolTip.Tip="Align middle - put the middles on one level line, or with one thing selected put it halfway up its panel" />
-                          <MenuItem Name="AlignBottomItem" Header="Align bottom" Command="{Binding AlignBottomCommand}" local:Shortcut.For="AlignBottom"
-                                    ToolTip.Tip="Align bottom - line up the bottom edges, or with one thing selected stand it on the bottom of its panel" />
+                          <MenuItem Name="AlignTopItem" Header="{l:T 'Align top'}" Command="{Binding AlignTopCommand}" local:Shortcut.For="AlignTop"
+                                    ToolTip.Tip="{l:T 'Align top - line up the top edges, or with one thing selected put it against the top of its panel'}" />
+                          <MenuItem Name="AlignMiddleItem" Header="{l:T 'Align middle'}" Command="{Binding AlignMiddleCommand}" local:Shortcut.For="AlignMiddle"
+                                    ToolTip.Tip="{l:T 'Align middle - put the middles on one level line, or with one thing selected put it halfway up its panel'}" />
+                          <MenuItem Name="AlignBottomItem" Header="{l:T 'Align bottom'}" Command="{Binding AlignBottomCommand}" local:Shortcut.For="AlignBottom"
+                                    ToolTip.Tip="{l:T 'Align bottom - line up the bottom edges, or with one thing selected stand it on the bottom of its panel'}" />
                           <Separator />
-                          <MenuItem Name="DistributeHorizontallyItem" Header="Distribute horizontally" Command="{Binding DistributeHorizontallyCommand}" local:Shortcut.For="DistributeHorizontally"
-                                    ToolTip.Tip="Distribute horizontally - the same gap between each and the next, left to right; the two outermost stay put (three or more things)" />
-                          <MenuItem Name="DistributeVerticallyItem" Header="Distribute vertically" Command="{Binding DistributeVerticallyCommand}" local:Shortcut.For="DistributeVertically"
-                                    ToolTip.Tip="Distribute vertically - the same gap between each and the next, top to bottom; the two outermost stay put (three or more things)" />
+                          <MenuItem Name="DistributeHorizontallyItem" Header="{l:T 'Distribute horizontally'}" Command="{Binding DistributeHorizontallyCommand}" local:Shortcut.For="DistributeHorizontally"
+                                    ToolTip.Tip="{l:T 'Distribute horizontally - the same gap between each and the next, left to right; the two outermost stay put (three or more things)'}" />
+                          <MenuItem Name="DistributeVerticallyItem" Header="{l:T 'Distribute vertically'}" Command="{Binding DistributeVerticallyCommand}" local:Shortcut.For="DistributeVertically"
+                                    ToolTip.Tip="{l:T 'Distribute vertically - the same gap between each and the next, top to bottom; the two outermost stay put (three or more things)'}" />
                       </MenuFlyout>
                   </Button.Flyout>
               </Button>
               </StackPanel>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Arrange" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Arrange'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -133,65 +130,65 @@
               <RadioButton Name="SelectToolButton" Classes="tool" GroupName="Tool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsSelectTool}"
-                           ToolTip.Tip="Select, move and resize panels and bubbles - hold Alt and drag to pull a copy away"
+                           ToolTip.Tip="{l:T 'Select, move and resize panels and bubbles - hold Alt and drag to pull a copy away'}"
                            local:Shortcut.For="Select">
                   <StackPanel>
                       <PathIcon Data="M5,2 L5,19 L9.5,14.5 L12.7,21.5 L15.3,20.3 L12.1,13.4 L18.5,13.4 Z" />
-                      <TextBlock Text="Select" />
+                      <TextBlock Text="{l:T 'Select'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="PanelToolButton" Classes="tool" GroupName="Tool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsPanelTool}"
-                           ToolTip.Tip="Draw a new panel by dragging on the page" local:Shortcut.For="Panel">
+                           ToolTip.Tip="{l:T 'Draw a new panel by dragging on the page'}" local:Shortcut.For="Panel">
                   <StackPanel>
                       <PathIcon
                           Data="M2,2 H22 V22 H2 Z M4,4 V11 H11 V4 Z M13,4 V11 H20 V4 Z M4,13 V20 H20 V13 Z" />
-                      <TextBlock Text="Panel" />
+                      <TextBlock Text="{l:T 'Panel'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="BubbleToolButton" Classes="tool" GroupName="Tool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsBubbleTool}"
-                           ToolTip.Tip="Click inside a panel to add a speech bubble"
+                           ToolTip.Tip="{l:T 'Click inside a panel to add a speech bubble'}"
                            local:Shortcut.For="Bubble">
                   <StackPanel>
                       <PathIcon
                           Data="M12,3 C6.5,3 2,6.6 2,11 C2,13.6 3.6,15.9 6,17.3 L5,21.5 L9.8,18.6 C10.5,18.8 11.3,18.9 12,18.9 C17.5,18.9 22,15.3 22,11 C22,6.6 17.5,3 12,3 Z" />
-                      <TextBlock Text="Bubble" />
+                      <TextBlock Text="{l:T 'Bubble'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="DrawToolButton" Classes="tool" GroupName="Tool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsDrawTool}"
-                           ToolTip.Tip="Draw freehand inside a panel - end where you started to close and fill the shape"
+                           ToolTip.Tip="{l:T 'Draw freehand inside a panel - end where you started to close and fill the shape'}"
                            local:Shortcut.For="Draw">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource PenIcon}" /><TextBlock Text="Draw" />
+                      <PathIcon Data="{StaticResource PenIcon}" /><TextBlock Text="{l:T 'Draw'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="TextToolButton" Classes="tool" GroupName="Tool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsTextTool}"
-                           ToolTip.Tip="Click inside a panel to type a caption or other text there"
+                           ToolTip.Tip="{l:T 'Click inside a panel to type a caption or other text there'}"
                            local:Shortcut.For="Text">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Text" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Text'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Name="PanToolButton" Classes="tool" GroupName="Tool"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsPanTool}"
-                           ToolTip.Tip="Move around the page - or hold Space and drag, with any tool"
+                           ToolTip.Tip="{l:T 'Move around the page - or hold Space and drag, with any tool'}"
                            local:Shortcut.For="Pan">
                   <StackPanel>
                       <PathIcon
                           Data="M12,1 L15.5,4.5 H13 V11 H19.5 V8.5 L23,12 L19.5,15.5 V13 H13 V19.5 H15.5 L12,23 L8.5,19.5 H11 V13 H4.5 V15.5 L1,12 L4.5,8.5 V11 H11 V4.5 H8.5 Z" />
-                      <TextBlock Text="Pan" />
+                      <TextBlock Text="{l:T 'Pan', Context=short}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Tools" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Tools'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -200,32 +197,32 @@
               <RadioButton Classes="small" GroupName="HomeBubbleStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsSpeechStyle}"
-                           ToolTip.Tip="Rounded speech bubble (the selected bubble, and new ones)"
+                           ToolTip.Tip="{l:T 'Rounded speech bubble (the selected bubble, and new ones)'}"
                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource SpeechIcon}" /><TextBlock Text="Speech" />
+                      <PathIcon Data="{StaticResource SpeechIcon}" /><TextBlock Text="{l:T 'Speech'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Classes="small" GroupName="HomeBubbleStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsShoutStyle}"
-                           ToolTip.Tip="Spiky shout bubble" HorizontalAlignment="Stretch"
+                           ToolTip.Tip="{l:T 'Spiky shout bubble'}" HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="Shout" />
+                      <PathIcon Data="{StaticResource ShoutIcon}" /><TextBlock Text="{l:T 'Shout'}" />
                   </StackPanel>
               </RadioButton>
               <RadioButton Classes="small" GroupName="HomeBubbleStyle"
                            Theme="{StaticResource {x:Type ToggleButton}}"
                            IsChecked="{Binding IsWhisperStyle}"
-                           ToolTip.Tip="Dashed whisper bubble" HorizontalAlignment="Stretch"
+                           ToolTip.Tip="{l:T 'Dashed whisper bubble'}" HorizontalAlignment="Stretch"
                            HorizontalContentAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="4">
-                      <PathIcon Data="{StaticResource WhisperIcon}" /><TextBlock Text="Whisper" />
+                      <PathIcon Data="{StaticResource WhisperIcon}" /><TextBlock Text="{l:T 'Whisper'}" />
                   </StackPanel>
               </RadioButton>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Bubble style" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Bubble style'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
 
@@ -235,24 +232,24 @@
       <DockPanel Classes="group">
           <StackPanel Spacing="2" Margin="0,4,0,0">
               <!-- Like Word's and Figma's: they change what's selected - a shape, a text's box, a panel - and, with nothing selected, what you draw next. -->
-              <local:ColorMenuButton Name="HomeShapeFillButton" Label="Shape Fill"
+              <local:ColorMenuButton Name="HomeShapeFillButton" Label="{l:T 'Shape Fill', Context=short}"
                                      Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
                                      IsEnabled="{Binding CanUseShapeStyles}"
-                                     Command="{Binding SetFillColorCommand}" NoneLabel="No Fill"
-                                     MoreLabel="More Fill Colors…"
+                                     Command="{Binding SetFillColorCommand}" NoneLabel="{l:T 'No Fill'}"
+                                     MoreLabel="{l:T 'More Fill Colors…'}"
                                      CurrentColor="{Binding CurrentShapeStyle.Fill}"
-                                     ToolTip.Tip="Shape Fill - the colour inside what's selected: a shape, the box behind a text, a panel (a title page's band too). With nothing selected, inside the closed shapes you draw next" />
-              <local:ColorMenuButton Name="HomeShapeOutlineButton" Label="Shape Outline"
+                                     ToolTip.Tip="{l:T 'Shape Fill - the colour inside what\'s selected: a shape, the box behind a text, a panel (a title page\'s band too). With nothing selected, inside the closed shapes you draw next'}" />
+              <local:ColorMenuButton Name="HomeShapeOutlineButton" Label="{l:T 'Shape Outline', Context=short}"
                                      Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
                                      IsEnabled="{Binding CanUseShapeStyles}"
-                                     Command="{Binding SetStrokeColorCommand}" NoneLabel="No Outline"
-                                     MoreLabel="More Outline Colors…"
+                                     Command="{Binding SetStrokeColorCommand}" NoneLabel="{l:T 'No Outline'}"
+                                     MoreLabel="{l:T 'More Outline Colors…'}"
                                      CurrentColor="{Binding CurrentShapeStyle.Stroke}"
                                      WeightCommand="{Binding SetStrokeWeightCommand}"
                                      CurrentWeight="{Binding CurrentShapeStyle.StrokeWidthMm}"
                                      DashCommand="{Binding SetStrokeDashCommand}"
                                      CurrentDash="{Binding CurrentShapeStyle.Dash}"
-                                     ToolTip.Tip="Shape Outline - the colour, weight and dashes of what's selected: a shape's line, a text's border, a panel's border. With nothing selected, of what you draw next" />
+                                     ToolTip.Tip="{l:T 'Shape Outline - the colour, weight and dashes of what\'s selected: a shape\'s line, a text\'s border, a panel\'s border. With nothing selected, of what you draw next'}" />
           </StackPanel>
           <TextBlock Name="HomeShapeStylesLabel" Classes="groupLabel" Text="{Binding ShapeStylesLabel}" />
       </DockPanel>
@@ -261,26 +258,26 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="AddBubbleButton" Classes="tool" Command="{Binding AddBubbleCommand}"
-                      ToolTip.Tip="Add a bubble to the selected panel and start typing">
+                      ToolTip.Tip="{l:T 'Add a bubble to the selected panel and start typing'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource AddBubbleIcon}" /><TextBlock Text="Add bubble" />
+                      <PathIcon Data="{StaticResource AddBubbleIcon}" /><TextBlock Text="{l:T 'Add bubble'}" />
                   </StackPanel>
               </Button>
               <Button Classes="tool" Command="{Binding EditTextCommand}"
-                      ToolTip.Tip="Edit the selected bubble's or text's words - or double-click it"
+                      ToolTip.Tip="{l:T 'Edit the selected bubble\'s or text\'s words - or double-click it'}"
                       local:Shortcut.Keys="Enter">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="Edit text" />
+                      <PathIcon Data="{StaticResource TextIcon}" /><TextBlock Text="{l:T 'Edit text'}" />
                   </StackPanel>
               </Button>
               <Button Name="DeleteButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
-                      ToolTip.Tip="Delete what's selected" local:Shortcut.Keys="Del">
+                      ToolTip.Tip="{l:T 'Delete what\'s selected'}" local:Shortcut.Keys="Del">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Edit" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Edit'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

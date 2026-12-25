@@ -227,7 +227,7 @@ public class IssueCommandTests : IDisposable
     private static void MakeNewer(string folder)
     {
         var path = Path.Combine(folder, "stanley.json");
-        var json = File.ReadAllText(path);
+        var json = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "\\s*\"formatVersion\":\\s*\\d+,?", "");
         File.WriteAllText(path, "{\n  \"formatVersion\": 99,\n  \"somethingNew\": true," + json[(json.IndexOf('{') + 1)..]);
     }
 

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.LookRibbonTab"
              x:DataType="local:CharacterEditorViewModel">
@@ -31,12 +32,12 @@
       <DockPanel MaxWidth="440">
       <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="1,6,1,0">
         <Button Name="DrawYourOwnButton" Classes="small" Command="{Binding Draw}" CommandParameter="{Binding Info.Name}"
-                ToolTip.Tip="Draw one in your own SVG editor (Inkscape...), on a template of this body - every save updates it here">Draw your own...</Button>
+                ToolTip.Tip="{l:T 'Draw one in your own SVG editor (Inkscape...), on a template of this body - every save updates it here'}" Content="{l:T 'Draw your own...'}" />
         <Button Name="ImportArtButton" Classes="small" Command="{Binding Import}" CommandParameter="{Binding Info.Name}"
-                ToolTip.Tip="An SVG or PNG: a file drawn on a template goes where it was drawn; anything else is placed here to move and size">Import...</Button>
+                ToolTip.Tip="{l:T 'An SVG or PNG: a file drawn on a template goes where it was drawn; anything else is placed here to move and size'}" Content="{l:T 'Import...'}" />
         <!-- Prints only: your own words (emoji too) on the clothes - put on as HELLO, then typed over on the Sticker tab. -->
         <Button Name="WearTextButton" Classes="small" Command="{Binding WearText}" CommandParameter="HELLO" IsVisible="{Binding WearText, Converter={x:Static ObjectConverters.IsNotNull}}"
-                ToolTip.Tip="Put your own words on the clothes - emoji too; type them on the Sticker tab">Text</Button>
+                ToolTip.Tip="{l:T 'Put your own words on the clothes - emoji too; type them on the Sticker tab'}" Content="{l:T 'Text'}" />
       </StackPanel>
       <StackPanel>
         <ItemsControl ItemsSource="{Binding Choices}" ItemTemplate="{StaticResource StickerChoiceTemplate}">
@@ -46,7 +47,7 @@
         </ItemsControl>
         <!-- What My Assets has for it; not there while nothing is kept. -->
         <StackPanel Spacing="2" Margin="0,6,0,0" IsVisible="{Binding HasMyAssets}">
-          <TextBlock Text="My Assets" FontSize="11" Opacity="0.7" Margin="2,0" />
+          <TextBlock Text="{l:T 'My Assets'}" FontSize="11" Opacity="0.7" Margin="2,0" />
           <ItemsControl Name="MyAssetsChoices" ItemsSource="{Binding MyAssets}" ItemTemplate="{StaticResource StickerChoiceTemplate}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -62,9 +63,9 @@
       <DockPanel MaxWidth="440">
       <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="1,6,1,0">
         <Button Name="DrawYourOwnButton" Classes="small" Command="{Binding Draw}" CommandParameter="hair"
-                ToolTip.Tip="Draw a whole hairstyle in your own SVG editor (Inkscape...), on a template of this body - every save updates it here">Draw your own...</Button>
+                ToolTip.Tip="{l:T 'Draw a whole hairstyle in your own SVG editor (Inkscape...), on a template of this body - every save updates it here'}" Content="{l:T 'Draw your own...'}" />
         <Button Name="ImportArtButton" Classes="small" Command="{Binding Import}" CommandParameter="hair"
-                ToolTip.Tip="An SVG or PNG of a whole hairstyle: a file drawn on a template goes where it was drawn; anything else is placed here to move and size">Import...</Button>
+                ToolTip.Tip="{l:T 'An SVG or PNG of a whole hairstyle: a file drawn on a template goes where it was drawn; anything else is placed here to move and size'}" Content="{l:T 'Import...'}" />
       </StackPanel>
       <StackPanel>
         <ItemsControl Name="HairstyleChoices" ItemsSource="{Binding Choices}" ItemTemplate="{StaticResource HairstyleChoiceTemplate}">
@@ -74,7 +75,7 @@
         </ItemsControl>
         <!-- What My Assets has for it; not there while nothing is kept. -->
         <StackPanel Spacing="2" Margin="0,6,0,0" IsVisible="{Binding HasMyAssets}">
-          <TextBlock Text="My Assets" FontSize="11" Opacity="0.7" Margin="2,0" />
+          <TextBlock Text="{l:T 'My Assets'}" FontSize="11" Opacity="0.7" Margin="2,0" />
           <ItemsControl Name="MyAssetsChoices" ItemsSource="{Binding MyAssets}" ItemTemplate="{StaticResource HairstyleChoiceTemplate}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -118,9 +119,9 @@
 
   <StackPanel Classes="tabContent">
     <DockPanel Classes="group">
-      <DropDownButton Name="LookPicker" Classes="slotGallery" ToolTip.Tip="Named looks - winter clothes, after the haircut... Everything on this tab changes the look shown here">
+      <DropDownButton Name="LookPicker" Classes="slotGallery" ToolTip.Tip="{l:T 'Named looks - winter clothes, after the haircut... Everything on this tab changes the look shown here'}">
         <StackPanel Spacing="1">
-          <TextBlock Text="Look" FontSize="12" HorizontalAlignment="Center" />
+          <TextBlock Text="{l:T 'Look'}" FontSize="12" HorizontalAlignment="Center" />
           <TextBlock Text="{Binding CurrentLookName}" FontSize="9" Opacity="0.7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="64" />
         </StackPanel>
         <DropDownButton.Flyout>
@@ -146,16 +147,16 @@
               </ItemsControl>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button Name="NewLookButton" Classes="small" Command="{Binding NewLookCommand}"
-                        ToolTip.Tip="A new look, starting as a copy of this one">New look</Button>
+                        ToolTip.Tip="{l:T 'A new look, starting as a copy of this one'}" Content="{l:T 'New look'}" />
                 <TextBox Name="LookNameBox" Width="150" FontSize="12" Text="{Binding CurrentLookName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                         IsEnabled="{Binding IsNamedLook}" ToolTip.Tip="The look's name" />
-                <Button Name="DeleteLookButton" Classes="small" Command="{Binding DeleteLookCommand}" ToolTip.Tip="{Binding DeleteLookTip}">Delete</Button>
+                         IsEnabled="{Binding IsNamedLook}" ToolTip.Tip="{l:T 'The look\'s name'}" />
+                <Button Name="DeleteLookButton" Classes="small" Command="{Binding DeleteLookCommand}" ToolTip.Tip="{Binding DeleteLookTip}" Content="{l:T 'Delete'}" />
               </StackPanel>
             </StackPanel>
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <TextBlock Classes="groupLabel" Text="Look" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Look'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -165,7 +166,7 @@
         <!-- The one Hair button: its flyout has a row of tabs - Hairstyles first, then a tab per piece and Streaks - and that tab's choices under them. -->
         <DropDownButton Name="HairButton" Classes="slotGallery" ToolTip.Tip="{Binding HairTip}">
           <StackPanel Spacing="1">
-            <TextBlock Text="Hair" FontSize="12" HorizontalAlignment="Center" />
+            <TextBlock Text="{l:T 'Hair'}" FontSize="12" HorizontalAlignment="Center" />
             <TextBlock Text="{Binding HairCurrent}" FontSize="9" Opacity="0.7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="64" />
           </StackPanel>
           <DropDownButton.Flyout>
@@ -203,10 +204,10 @@
             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
-        <DropDownButton Name="PreviewExpressionButton" Classes="slotGallery" ToolTip.Tip="See the face in another expression while you pick - a preview only; expressions are set per panel">
+        <DropDownButton Name="PreviewExpressionButton" Classes="slotGallery" ToolTip.Tip="{l:T 'See the face in another expression while you pick - a preview only; expressions are set per panel'}">
           <StackPanel Spacing="1">
-            <TextBlock Text="Preview" FontSize="12" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding PreviewExpression.Name}" FontSize="9" Opacity="0.7" HorizontalAlignment="Center" />
+            <TextBlock Text="{l:T 'Preview'}" FontSize="12" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding PreviewExpressionName}" FontSize="9" Opacity="0.7" HorizontalAlignment="Center" />
           </StackPanel>
           <DropDownButton.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft">
@@ -233,23 +234,23 @@
         </DropDownButton>
       </StackPanel>
       <CheckBox Name="SplitEyesCheck" IsChecked="{Binding IsEyesSplit}" IsEnabled="{Binding CanSplitEyes}" Focusable="False" FontSize="10"
-                ToolTip.Tip="Set the eyes' shape, colour and expression separately for left and right">Different left/right eyes</CheckBox>
+                ToolTip.Tip="{l:T 'Set the eyes\' shape, colour and expression separately for left and right'}" Content="{l:T 'Different left/right eyes'}" />
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsEyesSplit}">
         <StackPanel Spacing="1" Width="72">
-          <TextBlock Text="Left eye" FontSize="9" Opacity="0.7" />
+          <TextBlock Text="{l:T 'Left eye'}" FontSize="9" Opacity="0.7" />
           <ComboBox ItemsSource="{Binding EyeExpressionOptions}" SelectedValue="{Binding PreviewLeftEye}" SelectedValueBinding="{Binding Value}"
                     DisplayMemberBinding="{Binding Label}" FontSize="10" Padding="4,2" HorizontalAlignment="Stretch"
-                    ToolTip.Tip="Preview the left eye's own expression - a preview only; expressions are set per panel" />
+                    ToolTip.Tip="{l:T 'Preview the left eye\'s own expression - a preview only; expressions are set per panel'}" />
         </StackPanel>
         <StackPanel Spacing="1" Width="72">
-          <TextBlock Text="Right eye" FontSize="9" Opacity="0.7" />
+          <TextBlock Text="{l:T 'Right eye'}" FontSize="9" Opacity="0.7" />
           <ComboBox ItemsSource="{Binding EyeExpressionOptions}" SelectedValue="{Binding PreviewRightEye}" SelectedValueBinding="{Binding Value}"
                     DisplayMemberBinding="{Binding Label}" FontSize="10" Padding="4,2" HorizontalAlignment="Stretch"
-                    ToolTip.Tip="Preview the right eye's own expression - a preview only; expressions are set per panel" />
+                    ToolTip.Tip="{l:T 'Preview the right eye\'s own expression - a preview only; expressions are set per panel'}" />
         </StackPanel>
       </StackPanel>
       </StackPanel>
-      <TextBlock Classes="groupLabel" Text="Hair &amp; face" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Hair &amp; face'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -259,7 +260,7 @@
           <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Clothes" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Clothes'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -269,7 +270,7 @@
           <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Accessories" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Accessories'}" />
     </DockPanel>
     <Rectangle Classes="divider" />
 
@@ -284,7 +285,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Classes="groupLabel" Text="Colours" />
+      <TextBlock Classes="groupLabel" Text="{l:T 'Colours'}" />
     </DockPanel>
   </StackPanel>
 </UserControl>

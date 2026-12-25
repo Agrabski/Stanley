@@ -22,7 +22,7 @@ public class ProjectFormatTests : IDisposable
     internal static void MakeNewer(string folder, int version = 99)
     {
         var path = Path.Combine(folder, "stanley.json");
-        var json = File.ReadAllText(path);
+        var json = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "\\s*\"formatVersion\":\\s*\\d+,?", "");
         File.WriteAllText(path, "{\n  \"formatVersion\": " + version + ",\n  \"somethingNew\": true," + json[(json.IndexOf('{') + 1)..]);
     }
 
@@ -41,17 +41,17 @@ public class ProjectFormatTests : IDisposable
     [Fact]
     public void A_comic_that_names_no_version_is_the_first_and_stays_as_it_is_on_disk()
     {
-        var repository = ProjectRepository.Initialize(_root, "My Comic", A4);
+        ProjectRepository.Initialize(_root, "My Comic", A4);
+        // As a Stanley from before there were versions wrote it: no version named.
+        File.WriteAllText(ManifestPath, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(ManifestPath), "\\s*\"formatVersion\":\\s*\\d+,?", ""));
         var before = File.ReadAllText(ManifestPath);
+        var repository = new ProjectRepository(_root);
 
+        Assert.DoesNotContain("formatVersion", before, StringComparison.Ordinal);
         Assert.Equal(ProjectFormat.First, repository.FormatVersion);
         Assert.Equal(ProjectFormat.First, ProjectFormat.Of(repository.LoadManifest()));
         Assert.False(repository.IsNewerFormat);
-        repository.SaveManifest(repository.LoadManifest());
-
-        Assert.Equal(before, File.ReadAllText(ManifestPath));
-        if (ProjectFormat.Current == ProjectFormat.First)
-            Assert.DoesNotContain("formatVersion", before, StringComparison.Ordinal);
+        Assert.Equal(before, File.ReadAllText(ManifestPath)); // opening it changed nothing; only a save stamps it
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class ProjectFormatTests : IDisposable
     public void A_value_a_build_does_not_know_stops_the_file_being_read()
     {
         Assert.Equal(Geometry.PanelKind.Cloud, ProjectJson.Deserialize<Panel>("{ \"kind\": \"cloud\" }").Kind);
-        Assert.Throws<JsonException>(() => ProjectJson.Deserialize<Panel>("{ \"kind\": \"hexagon\" }"));
+        Assert.Throws<JsonException>(() => ProjectJson.Deserialize<Panel>("{ \"kind\": \"tesseract\" }"));
         Assert.Throws<JsonException>(() => ProjectJson.Deserialize<Panel>("{ \"elements\": [ { \"kind\": \"hologram\" } ] }"));
     }
 }

@@ -7,6 +7,7 @@ using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
 using Stanley.StickerLibrary;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -80,17 +81,17 @@ public sealed partial class PageEditorViewModel
         ElementChoice Face(ExpressionPreset preset)
         {
             var expression = ExpressionPresets.Get(preset);
-            return Choice(expression.Name, $"A face with no head or skin, in the selected panel - or on the selected shape: {expression.Name.ToLowerInvariant()} to begin with",
+            return Choice(T(expression.Name), T("A face with no head or skin, in the selected panel - or on the selected shape: {0} to begin with", T(expression.Name).ToLowerInvariant()),
                 (box, onShape) => FaceEditing.Apply(FaceEditing.Place(box, DefaultFeatures, ElementLayer.Foreground, share: Share(onShape)), expression));
         }
         ElementChoice Feature(string name, string slot, string design, LimbSide? oneEye = null) =>
-            Choice(name, $"{name} on its own, in the selected panel or on the selected shape - with every expression to pick from",
+            Choice(name, T("{0} on its own, in the selected panel or on the selected shape - with every expression to pick from", name),
                 (box, onShape) => FaceEditing.Place(box, new Dictionary<string, string> { [slot] = design }, ElementLayer.Foreground, oneEye: oneEye, share: Share(onShape)));
         ElementChoice Limb(string name, LimbPart part) =>
-            Choice(name, $"{name} of its own, in the selected panel or on the selected shape - drag its {(part == LimbPart.Arm ? "hand or elbow" : "foot or knee")} to bend it",
+            Choice(name, part == LimbPart.Arm ? T("{0} of its own, in the selected panel or on the selected shape - drag its hand or elbow to bend it", name) : T("{0} of its own, in the selected panel or on the selected shape - drag its foot or knee to bend it", name),
                 (box, onShape) => NewLimb(part, box, onShape));
         ElementChoice Shape(string name, string key, double size) =>
-            Choice(name, $"{name}, as a shape to colour and reshape", (box, _) => NewPartShape(key, box, size));
+            Choice(name, T("{0}, as a shape to colour and reshape", name), (box, _) => NewPartShape(key, box, size));
 
         return (
             [
@@ -98,12 +99,12 @@ public sealed partial class PageEditorViewModel
                 Face(ExpressionPreset.Angry), Face(ExpressionPreset.Surprised), Face(ExpressionPreset.Wink)
             ],
             [
-                Feature("Eyes", StickerSlots.Eyes, "round"), Feature("One eye", StickerSlots.Eyes, "round", LimbSide.Left), Feature("Brows", StickerSlots.Brows, "thick"),
-                Feature("Nose", StickerSlots.Nose, "pointed"), Feature("Mouth", StickerSlots.Mouth, "simple")
+                Feature(T("Eyes"), StickerSlots.Eyes, "round"), Feature(T("One eye"), StickerSlots.Eyes, "round", LimbSide.Left), Feature(T("Brows"), StickerSlots.Brows, "thick"),
+                Feature(T("Nose"), StickerSlots.Nose, "pointed"), Feature(T("Mouth"), StickerSlots.Mouth, "simple")
             ],
             [
-                Limb("Arm", LimbPart.Arm), Limb("Leg", LimbPart.Leg),
-                Shape("Hand", "hand/organic/mitten", 0.2), Shape("Foot", "foot/organic/shoe", 0.25), Shape("Head", "head/organic/egg", 0.4), Shape("Body", "torso/organic/pear", 0.45)
+                Limb(T("Arm"), LimbPart.Arm), Limb(T("Leg"), LimbPart.Leg),
+                Shape(T("Hand"), "hand/organic/mitten", 0.2), Shape(T("Foot"), "foot/organic/shoe", 0.25), Shape(T("Head"), "head/organic/egg", 0.4), Shape(Tc("part", "Body"), "torso/organic/pear", 0.45)
             ]);
     }
 
@@ -202,7 +203,7 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>The expression presets, on the selected face; none for a single feature, whose own row says it all.</summary>
     public IReadOnlyList<ElementChoice> FaceExpressionChoices => _faceExpressionChoices ??= SelectedFace is { } face && FaceEditing.ExpressionSlots(face).Count(face.Has) > 1
-        ? ExpressionPresets.All.Select(preset => new ElementChoice(preset.Name, preset.Name, Sample(FaceEditing.Apply(face, preset)),
+        ? ExpressionPresets.All.Select(preset => new ElementChoice(T(preset.Name), T(preset.Name), Sample(FaceEditing.Apply(face, preset)),
             new RelayCommand(() => EditSelectedFace(f => EditResult<FaceElement>.Success(FaceEditing.Apply(f, preset)))), FaceEditing.PresetOf(face) == preset)).ToList()
         : [];
 
@@ -212,9 +213,9 @@ public sealed partial class PageEditorViewModel
     public IReadOnlyList<ElementChoiceRow> FaceExpressionRows => _faceExpressionRows ??= SelectedFace is not { } face ? [] : FaceEditing.ExpressionSlots(face).Select(slot =>
     {
         var current = FaceEditing.VariantOf(face, slot);
-        return new ElementChoiceRow(slot == StickerSlots.Eyes && face.OneEye is not null ? "Eye" : StickerSlots.Get(slot).Label, ExpressionPresets.Vocabulary[slot]
+        return new ElementChoiceRow(slot == StickerSlots.Eyes && face.OneEye is not null ? T("Eye") : T(StickerSlots.Get(slot).Label), ExpressionPresets.Vocabulary[slot]
             .Where(v => v != "wink" || face.OneEye is null) // takes two
-            .Select(v => new ElementChoice(ExpressionPresets.VariantName(slot, v), ExpressionPresets.VariantName(slot, v), Sample(FaceEditing.SetVariant(face, slot, v)),
+            .Select(v => new ElementChoice(T(ExpressionPresets.VariantName(slot, v)), T(ExpressionPresets.VariantName(slot, v)), Sample(FaceEditing.SetVariant(face, slot, v)),
                 new RelayCommand(() => EditSelectedFace(f => EditResult<FaceElement>.Success(FaceEditing.SetVariant(f, slot, v)))), v == current)).ToList());
     }).ToList();
 
@@ -223,8 +224,8 @@ public sealed partial class PageEditorViewModel
 
     /// <summary>What the expression button says: the preset's name, a single feature's own, or "My mix".</summary>
     public string FaceExpressionName => SelectedFace is not { } face || FaceEditing.ExpressionSlots(face) is not { Count: > 0 } slots ? ""
-        : slots.Where(s => FaceEditing.VariantOf(face, s) != ExpressionPresets.Neutral || face.Has(s)).ToList() is [var only] ? ExpressionPresets.VariantName(only, FaceEditing.VariantOf(face, only))
-        : FaceEditing.PresetOf(face)?.Name ?? "My mix";
+        : slots.Where(s => FaceEditing.VariantOf(face, s) != ExpressionPresets.Neutral || face.Has(s)).ToList() is [var only] ? T(ExpressionPresets.VariantName(only, FaceEditing.VariantOf(face, only)))
+        : FaceEditing.PresetOf(face) is { } preset ? T(preset.Name) : T("My mix");
 
     /// <summary>A row for each feature a face can have: its designs in the library, and None.</summary>
     public IReadOnlyList<ElementChoiceRow> FaceFeatureRows => _faceFeatureRows ??= SelectedFace is not { } face ? [] : FaceElement.Slots.Select(slot =>
@@ -232,13 +233,13 @@ public sealed partial class PageEditorViewModel
         var worn = face.Features.GetValueOrDefault(slot);
         ElementChoice Choice(string name, string tip, string? design, PanelElement? shown) =>
             new(name, tip, shown, new RelayCommand(() => EditSelectedFace(f => FaceEditing.SetFeature(f, slot, design))), design == worn);
-        var label = StickerSlots.Get(slot).Label;
-        List<ElementChoice> choices = [Choice("None", worn is not null && face.Features.Count == 1 ? $"{label} is all there is here - delete it instead" : $"No {label.ToLowerInvariant()}", null, null)];
+        var label = T(StickerSlots.Get(slot).Label);
+        List<ElementChoice> choices = [Choice(T("None"), worn is not null && face.Features.Count == 1 ? T("{0} is all there is here - delete it instead", label) : T("No {0}", label.ToLowerInvariant()), null, null)];
         choices.AddRange(StickerLibrary.StickerLibrary.ForSlot(slot).Select(s =>
         {
             var design = s.Key.Split('/')[1];
             var alone = BlankFace with { Features = new SortedDictionary<string, string> { [slot] = design }, Colors = face.Colors };
-            return Choice(s.Name, s.Name, design, Sample(alone));
+            return Choice(T(s.Name), T(s.Name), design, Sample(alone));
         }));
         return new ElementChoiceRow(label, choices);
     }).ToList();
@@ -258,10 +259,10 @@ public sealed partial class PageEditorViewModel
                 drawn.TryAdd(key, color);
         (string Slot, string Label, string Tip)[] known =
         [
-            (StickerSlots.Eyes, "Eyes", "The colour of the eyes"),
-            (StickerSlots.Hair, "Brows", "The colour of the brows"),
-            ("lips", "Lips", "The colour of the lips"),
-            (CharacterDefinition.SkinSlot, "Skin", "The colour of what skin there is: the eyelids when they're half closed, the nose")
+            (StickerSlots.Eyes, T("Eyes"), T("The colour of the eyes")),
+            (StickerSlots.Hair, T("Brows"), T("The colour of the brows")),
+            ("lips", T("Lips"), T("The colour of the lips")),
+            (CharacterDefinition.SkinSlot, T("Skin"), T("The colour of what skin there is: the eyelids when they're half closed, the nose"))
         ];
         return known.Where(k => drawn.ContainsKey(k.Slot)).Select(k => new FaceColorChoice(k.Slot, k.Label, k.Tip, drawn[k.Slot].Hex, face.Colors?.GetValueOrDefault(k.Slot) is { Hex: not null } c && face.Colors.ContainsKey(k.Slot) ? c : null,
             new RelayCommand<PaletteColor>(picked =>
@@ -303,10 +304,10 @@ public sealed partial class PageEditorViewModel
 
     private void EditSelectedFace(Func<FaceElement, EditResult<FaceElement>> edit) =>
         EditSelectedElement(e => e is FaceElement face ? edit(face) is var result && result.IsValid ? EditResult<PanelElement>.Success(result.Value) : EditResult<PanelElement>.Failure(result.Error!)
-            : EditResult<PanelElement>.Failure("That isn't a face."));
+            : EditResult<PanelElement>.Failure(T("That isn't a face.")));
 
     private void EditSelectedLimb(Func<LimbElement, LimbElement> edit) =>
-        EditSelectedElement(e => e is LimbElement limb ? EditResult<PanelElement>.Success(edit(limb)) : EditResult<PanelElement>.Failure("That isn't an arm or a leg."));
+        EditSelectedElement(e => e is LimbElement limb ? EditResult<PanelElement>.Success(edit(limb)) : EditResult<PanelElement>.Failure(T("That isn't an arm or a leg.")));
 
     /// <summary>Changes the selected element: live while a slider is being dragged, one undo step either way, and none at all when nothing changes.</summary>
     private void EditSelectedElement(Func<PanelElement, EditResult<PanelElement>> edit)
@@ -326,7 +327,7 @@ public sealed partial class PageEditorViewModel
     // ---------------------------------------------------------------- a limb
 
     /// <summary>What the end of the selected limb is called: "Hand" or "Foot".</summary>
-    public string LimbEndLabel => SelectedLimb?.Part == LimbPart.Leg ? "Foot" : "Hand";
+    public string LimbEndLabel => SelectedLimb?.Part == LimbPart.Leg ? T("Foot") : T("Hand");
 
     /// <summary>The hands (or feet) in the shape library, and none.</summary>
     public IReadOnlyList<ElementChoice> LimbEndChoices => _limbEndChoices ??= LimbEnds();
@@ -337,17 +338,17 @@ public sealed partial class PageEditorViewModel
             return [];
         var worn = limb.Form.End is { } end ? ShapeLibrary.SourceOf(end) : null;
         RelayCommand Set(ModuleShape? shape) => new(() => EditSelectedLimb(l => LimbEditing.SetForm(l, l.Form with { End = shape })));
-        List<ElementChoice> choices = [new("None", $"No {LimbEndLabel.ToLowerInvariant()} - it just ends", null, Set(null), limb.Form.End is null)];
+        List<ElementChoice> choices = [new(T("None"), limb.Part == LimbPart.Leg ? T("No foot - it just ends") : T("No hand - it just ends"), null, Set(null), limb.Form.End is null)];
         choices.AddRange(ShapeLibrary.ForKind(limb.Part == LimbPart.Arm ? ShapeLibrary.Hand : ShapeLibrary.Foot).Select(s =>
-            new ElementChoice(s.DisplayName, s.DisplayName, new ShapeElement(default, ElementLayer.Foreground, new ModuleFrame(default, 8, 8, 0).Place(s.Instantiate().Anchors), true, limb.Style), Set(s.Instantiate()), s == worn)));
+            new ElementChoice(T(s.DisplayName), T(s.DisplayName), new ShapeElement(default, ElementLayer.Foreground, new ModuleFrame(default, 8, 8, 0).Place(s.Instantiate().Anchors), true, limb.Style), Set(s.Instantiate()), s == worn)));
         return choices;
     }
 
     /// <summary>How the limb is drawn: an even tube, tapering, in two pieces, or a thin line.</summary>
     public IReadOnlyList<ElementChoice> LimbStyleChoices => _limbStyleChoices ??= SelectedLimb is not { } limb ? [] : new[]
     {
-        (LimbStyle.Tube, "Tube", "As thick all the way"), (LimbStyle.Taper, "Taper", "Thinner towards the end"),
-        (LimbStyle.Pieces, "Pieces", "Two separate pieces, like a puppet's"), (LimbStyle.Stick, "Stick", "A thin line, like a stick figure's")
+        (LimbStyle.Tube, T("Tube"), T("As thick all the way")), (LimbStyle.Taper, T("Taper"), T("Thinner towards the end")),
+        (LimbStyle.Pieces, T("Pieces"), T("Two separate pieces, like a puppet's")), (LimbStyle.Stick, T("Stick"), T("A thin line, like a stick figure's"))
     }.Select(s =>
     {
         var form = limb.Form with { Style = s.Item1 };
@@ -410,7 +411,7 @@ public sealed partial class PageEditorViewModel
     public void UpdatePoseLimbElement(PanelId panelId, int index, bool joint, Point2D target) =>
         UpdateGesture(EditElementInPanel(Committed, panelId, index, e => e is LimbElement limb
             ? EditResult<PanelElement>.Success(joint ? LimbEditing.Swing(limb, target) : LimbEditing.Reach(limb, target))
-            : EditResult<PanelElement>.Failure("That isn't an arm or a leg.")));
+            : EditResult<PanelElement>.Failure(T("That isn't an arm or a leg."))));
 
     // ---------------------------------------------------------------- telling the views
 

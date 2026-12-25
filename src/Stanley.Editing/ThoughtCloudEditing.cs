@@ -2,6 +2,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -20,7 +21,7 @@ public static class ThoughtCloudEditing
     public static EditResult<Panel> Create(Rect2D bounds)
     {
         if (bounds.Width < PanelLayoutEditing.MinPanelSizeMm - 1e-9 || bounds.Height < PanelLayoutEditing.MinPanelSizeMm - 1e-9)
-            return EditResult<Panel>.Failure($"A thought cloud must be at least {PanelLayoutEditing.MinPanelSizeMm}x{PanelLayoutEditing.MinPanelSizeMm}mm.");
+            return EditResult<Panel>.Failure(T("A thought cloud must be at least {0}x{0}mm.", PanelLayoutEditing.MinPanelSizeMm));
 
         return EditResult<Panel>.Success(new Panel(
             PanelId.New(),

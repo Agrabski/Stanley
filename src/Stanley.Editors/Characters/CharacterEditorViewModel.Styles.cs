@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -40,14 +41,14 @@ public sealed partial class CharacterEditorViewModel
             var shown = ShownStyle(worn);
             var closeup = StickerSlots.Get(worn.Slot).Region == BodyRegion.Head;
             return worn.Asset.Sticker.Variants
-                .Select(v => new StickerStyleChoice(worn.Asset.Id, v, LookEditing.StyleName(v), LookEditing.SetVariant(character, worn.Asset.Id, v), v == shown, closeup, pose, PreviewAngle))
+                .Select(v => new StickerStyleChoice(worn.Asset.Id, v, T(LookEditing.StyleName(v)), LookEditing.SetVariant(character, worn.Asset.Id, v), v == shown, closeup, pose, PreviewAngle))
                 .ToList();
         }
     }
 
     /// <summary>The style the selected sticker is shown in ("Brim back"), or "" when it has no styles.</summary>
     public string SelectedStickerStyleName =>
-        SelectedWornSticker is { } worn && LookEditing.HasStyles(worn.Asset.Sticker, worn.Slot) ? LookEditing.StyleName(ShownStyle(worn)) : "";
+        SelectedWornSticker is { } worn && LookEditing.HasStyles(worn.Asset.Sticker, worn.Slot) ? T(LookEditing.StyleName(ShownStyle(worn))) : "";
 
     /// <summary>Wears sticker <paramref name="id"/> in <paramref name="variant"/> in the look being edited, as one undo step; nothing if it's already worn that way.</summary>
     public void SetStyle(StickerId id, string variant)

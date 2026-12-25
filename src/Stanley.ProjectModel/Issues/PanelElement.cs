@@ -111,6 +111,7 @@ public enum TextAlign
 /// <param name="OutlineWidthMm">The letter outline's thickness; null keeps it in proportion to the letter size.</param>
 /// <param name="BoxStrokeWidthMm">The box outline's thickness (a bubble's, by default).</param>
 /// <param name="BoxDash">The box outline's pattern.</param>
+/// <param name="Bend">How far the lines arch, for a sound effect: the rise of a line's middle over its ends as a fraction of the box's width - positive arches up like a rainbow, negative sags like a smile, 0 (absent from files) is straight. See <c>Stanley.Rendering.BentText</c>.</param>
 /// <param name="FontFamily">The typeface's family name - one Stanley bundles or one installed on the computer; null is the default lettering font. A family the computer doesn't have draws in the default until it's installed, and the name is kept.</param>
 public sealed record TextStyle(
     double FontSizePt,
@@ -124,9 +125,13 @@ public sealed record TextStyle(
     double? OutlineWidthMm = null,
     double BoxStrokeWidthMm = TextStyle.DefaultBoxStrokeWidthMm,
     LineDash BoxDash = LineDash.Solid,
-    string? FontFamily = null)
+    string? FontFamily = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Bend = 0)
 {
     public const double DefaultBoxStrokeWidthMm = 0.35;
+
+    /// <summary>The most lettering bends (<see cref="Bend"/>), either way: a half circle.</summary>
+    public const double MaxBend = 0.5;
 
     /// <summary>The letter size in page millimetres, which is what the renderer draws in.</summary>
     [JsonIgnore]

@@ -4,6 +4,7 @@ using Stanley.Editing;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Storage;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -16,9 +17,9 @@ public sealed record CharacterChoice(CharacterDefinition Character, bool FromOth
     /// <summary>One already in this comic is drawn faded.</summary>
     public double FigureOpacity => InThisComic ? 0.5 : 1;
 
-    public string Tip => InThisComic ? $"{Name} is already in this comic"
-        : FromOtherComic ? $"Add {Name} to this comic - and keep them in My Assets"
-        : $"Add {Name} to this comic";
+    public string Tip => InThisComic ? T("{0} is already in this comic", Name)
+        : FromOtherComic ? T("Add {0} to this comic - and keep them in My Assets", Name)
+        : T("Add {0} to this comic", Name);
 }
 
 /// <summary>A recent comic's characters, as the Add character gallery lists them.</summary>
@@ -172,7 +173,7 @@ public sealed partial class CharacterLibraryViewModel
         if (!Items.Contains(item) || WriteToMyAssets(item) is not { } written)
             return null;
         var forget = RecordKept(item, written.Kept);
-        MyAssets!.Announce($"{item.Name} saved to My Assets", written.Undo is null ? null : () =>
+        MyAssets!.Announce(T("{0} saved to My Assets", item.Name), written.Undo is null ? null : () =>
         {
             written.Undo();
             forget();
@@ -208,7 +209,7 @@ public sealed partial class CharacterLibraryViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            KeepFailed?.Invoke($"Couldn't keep {item.Name} in My Assets: {e.Message}");
+            KeepFailed?.Invoke(T("Couldn't keep {0} in My Assets: {1}", item.Name, e.Message));
             return null;
         }
     }
@@ -259,7 +260,7 @@ public sealed partial class CharacterLibraryViewModel
             return;
         item.IsChangingEverywhere = true;
         RefreshKept(item);
-        MyAssets!.Announce($"{item.Name} saved to My Assets", sent.Undo is null ? null : () =>
+        MyAssets!.Announce(T("{0} saved to My Assets", item.Name), sent.Undo is null ? null : () =>
         {
             StopChangingEverywhere(item);
             ChangeJustHere(item);
@@ -392,7 +393,7 @@ public sealed partial class CharacterLibraryViewModel
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                KeepFailed?.Invoke($"Couldn't keep {character.Name} in My Assets: {e.Message}");
+                KeepFailed?.Invoke(T("Couldn't keep {0} in My Assets: {1}", character.Name, e.Message));
             }
         }
         return character with { MyAssetsVersion = null };

@@ -1,5 +1,6 @@
 using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -39,7 +40,7 @@ public static class Alignment
     public static EditResult<IReadOnlyList<Point2D>> Align(IReadOnlyList<Rect2D> boxes, AlignTo to, Rect2D panel)
     {
         if (boxes.Count == 0)
-            return EditResult<IReadOnlyList<Point2D>>.Failure("Select something to line up.");
+            return EditResult<IReadOnlyList<Point2D>>.Failure(T("Select something to line up."));
 
         var within = boxes.Count == 1 ? panel : Rect2D.Union(boxes);
         var offsets = new Point2D[boxes.Count];
@@ -59,7 +60,7 @@ public static class Alignment
         }
         return MovesAnything(offsets)
             ? EditResult<IReadOnlyList<Point2D>>.Success(offsets)
-            : EditResult<IReadOnlyList<Point2D>>.Failure(boxes.Count == 1 ? "It's already there." : "They're already lined up.");
+            : EditResult<IReadOnlyList<Point2D>>.Failure(boxes.Count == 1 ? T("It's already there.") : T("They're already lined up."));
     }
 
     /// <summary>
@@ -71,7 +72,7 @@ public static class Alignment
     public static EditResult<IReadOnlyList<Point2D>> Distribute(IReadOnlyList<Rect2D> boxes, bool horizontally)
     {
         if (boxes.Count < 3)
-            return EditResult<IReadOnlyList<Point2D>>.Failure("Select three or more things to space out.");
+            return EditResult<IReadOnlyList<Point2D>>.Failure(T("Select three or more things to space out."));
 
         double Start(Rect2D box) => horizontally ? box.Left : box.Top;
         double Size(Rect2D box) => horizontally ? box.Width : box.Height;
@@ -92,7 +93,7 @@ public static class Alignment
         }
         return MovesAnything(offsets)
             ? EditResult<IReadOnlyList<Point2D>>.Success(offsets)
-            : EditResult<IReadOnlyList<Point2D>>.Failure("They're already evenly spaced.");
+            : EditResult<IReadOnlyList<Point2D>>.Failure(T("They're already evenly spaced."));
     }
 
     private static bool MovesAnything(IEnumerable<Point2D> offsets) =>

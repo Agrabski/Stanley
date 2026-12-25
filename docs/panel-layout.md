@@ -4,6 +4,9 @@
 one picture; moving it carries everything along. This doc covers how the layout
 operations treat a panel's contents. It doesn't cover how panels are drawn, how
 gutters and snapping find their targets, or the Layers pane (docs/layers-panel.md).
+Panels that aren't rectangles - slanted halves, gallery shapes, hand-edited outlines -
+tile by their box like any other; what their *outline* does on a resize is
+docs/panel-shapes.md.
 See `CLAUDE.md` for the project's overall priorities.
 
 ## 1. The problem, from the user's side

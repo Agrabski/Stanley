@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Stanley.Editing;
 using Stanley.ProjectModel.Objects;
 using Stanley.EditorFramework;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -112,7 +113,7 @@ public partial class CharacterLibraryView : UserControl
 	}
 
 	private void OnListPointerMoved(object? sender, PointerEventArgs e) =>
-		Guarded.Run(() => OnListPointerMovedAsync(e), "drag the character", message => ViewModel?.ReportKeepFailed(message));
+		Guarded.Run(() => OnListPointerMovedAsync(e), N("drag the character"), message => ViewModel?.ReportKeepFailed(message));
 
 	private async Task OnListPointerMovedAsync(PointerEventArgs e)
 	{
@@ -160,13 +161,13 @@ public partial class CharacterLibraryView : UserControl
 		{
 			ItemsSource = (Control[])
 			[
-				Item("Rename", () => item.IsEditingName = true),
-				Item("Edit body", () => vm.EditCharacterCommand.Execute(item), gesture: "Enter"),
-				Item("Place on page", () => vm.PlaceOnPageCommand.Execute(item)),
+				Item(T("Rename"), () => item.IsEditingName = true),
+				Item(T("Edit body"), () => vm.EditCharacterCommand.Execute(item), gesture: "Enter"),
+				Item(T("Place on page"), () => vm.PlaceOnPageCommand.Execute(item)),
 				new Separator(),
 				.. MyAssetsItems(vm, item),
-				Item("Duplicate", () => vm.DuplicateCharacterCommand.Execute(item)),
-				Item(item.Usage > 0 ? "Delete (remove it from its panels first)" : "Delete", () => vm.DeleteCharacterCommand.Execute(item), item.Usage == 0, "Delete"),
+				Item(T("Duplicate"), () => vm.DuplicateCharacterCommand.Execute(item)),
+				Item(item.Usage > 0 ? T("Delete (remove it from its panels first)") : T("Delete"), () => vm.DeleteCharacterCommand.Execute(item), item.Usage == 0, "Delete"),
 			]
 		};
 		menu.Open(CharacterList);
@@ -198,17 +199,17 @@ public partial class CharacterLibraryView : UserControl
 		var state = vm.KeptStateOf(item);
 		var keep = state switch
 		{
-			KeptState.NotKept => Item("Keep in My Assets", () => vm.KeepInMyAssetsCommand.Execute(item)),
-			KeptState.Kept => Item("Kept in My Assets", () => { }, enabled: false),
-			KeptState.ChangedInMyAssets or KeptState.ChangedInBoth => Item("Update from My Assets", () => vm.UpdateFromMyAssets(item)),
-			_ => Item("Save to My Assets", () => vm.KeepInMyAssetsCommand.Execute(item))
+			KeptState.NotKept => Item(T("Keep in My Assets"), () => vm.KeepInMyAssetsCommand.Execute(item)),
+			KeptState.Kept => Item(T("Kept in My Assets"), () => { }, enabled: false),
+			KeptState.ChangedInMyAssets or KeptState.ChangedInBoth => Item(T("Update from My Assets"), () => vm.UpdateFromMyAssets(item)),
+			_ => Item(T("Save to My Assets"), () => vm.KeepInMyAssetsCommand.Execute(item))
 		};
 		keep.Icon = new PathIcon { Data = (Avalonia.Media.Geometry)Application.Current!.FindResource("StarIcon")!, Width = 14, Height = 14 };
 		Control[] more = state switch
 		{
-			KeptState.ChangedInMyAssets => [Item("Keep as is", () => vm.KeepAsIs(item))],
-			KeptState.ChangedInBoth => [Item("Keep as is", () => vm.KeepAsIs(item)), Item("Save this one to My Assets", () => vm.KeepInMyAssetsCommand.Execute(item))],
-			KeptState.ChangedHere or KeptState.Different => [Item("Use the one in My Assets", () => vm.UpdateFromMyAssets(item))],
+			KeptState.ChangedInMyAssets => [Item(T("Keep as is"), () => vm.KeepAsIs(item))],
+			KeptState.ChangedInBoth => [Item(T("Keep as is"), () => vm.KeepAsIs(item)), Item(T("Save this one to My Assets"), () => vm.KeepInMyAssetsCommand.Execute(item))],
+			KeptState.ChangedHere or KeptState.Different => [Item(T("Use the one in My Assets"), () => vm.UpdateFromMyAssets(item))],
 			_ => []
 		};
 		return
@@ -223,7 +224,7 @@ public partial class CharacterLibraryView : UserControl
 	/// <summary>The whole cast in one go, as a pack - once there's more than one to keep.</summary>
 	private static Control[] KeepAllItems(CharacterLibraryViewModel vm) =>
 		vm is { Packs: { } packs, Items.Count: > 1 }
-			? [new MenuItem { Header = $"Keep all {vm.Items.Count} characters in My Assets", ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepAllCharacters(into)) }]
+			? [new MenuItem { Header = T("Keep all {0} characters in My Assets", vm.Items.Count), ItemsSource = PackMenus.KeepAs(packs, into => packs.KeepAllCharacters(into)) }]
 			: [];
 
 	private static MenuItem Item(string header, Action action, bool enabled = true, string? gesture = null)

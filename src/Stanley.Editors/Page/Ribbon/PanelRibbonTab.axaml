@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -11,24 +12,77 @@
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Name="SplitColumnsButton" Classes="tool" Command="{Binding SplitColumnsCommand}"
-                      ToolTip.Tip="Split this panel into two side-by-side panels">
+                      ToolTip.Tip="{Binding SplitColumnsTip}" ToolTip.ShowOnDisabled="True">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource ColumnsIcon}" /><TextBlock Text="Columns" />
+                      <PathIcon Data="{StaticResource ColumnsIcon}" /><TextBlock Text="{l:T 'Columns'}" />
                   </StackPanel>
               </Button>
               <Button Name="SplitRowsButton" Classes="tool" Command="{Binding SplitRowsCommand}"
-                      ToolTip.Tip="Split this panel into two stacked panels">
+                      ToolTip.Tip="{Binding SplitRowsTip}" ToolTip.ShowOnDisabled="True">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource RowsIcon}" /><TextBlock Text="Rows" />
+                      <PathIcon Data="{StaticResource RowsIcon}" /><TextBlock Text="{l:T 'Rows'}" />
+                  </StackPanel>
+              </Button>
+              <Button Name="SplitSlantedColumnsButton" Classes="tool" Command="{Binding SplitSlantedColumnsCommand}"
+                      ToolTip.Tip="{Binding SplitSlantedColumnsTip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource SlantedColumnsIcon}" /><TextBlock Text="{l:T 'Slanted', Context=split}" />
+                  </StackPanel>
+              </Button>
+              <Button Name="SplitSlantedRowsButton" Classes="tool" Command="{Binding SplitSlantedRowsCommand}"
+                      ToolTip.Tip="{Binding SplitSlantedRowsTip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource SlantedRowsIcon}" /><TextBlock Text="{l:T 'Slanted', Context=split}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Split" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Split'}" />
+      </DockPanel>
+      <Rectangle Classes="divider" />
+      <!-- A thought cloud keeps its shape: nothing here applies to it (docs/panel-shapes.md). -->
+      <DockPanel Classes="group" IsVisible="{Binding !IsSelectedPanelCloud}">
+          <StackPanel Orientation="Horizontal">
+              <DropDownButton Name="PanelShapeButton" Classes="tool" IsEnabled="{Binding CanSetPanelShape}"
+                              ToolTip.Tip="{l:T 'Shape - make this panel a circle, a rounded box, a burst…; Rectangle brings it back'}">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource PanelShapeIcon}" />
+                      <TextBlock Text="{Binding PanelShapeName}" TextTrimming="CharacterEllipsis" MaxWidth="64" />
+                  </StackPanel>
+                  <DropDownButton.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                          <local:PanelShapePicker Width="240" />
+                      </Flyout>
+                  </DropDownButton.Flyout>
+              </DropDownButton>
+              <ToggleButton Name="EditOutlineButton" Classes="tool" IsChecked="{Binding IsEditingOutline}"
+                            IsEnabled="{Binding CanEditOutline}"
+                            ToolTip.Tip="{Binding EditOutlineTip}" ToolTip.ShowOnDisabled="True">
+                  <StackPanel>
+                      <PathIcon Data="{StaticResource EditPointsIcon}" /><TextBlock Text="{l:T 'Edit Outline'}" />
+                  </StackPanel>
+              </ToggleButton>
+              <StackPanel Spacing="1" VerticalAlignment="Center" IsVisible="{Binding IsEditingOutline}">
+                  <RadioButton Name="OutlineSmoothPointButton" Classes="small" GroupName="OutlinePointKind"
+                               Theme="{StaticResource {x:Type ToggleButton}}"
+                               IsChecked="{Binding IsSelectedPointSmooth}" IsEnabled="{Binding HasSelectedPoint}"
+                               ToolTip.Tip="{l:T 'Smooth point - the outline curves through it'}"
+                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Smooth'}" />
+                  <RadioButton Name="OutlineCornerPointButton" Classes="small" GroupName="OutlinePointKind"
+                               Theme="{StaticResource {x:Type ToggleButton}}"
+                               IsChecked="{Binding IsSelectedPointCorner}" IsEnabled="{Binding HasSelectedPoint}"
+                               ToolTip.Tip="{l:T 'Corner point - the outline turns sharply there'}"
+                               HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Corner'}" />
+                  <Button Name="OutlineDeletePointButton" Classes="small" Command="{Binding DeletePointCommand}"
+                          ToolTip.Tip="{l:T 'Delete the selected point'}" local:Shortcut.Keys="Del"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{l:T 'Delete point'}" />
+              </StackPanel>
+          </StackPanel>
+          <TextBlock Classes="groupLabel" Text="{l:T 'Shape'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <DropDownButton Name="PanelBackgroundButton" Classes="slotGallery" Width="100"
-                          ToolTip.Tip="Fill this panel behind everything in it: a colour or a sky">
+                          ToolTip.Tip="{l:T 'Fill this panel behind everything in it: a colour or a sky'}">
               <StackPanel Spacing="2">
                   <Border Width="34" Height="22" Background="{Binding BackgroundPreview}"
                           BorderBrush="#80808080" BorderThickness="1" CornerRadius="2"
@@ -45,57 +99,57 @@
                   </Flyout>
               </DropDownButton.Flyout>
           </DropDownButton>
-          <TextBlock Classes="groupLabel" Text="Background" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Background'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Spacing="2" Margin="0,4,0,0">
-              <local:ColorMenuButton Name="PanelFillButton" Label="Shape Fill"
+              <local:ColorMenuButton Name="PanelFillButton" Label="{l:T 'Shape Fill'}"
                                      Icon="{StaticResource ShapeFillIcon}" DefaultColor="#4472c4"
-                                     Command="{Binding SetPanelFillCommand}" NoneLabel="No Fill"
-                                     MoreLabel="More Fill Colors…"
+                                     Command="{Binding SetPanelFillCommand}" NoneLabel="{l:T 'No Fill'}"
+                                     MoreLabel="{l:T 'More Fill Colors…'}"
                                      CurrentColor="{Binding CurrentPanelStyle.Fill}"
-                                     ToolTip.Tip="Shape Fill - this panel's background colour (No Fill: plain paper)" />
-              <local:ColorMenuButton Name="PanelOutlineButton" Label="Shape Outline"
+                                     ToolTip.Tip="{l:T 'Shape Fill - this panel\'s background colour (No Fill: plain paper)'}" />
+              <local:ColorMenuButton Name="PanelOutlineButton" Label="{l:T 'Shape Outline'}"
                                      Icon="{StaticResource ShapeOutlineIcon}" DefaultColor="#000000"
-                                     Command="{Binding SetPanelOutlineCommand}" NoneLabel="No Outline"
-                                     MoreLabel="More Outline Colors…"
+                                     Command="{Binding SetPanelOutlineCommand}" NoneLabel="{l:T 'No Outline'}"
+                                     MoreLabel="{l:T 'More Outline Colors…'}"
                                      CurrentColor="{Binding CurrentPanelStyle.Stroke}"
                                      WeightCommand="{Binding SetPanelOutlineWeightCommand}"
                                      CurrentWeight="{Binding CurrentPanelStyle.StrokeWidthMm}"
                                      DashCommand="{Binding SetPanelOutlineDashCommand}"
                                      CurrentDash="{Binding CurrentPanelStyle.Dash}"
-                                     ToolTip.Tip="Shape Outline - this panel's border: its colour, weight and dashes (No Outline: none)" />
+                                     ToolTip.Tip="{l:T 'Shape Outline - this panel\'s border: its colour, weight and dashes (No Outline: none)'}" />
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Shape Styles" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Shape Styles'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <ToggleButton Name="PanelBorderButton" Classes="tool" IsChecked="{Binding SelectedPanelHasBorder}"
-                        ToolTip.Tip="Draw this panel's border - switch it off for an open panel, or a background that runs to the page edge">
+                        ToolTip.Tip="{l:T 'Draw this panel\'s border - switch it off for an open panel, or a background that runs to the page edge'}">
               <StackPanel>
-                  <PathIcon Data="{StaticResource PanelBorderIcon}" /><TextBlock Text="Border" />
+                  <PathIcon Data="{StaticResource PanelBorderIcon}" /><TextBlock Text="{l:T 'Border'}" />
               </StackPanel>
           </ToggleButton>
-          <TextBlock Classes="groupLabel" Text="Border" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Border'}" />
       </DockPanel>
       <Rectangle Classes="divider" />
       <DockPanel Classes="group">
           <StackPanel Orientation="Horizontal">
               <Button Classes="tool" Command="{Binding AddBubbleCommand}"
-                      ToolTip.Tip="Add a bubble to this panel and start typing">
+                      ToolTip.Tip="{l:T 'Add a bubble to this panel and start typing'}">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource AddBubbleIcon}" /><TextBlock Text="Add bubble" />
+                      <PathIcon Data="{StaticResource AddBubbleIcon}" /><TextBlock Text="{l:T 'Add bubble'}" />
                   </StackPanel>
               </Button>
               <Button Name="DeletePanelButton" Classes="tool" Command="{Binding DeleteSelectionCommand}"
-                      ToolTip.Tip="Delete this panel and its bubbles" local:Shortcut.Keys="Del">
+                      ToolTip.Tip="{l:T 'Delete this panel and its bubbles'}" local:Shortcut.Keys="Del">
                   <StackPanel>
-                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="Delete" />
+                      <PathIcon Data="{StaticResource DeleteIcon}" /><TextBlock Text="{l:T 'Delete'}" />
                   </StackPanel>
               </Button>
           </StackPanel>
-          <TextBlock Classes="groupLabel" Text="Panel" />
+          <TextBlock Classes="groupLabel" Text="{l:T 'Panel'}" />
       </DockPanel>
   </StackPanel>
 </UserControl>

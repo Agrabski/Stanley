@@ -1,15 +1,16 @@
 using CommunityToolkit.Mvvm.Input;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
 /// <summary>A field on offer in the Text tab's Fields group: what it's called and what it inserts.</summary>
 public sealed record TextFieldChoice(string Name, string Token, string Description)
 {
-    public static IReadOnlyList<TextFieldChoice> All { get; } =
+    public static IReadOnlyList<TextFieldChoice> All =>
     [
-        new("Comic title", TextFields.TitleField, "Inserts {title}: the comic's title from File › Info, kept up to date"),
-        new("Issue number", TextFields.IssueField, "Inserts {issue}: the issue number from File › Info, kept up to date - type your own words around it, e.g. \"Wydanie #{issue}\""),
+        new(T("Comic title"), TextFields.TitleField, T("Inserts {title}: the comic's title from File › Info, kept up to date")),
+        new(T("Issue number"), TextFields.IssueField, T("Inserts {issue}: the issue number from File › Info, kept up to date - type your own words around it, e.g. \"Wydanie #{issue}\"")),
     ];
 }
 

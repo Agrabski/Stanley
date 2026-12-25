@@ -198,6 +198,11 @@ gets can't disagree:
     `_dragging` *before* the capture-lost handler (which cancels a drag that's still
     going) runs.
 
+By keyboard (docs/accessibility.md §3): the list is one tab stop, reached with F6. Up/Down/
+Home/End pick rows (`LayersViewModel.Pick(..., keepKeyboard: true)` leaves focus in the list),
+Left/Right close and open a panel's row, Ctrl+Up/Down bring forward and send backward, Enter
+goes to the page.
+
 ## 6. The right-hand dock
 
 - `EditorDockHost.CreateLayout` builds `[LeftTools | Editors | RightTools]` (dock ids

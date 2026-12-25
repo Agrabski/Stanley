@@ -3,6 +3,7 @@ using Stanley.Editing.Abstractions;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editing;
 
@@ -16,7 +17,13 @@ public enum TextStylePreset
     Plain,
 
     /// <summary>Big, bold, outlined - BLAM.</summary>
-    SoundEffect
+    SoundEffect,
+
+    /// <summary>A sound effect arched like a rainbow, heavy and red - BOOM.</summary>
+    Boom,
+
+    /// <summary>A sound effect sagging and slanted, thin-edged and electric - ZAP.</summary>
+    Zap
 }
 
 /// <summary>What each <see cref="TextStylePreset"/> looks like, and how wide it starts out. Same enum-plus-static-lookup shape as <c>BubbleStylePresets</c>.</summary>
@@ -25,6 +32,8 @@ public static class TextStylePresets
     public static readonly ColorValue Ink = ColorValue.FromHex("#1c1c1c");
     public static readonly ColorValue CaptionYellow = ColorValue.FromHex("#fff4c2");
     public static readonly ColorValue EffectYellow = ColorValue.FromHex("#ffd21f");
+    public static readonly ColorValue BoomRed = ColorValue.FromHex("#e8372c");
+    public static readonly ColorValue ZapBlue = ColorValue.FromHex("#5fd0ff");
 
     public static IReadOnlyList<TextStylePreset> All { get; } = Enum.GetValues<TextStylePreset>();
 
@@ -33,20 +42,41 @@ public static class TextStylePresets
         TextStylePreset.Caption => new TextStyle(10, Ink, Align: TextAlign.Left, BoxFill: CaptionYellow, BoxStroke: Ink),
         TextStylePreset.Plain => new TextStyle(10, Ink),
         TextStylePreset.SoundEffect => new TextStyle(28, EffectYellow, Bold: true, Italic: true, Outline: Ink),
+        TextStylePreset.Boom => new TextStyle(36, BoomRed, Bold: true, Outline: Ink, OutlineWidthMm: 1.2, Bend: 0.18),
+        TextStylePreset.Zap => new TextStyle(28, ZapBlue, Bold: true, Italic: true, Outline: Ink, OutlineWidthMm: 0.6, Bend: -0.12),
         _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, null)
     };
 
     public static string Name(TextStylePreset preset) => preset switch
     {
-        TextStylePreset.SoundEffect => "Sound effect",
+        TextStylePreset.Caption => T("Caption"),
+        TextStylePreset.Plain => Tc("text", "Plain"),
+        TextStylePreset.SoundEffect => T("Sound effect"),
+        TextStylePreset.Boom => T("Boom"),
+        TextStylePreset.Zap => T("Zap"),
         _ => preset.ToString()
     };
+
+    /// <summary>What the kind is for, in a line - its tooltip in every gallery.</summary>
+    public static string Description(TextStylePreset preset) => preset switch
+    {
+        TextStylePreset.Caption => T("Caption - narration in a box"),
+        TextStylePreset.Plain => T("Plain - bare lettering"),
+        TextStylePreset.SoundEffect => T("Sound effect - big, bold and outlined"),
+        TextStylePreset.Boom => T("Boom - a sound effect arched like a rainbow, heavy and red"),
+        TextStylePreset.Zap => T("Zap - a sound effect that sags and slants, thin-edged and electric"),
+        _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, null)
+    };
+
+    /// <summary>Whether the kind is a sound effect: lettering dropped in the middle of the panel, not a line of reading.</summary>
+    public static bool IsSoundEffect(TextStylePreset preset) => preset is TextStylePreset.SoundEffect or TextStylePreset.Boom or TextStylePreset.Zap;
 
     /// <summary>A new text's width before the user sizes it: roughly one short line.</summary>
     public static double DefaultWidthMm(TextStylePreset preset) => preset switch
     {
         TextStylePreset.Caption => 45,
-        TextStylePreset.SoundEffect => 50,
+        TextStylePreset.SoundEffect or TextStylePreset.Zap => 50,
+        TextStylePreset.Boom => 60,
         _ => 35
     };
 
@@ -73,12 +103,12 @@ public static class TextEditing
     public static IReadOnlyList<double> SizeSteps { get; } = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 
     /// <summary>Why a size was refused: Word's range.</summary>
-    public static string SizeRangeError { get; } = $"Font size must be between {MinFontSizePt} and {MaxFontSizePt} points.";
+    public static string SizeRangeError => T("Font size must be between {0} and {1} points.", MinFontSizePt, MaxFontSizePt);
 
     public static EditResult<TextElement> Create(Rect2D bounds, TextStyle style, ElementLayer layer = ElementLayer.Foreground, string text = "")
     {
         if (bounds.Width < MinWidthMm || bounds.Height < MinHeightMm)
-            return EditResult<TextElement>.Failure($"A text box must be at least {MinWidthMm}x{MinHeightMm}mm.");
+            return EditResult<TextElement>.Failure(T("A text box must be at least {0}x{1}mm.", MinWidthMm, MinHeightMm));
         return EditResult<TextElement>.Success(new TextElement(ElementId.New(), layer, bounds, text, style));
     }
 
@@ -89,7 +119,7 @@ public static class TextEditing
     /// <summary>Changes the words and which of them are stressed (<see cref="TextElement.Emphasis"/>), tidied to fit the new words.</summary>
     public static EditResult<TextElement> SetText(TextElement text, string value, IReadOnlyList<EmphasisSpan>? emphasis) =>
         value.Length > MaxTextLength
-            ? EditResult<TextElement>.Failure($"Text can't exceed {MaxTextLength} characters.")
+            ? EditResult<TextElement>.Failure(T("Text can't exceed {0} characters.", MaxTextLength))
             : EditResult<TextElement>.Success(text with { Text = value, Emphasis = EmphasisSpans.Normalize(emphasis, value.Length) });
 
     public static EditResult<TextElement> SetStyle(TextElement text, TextStyle style)
@@ -98,7 +128,7 @@ public static class TextEditing
             return EditResult<TextElement>.Failure(SizeRangeError);
         var font = CleanFontName(style.FontFamily);
         return font.IsValid
-            ? EditResult<TextElement>.Success(text with { Style = style with { FontFamily = font.Value } })
+            ? EditResult<TextElement>.Success(text with { Style = style with { FontFamily = font.Value, Bend = CleanBend(style.Bend) } })
             : EditResult<TextElement>.Failure(font.Error!);
     }
 
@@ -109,13 +139,42 @@ public static class TextEditing
         if (string.IsNullOrEmpty(name))
             return EditResult<string?>.Success(null);
         if (name.Length > MaxFontNameLength || name.Any(char.IsControl))
-            return EditResult<string?>.Failure("That isn't a font name.");
+            return EditResult<string?>.Failure(T("That isn't a font name."));
         return EditResult<string?>.Success(name);
     }
 
+    /// <summary>A bend this near straight springs back to it, so lettering can be straightened by hand.</summary>
+    private const double StraightBend = 0.03;
+
+    /// <summary>Arches the lettering by <paramref name="bend"/> (<see cref="TextStyle.Bend"/>), held to a half circle either way.</summary>
+    public static TextElement SetBend(TextElement text, double bend) =>
+        text with { Style = text.Style with { Bend = CleanBend(bend) } };
+
+    /// <summary>A bend as it's stored: finite, within <see cref="TextStyle.MaxBend"/>, to four places.</summary>
+    public static double CleanBend(double bend) =>
+        double.IsFinite(bend) ? Math.Round(Math.Clamp(bend, -TextStyle.MaxBend, TextStyle.MaxBend), 4) : 0;
+
+    /// <summary>
+    /// Arches the lettering so its middle comes to <paramref name="pointer"/>'s height - the
+    /// drag of the dot <see cref="BendHandle"/> puts on a selected text; near the box's middle
+    /// it snaps straight. The box may be turned: the pointer is read in its own frame.
+    /// </summary>
+    public static TextElement BendTo(TextElement text, Point2D pointer)
+    {
+        if (text.Bounds.Width <= 0)
+            return text;
+        var local = PanelElements.Frame(text).ToLocal(pointer);
+        var bend = (text.Bounds.MidY - local.Y) / text.Bounds.Width;
+        return SetBend(text, Math.Abs(bend) < StraightBend ? 0 : bend);
+    }
+
+    /// <summary>Where the dot that bends a text sits (page mm): over the box's middle, as far up or down as its lines' middles are bent.</summary>
+    public static Point2D BendHandle(TextElement text) =>
+        PanelElements.Frame(text).ToPage(new Point2D(text.Bounds.MidX, text.Bounds.MidY - text.Style.Bend * text.Bounds.Width));
+
     public static EditResult<TextElement> Resize(TextElement text, Rect2D bounds) =>
         bounds.Width < MinWidthMm - 1e-9 || bounds.Height < MinHeightMm - 1e-9
-            ? EditResult<TextElement>.Failure($"A text box must be at least {MinWidthMm}x{MinHeightMm}mm.")
+            ? EditResult<TextElement>.Failure(T("A text box must be at least {0}x{1}mm.", MinWidthMm, MinHeightMm))
             // Sized by hand: from here on it's that size, not the text's.
             : EditResult<TextElement>.Success(text with { Bounds = bounds, FitToText = text.FitToText && bounds == text.Bounds });
 
@@ -192,7 +251,7 @@ public static class TextEditing
             millimetres = true;
         }
         if (!double.TryParse(text.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var size) || !double.IsFinite(size))
-            return EditResult<double>.Failure("Type a font size in points, like 12.");
+            return EditResult<double>.Failure(T("Type a font size in points, like 12."));
         if (millimetres)
             size = FontPoints.FromMm(size);
         size = Math.Round(size * 2, MidpointRounding.AwayFromZero) / 2;

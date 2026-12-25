@@ -62,7 +62,9 @@ public sealed record PageCanvasScene(
     /// <summary>The selected character or element can be turned: it shows the round handle over its box.</summary>
     bool CanRotate = false,
     /// <summary>The lines the thing being dragged has come into line with (smart guides, docs/align-and-guides.md).</summary>
-    IReadOnlyList<GuideLine>? AlignGuides = null);
+    IReadOnlyList<GuideLine>? AlignGuides = null,
+    /// <summary>Where the dot that bends the selected text sits (page mm), if it has one (docs/bubble-styles.md §5).</summary>
+    Point2D? TextBendHandle = null);
 
 /// <summary>
 /// The bubble whose text is being typed in the inline editor: drawn without its lettering
@@ -201,7 +203,7 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
         if (_scene.HoverPanelId is { } hoverId && !hoverId.Equals(_scene.SelectedPanelId) && doc.Panels.TryGetValue(hoverId, out var hovered))
         {
             using var hover = Stroke(Accent.WithAlpha(110), 1.5f);
-            canvas.DrawRect(Screen(AnchorRing.BoundingBox(hovered.Shape.Anchors)), hover);
+            DrawPanelFrame(canvas, hovered, hover);
         }
 
         if (_scene.HighlightGutter is { } gutter)
@@ -244,12 +246,22 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                 if (_scene.EditingPoints && element is ShapeElement shape)
                     DrawPointEditing(canvas, ElementRotation.Baked(shape));
                 else if (element.Id != _scene.EditingText)
+                {
                     DrawElementSelection(canvas, element);
+                    if (_scene.TextBendHandle is { } bend)
+                        DrawTextBendHandle(canvas, bend);
+                }
+            }
+            else if (_scene.EditingPoints)
+            {
+                // Panel › Edit Outline: the panel's own outline is the shape whose points show.
+                DrawPointEditing(canvas, PanelShapeEditing.Outline(selectedPanel));
             }
             else if (!doc.LayoutLocked)
             {
-                foreach (var corner in Corners(panelRect))
-                    DrawSquareHandle(canvas, corner, Accent);
+                foreach (var (corner, _) in PanelShapeHits.CornerHandles(doc.Panels.Values, selectedPanel))
+                    DrawSquareHandle(canvas, Screen(corner), Accent);
+                DrawSlantHandles(canvas, selectedId);
                 if (selectedPanel.Trail is { } trail)
                     DrawTrailHandles(canvas, trail, selectedPanel.Shape);
             }
@@ -344,6 +356,15 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
                 canvas.DrawCircle(baseScreen, 8f, current);
             }
         }
+    }
+
+    /// <summary>The dot that arches a text's lines: the same small orange one that curves a tail, since it does the same thing.</summary>
+    private void DrawTextBendHandle(SKCanvas canvas, Point2D at)
+    {
+        using var fill = new SKPaint { Color = TailHandle, IsAntialias = true };
+        using var outline = Stroke(SKColors.White, 1.5f);
+        canvas.DrawCircle(Screen(at), 4.5f, fill);
+        canvas.DrawCircle(Screen(at), 4.5f, outline);
     }
 
     /// <summary>The shortest a tail can be on screen, in pixels, and still have a middle dot: any shorter and it would crowd the ones at its ends.</summary>
@@ -549,6 +570,37 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
 
     private void DrawPoint(SKCanvas canvas, ShapeAnchor anchor, bool selected) => DrawPoint(canvas, Screen(anchor.Point), anchor.HandleKind, selected);
 
+    /// <summary>A panel's frame in screen space: its box for a rectangle (and a cloud, picked by its box), its outline for any other shape - two slanted halves' boxes overlap.</summary>
+    private void DrawPanelFrame(SKCanvas canvas, Panel panel, SKPaint paint)
+    {
+        if (!PanelShapeHits.IsShaped(panel))
+        {
+            canvas.DrawRect(Screen(AnchorRing.BoundingBox(panel.Shape.Anchors)), paint);
+            return;
+        }
+        using var outline = PanelRenderer.ToSkPath(panel.Shape);
+        using var onScreen = new SKPath();
+        outline.Transform(SKMatrix.CreateScaleTranslation((float)_scene.Zoom, (float)_scene.Zoom, (float)_scene.Offset.X, (float)_scene.Offset.Y), onScreen);
+        canvas.DrawPath(onScreen, paint);
+    }
+
+    /// <summary>The dots at the ends of the slants the selected half shares: drag one to lean the slant, both halves following (docs/panel-shapes.md).</summary>
+    private void DrawSlantHandles(SKCanvas canvas, PanelId selectedId)
+    {
+        if (!_scene.Document.Panels.TryGetValue(selectedId, out var panel) || panel.Kind != PanelKind.Slanted)
+            return;
+        using var fill = new SKPaint { Color = TailHandle, IsAntialias = true };
+        using var ring = Stroke(SKColors.White, 1.5f);
+        foreach (var slant in PanelSlants.Of(_scene.Document.Panels.Values, selectedId))
+        {
+            foreach (var end in new[] { slant.StartPoint, slant.EndPoint })
+            {
+                canvas.DrawCircle(Screen(end), 5.5f, fill);
+                canvas.DrawCircle(Screen(end), 5.5f, ring);
+            }
+        }
+    }
+
     /// <summary>A panel without a border only shows through what's in it; a faint outline shows where it is, so it can still be found, filled or selected. Not printed.</summary>
     private void DrawBorderlessPanelOutlines(SKCanvas canvas)
     {
@@ -557,7 +609,7 @@ public sealed class PageCanvasDrawOperation : ICustomDrawOperation
         foreach (var panel in _scene.Document.Panels.Values)
         {
             if (panel.Borderless)
-                canvas.DrawRect(Screen(AnchorRing.BoundingBox(panel.Shape.Anchors)), faint);
+                DrawPanelFrame(canvas, panel, faint);
         }
     }
 

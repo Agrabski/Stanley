@@ -53,7 +53,8 @@ public static class Clippings
 
     // A lone copy joins no group: whatever a bubble, character or element was grouped with stays
     // with the original (a whole panel's copy keeps its groups - they're all inside it).
-    public static Bubble Copy(Bubble bubble) => bubble with { Id = BubbleId.New(), Link = null };
+    // Nor is it joined to what its original was (BubbleJoining.Rejoined puts back the joins among bubbles copied together).
+    public static Bubble Copy(Bubble bubble) => bubble with { Id = BubbleId.New(), Link = null, JoinedTo = null };
 
     // Nor does a copy keep the id its original is stacked under - two characters in a panel never share one.
     public static CharacterInstance Copy(CharacterInstance character) => character with { Link = null, Id = null };
@@ -67,7 +68,7 @@ public static class Clippings
     /// <summary>A panel under a new id, its bubbles and elements under new ones too; what was grouped in it stays grouped, and what was in front of what stays so.</summary>
     public static Panel Copy(Panel panel)
     {
-        var bubbles = panel.Bubbles.Select(b => Copy(b) with { Link = b.Link }).ToList();
+        var bubbles = BubbleJoining.Rejoined(panel.Bubbles, panel.Bubbles.Select(b => Copy(b) with { Link = b.Link }).ToList());
         var elements = panel.Elements.Select(e => Copy(e) with { Link = e.Link }).ToList();
         // The stacking names things by id, and the copies have new ones: say the same thing in them. (The characters keep theirs - ids only mean something inside one panel.)
         var renamed = new Dictionary<string, string>();
@@ -103,7 +104,7 @@ public static class Clippings
 
         return clipping with
         {
-            Bubbles = clipping.Bubbles.Select(b => Copy(b) with { Link = Fresh(b.Link) }).ToList(),
+            Bubbles = BubbleJoining.Rejoined(clipping.Bubbles, clipping.Bubbles.Select(b => Copy(b) with { Link = Fresh(b.Link) }).ToList()),
             Characters = clipping.Characters.Select(c => Copy(c) with { Link = Fresh(c.Link) }).ToList(),
             Elements = clipping.Elements.Select(e => Copy(e) with { Link = Fresh(e.Link) }).ToList()
         };

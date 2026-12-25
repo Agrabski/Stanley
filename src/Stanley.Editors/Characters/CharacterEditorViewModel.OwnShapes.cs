@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Storage;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -67,17 +68,17 @@ public sealed partial class CharacterEditorViewModel
     /// <summary>"the head", "their hands": what the commands' tooltips say they work on.</summary>
     private string OwnShapeNoun => _selectedModule switch
     {
-        ModulePart.Arms => "their hands",
-        ModulePart.Legs => "their feet",
-        { } part => "the " + part.Noun(),
-        _ => "the part"
+        ModulePart.Arms => T("their hands"),
+        ModulePart.Legs => T("their feet"),
+        { } part => ModuleNames.The(part),
+        _ => T("the part")
     };
 
-    public string ImportShapeTip => $"Import shape - the outline of an SVG drawing (its first closed path) becomes {OwnShapeNoun}; its size, colour and place stay";
+    public string ImportShapeTip => T("Import shape - the outline of an SVG drawing (its first closed path) becomes {0}; its size, colour and place stay", OwnShapeNoun);
 
     public string DrawShapeTip => IsDrawingShape
-        ? "Stop drawing, keeping the shape as it was"
-        : $"Draw shape - click on the character to place each point, drag to curve it; click the first point (or press Enter) to make it {OwnShapeNoun}";
+        ? T("Stop drawing, keeping the shape as it was")
+        : T("Draw shape - click on the character to place each point, drag to curve it; click the first point (or press Enter) to make it {0}", OwnShapeNoun);
 
     // ---------------------------------------------------------------- importing
 
@@ -94,7 +95,9 @@ public sealed partial class CharacterEditorViewModel
         var import = ShapeOutlineImport.FromFile(file);
         if (import.Outline is not { } outline)
         {
-            ShowMessage($"Couldn't import {fileName}: {import.Error}{(import.Report.Count > 0 ? $" ({string.Join("; ", import.Report)})" : "")}.");
+            ShowMessage(import.Report.Count > 0
+                ? T("Couldn't import {0}: {1} ({2}).", fileName, import.Error, string.Join("; ", import.Report))
+                : T("Couldn't import {0}: {1}.", fileName, import.Error));
             return false;
         }
         var result = piece is { } p
@@ -103,10 +106,10 @@ public sealed partial class CharacterEditorViewModel
         if (!EditModules(result))
             return false;
         SelectModule(part);
-        var what = piece is null ? $"the {part.Noun()}" : part == ModulePart.Legs ? "their feet" : "their hands";
+        var what = piece is null ? ModuleNames.The(part) : part == ModulePart.Legs ? T("their feet") : T("their hands");
         ShowMessage(import.Report.Count > 0
-            ? $"{fileName} is {what} now: {string.Join("; ", import.Report)}."
-            : $"{fileName} is {what} now - keep it in My Assets to use it on other characters.");
+            ? T("{0} is {1} now: {2}.", fileName, what, string.Join("; ", import.Report))
+            : T("{0} is {1} now - keep it in My Assets to use it on other characters.", fileName, what));
         return true;
     }
 
@@ -171,7 +174,7 @@ public sealed partial class CharacterEditorViewModel
             return false;
         if (_drawn.Count < 3)
         {
-            ShowMessage("Place at least three points, then click the first one to close the shape.");
+            ShowMessage(T("Place at least three points, then click the first one to close the shape."));
             return false;
         }
         var (part, _) = _drawTarget;
@@ -186,8 +189,8 @@ public sealed partial class CharacterEditorViewModel
         EditModules(result);
         SelectModule(part);
         ShowMessage(part.IsLimb()
-            ? $"That's {(part == ModulePart.Legs ? "their feet" : "their hands")} now - keep it in My Assets to use it on other characters."
-            : $"That's the {part.Noun()} now - drag it or its corners to place it; keep it in My Assets to use it on other characters.");
+            ? T("That's {0} now - keep it in My Assets to use it on other characters.", part == ModulePart.Legs ? T("their feet") : T("their hands"))
+            : T("That's the {0} now - drag it or its corners to place it; keep it in My Assets to use it on other characters.", ModuleNames.Noun(part)));
         return true;
     }
 
@@ -204,9 +207,9 @@ public sealed partial class CharacterEditorViewModel
     private string? DrawShapeHint => _drawn switch
     {
         null => null,
-        { Count: 0 } => $"Draw shape for {OwnShapeNoun}: click to place a point, or drag to pull out a curve. Esc stops.",
-        { Count: < 3 } => "Keep placing points - click for a corner, drag for a curve. Backspace takes the last one back, Esc stops.",
-        _ => "Click the first point or press Enter to close the shape. Backspace takes the last point back, Esc stops."
+        { Count: 0 } => T("Draw shape for {0}: click to place a point, or drag to pull out a curve. Esc stops.", OwnShapeNoun),
+        { Count: < 3 } => T("Keep placing points - click for a corner, drag for a curve. Backspace takes the last one back, Esc stops."),
+        _ => T("Click the first point or press Enter to close the shape. Backspace takes the last point back, Esc stops.")
     };
 
     // ---------------------------------------------------------------- My Assets
@@ -232,10 +235,10 @@ public sealed partial class CharacterEditorViewModel
     public bool CanKeepShape => Library?.MyAssets is not null && OwnShapeTarget is { } target && TargetShape(target) is not null && KeptShapeOfTarget is null;
 
     public string KeepShapeTip =>
-        Library?.MyAssets is null ? "My Assets isn't set up"
-        : KeptShapeOfTarget is { } kept ? $"Kept in My Assets as {kept.Name} - it's under My shapes in every comic"
-        : OwnShapeTarget is { } target && TargetShape(target) is null ? $"Pick a shape for {OwnShapeNoun} first - a round one is the limb's own"
-        : $"Keep in My Assets - {OwnShapeNoun}'s shape goes under My shapes in every comic's shape galleries";
+        Library?.MyAssets is null ? T("My Assets isn't set up")
+        : KeptShapeOfTarget is { } kept ? T("Kept in My Assets as {0} - it's under My shapes in every comic", kept.Name)
+        : OwnShapeTarget is { } target && TargetShape(target) is null ? T("Pick a shape for {0} first - a round one is the limb's own", OwnShapeNoun)
+        : T("Keep in My Assets - {0}'s shape goes under My shapes in every comic's shape galleries", OwnShapeNoun);
 
     /// <summary>
     /// Keeps the target's outline in My Assets as a new shape named after the character and the
@@ -251,19 +254,19 @@ public sealed partial class CharacterEditorViewModel
             ShowMessage(KeepShapeTip);
             return false;
         }
-        var noun = target.Piece is null ? target.Part.Noun() : target.Part == ModulePart.Legs ? "foot" : "hand";
+        var noun = target.Piece is null ? ModuleNames.Noun(target.Part) : target.Part == ModulePart.Legs ? T("foot") : T("hand");
         ShapeAsset kept;
         try
         {
-            kept = myAssets.KeepShape(myAssets.NextShapeName($"{Working.Name}'s {noun}"), outline);
+            kept = myAssets.KeepShape(myAssets.NextShapeName(T("{0}'s {1}", Working.Name, noun)), outline);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowMessage($"Couldn't keep it in My Assets: {e.Message}");
+            ShowMessage(T("Couldn't keep it in My Assets: {0}", e.Message));
             return false;
         }
         EditModules(OwnShapeEditing.Link(body, target.Part, target.Piece, kept.Source, AssetFingerprint.ShapeFingerprint(kept)));
-        ShowMessage($"Kept in My Assets as {kept.Name} - it's under My shapes in every comic's shape galleries; rename it on File › My Assets.");
+        ShowMessage(T("Kept in My Assets as {0} - it's under My shapes in every comic's shape galleries; rename it on File › My Assets.", kept.Name));
         return true;
     }
 
@@ -291,9 +294,9 @@ public sealed partial class CharacterEditorViewModel
                 continue;
             var isCurrent = currentId == shape.Id;
             choices.Add(new ModuleShapeChoice(shape.Name, part, piece, null, icon, iconAspect, fill, isCurrent,
-                isCurrent ? $"{shape.Name} - {noun} now" : $"Make {noun} your {shape.Name} - from My Assets; its colour and place stay", shape));
+                isCurrent ? T("{0} - {1} now", shape.Name, noun) : T("Make {0} your {1} - from My Assets; its colour and place stay", noun, shape.Name), shape));
         }
-        return choices.Count == 0 ? null : new ModuleShapeSection("My shapes", choices);
+        return choices.Count == 0 ? null : new ModuleShapeSection(T("My shapes"), choices);
     }
 
     /// <summary>The name of the kept shape <paramref name="shape"/> is a copy of, for a gallery's face; null if it isn't one (or My Assets hasn't it any more).</summary>

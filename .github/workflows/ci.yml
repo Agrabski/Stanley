@@ -202,6 +202,7 @@ jobs:
             tests/Stanley.Editing.Tests/Stanley.Editing.Tests.csproj \
             tests/Stanley.EditorFramework.Tests/Stanley.EditorFramework.Tests.csproj \
             tests/Stanley.Editors.Tests/Stanley.Editors.Tests.csproj \
+            tests/Stanley.Localization.Tests/Stanley.Localization.Tests.csproj \
             tests/Stanley.ProjectModel.Tests/Stanley.ProjectModel.Tests.csproj \
             tests/Stanley.Rendering.Tests/Stanley.Rendering.Tests.csproj
           do

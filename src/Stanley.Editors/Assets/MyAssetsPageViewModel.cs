@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Objects;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -197,22 +198,22 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         _ => _all
     };
 
-    public string AllText => $"All ({_all.Count})";
-    public string ObjectGroupsText => $"Object groups ({_all.Count(t => t.IsObjectGroup)})";
-    public string CharactersText => $"Characters ({_all.Count(t => t.IsCharacter)})";
-    public string ShapesText => $"Shapes ({_all.Count(t => t.IsShape)})";
+    public string AllText => T("All ({0})", _all.Count);
+    public string ObjectGroupsText => T("Object groups ({0})", _all.Count(t => t.IsObjectGroup));
+    public string CharactersText => T("Characters ({0})", _all.Count(t => t.IsCharacter));
+    public string ShapesText => T("Shapes ({0})", _all.Count(t => t.IsShape));
 
     private List<MyAssetTile> Of(AssetKind kind) => _all.Where(t => t.Kind == kind).ToList();
 
     // These have a chip only once there's one of them: most people never keep any.
     public bool HasStickers => Of(AssetKind.Sticker).Count > 0;
-    public string StickersText => $"Stickers ({Of(AssetKind.Sticker).Count})";
+    public string StickersText => T("Stickers ({0})", Of(AssetKind.Sticker).Count);
     public bool HasPatterns => Of(AssetKind.Pattern).Count > 0;
-    public string PatternsText => $"Patterns ({Of(AssetKind.Pattern).Count})";
+    public string PatternsText => T("Patterns ({0})", Of(AssetKind.Pattern).Count);
     public bool HasBackgrounds => Of(AssetKind.Background).Count > 0;
-    public string BackgroundsText => $"Backgrounds ({Of(AssetKind.Background).Count})";
+    public string BackgroundsText => T("Backgrounds ({0})", Of(AssetKind.Background).Count);
     public bool HasPoses => Of(AssetKind.Pose).Count > 0;
-    public string PosesText => $"Poses ({Of(AssetKind.Pose).Count})";
+    public string PosesText => T("Poses ({0})", Of(AssetKind.Pose).Count);
 
     /// <summary>Nothing kept yet at all: the page explains how things get here instead of showing a grid.</summary>
     public bool IsEmpty => _all.Count == 0;
@@ -232,12 +233,14 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
 
     public bool HasPendingRemoval => PendingRemoval != null || PendingPackDeletion != null;
 
-    public string ConfirmRemoveText => PendingPackDeletion != null ? "Delete pack" : "Remove";
+    public string ConfirmRemoveText => PendingPackDeletion != null ? T("Delete pack") : T("Remove");
 
     public string RemovalQuestion => PendingPackDeletion is { } pack
-        ? $"Delete the pack {pack.Name}? {(pack.Count == 0 ? "Nothing else is deleted." : $"What's in it stays in My Assets - only the pack goes.")}"
+        ? pack.Count == 0 ? T("Delete the pack {0}? Nothing else is deleted.", pack.Name) : T("Delete the pack {0}? What's in it stays in My Assets - only the pack goes.", pack.Name)
         : PendingRemoval is { } tile
-        ? $"Remove {tile.Name} from My Assets? {(tile.Kind is AssetKind.Shape or AssetKind.Sticker or AssetKind.Pattern ? "Characters" : "Comics")} that use {(tile.IsCharacter ? "them" : "it")} keep their own copy."
+        ? tile.Kind is AssetKind.Shape or AssetKind.Sticker or AssetKind.Pattern ? T("Remove {0} from My Assets? Characters that use it keep their own copy.", tile.Name)
+            : tile.IsCharacter ? T("Remove {0} from My Assets? Comics that use them keep their own copy.", tile.Name)
+            : T("Remove {0} from My Assets? Comics that use it keep their own copy.", tile.Name)
         : "";
 
     public IRelayCommand<MyAssetTile?> RemoveCommand { get; }
@@ -266,7 +269,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         {
             _all = [];
             _packs = [];
-            Problem = $"Couldn't read My Assets: {e.Message}";
+            Problem = T("Couldn't read My Assets: {0}", e.Message);
         }
         if (PendingRemoval is { } pending && !_all.Any(t => t.Kind == pending.Kind && t.Id == pending.Id))
             PendingRemoval = null;
@@ -306,14 +309,14 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
 
     public bool HasSelection => _selected.Count > 0;
 
-    public string SelectionText => $"{_selected.Count} selected";
+    public string SelectionText => T("{0} selected", _selected.Count);
 
     /// <summary>With nothing picked, a line says what picking is for, in the place the selection's buttons then take - so the grid doesn't jump.</summary>
     public bool ShowsPickHint => !HasSelection && !IsEmpty && !IsFilteredEmpty;
 
     public string PickHint => HasOpenPack
-        ? "Click things to take them out of this pack, or to put them in another one too."
-        : "Click things that belong together to make a pack of them - any comic can then add them all in one go.";
+        ? T("Click things to take them out of this pack, or to put them in another one too.")
+        : T("Click things that belong together to make a pack of them - any comic can then add them all in one go.");
 
     private void OnTileSelectionChanged(MyAssetTile tile)
     {
@@ -423,7 +426,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
 
     private void StartNewPack()
     {
-        NewPackName = _library.NextPackName("New pack");
+        NewPackName = _library.NextPackName(T("New pack"));
         IsNamingPack = true;
     }
 
@@ -504,7 +507,7 @@ public sealed partial class MyAssetsPageViewModel : ObservableObject
         }
         catch (Exception e) when (MyAssetsLibrary.IsUnreadable(e))
         {
-            Problem = $"Couldn't change My Assets: {e.Message}";
+            Problem = T("Couldn't change My Assets: {0}", e.Message);
         }
     }
 

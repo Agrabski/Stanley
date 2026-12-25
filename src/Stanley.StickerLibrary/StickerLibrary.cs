@@ -2,6 +2,7 @@ using System.Reflection;
 using Stanley.ProjectModel.Characters;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Serialization;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.StickerLibrary;
 
@@ -11,6 +12,9 @@ public sealed record LibrarySticker(string Key, StickerAsset Asset)
     public string Name => Asset.Sticker.Name;
 
     public string Slot => Asset.Sticker.Slot;
+
+    /// <summary>What the galleries call it, in the UI's language. <see cref="Name"/> is what a comic stores, and stays as it is.</summary>
+    public string DisplayName => StickerLibrary.DisplayName(Slot, Name);
 
     /// <summary>A copy to put in a character's wardrobe: a fresh id, marked as an unmodified library copy (docs/sticker-system.md §11).</summary>
     public StickerAsset Instantiate() =>
@@ -48,6 +52,26 @@ public static class StickerLibrary
     /// <summary>The library sticker a wardrobe sticker was copied from, if it's still an unmodified copy.</summary>
     public static LibrarySticker? SourceOf(Sticker sticker) =>
         sticker.Source is { } source && source.StartsWith(SourcePrefix, StringComparison.Ordinal) ? Find(source[SourcePrefix.Length..]) : null;
+
+    /// <summary>
+    /// A library sticker's name in the UI's language (docs/localisation.md §4). Said of its slot - the catalogue
+    /// key is <c>hairBack::Long</c> - as "long" ends differently of sides and of a back in Polish.
+    /// </summary>
+    public static string DisplayName(string slot, string name) => Tc(slot, name);
+
+    /// <summary>
+    /// What to call <paramref name="sticker"/> where it's shown: a library sticker still under the library's
+    /// name reads in the UI's language; one of the user's own, or one they renamed, as they wrote it.
+    /// </summary>
+    public static string DisplayName(Sticker sticker) =>
+        SourceOf(sticker) is { } original && original.Name == sticker.Name ? original.DisplayName : sticker.Name;
+
+    /// <summary>A library pattern tile's name in the UI's language, from its file name: <c>floral.svg</c> is "Floral" (catalogue key <c>pattern::Floral</c>).</summary>
+    public static string PatternName(string fileName)
+    {
+        var words = Path.GetFileNameWithoutExtension(fileName).Replace('-', ' ');
+        return words.Length == 0 ? fileName : Tc("pattern", char.ToUpperInvariant(words[0]) + words[1..]);
+    }
 
     private static IReadOnlyList<LibrarySticker> Load()
     {

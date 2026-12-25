@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              xmlns:bubbles="using:Stanley.ProjectModel.Bubbles"
              xmlns:characters="using:Stanley.ProjectModel.Characters"
@@ -23,29 +24,29 @@
         </TabControl.ItemsPanel>
 
         <!-- ============================== HOME ============================== -->
-        <TabItem Name="HomeTab" Header="Home">
+        <TabItem Name="HomeTab" Header="{l:T 'Home'}">
             <local:HomeRibbonTab />
         </TabItem>
 
         <!-- ============================== INSERT ============================== -->
-        <TabItem Name="InsertTab" Header="Insert">
+        <TabItem Name="InsertTab" Header="{l:T 'Insert'}">
             <local:InsertRibbonTab />
         </TabItem>
 
         <!-- ============================== LAYOUT ============================== -->
-        <TabItem Name="LayoutTab" Header="Layout">
+        <TabItem Name="LayoutTab" Header="{l:T 'Layout', Context=panels}">
             <local:LayoutRibbonTab />
         </TabItem>
 
         <!-- ============================== VIEW ============================== -->
-        <TabItem Name="ViewTab" Header="View">
+        <TabItem Name="ViewTab" Header="{l:T 'View'}">
             <local:ViewRibbonTab />
         </TabItem>
 
         <!-- ============================== PANEL (contextual) ============================== -->
         <TabItem Name="PanelTab" Classes="contextual panel" IsVisible="{Binding IsPanelContext}">
             <TabItem.Header>
-                <TextBlock Classes="panelHeader" Text="Panel" />
+                <TextBlock Classes="panelHeader" Text="{l:T 'Panel'}" />
             </TabItem.Header>
             <local:PanelRibbonTab />
         </TabItem>
@@ -53,7 +54,7 @@
         <!-- ============================== CHARACTER (contextual) ============================== -->
         <TabItem Name="CharacterTab" Classes="contextual character" IsVisible="{Binding IsCharacterContext}">
             <TabItem.Header>
-                <TextBlock Classes="characterHeader" Text="Character" />
+                <TextBlock Classes="characterHeader" Text="{l:T 'Character'}" />
             </TabItem.Header>
             <local:CharacterRibbonTab />
         </TabItem>
@@ -61,14 +62,14 @@
         <!-- ============================== BUBBLE (contextual) ============================== -->
         <TabItem Name="BubbleTab" Classes="contextual bubble" IsVisible="{Binding IsBubbleContext}">
             <TabItem.Header>
-                <TextBlock Classes="bubbleHeader" Text="Bubble" />
+                <TextBlock Classes="bubbleHeader" Text="{l:T 'Bubble'}" />
             </TabItem.Header>
             <local:BubbleRibbonTab />
         </TabItem>
         <!-- ============================== SHAPE (contextual) ============================== -->
         <TabItem Name="ShapeTab" Classes="contextual shape" IsVisible="{Binding IsShapeContext}">
             <TabItem.Header>
-                <TextBlock Classes="shapeHeader" Text="Shape" />
+                <TextBlock Classes="shapeHeader" Text="{l:T 'Shape'}" />
             </TabItem.Header>
             <local:ShapeRibbonTab />
         </TabItem>
@@ -76,7 +77,7 @@
         <!-- ============================== PICTURE (contextual) ============================== -->
         <TabItem Name="PictureTab" Classes="contextual shape" IsVisible="{Binding IsPictureContext}">
             <TabItem.Header>
-                <TextBlock Classes="shapeHeader" Text="Picture" />
+                <TextBlock Classes="shapeHeader" Text="{l:T 'Picture'}" />
             </TabItem.Header>
             <local:PictureRibbonTab />
         </TabItem>
@@ -84,13 +85,13 @@
         <!-- ============================== FACE, LIMB (contextual) ============================== -->
         <TabItem Name="FaceTab" Classes="contextual shape" IsVisible="{Binding IsFaceContext}">
             <TabItem.Header>
-                <TextBlock Classes="shapeHeader" Text="Face" />
+                <TextBlock Classes="shapeHeader" Text="{l:T 'Face'}" />
             </TabItem.Header>
             <local:FaceRibbonTab />
         </TabItem>
         <TabItem Name="LimbTab" Classes="contextual shape" IsVisible="{Binding IsLimbContext}">
             <TabItem.Header>
-                <TextBlock Classes="shapeHeader" Text="Limb" />
+                <TextBlock Classes="shapeHeader" Text="{l:T 'Limb'}" />
             </TabItem.Header>
             <local:LimbRibbonTab />
         </TabItem>
@@ -98,7 +99,7 @@
         <!-- ============================== SCENERY (contextual) ============================== -->
         <TabItem Name="SceneryTab" Classes="contextual shape" IsVisible="{Binding IsGeneratedContext}">
             <TabItem.Header>
-                <TextBlock Classes="shapeHeader" Text="Scenery" />
+                <TextBlock Classes="shapeHeader" Text="{l:T 'Scenery'}" />
             </TabItem.Header>
             <local:SceneryRibbonTab />
         </TabItem>
@@ -106,7 +107,7 @@
         <!-- ============================== SPEED LINES (contextual) ============================== -->
         <TabItem Name="SpeedLinesTab" Classes="contextual shape" IsVisible="{Binding IsSpeedLinesContext}">
             <TabItem.Header>
-                <TextBlock Classes="shapeHeader" Text="Speed Lines" />
+                <TextBlock Classes="shapeHeader" Text="{l:T 'Speed Lines'}" />
             </TabItem.Header>
             <local:SpeedLinesRibbonTab />
         </TabItem>
@@ -114,7 +115,7 @@
         <!-- ============================== TEXT (contextual) ============================== -->
         <TabItem Name="TextTab" Classes="contextual lettering" IsVisible="{Binding IsTextContext}">
             <TabItem.Header>
-                <TextBlock Classes="letteringHeader" Text="Text" />
+                <TextBlock Classes="letteringHeader" Text="{l:T 'Text'}" />
             </TabItem.Header>
             <local:TextRibbonTab />
         </TabItem>

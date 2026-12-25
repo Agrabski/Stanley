@@ -1,0 +1,3 @@
+# XAML files whose texts don't go through {l:T '...'} yet (docs/localisation.md §6), one path a line.
+# This list only ever shrinks: convert a file, take its line out. A file not listed here fails
+# GuardRailTests the moment a text is written straight into it.

@@ -8,6 +8,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Stanley.Localization"
              xmlns:local="using:Stanley.Editors"
              x:Class="Stanley.Editors.ArrangeSection"
              x:DataType="local:PageEditorViewModel" IsVisible="{Binding !IsPageContext}">
@@ -35,93 +36,93 @@
     <DockPanel>
       <!-- Each kind's ribbon tab words its Delete for what it deletes; the code-behind keeps this one's tip in step. -->
       <Button Name="DeleteButton" Classes="iconButton" DockPanel.Dock="Right" Command="{Binding DeleteSelectionCommand}"
-              ToolTip.Tip="Delete what's selected" local:Shortcut.Keys="Del">
+              ToolTip.Tip="{l:T 'Delete what\'s selected'}" local:Shortcut.Keys="Del">
         <PathIcon Data="{StaticResource DeleteIcon}" />
       </Button>
       <StackPanel Classes="iconRow">
         <Button Name="CutButton" Classes="iconButton" Command="{Binding CutCommand}" local:Shortcut.For="Cut"
-                ToolTip.Tip="Cut - take what's selected off the page, to paste somewhere else">
+                ToolTip.Tip="{l:T 'Cut - take what\'s selected off the page, to paste somewhere else'}">
           <PathIcon Data="{StaticResource CutIcon}" />
         </Button>
         <Button Name="CopyButton" Classes="iconButton" Command="{Binding CopyCommand}" local:Shortcut.For="Copy"
-                ToolTip.Tip="Copy what's selected, with its words, colours and pose - then paste it on any page">
+                ToolTip.Tip="{l:T 'Copy what\'s selected, with its words, colours and pose - then paste it on any page'}">
           <PathIcon Data="{StaticResource CopyIcon}" />
         </Button>
         <Button Name="PasteButton" Classes="iconButton" Command="{Binding PasteCommand}" local:Shortcut.For="Paste"
-                ToolTip.Tip="Paste what you copied - into the selected panel, stepped aside from anything in the same spot">
+                ToolTip.Tip="{l:T 'Paste what you copied - into the selected panel, stepped aside from anything in the same spot'}">
           <PathIcon Data="{StaticResource PasteIcon}" />
         </Button>
         <Button Name="DuplicateButton" Classes="iconButton" Command="{Binding DuplicateCommand}" local:Shortcut.For="Duplicate"
-                ToolTip.Tip="Duplicate - a copy of what's selected, right beside it (or hold Alt and drag it to pull a copy away)">
+                ToolTip.Tip="{l:T 'Duplicate - a copy of what\'s selected, right beside it (or hold Alt and drag it to pull a copy away)'}">
           <PathIcon Data="{StaticResource DuplicateIcon}" />
         </Button>
         <Button Name="GroupButton" Classes="iconButton" Margin="8,0,0,0" Command="{Binding GroupSelectionCommand}" local:Shortcut.For="Group"
-                ToolTip.Tip="Group what's selected - shapes, text, characters, bubbles - so it is picked, moved and deleted as one">
+                ToolTip.Tip="{l:T 'Group what\'s selected - shapes, text, characters, bubbles - so it is picked, moved and deleted as one'}">
           <PathIcon Data="{StaticResource GroupIcon}" />
         </Button>
         <Button Name="UngroupButton" Classes="iconButton" Command="{Binding UngroupSelectionCommand}" local:Shortcut.For="Ungroup"
-                ToolTip.Tip="Ungroup - take a group back apart into its separate pieces">
+                ToolTip.Tip="{l:T 'Ungroup - take a group back apart into its separate pieces'}">
           <PathIcon Data="{StaticResource UngroupIcon}" />
         </Button>
       </StackPanel>
     </DockPanel>
     <!-- Turns a character, shape, text, picture or group; the round handle over it on the page does the same (docs/rotation.md). -->
     <DockPanel Classes="propertyRow" IsVisible="{Binding CanRotate}">
-      <TextBlock Classes="propertyLabel" Text="Rotate" />
+      <TextBlock Classes="propertyLabel" Text="{l:T 'Rotate'}" />
       <StackPanel Classes="iconRow" DockPanel.Dock="Right" Margin="4,0,0,0">
-        <Button Name="RotateLeftButton" Classes="iconButton" Command="{Binding RotateLeftCommand}" ToolTip.Tip="A quarter turn to the left">
+        <Button Name="RotateLeftButton" Classes="iconButton" Command="{Binding RotateLeftCommand}" ToolTip.Tip="{l:T 'A quarter turn to the left'}">
           <PathIcon Data="{StaticResource RotateLeftIcon}" />
         </Button>
-        <Button Name="RotateRightButton" Classes="iconButton" Command="{Binding RotateRightCommand}" ToolTip.Tip="A quarter turn to the right">
+        <Button Name="RotateRightButton" Classes="iconButton" Command="{Binding RotateRightCommand}" ToolTip.Tip="{l:T 'A quarter turn to the right'}">
           <PathIcon Data="{StaticResource RotateRightIcon}" />
         </Button>
-        <Button Name="StraightenButton" Classes="iconButton" Command="{Binding StraightenCommand}" ToolTip.Tip="Straighten - upright again">
+        <Button Name="StraightenButton" Classes="iconButton" Command="{Binding StraightenCommand}" ToolTip.Tip="{l:T 'Straighten - upright again'}">
           <PathIcon Data="{StaticResource StraightenIcon}" />
         </Button>
       </StackPanel>
       <NumericUpDown Name="RotationInput" ShowButtonSpinner="False" Minimum="-360" Maximum="360" Increment="1" FormatString="0.#°"
                      Value="{Binding SelectedRotation}"
-                     ToolTip.Tip="How far it's turned, clockwise from upright - or drag the round handle over it on the page" />
+                     ToolTip.Tip="{l:T 'How far it\'s turned, clockwise from upright - or drag the round handle over it on the page'}" />
     </DockPanel>
     <!-- Lines up what's selected - with each other, or one thing alone with its panel - and spaces three or more out evenly (docs/align-and-guides.md). -->
     <DockPanel Name="AlignRow" Classes="propertyRow" IsVisible="{Binding CanAlign}">
-      <TextBlock Classes="propertyLabel" Text="Align" Width="44" />
+      <TextBlock Classes="propertyLabel" Text="{l:T 'Align', Context=short}" Width="44" />
       <StackPanel Classes="iconRow" HorizontalAlignment="Right">
         <Button Name="AlignLeftButton" Classes="iconButton" Command="{Binding AlignLeftCommand}" local:Shortcut.For="AlignLeft"
-                ToolTip.Tip="Align left - line up the left edges, or with one thing selected put it against its panel&apos;s left edge">
+                ToolTip.Tip="{l:T 'Align left - line up the left edges, or with one thing selected put it against its panel\'s left edge'}">
           <PathIcon Data="{StaticResource AlignLeftIcon}" />
         </Button>
         <Button Name="AlignCentreButton" Classes="iconButton" Command="{Binding AlignCentreCommand}" local:Shortcut.For="AlignCentre"
-                ToolTip.Tip="Align centre - put the middles on one upright line, or with one thing selected centre it in its panel">
+                ToolTip.Tip="{l:T 'Align centre - put the middles on one upright line, or with one thing selected centre it in its panel'}">
           <PathIcon Data="{StaticResource AlignCentreIcon}" />
         </Button>
         <Button Name="AlignRightButton" Classes="iconButton" Command="{Binding AlignRightCommand}" local:Shortcut.For="AlignRight"
-                ToolTip.Tip="Align right - line up the right edges, or with one thing selected put it against its panel&apos;s right edge">
+                ToolTip.Tip="{l:T 'Align right - line up the right edges, or with one thing selected put it against its panel\'s right edge'}">
           <PathIcon Data="{StaticResource AlignRightIcon}" />
         </Button>
         <Button Name="AlignTopButton" Classes="iconButton" Margin="6,0,0,0" Command="{Binding AlignTopCommand}" local:Shortcut.For="AlignTop"
-                ToolTip.Tip="Align top - line up the top edges, or with one thing selected put it against the top of its panel">
+                ToolTip.Tip="{l:T 'Align top - line up the top edges, or with one thing selected put it against the top of its panel'}">
           <PathIcon Data="{StaticResource AlignTopIcon}" />
         </Button>
         <Button Name="AlignMiddleButton" Classes="iconButton" Command="{Binding AlignMiddleCommand}" local:Shortcut.For="AlignMiddle"
-                ToolTip.Tip="Align middle - put the middles on one level line, or with one thing selected put it halfway up its panel">
+                ToolTip.Tip="{l:T 'Align middle - put the middles on one level line, or with one thing selected put it halfway up its panel'}">
           <PathIcon Data="{StaticResource AlignMiddleIcon}" />
         </Button>
         <Button Name="AlignBottomButton" Classes="iconButton" Command="{Binding AlignBottomCommand}" local:Shortcut.For="AlignBottom"
-                ToolTip.Tip="Align bottom - line up the bottom edges, or with one thing selected stand it on the bottom of its panel">
+                ToolTip.Tip="{l:T 'Align bottom - line up the bottom edges, or with one thing selected stand it on the bottom of its panel'}">
           <PathIcon Data="{StaticResource AlignBottomIcon}" />
         </Button>
       </StackPanel>
     </DockPanel>
     <DockPanel Name="DistributeRow" Classes="propertyRow" IsVisible="{Binding CanDistribute}">
-      <TextBlock Classes="propertyLabel" Text="Distribute" />
+      <TextBlock Classes="propertyLabel" Text="{l:T 'Distribute'}" />
       <StackPanel Classes="iconRow" HorizontalAlignment="Right">
         <Button Name="DistributeHorizontallyButton" Classes="iconButton" Command="{Binding DistributeHorizontallyCommand}" local:Shortcut.For="DistributeHorizontally"
-                ToolTip.Tip="Distribute horizontally - the same gap between each and the next, left to right; the two outermost stay put (three or more things)">
+                ToolTip.Tip="{l:T 'Distribute horizontally - the same gap between each and the next, left to right; the two outermost stay put (three or more things)'}">
           <PathIcon Data="{StaticResource DistributeHorizontallyIcon}" />
         </Button>
         <Button Name="DistributeVerticallyButton" Classes="iconButton" Command="{Binding DistributeVerticallyCommand}" local:Shortcut.For="DistributeVertically"
-                ToolTip.Tip="Distribute vertically - the same gap between each and the next, top to bottom; the two outermost stay put (three or more things)">
+                ToolTip.Tip="{l:T 'Distribute vertically - the same gap between each and the next, top to bottom; the two outermost stay put (three or more things)'}">
           <PathIcon Data="{StaticResource DistributeVerticallyIcon}" />
         </Button>
       </StackPanel>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.ProjectModel;
 
@@ -24,6 +25,7 @@ public static class ProjectFormat
     public static readonly IReadOnlyList<(int Version, string What)> Changes =
     [
         (1, "The format as it was when versions began; a comic that names none."),
+        (2, "Bubble styles radio, caption, burst and wobbly with their tails, a bubble's fill and join, stressed words (emphasis), bent lettering, panel shapes (rounded, ellipse, diamond, hexagon, burst, slanted, custom) and the fonts/ folder."),
     ];
 
     /// <summary>The version this build writes, and the latest it can save over.</summary>
@@ -33,10 +35,10 @@ public static class ProjectFormat
     public static int? Stamp => Current > First ? Current : null;
 
     /// <summary>Said wherever a comic can't be changed for being from a later version.</summary>
-    public const string NewerMessage = "This comic was made with a newer Stanley. Update Stanley to edit it.";
+    public static string NewerMessage => T("This comic was made with a newer Stanley. Update Stanley to edit it.");
 
     /// <summary>Said when it can't even be read.</summary>
-    public const string UnreadableNewerMessage = "This comic was made with a newer Stanley, and this one can't read it. Update Stanley to open it.";
+    public static string UnreadableNewerMessage => T("This comic was made with a newer Stanley, and this one can't read it. Update Stanley to open it.");
 
     public static bool IsNewer(int version) => version > Current;
 

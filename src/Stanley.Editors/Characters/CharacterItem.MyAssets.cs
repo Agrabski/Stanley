@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Stanley.Editing;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -29,8 +30,8 @@ public sealed partial class CharacterItem
 	public double StarOpacity => KeptState == KeptState.ChangedHere ? 0.4 : 1;
 
 	public string StarTip => KeptState == KeptState.ChangedHere
-		? "Kept in My Assets, but changed just in this comic - right-click to save it there too"
-		: "Kept in My Assets - you can add this character to any comic";
+		? T("Kept in My Assets, but changed just in this comic - right-click to save it there too")
+		: T("Kept in My Assets - you can add this character to any comic");
 
 	/// <summary>Just changed, for the first time since it matched My Assets: the bar asks whether that's just here or everywhere. Leaving it unanswered means just here.</summary>
 	[ObservableProperty]
@@ -47,9 +48,9 @@ public sealed partial class CharacterItem
 
 	public bool ShowsMyAssetsBar => HasUpdate || IsAskingWhere || IsChangingEverywhere || IsChangedJustHere;
 
-	public string MyAssetsQuestion => $"{Name} is kept in My Assets. Make changes";
+	public string MyAssetsQuestion => T("{0} is kept in My Assets. Make changes", Name);
 
-	public string EverywhereText => $"Changes to {Name} also go to My Assets when the comic is saved";
+	public string EverywhereText => T("Changes to {0} also go to My Assets when the comic is saved", Name);
 
 	public IRelayCommand SaveToMyAssetsCommand { get; private set; } = null!;
 	public IRelayCommand JustHereCommand { get; private set; } = null!;

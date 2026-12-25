@@ -8,12 +8,22 @@ using Stanley.EditorFramework;
 using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
 /// <summary>One entry in the page navigator: a page's id, its editor (which holds its content and undo), and its 1-based position.</summary>
-public sealed class PageItem : ObservableObject
+public sealed class PageItem : ObservableObject, IAccessibleName
 {
+    /// <summary>What a screen reader calls the page: "Page 3", "Title page", then the name it was given if any.</summary>
+    public string AccessibleName
+    {
+        get
+        {
+            var place = Editor.Committed.IsTitlePage ? "Title page" : $"Page {Number.ToString(System.Globalization.CultureInfo.CurrentCulture)}";
+            return Editor.Committed.Name is { } name ? $"{place}, {name}" : place;
+        }
+    }
 
     public PageItem(PageId id, PageEditorViewModel editor)
     {
@@ -48,7 +58,7 @@ public sealed class PageItem : ObservableObject
     {
         get
         {
-            var place = Editor.Committed.IsTitlePage ? "Title" : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            var place = Editor.Committed.IsTitlePage ? T("Title") : Number.ToString(System.Globalization.CultureInfo.CurrentCulture);
             return Editor.Committed.Name is { } name ? $"{place} · {name}" : place;
         }
     }
@@ -95,7 +105,7 @@ public sealed class PageNavigatorViewModel : Tool, IPageNumberingHost, IIssueLoo
         _characters = characters;
         _pageNumbering = pageNumbering ?? PageNumbering.Off;
         Id = "Pages";
-        Title = "Pages";
+        Title = T("Pages");
         CanClose = false;
         CanFloat = false;
 

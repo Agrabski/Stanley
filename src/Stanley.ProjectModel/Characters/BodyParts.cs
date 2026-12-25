@@ -1,4 +1,5 @@
 using Stanley.ProjectModel.Geometry;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.ProjectModel.Characters;
 
@@ -34,18 +35,18 @@ public static class BodyParts
     /// <summary>
     /// What to call the part of a character seen from <paramref name="angle"/>: near and far from
     /// the side or partly turned; from the front, by where it is on the page - "the arm on the left" can't be taken
-    /// for the wrong one, as "the left arm" can.
+    /// for the wrong one, as "the left arm" can. In English, as it's told apart by its words too: put it through <c>T</c> where it's shown.
     /// </summary>
     public static string Label(BodyPart part, ViewAngle angle, bool mirrored)
     {
         if (part == BodyPart.Head)
-            return "Head";
-        var noun = part.IsArm() ? "arm" : "leg";
+            return N("Head");
+        var arm = part.IsArm();
         var right = part is BodyPart.RightArm or BodyPart.RightLeg;
         if (angle != ViewAngle.Front)
-            return right ? $"Near {noun}" : $"Far {noun}";
+            return right ? (arm ? N("Near arm") : N("Near leg")) : (arm ? N("Far arm") : N("Far leg"));
         // Facing the reader, the character's right is on the page's left - unless it's flipped.
-        return right != mirrored ? $"{(part.IsArm() ? "Arm" : "Leg")} on the left" : $"{(part.IsArm() ? "Arm" : "Leg")} on the right";
+        return right != mirrored ? (arm ? N("Arm on the left") : N("Leg on the left")) : (arm ? N("Arm on the right") : N("Leg on the right"));
     }
 }
 

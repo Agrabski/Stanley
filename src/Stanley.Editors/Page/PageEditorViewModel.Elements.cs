@@ -7,6 +7,7 @@ using Stanley.ProjectModel.Geometry;
 using Stanley.ProjectModel.Ids;
 using Stanley.ProjectModel.Issues;
 using Stanley.Rendering;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -28,7 +29,7 @@ public sealed record ShapeWeightChoice(string Name, double Mm)
 /// <summary>A kind of text on offer (caption, plain, sound effect).</summary>
 public sealed record TextPresetChoice(TextStylePreset Preset)
 {
-    public string Name => TextStylePresets.Name(Preset);
+    public string Name => T(TextStylePresets.Name(Preset));
 }
 
 /// <summary>A panel background on offer: none (the paper), a colour or a gradient.</summary>
@@ -62,9 +63,9 @@ public static class DrawingPalette
     // Word's Office theme, in its column order: backgrounds and text first, then the six accents.
     private static readonly (string Name, string Hex)[] Theme =
     [
-        ("White, Background 1", "#ffffff"), ("Black, Text 1", "#000000"), ("Gray, Background 2", "#e7e6e6"), ("Blue-Gray, Text 2", "#44546a"),
-        ("Blue, Accent 1", "#4472c4"), ("Orange, Accent 2", "#ed7d31"), ("Gray, Accent 3", "#a5a5a5"), ("Gold, Accent 4", "#ffc000"),
-        ("Blue, Accent 5", "#5b9bd5"), ("Green, Accent 6", "#70ad47"),
+        (N("White, Background 1"), "#ffffff"), (N("Black, Text 1"), "#000000"), (N("Gray, Background 2"), "#e7e6e6"), (N("Blue-Gray, Text 2"), "#44546a"),
+        (N("Blue, Accent 1"), "#4472c4"), (N("Orange, Accent 2"), "#ed7d31"), (N("Gray, Accent 3"), "#a5a5a5"), (N("Gold, Accent 4"), "#ffc000"),
+        (N("Blue, Accent 5"), "#5b9bd5"), (N("Green, Accent 6"), "#70ad47"),
     ];
 
     /// <summary>Theme Colors, top row: the theme's own ten colours.</summary>
@@ -77,14 +78,14 @@ public static class DrawingPalette
 
     public static IReadOnlyList<PaletteColor> StandardColors { get; } =
     [
-        C("Dark Red", "#c00000"), C("Red", "#ff0000"), C("Orange", "#ffc000"), C("Yellow", "#ffff00"), C("Light Green", "#92d050"),
-        C("Green", "#00b050"), C("Light Blue", "#00b0f0"), C("Blue", "#0070c0"), C("Dark Blue", "#002060"), C("Purple", "#7030a0"),
+        C(N("Dark Red"), "#c00000"), C(N("Red"), "#ff0000"), C(N("Orange"), "#ffc000"), C(N("Yellow"), "#ffff00"), C(N("Light Green"), "#92d050"),
+        C(N("Green"), "#00b050"), C(N("Light Blue"), "#00b0f0"), C(N("Blue"), "#0070c0"), C(N("Dark Blue"), "#002060"), C(N("Purple"), "#7030a0"),
     ];
 
     /// <summary>Every named colour on offer.</summary>
     public static IReadOnlyList<PaletteColor> Colors { get; } = [.. ThemeColors, .. ThemeShades.SelectMany(r => r), .. StandardColors];
 
-    public static PaletteColor None { get; } = new("None", null);
+    public static PaletteColor None { get; } = new(N("None"), null);
 
     private static readonly List<PaletteColor> RecentList = [];
 
@@ -109,8 +110,8 @@ public static class DrawingPalette
     /// <summary>Word's Dashes ▸, in its order.</summary>
     public static IReadOnlyList<(LineDash Dash, string Name)> Dashes { get; } =
     [
-        (LineDash.Solid, "Solid"), (LineDash.RoundDot, "Round Dot"), (LineDash.SquareDot, "Square Dot"), (LineDash.Dash, "Dash"),
-        (LineDash.DashDot, "Dash Dot"), (LineDash.LongDash, "Long Dash"), (LineDash.LongDashDot, "Long Dash Dot"),
+        (LineDash.Solid, N("Solid")), (LineDash.RoundDot, N("Round Dot")), (LineDash.SquareDot, N("Square Dot")), (LineDash.Dash, N("Dash")),
+        (LineDash.DashDot, N("Dash Dot")), (LineDash.LongDash, N("Long Dash")), (LineDash.LongDashDot, N("Long Dash Dot")),
     ];
 
     private static PaletteColor C(string name, string hex) => new(name, ColorValue.FromHex(hex));
@@ -167,18 +168,18 @@ public static class DrawingPalette
 
     public static IReadOnlyList<BackgroundChoice> Backgrounds { get; } =
     [
-        new("Paper", null),
-        Fill("Pale yellow", "#fbf3d5"), Fill("Pale blue", "#d6eaf8"), Fill("Pale pink", "#fadbd8"), Fill("Pale green", "#d5f5e3"),
-        Fill("Light grey", "#e5e7e9"), Fill("Grey", "#95a5a6"), Fill("Dark grey", "#4d5656"), Fill("Black", "#111111"),
-        Fill("Red", "#c0392b"), Fill("Orange", "#e67e22"), Fill("Yellow", "#f1c40f"), Fill("Sky", "#5dade2"), Fill("Navy", "#1b2a49"),
-        Blend("Day sky", "#4a90d9", "#d6eaf8"), Blend("Sunset", "#5b2c6f", "#f5b041"), Blend("Dawn", "#fad7a0", "#fdfefe"),
-        Blend("Night", "#0b1026", "#2c3e70"), Blend("Underwater", "#48c9b0", "#154360"), Blend("Fog", "#f2f3f4", "#aab7b8"),
-        Blend("Fire", "#f4d03f", "#c0392b"),
+        new(N("Paper"), null),
+        Fill(N("Pale yellow"), "#fbf3d5"), Fill(N("Pale blue"), "#d6eaf8"), Fill(N("Pale pink"), "#fadbd8"), Fill(N("Pale green"), "#d5f5e3"),
+        Fill(N("Light grey"), "#e5e7e9"), Fill(N("Grey"), "#95a5a6"), Fill(N("Dark grey"), "#4d5656"), Fill(N("Black"), "#111111"),
+        Fill(N("Red"), "#c0392b"), Fill(N("Orange"), "#e67e22"), Fill(N("Yellow"), "#f1c40f"), Fill(N("Sky"), "#5dade2"), Fill(N("Navy"), "#1b2a49"),
+        Blend(N("Day sky"), "#4a90d9", "#d6eaf8"), Blend(N("Sunset"), "#5b2c6f", "#f5b041"), Blend(N("Dawn"), "#fad7a0", "#fdfefe"),
+        Blend(N("Night"), "#0b1026", "#2c3e70"), Blend(N("Underwater"), "#48c9b0", "#154360"), Blend(N("Fog"), "#f2f3f4", "#aab7b8"),
+        Blend(N("Fire"), "#f4d03f", "#c0392b"),
     ];
 
     /// <summary>The name a colour goes by in the menus - its palette name, else its hex.</summary>
     public static string NameOf(ColorValue? color) =>
-        color is not { } c ? "None" : Colors.FirstOrDefault(p => p.Color == c)?.Name ?? c.Hex;
+        color is not { } c ? T("None") : Colors.FirstOrDefault(p => p.Color == c) is { } named ? T(named.Name) : c.Hex;
 
     public static IBrush BrushOf(ColorValue? color) =>
         color is not { } c ? Brushes.Transparent
@@ -405,6 +406,7 @@ public sealed partial class PageEditorViewModel
         OnPropertyChanged(nameof(TextBoxBrush));
         OnPropertyChanged(nameof(TextOutlineBrush));
         OnPropertyChanged(nameof(TextPresetName));
+        OnPropertyChanged(nameof(TextBend));
         OnPropertyChanged(nameof(IsTextFitted));
         OnPropertyChanged(nameof(CurrentElementLayer));
         OnPropertyChanged(nameof(IsElementBehind));
@@ -604,7 +606,7 @@ public sealed partial class PageEditorViewModel
         const double inset = 1.5;
         var index = preset == TextStylePreset.Caption
             ? CreateText(panelId, default, new Rect2D(bounds.Left + inset, bounds.Top + inset, width, TextEditing.MinHeightMm), style, sizedByHand: false)
-            : CreateText(panelId, new Point2D(bounds.MidX, bounds.Top + bounds.Height * (preset == TextStylePreset.SoundEffect ? 0.5 : 0.3)), style: style);
+            : CreateText(panelId, new Point2D(bounds.MidX, bounds.Top + bounds.Height * (TextStylePresets.IsSoundEffect(preset) ? 0.5 : 0.3)), style: style);
         if (index >= 0)
             RequestElementTextEdit(panelId, index);
         return index;
@@ -624,8 +626,8 @@ public sealed partial class PageEditorViewModel
         EditElementInPanel(document, panelId, index, e => e is TextElement text
             ? TextEditing.SetText(text, value) is { IsValid: true } set
                 ? EditResult<PanelElement>.Success(SizedToText(set.Value, Bounds(document.Panels[panelId])))
-                : EditResult<PanelElement>.Failure($"Text can't exceed {TextEditing.MaxTextLength} characters.")
-            : EditResult<PanelElement>.Failure("That isn't text."));
+                : EditResult<PanelElement>.Failure(T("Text can't exceed {0} characters.", TextEditing.MaxTextLength))
+            : EditResult<PanelElement>.Failure(T("That isn't text.")));
 
     /// <summary>
     /// <paramref name="text"/> with its box following its words: exactly as big as they are if
@@ -681,7 +683,7 @@ public sealed partial class PageEditorViewModel
     {
         Apply(EditPanel(Working, panelId, p =>
             index < 0 || index >= p.Elements.Count
-                ? EditResult<Panel>.Failure("Nothing to delete.")
+                ? EditResult<Panel>.Failure(T("Nothing to delete."))
                 : EditResult<Panel>.Success(p with { Elements = p.Elements.Where((_, i) => i != index).ToList() })));
         if (Equals(_selectedPanelId, panelId) && _selectedElementIndex == index)
             Select(panelId);
@@ -721,9 +723,9 @@ public sealed partial class PageEditorViewModel
     public void SetShapeStyle(PanelId panelId, int index, ShapeStyle style) =>
         Apply(EditElementInPanel(Working, panelId, index, e => e switch
         {
-            ShapeElement shape => ShapeEditing.SetStyle(shape, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure("Line too thick."),
-            SolidElement solid => SolidEditing.SetStyle(solid, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure("Line too thick."),
-            _ => EditResult<PanelElement>.Failure("That isn't a shape.")
+            ShapeElement shape => ShapeEditing.SetStyle(shape, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure(T("Line too thick.")),
+            SolidElement solid => SolidEditing.SetStyle(solid, style) is { IsValid: true } styled ? EditResult<PanelElement>.Success(styled.Value) : EditResult<PanelElement>.Failure(T("Line too thick.")),
+            _ => EditResult<PanelElement>.Failure(T("That isn't a shape."))
         }));
 
     /// <summary>Restyles a text element; its box grows if the new style needs more room.</summary>
@@ -732,7 +734,7 @@ public sealed partial class PageEditorViewModel
             ? TextEditing.SetStyle(text, style) is var styled && styled.IsValid
                 ? EditResult<PanelElement>.Success(SizedToText(styled.Value, Bounds(Working.Panels[panelId])))
                 : EditResult<PanelElement>.Failure(styled.Error!)
-            : EditResult<PanelElement>.Failure("That isn't text.")));
+            : EditResult<PanelElement>.Failure(T("That isn't text."))));
 
     // ---------------------------------------------------------------- style: the selection's, and the next new one's
 
@@ -771,7 +773,7 @@ public sealed partial class PageEditorViewModel
     public bool CanUseShapeStyles => StyleTarget != ShapeStyleTarget.None;
 
     /// <summary>What to call them: with nothing selected they colour nothing on the page, only what's drawn next, and say so (#48).</summary>
-    public string ShapeStylesLabel => StyleTarget == ShapeStyleTarget.Pen ? "Next shape" : "Shape Styles";
+    public string ShapeStylesLabel => StyleTarget == ShapeStyleTarget.Pen ? T("Next shape") : T("Shape Styles");
 
     /// <summary>
     /// What Shape Fill and Shape Outline show and change, as in Word and Figma: whatever is
@@ -893,7 +895,7 @@ public sealed partial class PageEditorViewModel
     public IBrush TextColorBrush => DrawingPalette.BrushOf(CurrentTextStyle.Color);
     public IBrush TextBoxBrush => DrawingPalette.BrushOf(CurrentTextStyle.BoxFill);
     public IBrush TextOutlineBrush => DrawingPalette.BrushOf(CurrentTextStyle.Outline);
-    public string TextPresetName => TextStylePresets.Of(CurrentTextStyle) is { } preset ? TextStylePresets.Name(preset) : "Custom";
+    public string TextPresetName => TextStylePresets.Of(CurrentTextStyle) is { } preset ? T(TextStylePresets.Name(preset)) : T("Custom");
 
     /// <summary>Re-raises the ribbon's toggle states even though nothing changed: a toggle button that flipped itself off locally needs to hear it's still on.</summary>
     private void RaiseToggles()
@@ -948,8 +950,8 @@ public sealed partial class PageEditorViewModel
         ?? new BackgroundChoice("", SelectedPanelBackground).Preview;
 
     public string BackgroundName => SelectedPanel is null ? ""
-        : SelectedPanelBackground is InlineBackground ? "Picture"
-        : DrawingPalette.Backgrounds.FirstOrDefault(b => Equals(b.Background, SelectedPanelBackground))?.Name ?? "Custom";
+        : SelectedPanelBackground is InlineBackground ? T("Picture")
+        : DrawingPalette.Backgrounds.FirstOrDefault(b => Equals(b.Background, SelectedPanelBackground)) is { } choice ? T(choice.Name) : T("Custom");
 
     /// <summary>Fills a panel with a background (null = back to plain paper), in one undo step. Not a layout change, so a locked layout allows it.</summary>
     public void SetPanelBackground(PanelId panelId, PanelBackground? background) =>
@@ -962,7 +964,7 @@ public sealed partial class PageEditorViewModel
         EditPanel(document, panelId, panel =>
         {
             if (index < 0 || index >= panel.Elements.Count)
-                return EditResult<Panel>.Failure("No such element.");
+                return EditResult<Panel>.Failure(T("No such element."));
             var result = edit(panel.Elements[index]);
             if (!result.IsValid)
                 return EditResult<Panel>.Failure(result.Error!);

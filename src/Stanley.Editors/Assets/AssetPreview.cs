@@ -6,6 +6,7 @@ using Stanley.ProjectModel.Issues;
 using Stanley.ProjectModel.Objects;
 using Stanley.ProjectModel.Poses;
 using Stanley.ProjectModel.Sharing;
+using static Stanley.Localization.Loc;
 
 namespace Stanley.Editors;
 
@@ -33,11 +34,17 @@ public sealed record AssetPreview(CharacterDefinition? Character = null, ObjectG
 
     public string Name => Character?.Name ?? Shape?.Name ?? Sticker?.Sticker.Name ?? Pattern?.Name ?? Background?.Name ?? Pose?.Name ?? Group!.Name;
 
-    public string KindText => Pattern is { ShadesTheColor: true } ? "Texture" : TextOf(Member.Kind);
+    public string KindText => Pattern is { ShadesTheColor: true } ? T("Texture") : TextOf(Member.Kind);
 
     public static string TextOf(AssetKind kind) => kind switch
     {
-        AssetKind.ObjectGroup => "Object group",
+        AssetKind.ObjectGroup => T("Object group"),
+        AssetKind.Character => T("Character"),
+        AssetKind.Shape => T("Shape"),
+        AssetKind.Sticker => T("Sticker"),
+        AssetKind.Pattern => T("Pattern"),
+        AssetKind.Background => T("Background"),
+        AssetKind.Pose => T("Pose"),
         _ => kind.ToString()
     };
 
